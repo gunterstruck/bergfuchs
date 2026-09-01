@@ -1,0 +1,12 @@
+[
+  { "id": 27350363, "name": "Essen", "lat": 51.4582235, "lon": 7.0158171, "kind": "city" },
+  { "id": 240099833, "name": "Bochum", "lat": 51.4818111, "lon": 7.2196635, "kind": "city" },
+  { "id": 240052693, "name": "Gelsenkirchen", "lat": 51.5110321, "lon": 7.0960124, "kind": "city" },
+  { "id": 1575668118, "name": "Mülheim an der Ruhr", "lat": 51.4272925, "lon": 6.8829192, "kind": "city" },
+  { "id": 240055326, "name": "Duisburg", "lat": 51.434999, "lon": 6.759562, "kind": "city" },
+  { "id": 240126753, "name": "Düsseldorf", "lat": 51.2254018, "lon": 6.7763137, "kind": "city" },
+  { "id": 240090728, "name": "Wuppertal", "lat": 51.264018, "lon": 7.1780374, "kind": "city" },
+  { "id": 25293125, "name": "Dortmund", "lat": 51.5142273, "lon": 7.4652789, "kind": "city" },
+  { "id": 1918903451, "name": "Velbert", "lat": 51.3406713, "lon": 7.0439912, "kind": "city" },
+  { "id": 240031846, "name": "Hattingen", "lat": 51.4007175, "lon": 7.1862486, "kind": "city" }
+]

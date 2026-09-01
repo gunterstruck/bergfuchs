@@ -18,6 +18,19 @@ export interface PeakProjection extends Peak {
   xPercent: number;
 }
 
+export interface ReferencePlace extends Coordinates {
+  id: number;
+  name: string;
+  kind: 'city';
+}
+
+export interface PlaceProjection extends ReferencePlace {
+  distanceMeters: number;
+  bearing: number;
+  angleDifference: number;
+  xPercent: number;
+}
+
 export interface OrientationReading {
   heading: number | null;
   pitch: number | null;

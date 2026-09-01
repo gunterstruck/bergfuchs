@@ -3,6 +3,14 @@ import { initialBearing } from '../geo/bearing';
 import { haversineDistance } from '../geo/distance';
 import { projectBearingToViewport } from '../geo/projection';
 
+export function nearbyPeaks(
+  peaks: Peak[],
+  observer: Coordinates,
+  maxDistanceMeters = 50_000,
+): Peak[] {
+  return peaks.filter((peak) => haversineDistance(observer, peak) <= maxDistanceMeters);
+}
+
 export function visiblePeaks(
   peaks: Peak[],
   observer: Coordinates,

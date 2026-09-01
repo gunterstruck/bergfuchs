@@ -41,6 +41,8 @@ Von TourFuchs und SoundFuchs wurden nur bewährte Muster übernommen: Vite, Type
 
 Die Testdatei enthält eine kleine Auswahl von `natural=peak`-Knoten rund um Garmisch-Partenkirchen. Sie wurde einmalig aus OpenStreetMap abgeleitet und wird statisch ausgeliefert. In der Oberfläche steht dauerhaft „© OpenStreetMap-Mitwirkende, ODbL“ mit Lizenzlink. Ein späterer Build-Prozess muss Attribution, Quellzeitpunkt und ODbL-Pflichten für abgeleitete regionale Dateien weiter sichtbar halten. Die öffentliche Overpass-API darf nicht Teil jedes Kamerastarts werden.
 
+Da ein Test in Essen erwartungsgemäß keinen der Garmischer Gipfel findet, enthält der Prototyp zusätzlich zehn Stadtmittelpunkte im Ruhrgebiet. Liegt kein Testgipfel, aber ein solcher Orientierungspunkt im 50-km-Umkreis, bietet die Kameraansicht ausdrücklich „Städte zeigen“ an. Diese türkis markierten Ziele prüfen Entfernung, Bearing und Bewegung im Kamerabild, werden aber weder als Berg bezeichnet noch automatisch eingeblendet.
+
 ## Terrain und Meshtastic Site Planner
 
 Die AWS Terrain Tiles sind global als offene Daten verfügbar; die konkrete Attribution hängt von den jeweiligen Quelldatensätzen ab und muss bei einer Integration mitgeführt werden. Eine europäische S3-Replik ist vorhanden. Für BergFuchs sollten zunächst 90-m-Daten getestet und nur lokale Kacheln gespeichert werden.

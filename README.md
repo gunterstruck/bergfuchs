@@ -14,6 +14,7 @@
 - Debugmodus mit GPS, Genauigkeit, Heading, Pitch/Roll und Sensorquelle
 - manuelle Kompasskorrektur und einstellbares Kamera-Sichtfeld
 - Schreibtisch-Demo ohne Berechtigungen
+- optionaler Orientierungstest mit klar gekennzeichneten Städten im Ruhrgebiet, wenn lokal keine Testgipfel vorliegen
 - installierbare und offline gecachte PWA-App-Shell
 - Vercel-Konfiguration mit Sensor-, Sicherheits- und Cache-Headern
 
@@ -48,7 +49,7 @@ Nach Import des GitHub-Repositories in Vercel wird jede Änderung auf `main` aut
 
 ## Testregion austauschen
 
-Die kleine Testregion liegt unter `public/data/test-peaks.json`. Pro Gipfel werden `id`, `name`, `lat`, `lon`, `ele` und optional `prominence` erwartet. Die Laufzeit fragt keine öffentliche Overpass-API ab.
+Die kleine Berg-Testregion liegt unter `public/data/test-peaks.json`. Pro Gipfel werden `id`, `name`, `lat`, `lon`, `ele` und optional `prominence` erwartet. `public/data/test-places.json` enthält zehn Stadtmittelpunkte für den Orientierungstest im Ruhrgebiet. Die Laufzeit fragt keine öffentliche Overpass-API ab.
 
 Gipfeldaten: [© OpenStreetMap-Mitwirkende, ODbL](https://www.openstreetmap.org/copyright).
 
