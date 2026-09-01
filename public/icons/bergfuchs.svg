@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">BergFuchs</title>
+  <rect width="512" height="512" rx="112" fill="#0d9488"/>
+  <path d="M58 368 169 214l59 76 74-118 152 196H58Z" fill="#d9f7f2"/>
+  <path d="m169 214 29 38 30 38 25-40-43-22-18 15-23-29Zm133-42 58 75-29-14-27 18-27-19-19 12 44-72Z" fill="#fff"/>
+  <path d="M166 142 220 94l36 42 36-42 54 48-14 105-76 55-76-55-14-105Z" fill="#f47b38" stroke="#17324d" stroke-width="12" stroke-linejoin="round"/>
+  <path d="m180 130-40-26 18 77 37-42Zm152 0 40-26-18 77-37-42Z" fill="#f47b38" stroke="#17324d" stroke-width="12" stroke-linejoin="round"/>
+  <path d="m205 198 51 63 51-63-51 20-51-20Z" fill="#fff4e8"/>
+  <circle cx="218" cy="181" r="9" fill="#17324d"/>
+  <circle cx="294" cy="181" r="9" fill="#17324d"/>
+  <path d="m244 218 12-8 12 8-12 13-12-13Z" fill="#17324d"/>
+</svg>

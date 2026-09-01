@@ -1,0 +1,17 @@
+[
+  { "id": 27384190, "name": "Zugspitze", "lat": 47.421215, "lon": 10.986297, "ele": 2962, "prominence": 1746 },
+  { "id": 256042768, "name": "Schneefernerkopf", "lat": 47.4095968, "lon": 10.9699595, "ele": 2874 },
+  { "id": 256041673, "name": "Leutascher Dreitorspitze", "lat": 47.4004814, "lon": 11.1239474, "ele": 2682 },
+  { "id": 256041782, "name": "Hinterreintalschrofen", "lat": 47.3961111, "lon": 11.0758333, "ele": 2670 },
+  { "id": 256041976, "name": "Hohe Munde Ostgipfel", "lat": 47.3462065, "lon": 11.0812091, "ele": 2592 },
+  { "id": 256041930, "name": "Oberreintalschrofen", "lat": 47.3955556, "lon": 11.1038889, "ele": 2523 },
+  { "id": 256041839, "name": "Westliche Karwendelspitze", "lat": 47.4300189, "lon": 11.298858, "ele": 2385 },
+  { "id": 256041666, "name": "Daniel", "lat": 47.4326486, "lon": 10.8802309, "ele": 2340, "prominence": 1234 },
+  { "id": 256041962, "name": "Predigtstein", "lat": 47.3833181, "lon": 11.058048, "ele": 2234 },
+  { "id": 26863047, "name": "Große Arnspitze", "lat": 47.3973362, "lon": 11.2223256, "ele": 2196, "prominence": 993 },
+  { "id": 26863440, "name": "Krottenkopf", "lat": 47.5443752, "lon": 11.1914281, "ele": 2086, "prominence": 1156 },
+  { "id": 26863184, "name": "Hochplatte", "lat": 47.5522729, "lon": 10.8420527, "ele": 2082 },
+  { "id": 26863431, "name": "Kramerspitz", "lat": 47.5068832, "lon": 11.0472646, "ele": 1985 },
+  { "id": 71530342, "name": "Herzogstand", "lat": 47.6134565, "lon": 11.3084925, "ele": 1731 },
+  { "id": 61080195, "name": "Hoher Kranzberg", "lat": 47.4513588, "lon": 11.2286303, "ele": 1391 }
+]
