@@ -15,7 +15,7 @@ export const APP_MARKUP = `
           ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
         </div>
       </details>
-      <p class="regions">Höhendaten vorhanden für <strong>Garmisch-Partenkirchen</strong> und <strong>Essen-Süd · Hattingen · Velbert</strong>.</p>
+      <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>
     </section>
     <footer>Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.</footer>
@@ -63,6 +63,7 @@ export const APP_MARKUP = `
       <div class="debug-actions">
         <button type="button" id="reset-alignment">Ausrichtung zurücksetzen</button>
         <button type="button" id="save-measurement">Messpunkt speichern</button>
+        <button type="button" id="save-offline">Umgebung offline speichern</button>
       </div>
       <p class="debug-note">Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Tippe ein Label und danach die echte Spitze an, um einen Anker zu setzen.</p>
     </aside>
