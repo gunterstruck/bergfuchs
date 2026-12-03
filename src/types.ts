@@ -12,6 +12,10 @@ export interface Peak extends Coordinates {
   name: string;
   ele: number;
   prominence?: number;
+  /** Peaks and hills: summit height minus the lowest terrain within 2 km (from the terrain pack). */
+  relief?: number;
+  /** Number of Wikipedia language versions (Wikidata sitelinks), a measure of how well known it is. */
+  links?: number;
   kind?: PoiKind;
   source?: 'osm' | 'wikidata';
   eleSource?: string;

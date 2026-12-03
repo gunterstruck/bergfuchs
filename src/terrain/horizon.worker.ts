@@ -42,7 +42,7 @@ scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
       maxDistance,
     });
     const t2 = performance.now();
-    const pois = visiblePois(sampler, request.observer, horizon.observerHeight, request.pois);
+    const pois = visiblePois(sampler, request.observer, horizon.observerHeight, request.pois, 150, horizon);
     const t3 = performance.now();
     const response: HorizonResponse = {
       type: 'result',
