@@ -1,0 +1,22 @@
+[
+  {
+    "id": "garmisch",
+    "name": "Garmisch-Partenkirchen",
+    "center": { "lat": 47.4917, "lon": 11.0955 },
+    "radiusKm": 55,
+    "terrain": "/data/terrain/garmisch/",
+    "pois": "/data/regions/garmisch-pois.json",
+    "declination": 4.4,
+    "poiAttribution": ["© OpenStreetMap-Mitwirkende, ODbL", "Wikidata (CC0)"]
+  },
+  {
+    "id": "ruhr-sued",
+    "name": "Essen-Süd · Hattingen · Velbert",
+    "center": { "lat": 51.385, "lon": 7.10 },
+    "radiusKm": 40,
+    "terrain": "/data/terrain/ruhr-sued/",
+    "pois": "/data/regions/ruhr-sued-pois.json",
+    "declination": 2.9,
+    "poiAttribution": ["Wikidata (CC0)"]
+  }
+]

@@ -1,0 +1,82 @@
+import { DEMO_SPOTS } from './demoSpots';
+
+export const APP_MARKUP = `
+  <main class="landing" id="landing">
+    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.2</span></header>
+    <section class="hero">
+      <div class="hero-mark" aria-hidden="true">⌁</div>
+      <p class="eyebrow">LOCAL-FIRST · OHNE KONTO</p>
+      <h1>Welcher Berg ist das?</h1>
+      <p class="lead">Richte dein Smartphone auf die Landschaft. BergFuchs zeichnet die Gratlinie aus dem Höhenmodell und beschriftet sichtbare Gipfel, Hügel und Türme.</p>
+      <button class="primary" id="start" type="button">⛰ Berge ansehen</button>
+      <details class="demo-picker">
+        <summary class="secondary">Am Schreibtisch testen</summary>
+        <div class="demo-spots">
+          ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
+        </div>
+      </details>
+      <p class="regions">Höhendaten vorhanden für <strong>Garmisch-Partenkirchen</strong> und <strong>Essen-Süd · Hattingen · Velbert</strong>.</p>
+      <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>
+    </section>
+    <footer>Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.</footer>
+  </main>
+  <main class="camera-screen" id="camera-screen" hidden>
+    <video id="camera" autoplay muted playsinline></video>
+    <canvas id="demo-canvas" class="layer" hidden aria-hidden="true"></canvas>
+    <div class="shade"></div>
+    <canvas id="ridge-canvas" class="layer" aria-hidden="true"></canvas>
+    <div class="peak-overlay" id="peak-overlay" aria-live="polite"></div>
+    <header class="camera-header">
+      <button class="icon-button" id="close" aria-label="Kamera schließen">←</button>
+      <div class="live-status"><span></span><strong id="status">Starte …</strong></div>
+      <button class="icon-button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel" aria-label="Messwerte anzeigen">⚙</button>
+    </header>
+    <div class="banner" id="banner" hidden></div>
+    <div class="toast" id="toast" hidden></div>
+    <aside class="debug-panel" id="debug-panel" hidden>
+      <div class="panel-heading"><div><p class="eyebrow">DEBUG-MODUS</p><h2>Messwerte</h2></div><span id="sensor-quality" class="quality">wartet</span></div>
+      <dl>
+        <div><dt>GPS</dt><dd id="gps-value">–</dd></div>
+        <div><dt>Genauigkeit</dt><dd id="accuracy-value">–</dd></div>
+        <div><dt>Region</dt><dd id="region-value">–</dd></div>
+        <div><dt>Standorthöhe (DEM)</dt><dd id="ground-value">–</dd></div>
+        <div><dt>Heading Sensor</dt><dd id="heading-value">–</dd></div>
+        <div><dt>Quelle · Kompass ±</dt><dd id="source-value">–</dd></div>
+        <div><dt>Pitch / Roll</dt><dd id="tilt-value">–</dd></div>
+        <div><dt>Rohwerte α β γ</dt><dd id="raw-value">–</dd></div>
+        <div><dt>Korrektur manuell</dt><dd id="manual-value">–</dd></div>
+        <div><dt>Korrektur Einrasten</dt><dd id="auto-value">–</dd></div>
+        <div><dt>Einrasten</dt><dd id="align-value">–</dd></div>
+        <div><dt>Horizont · FPS</dt><dd id="perf-value">–</dd></div>
+      </dl>
+      <label>Heading-Korrektur <output id="offset-output">0°</output><input id="offset" type="range" min="-30" max="30" step="0.1" value="0" /></label>
+      <label>Pitch-Korrektur <output id="pitch-output">0°</output><input id="pitch-offset" type="range" min="-10" max="10" step="0.1" value="0" /></label>
+      <label>Kamera-Sichtfeld (lange Seite) <output id="fov-output">64°</output><input id="fov" type="range" min="35" max="95" step="0.5" value="64" /></label>
+      <label>Deckkraft der Linie <output id="alpha-output">25 %</output><input id="line-alpha" type="range" min="0.1" max="0.7" step="0.05" value="0.25" /></label>
+      <label class="check"><input id="auto-align" type="checkbox" checked /> Automatisch einrasten</label>
+      <label class="check"><input id="show-detected" type="checkbox" /> Erkannte Bild-Skyline zeigen</label>
+      <label class="check"><input id="show-places" type="checkbox" /> Städte als Orientierung zeigen</label>
+      <div class="demo-only" hidden>
+        <label>Blickrichtung (Demo) <output id="demo-heading-output">–</output><input id="demo-heading" type="range" min="0" max="360" step="0.5" value="200" /></label>
+        <label class="check"><input id="simulate-error" type="checkbox" /> Kompassfehler simulieren (+6° / +1°)</label>
+      </div>
+      <div class="debug-actions">
+        <button type="button" id="reset-alignment">Ausrichtung zurücksetzen</button>
+        <button type="button" id="save-measurement">Messpunkt speichern</button>
+      </div>
+      <p class="debug-note">Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Tippe ein Label und danach die echte Spitze an, um einen Anker zu setzen.</p>
+    </aside>
+    <div class="permission-card" id="permission-card">
+      <div class="spinner"></div><h2>BergFuchs richtet sich ein</h2><p id="permission-message">Kamera, Standort und Bewegungssensor werden angefragt.</p>
+    </div>
+    <div class="camera-footer">
+      <span id="visible-count">0 Gipfel im Blick</span>
+      <span id="mode-chip" class="mode-chip">ungefähr</span>
+      <span id="heading-chip">–°</span>
+    </div>
+    <details class="attribution" id="attribution">
+      <summary>© OpenStreetMap · Wikidata · Höhen: Mapterhorn u. a.</summary>
+      <div id="attribution-list"></div>
+    </details>
+  </main>
+`;
