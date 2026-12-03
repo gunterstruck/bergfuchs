@@ -3,24 +3,32 @@
 
 Output: public/data/terrain/<name>/{z}/{x}/{y}.dem plus manifest.json.
 
-.dem format (little endian):
-  gzip( Int16[256*256] ) where each row is delta encoded:
-  v[0] = h[0], v[i] = h[i] - h[i-1]  (heights in whole metres)
+.dem format (manifest "format": "bergfuchs-dem-v2", "encoding": "gzip-varint-zigzag-planar"):
+  gzip( varint(zigzag(r)) for each of the 256 x 256 heights, row by row )
+  r = h - p with the planar prediction p = left + up - upleft
+  (first row: p = left, first column: p = up, first pixel: p = 0); heights in whole metres.
+  About 30 % smaller than v1 (Int16 row deltas), which the app still reads.
 
 Mapterhorn serves 512 px tiles. A 512 px tile at zoom z-1 has the same ground
 resolution as four 256 px tiles at zoom z, so tiles are split, not resampled.
 
-Requires Python 3.10+, Pillow (WebP) and NumPy. Usage:
+Requires Python 3.10+, Pillow (WebP), NumPy, Shapely and mapbox-vector-tile. Usage:
 
-  python3 scripts/build_terrain_pack.py            # Garmisch default
-  python3 scripts/build_terrain_pack.py --name ruhr-sued --lat 51.385 --lon 7.10 \
-      --level 12:16 --level 10:45
-  python3 scripts/build_terrain_pack.py --lat 47.49 --lon 11.10 --name garmisch \
+  # Germany: z12 up to 20 km beyond the border, z10 up to 100 km, z8 up to 180 km
+  python3 scripts/build_terrain_pack.py --area scripts/data/germany.geojson --name de \
+      --level 12:20 --level 10:100 --level 8:180
+
+  # A circle around a point (radius per level)
+  python3 scripts/build_terrain_pack.py --point 47.49,11.10 --name garmisch \
       --level 12:20 --level 10:55 --level 8:150
 
-Each --level is ZOOM:RADIUS_KM. This one-off extraction is the only time
-BergFuchs contacts a third-party terrain host; the app only reads the pack
-from its own origin.
+Each --level is ZOOM:KM (buffer around the area, or radius around the point).
+The run can be resumed: parent tiles whose output already exists are skipped.
+Attribution is derived from Mapterhorn's per-source coverage map, so the
+manifest names every dataset whose coverage touches the pack.
+
+This one-off extraction is the only time BergFuchs contacts the terrain host;
+the app only reads the pack from its own origin.
 """
 
 from __future__ import annotations
@@ -32,71 +40,84 @@ import json
 import math
 import pathlib
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
+import mapbox_vector_tile
 import numpy as np
+import shapely
 from PIL import Image
+from shapely.geometry import Point, box, shape
+from shapely.prepared import prep
 
 SOURCE = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"
+COVERAGE = "https://single-archive-tiles.mapterhorn.com/coverage/{z}/{x}/{y}.mvt"
+SOURCE_LIST = "https://download.mapterhorn.com/attribution.json"
+COVERAGE_ZOOM = 8
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TERRAIN_ROOT = ROOT / "public" / "data" / "terrain"
 TILE = 256
+USER_AGENT = "bergfuchs-terrain-pack/2.0"
 
-ATTRIBUTION = [
-    {
-        "text": "© Mapterhorn",
-        "url": "https://mapterhorn.com/attribution",
-    },
-    {
-        "text": "Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0)",
-        "url": "https://geodaten.bayern.de/opengeodata/",
-        "region": "garmisch",
-    },
-    {
-        "text": "DGM Österreich 10 m: geoland.at / data.gv.at (CC BY 4.0)",
-        "url": "https://www.data.gv.at/",
-        "region": "garmisch",
-    },
-    {
-        "text": "DGM1 NRW: Land NRW (2026), Datenlizenz Deutschland – Zero – Version 2.0",
-        "url": "https://www.opengeodata.nrw.de/produkte/geobasis/hm/",
-        "region": "ruhr-sued",
-    },
-    {
-        "text": "Copernicus WorldDEM-30 © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA; alle Rechte vorbehalten. Die für das Copernicus-Programm verantwortlichen Organisationen haften nicht für die Nutzung.",
-        "url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
-    },
-]
+# Sinusoidal-like projection to kilometres, accurate enough for buffers of a few 100 km.
+LON0 = 10.5
+
+
+def to_km(geometry):
+    return shapely.transform(geometry, lambda c: np.column_stack((
+        (c[:, 0] - LON0) * 111.32 * np.cos(np.radians(c[:, 1])),
+        c[:, 1] * 110.574,
+    )))
 
 
 def lonlat_to_tile(lon: float, lat: float, z: int) -> tuple[float, float]:
     n = 2**z
     x = (lon + 180.0) / 360.0 * n
-    lat_r = math.radians(lat)
-    y = (1.0 - math.asinh(math.tan(lat_r)) / math.pi) / 2.0 * n
+    y = (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * n
     return x, y
 
 
-def tile_range(lat: float, lon: float, radius_km: float, z: int) -> tuple[int, int, int, int]:
-    dlat = radius_km / 111.32
-    dlon = radius_km / (111.32 * math.cos(math.radians(lat)))
-    x0, y0 = lonlat_to_tile(lon - dlon, lat + dlat, z)
-    x1, y1 = lonlat_to_tile(lon + dlon, lat - dlat, z)
-    return int(x0), int(x1), int(y0), int(y1)
+def tile_lat(y: float, z: int) -> float:
+    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / 2**z))))
 
 
-def fetch(url: str, retries: int = 4) -> bytes:
+def tile_box(z: int, x: int, y: int):
+    n = 2**z
+    return box(x / n * 360 - 180, tile_lat(y + 1, z), (x + 1) / n * 360 - 180, tile_lat(y, z))
+
+
+def tiles_in(area_km, bounds: tuple[float, float, float, float], z: int) -> set[tuple[int, int]]:
+    """All tiles of zoom z that intersect the (projected) area."""
+    west, south, east, north = bounds
+    x0, y0 = (int(v) for v in lonlat_to_tile(west, north, z))
+    x1, y1 = (int(v) for v in lonlat_to_tile(east, south, z))
+    prepared = prep(area_km)
+    found = set()
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            if prepared.intersects(to_km(tile_box(z, x, y).segmentize(0.02))):
+                found.add((x, y))
+    return found
+
+
+def fetch(url: str, retries: int = 5) -> bytes | None:
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "bergfuchs-terrain-pack/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return resp.read()
-        except Exception as error:  # noqa: BLE001 - retry any network error
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
             if attempt == retries - 1:
                 raise
-            print(f"  retry {url}: {error}", file=sys.stderr)
-            time.sleep(2**attempt)
+        except Exception:  # noqa: BLE001 - retry any network error
+            if attempt == retries - 1:
+                raise
+        time.sleep(2**attempt)
     raise RuntimeError("unreachable")
 
 
@@ -107,79 +128,205 @@ def decode_terrarium(rgb: np.ndarray) -> np.ndarray:
     return r * 256.0 + g + b / 256.0 - 32768.0
 
 
+def varint(values: np.ndarray) -> bytes:
+    """Unsigned LEB128 of every value (vectorised)."""
+    u = values.astype(np.uint64)
+    n = np.ones(u.shape, np.int64)
+    for bits in (7, 14, 21, 28):
+        n += u >= (1 << bits)
+    starts = np.concatenate(([0], np.cumsum(n)[:-1]))
+    out = np.empty(int(n.sum()), np.uint8)
+    for k in range(5):
+        mask = n > k
+        if not mask.any():
+            break
+        byte = (u[mask] >> np.uint64(7 * k)) & np.uint64(0x7F)
+        more = (n[mask] > k + 1).astype(np.uint64) << np.uint64(7)
+        out[starts[mask] + k] = (byte | more).astype(np.uint8)
+    return out.tobytes()
+
+
 def encode_dem(heights: np.ndarray) -> bytes:
-    h = np.clip(np.rint(heights), -32768, 32767).astype(np.int32)
-    delta = h.copy()
-    delta[:, 1:] = h[:, 1:] - h[:, :-1]
-    return gzip.compress(delta.astype("<i2").tobytes(), compresslevel=9, mtime=0)
+    h = np.clip(np.rint(heights), -32768, 32767).astype(np.int64)
+    p = np.zeros_like(h)
+    p[0, 1:] = h[0, :-1]
+    p[1:, 0] = h[:-1, 0]
+    p[1:, 1:] = h[1:, :-1] + h[:-1, 1:] - h[:-1, :-1]
+    r = (h - p).ravel()
+    zigzag = (r << 1) ^ (r >> 63)
+    return gzip.compress(varint(zigzag), compresslevel=9, mtime=0)
 
 
-def build(lat: float, lon: float, name: str, levels: list[tuple[int, float]]) -> None:
-    OUT = TERRAIN_ROOT / name
-    OUT.mkdir(parents=True, exist_ok=True)
+def coverage_sources(area_km, bounds: tuple[float, float, float, float]) -> list[str]:
+    """Mapterhorn source ids whose coverage polygons touch the area."""
+    sources: set[str] = set()
+    tiles = tiles_in(area_km, bounds, COVERAGE_ZOOM)
+    n = 2**COVERAGE_ZOOM
+    prepared = prep(area_km)
+    for x, y in sorted(tiles):
+        data = fetch(COVERAGE.format(z=COVERAGE_ZOOM, x=x, y=y))
+        if not data:
+            continue
+        layer = mapbox_vector_tile.decode(data, default_options={"y_coord_down": True}).get("coverage")
+        if not layer:
+            continue
+        extent = layer.get("extent", 4096)
+        for feature in layer["features"]:
+            source = feature["properties"].get("source")
+            if not source or source in sources:
+                continue
+            geometry = shape(feature["geometry"])
+            lonlat = shapely.transform(geometry, lambda c: np.column_stack((
+                (x + c[:, 0] / extent) / n * 360 - 180,
+                np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + c[:, 1] / extent) / n)))),
+            )))
+            if prepared.intersects(to_km(lonlat.buffer(0))):
+                sources.add(source)
+    return sorted(sources)
+
+
+def attribution_for(sources: list[str]) -> list[dict]:
+    entries = {entry["source"]: entry for entry in json.loads(fetch(SOURCE_LIST))}
+    result = [{"text": "© Mapterhorn", "url": "https://mapterhorn.com/attribution/"}]
+    for source in sources:
+        entry = entries.get(source)
+        if not entry:
+            continue
+        result.append({
+            "text": f"{entry['producer']}: {entry['name']} ({entry['license']})",
+            "url": entry.get("website") or f"https://mapterhorn.com/attribution/#{source}",
+            "source": source,
+        })
+    return result
+
+
+def runs(xs: list[int]) -> list[list[int]]:
+    """[1,2,3,7,8] -> [[1,3],[7,8]]"""
+    result: list[list[int]] = []
+    for x in sorted(xs):
+        if result and x == result[-1][1] + 1:
+            result[-1][1] = x
+        else:
+            result.append([x, x])
+    return result
+
+
+def build(name: str, area, levels: list[tuple[int, float]], workers: int) -> None:
+    out_dir = TERRAIN_ROOT / name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    area_km = to_km(area)
+    lock = threading.Lock()
     manifest_levels = []
-    total = 0
-    count = 0
-    for z, radius in levels:
-        x0, x1, y0, y1 = tile_range(lat, lon, radius, z)
-        # Align to the 2x2 blocks of the parent 512 px source tile.
-        sx0, sx1, sy0, sy1 = x0 // 2, x1 // 2, y0 // 2, y1 // 2
-        print(f"z{z}: source z{z - 1} x {sx0}..{sx1} y {sy0}..{sy1}")
-        level_bytes = 0
-        for sx in range(sx0, sx1 + 1):
-            for sy in range(sy0, sy1 + 1):
-                data = fetch(SOURCE.format(z=z - 1, x=sx, y=sy))
-                img = Image.open(io.BytesIO(data)).convert("RGB")
-                if img.size != (512, 512):
-                    raise ValueError(f"unexpected tile size {img.size}")
-                heights = decode_terrarium(np.asarray(img))
-                for qx in range(2):
-                    for qy in range(2):
-                        sub = heights[qy * TILE:(qy + 1) * TILE, qx * TILE:(qx + 1) * TILE]
-                        tx, ty = sx * 2 + qx, sy * 2 + qy
-                        path = OUT / str(z) / str(tx) / f"{ty}.dem"
-                        path.parent.mkdir(parents=True, exist_ok=True)
-                        blob = encode_dem(sub)
-                        path.write_bytes(blob)
-                        level_bytes += len(blob)
-                        count += 1
+    largest = None
+    largest_bounds = None
+
+    for z, km in levels:
+        buffered = area_km.buffer(km, resolution=8)
+        margin_lat = km / 110.574 + 0.2
+        margin_lon = km / (111.32 * math.cos(math.radians(min(80.0, area.bounds[3] + margin_lat)))) + 0.2
+        west, south, east, north = area.bounds
+        bounds = (west - margin_lon, south - margin_lat, east + margin_lon, north + margin_lat)
+        if largest is None or buffered.area > largest.area:
+            largest, largest_bounds = buffered, bounds
+        wanted = tiles_in(buffered, bounds, z)
+        parents: dict[tuple[int, int], list[tuple[int, int]]] = {}
+        for x, y in wanted:
+            parents.setdefault((x // 2, y // 2), []).append((x, y))
+        todo = {
+            parent: children for parent, children in parents.items()
+            if not all((out_dir / str(z) / str(x) / f"{y}.dem").exists() for x, y in children)
+        }
+        print(f"z{z} (+{km:g} km): {len(wanted)} Kacheln, {len(parents)} Quellkacheln z{z - 1}, davon {len(todo)} zu laden", flush=True)
+        done = 0
+        missing: list[tuple[int, int]] = []
+
+        def work(parent: tuple[int, int], children: list[tuple[int, int]]) -> None:
+            sx, sy = parent
+            data = fetch(SOURCE.format(z=z - 1, x=sx, y=sy))
+            if data is None:
+                with lock:
+                    missing.extend(children)
+                return
+            img = Image.open(io.BytesIO(data)).convert("RGB")
+            if img.size != (2 * TILE, 2 * TILE):
+                raise ValueError(f"unexpected tile size {img.size}")
+            heights = decode_terrarium(np.asarray(img))
+            for x, y in children:
+                qx, qy = x - sx * 2, y - sy * 2
+                sub = heights[qy * TILE:(qy + 1) * TILE, qx * TILE:(qx + 1) * TILE]
+                path = out_dir / str(z) / str(x) / f"{y}.dem"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_bytes(encode_dem(sub))
+                tmp.replace(path)
+
+        started = time.time()
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(work, parent, children) for parent, children in todo.items()]
+            for future in as_completed(futures):
+                future.result()
+                done += 1
+                if done % 100 == 0 or done == len(futures):
+                    rate = done / max(1e-6, time.time() - started)
+                    print(f"  z{z}: {done}/{len(futures)} ({rate:.1f}/s)", flush=True)
+
+        present = sorted(t for t in wanted if t not in set(missing))
+        rows: dict[str, list[list[int]]] = {}
+        for y in sorted({t[1] for t in present}):
+            rows[str(y)] = runs([t[0] for t in present if t[1] == y])
+        level_bytes = sum((out_dir / str(z) / str(x) / f"{y}.dem").stat().st_size for x, y in present)
         manifest_levels.append({
             "z": z,
-            "minX": sx0 * 2, "maxX": sx1 * 2 + 1,
-            "minY": sy0 * 2, "maxY": sy1 * 2 + 1,
+            "bufferKm": km,
+            "minX": min(t[0] for t in present), "maxX": max(t[0] for t in present),
+            "minY": min(t[1] for t in present), "maxY": max(t[1] for t in present),
+            "rows": rows,
+            "tiles": len(present),
             "bytes": level_bytes,
         })
-        total += level_bytes
-        print(f"  z{z}: {level_bytes / 1e6:.2f} MB")
+        print(f"  z{z}: {len(present)} Kacheln, {level_bytes / 1e6:.1f} MB", flush=True)
 
-    attribution = [a for a in ATTRIBUTION if a.get("region") in (None, name)]
+    print("Quellen aus der Mapterhorn-Abdeckungskarte ...", flush=True)
+    sources = coverage_sources(largest, largest_bounds)
+    centroid = area.centroid
+    total = sum(level["bytes"] for level in manifest_levels)
+    count = sum(level["tiles"] for level in manifest_levels)
     manifest = {
         "name": name,
-        "format": "bergfuchs-dem-v1",
-        "encoding": "gzip-int16le-rowdelta",
+        "format": "bergfuchs-dem-v2",
+        "encoding": "gzip-varint-zigzag-planar",
         "tileSize": TILE,
-        "center": {"lat": lat, "lon": lon},
+        "center": {"lat": round(centroid.y, 4), "lon": round(centroid.x, 4)},
         "levels": sorted(manifest_levels, key=lambda level: -level["z"]),
         "source": "Mapterhorn terrarium tiles (tiles.mapterhorn.com), extracted once",
         "extracted": time.strftime("%Y-%m-%d"),
-        "attribution": attribution,
+        "sources": sources,
+        "attribution": attribution_for(sources),
         "totalBytes": total,
         "tileCount": count,
     }
-    (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Paket: {count} Kacheln, {total / 1e6:.2f} MB")
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"Paket {name}: {count} Kacheln, {total / 1e6:.1f} MB, {len(sources)} Quellen", flush=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--lat", type=float, default=47.4917)
-    parser.add_argument("--lon", type=float, default=11.0955)
-    parser.add_argument("--name", default="garmisch")
-    parser.add_argument("--level", action="append", default=None, help="ZOOM:RADIUS_KM")
+    where = parser.add_mutually_exclusive_group(required=True)
+    where.add_argument("--area", type=pathlib.Path, help="GeoJSON with the area (Polygon/MultiPolygon)")
+    where.add_argument("--point", help="LAT,LON")
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--level", action="append", required=True, help="ZOOM:KM")
+    parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
-    raw_levels = args.level or ["12:20", "10:55", "8:150"]
-    levels = [(int(item.split(":")[0]), float(item.split(":")[1])) for item in raw_levels]
-    build(args.lat, args.lon, args.name, levels)
+    levels = [(int(item.split(":")[0]), float(item.split(":")[1])) for item in args.level]
+    if args.area:
+        data = json.loads(args.area.read_text(encoding="utf-8"))
+        features = data["features"] if data.get("type") == "FeatureCollection" else [data]
+        area = shapely.union_all([shape(feature["geometry"]) for feature in features])
+    else:
+        lat, lon = (float(v) for v in args.point.split(","))
+        area = Point(lon, lat)
+    build(args.name, area, levels, args.workers)
 
 
 if __name__ == "__main__":
