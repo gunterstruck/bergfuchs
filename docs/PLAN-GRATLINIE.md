@@ -2,6 +2,8 @@
 
 Stand: 3. Dezember 2026 · Rolle: Product Owner · Grundlage: Machbarkeitsstudie „Gipfelnamen und transparente Gratlinie“
 
+> Fortsetzung: [`PLAN-DEUTSCHLAND.md`](PLAN-DEUTSCHLAND.md) ersetzt die beiden Regionspakete durch ein Paket für ganz Deutschland, die Regionskonstante der Missweisung durch das WMM2025 und begründet, wo die Daten liegen. Die Tabellen unten beschreiben den Stand von Version 0.2.
+
 ## Produktziel
 
 Über dem Kamerabild liegt eine sehr transparente Linie, die der echten Bergsilhouette folgt. Gipfelnamen sitzen genau am Gipfelpunkt und erscheinen nur, wenn der Gipfel vom Standort aus wirklich sichtbar ist. Die Linie kommt aus dem Höhenmodell, nicht aus dem Kamerabild. Das Kamerabild dient nur dazu, Kompass, Neigung und Rollwinkel zu korrigieren.
@@ -34,7 +36,7 @@ Stand: 3. Dezember 2026 · Rolle: Product Owner · Grundlage: Machbarkeitsstudie
 | Horizont | Einmal pro Standort 360° in 0,1°-Schritten im Web Worker berechnen, Krümmung und Refraktion (k = 0,13) eingerechnet | Schwenken kostet danach nichts mehr. Neu gerechnet wird erst nach mehr als 75 m Standortwechsel. |
 | Sichtbarkeit | Pro Gipfel ein eigener Strahl im Worker | Exakt und billig (wenige Dutzend Gipfel) |
 | Projektion | Lochkamera mit Heading/Pitch/Roll aus der vollen Rotationsmatrix der Device Orientation; FOV bezieht sich auf die **lange Seite** des Videobilds | Im Hochformat wäre ein „horizontales FOV“ von 60° falsch (real ≈ 40°). Mit der langen Seite gilt ein Wert für beide Haltungen. |
-| Kompass | iOS `webkitCompassHeading`, Android nur absolute Werte, Missweisung +4,4° (Region, TODO WMM) | Laut Studie: Relative Android-Werte sind unbrauchbar. |
+| Kompass | iOS `webkitCompassHeading`, Android nur absolute Werte, Missweisung +4,4° (Region; seit 0.3 aus dem WMM2025) | Laut Studie: Relative Android-Werte sind unbrauchbar. |
 | Ausrichtung MVP | Ziehen (Heading/Pitch), Pinch (FOV), Gipfel-Anker (1 Anker → Heading + Pitch, 2 Anker → zusätzlich Roll), gespeichert pro Bildschirmausrichtung | Wie bei PeakFinder. Liefert ohne Computer Vision sofort eine passende Linie. |
 | Einrasten (M2) | Klassisch: Sobel + Himmel-Prior + Dynamic Programming auf 320 px, robuste Registrierung, drei Gates | Kein OpenCV.js, kein ML-Laufzeitrisiko auf iOS |
 | ML (M3) | Nur Schnittstelle `SkySegmenter` | Laut Studie ist ONNX auf iOS noch instabil. |
@@ -77,6 +79,6 @@ Siehe Akzeptanzkriterien der Studie: ≥ 30 fps, ≤ 10 px nach manueller Ausric
 
 ## Risiken, die der Plan bewusst offenlässt
 
-- Die Missweisung ist eine regionale Konstante; ein WMM-Modell folgt erst mit weiteren Regionen.
+- ~~Die Missweisung ist eine regionale Konstante; ein WMM-Modell folgt erst mit weiteren Regionen.~~ Erledigt in 0.3 (WMM2025).
 - Österreich ist im Paket mit DGM 10 m (Gelände ohne Wald) abgedeckt. Bewaldete Nahrücken erscheinen bis zu ~0,7° zu niedrig. Das einseitige Huber im Aligner fängt das ab, die manuelle Linie nicht.
 - Paketgröße: mehrere MB. Die Kacheln werden zur Laufzeit gecacht (CacheFirst), nicht beim Installieren vorgeladen.
