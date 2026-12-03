@@ -13,7 +13,8 @@ export default defineConfig({
         theme_color: '#0d9488',
         background_color: '#f8fafc',
         display: 'standalone',
-        orientation: 'portrait',
+        // Both orientations: the FOV refers to the long side and alignment is stored per orientation.
+        orientation: 'any',
         start_url: '/',
         scope: '/',
         icons: [
