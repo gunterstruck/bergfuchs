@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*', 'data/*.json', 'data/regions/*.json'],
+      includeAssets: ['icons/*', 'data/*.json'],
       manifest: {
         name: 'BergFuchs – Berge erkennen',
         short_name: 'BergFuchs',
@@ -28,16 +28,27 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
-        // Terrain tiles are large: cached when first used, not at install.
-        globIgnores: ['data/terrain/**'],
+        // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
+        globIgnores: ['data/terrain/**', 'data/pois/**'],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/data/terrain/'),
+            // Manifest and label index: fresh when online, cached for offline use.
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/') && /\/(manifest|index)\.json$/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'bergfuchs-index-v1', networkTimeoutSeconds: 4 },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/terrain/') && url.pathname.endsWith('.dem'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'bergfuchs-terrain-v1',
-              expiration: { maxEntries: 400 },
+              cacheName: 'bergfuchs-terrain-v2',
+              expiration: { maxEntries: 2500, maxAgeSeconds: 180 * 24 * 3600 },
             },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/pois/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bergfuchs-pois-v1', expiration: { maxEntries: 300 } },
           },
         ],
       }

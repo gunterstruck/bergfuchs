@@ -1,0 +1,18 @@
+[
+{"id": "wd:Q1980726", "name": "Woldberg", "lat": 52.80816, "lon": 6.10359, "source": "wikidata", "links": 5, "kind": "peak", "relief": 34, "ele": 26, "eleSource": "wikidata"},
+{"id": "wd:Q1847874", "name": "Besthmenerberg", "lat": 52.49794, "lon": 6.43713, "source": "wikidata", "links": 3, "kind": "hill", "relief": 39, "ele": 41, "eleSource": "dem"},
+{"id": "wd:Q2448595", "name": "Poolshoogte", "lat": 52.87359, "lon": 6.81479, "source": "wikidata", "links": 2, "kind": "hill", "relief": 30, "ele": 46, "eleSource": "dem"},
+{"id": "wd:Q31337122", "name": "Kniepen-Berg", "lat": 52.53596, "lon": 6.73651, "source": "wikidata", "links": 1, "kind": "hill", "relief": 27, "ele": 39, "eleSource": "dem"},
+{"id": "wd:Q31300423", "name": "Neegenberge", "lat": 52.48518, "lon": 6.92602, "source": "wikidata", "links": 1, "kind": "hill", "relief": 20, "ele": 36, "eleSource": "dem"},
+{"id": "wd:Q22572467", "name": "Rickelsweer", "lat": 53.31108, "lon": 6.92705, "source": "wikidata", "links": 1, "kind": "hill", "relief": 19, "ele": 16, "eleSource": "dem"},
+{"id": "wd:Q24049638", "name": "Buunerbult", "lat": 52.93695, "lon": 6.82817, "source": "wikidata", "links": 2, "kind": "hill", "relief": 14, "ele": 19, "eleSource": "dem"},
+{"id": "wd:Q3276052", "name": "Heveskesklooster", "lat": 53.30206, "lon": 6.96997, "source": "wikidata", "links": 3, "kind": "hill", "relief": 13, "ele": 10, "eleSource": "dem"},
+{"id": "wd:Q17599039", "name": "Nederlands Hervormde Kerk, Borgsweer", "lat": 53.29898, "lon": 7.01151, "source": "wikidata", "links": 1, "kind": "hill", "relief": 8, "ele": 6, "eleSource": "dem"},
+{"id": "wd:Q17453543", "name": "Wierde van Weiwerd", "lat": 53.31252, "lon": 6.94799, "source": "wikidata", "links": 1, "kind": "hill", "relief": 7, "ele": 4, "eleSource": "dem"},
+{"id": "wd:Q30733579", "name": "Fürstenbelt", "lat": 52.48414, "lon": 6.73067, "source": "wikidata", "links": 1, "kind": "hill", "relief": 6, "ele": 23, "eleSource": "dem"},
+{"id": "wd:Q31211458", "name": "Breiberg", "lat": 52.67649, "lon": 6.6651, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 12, "eleSource": "dem"},
+{"id": "wd:Q22572453", "name": "Nienhuis", "lat": 53.31026, "lon": 6.75951, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 2, "eleSource": "dem"},
+{"id": "wd:Q105137136", "name": "Burg Grasdorf", "lat": 52.49448, "lon": 6.99539, "source": "wikidata", "links": 1, "kind": "castle", "ele": 17, "eleSource": "dem"},
+{"id": "wd:Q15111968", "name": "Gut Laar (Grafschaft Bentheim)", "lat": 52.612, "lon": 6.7396, "source": "wikidata", "links": 1, "kind": "castle", "ele": 11, "eleSource": "dem"},
+{"id": "wd:Q128788611", "name": "Slot Hardenberg", "lat": 52.57511, "lon": 6.61806, "source": "wikidata", "links": 1, "kind": "castle", "ele": 15, "eleSource": "dem"}
+]

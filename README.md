@@ -2,21 +2,24 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.2: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
+> Prototyp 0.3: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
 
-## Regionen
+## Abdeckung
 
-| Region | Höhendaten | Beschriftete Ziele |
-|---|---|---|
-| Garmisch-Partenkirchen (±55 km) | Bayern DGM1, Österreich DGM 10 m, Copernicus GLO-30 (über Mapterhorn) | ~1 100 Gipfel, Hügel, Burgen (OSM + Wikidata) |
-| Essen-Süd · Hattingen · Velbert (±40 km) | NRW DGM1, Copernicus GLO-30 (über Mapterhorn) | ~100 Hügel, Burgen, Aussichtstürme, Sender, Hochhäuser (Wikidata) |
+BergFuchs funktioniert in ganz Deutschland und bis 20 km hinter der Grenze. Die Fernsicht reicht bis 180 km über die Grenze, zum Beispiel von München in die Alpen.
 
-Außerhalb dieser Regionen erscheint ein Hinweis. Neue Regionen entstehen mit zwei Skripten (siehe unten).
+| Daten | Umfang |
+|---|---|
+| Höhen | Amtliche Geländemodelle aller 16 Bundesländer und der Nachbarländer (meist 1 m, zusammengeführt von Mapterhorn), außerhalb Copernicus GLO-30. Drei Stufen: ≈ 26 m bis 20 km über die Grenze, ≈ 100 m bis 100 km, ≈ 400 m bis 180 km. 13 316 Kacheln, 222 MB |
+| Beschriftete Ziele | Gipfel, Hügel, Aussichtstürme, Sender, Hochhäuser und Burgen aus Wikidata, um Garmisch zusätzlich aus OpenStreetMap. In 1°-Kacheln, die App lädt nur die Umgebung |
+| Missweisung | Weltmagnetfeldmodell WMM2025, für den aktuellen Standort berechnet |
+
+Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache. „Umgebung offline speichern“ im Messpanel lädt alles für 150 km Fernsicht vorab. Außerhalb der Abdeckung erscheint ein Hinweis. Warum die Daten im Repository liegen, steht in [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md).
 
 ## So funktioniert es
 
-1. **Horizont aus dem Gelände:** Ein Web Worker lädt das Regionspaket vom eigenen Server und berechnet für den Standort per Ray-Casting den 360°-Horizont in 0,1°-Schritten. Erdkrümmung und Refraktion (k = 0,13) sind eingerechnet, ebenso innere Grate vor der Skyline. Ein eigener Strahl pro Ziel prüft, ob es wirklich sichtbar ist.
-2. **Kamera-Pose:** Die volle Rotationsmatrix der Device Orientation (iOS: `webkitCompassHeading`, Android: nur absolute Werte), plus Missweisung der Region.
+1. **Horizont aus dem Gelände:** Ein Web Worker lädt die nötigen Höhenkacheln vom eigenen Server und berechnet für den Standort per Ray-Casting den 360°-Horizont in 0,1°-Schritten. Erdkrümmung und Refraktion (k = 0,13) sind eingerechnet, ebenso innere Grate vor der Skyline. Ein eigener Strahl pro Ziel prüft, ob es wirklich sichtbar ist. Ziele, die klar unter der berechneten Skyline liegen, fallen vorher heraus.
+2. **Kamera-Pose:** Die volle Rotationsmatrix der Device Orientation (iOS: `webkitCompassHeading`, Android: nur absolute Werte), plus Missweisung aus dem WMM2025.
 3. **Projektion:** Lochkamera mit Heading/Pitch/Roll. Das Sichtfeld bezieht sich auf die lange Seite des Videobilds, deshalb gilt ein Wert für Hoch- und Querformat.
 4. **Manuell ausrichten:** Ziehen verschiebt die Linie. Zwei Finger ändern das Sichtfeld (Pinch) und den Rollwinkel (Drehen). Ein Anker entsteht so: Label antippen, danach die echte Spitze im Bild antippen. Ein Anker korrigiert Richtung und Neigung, zwei korrigieren zusätzlich den Rollwinkel. Die Werte werden pro Bildschirmausrichtung auf dem Gerät gespeichert.
 5. **Automatisch einrasten:** Bei ruhig gehaltenem Gerät analysiert ein zweiter Worker höchstens zweimal pro Sekunde ein auf 320 px verkleinertes Bild. Er erkennt die Bild-Skyline (Sobel-Kanten plus Himmel-Prior plus Dynamic Programming) und richtet die DEM-Linie daran aus (Kurs ±20°, Pitch, Roll). Eingerastet wird nur, wenn alle Gates halten: Abdeckung ≥ 40 %, eindeutiges Minimum, keine flache Kostenkurve, gute Residuen, und drei übereinstimmende Treffer in Folge. Danach ist die Linie durchgezogen. Vorher ist sie gestrichelt („ungefähr“).
@@ -32,11 +35,11 @@ pnpm dev
 
 Für Kamera und Sensoren braucht ein echtes Smartphone HTTPS, am einfachsten über ein Vercel Preview Deployment.
 
-**Schreibtisch-Demo:** „Am Schreibtisch testen“ zeichnet die Landschaft aus dem Höhenmodell, ohne Kamera und ohne Berechtigungen. Direktlinks: `/?demo=garmisch`, `wank`, `essen`, `hattingen`, `velbert`. Im Debug-Panel simuliert „Kompassfehler simulieren“ einen Fehler von +6°/+1°. Daran lässt sich Einrasten und manuelles Ausrichten prüfen.
+**Schreibtisch-Demo:** „Am Schreibtisch testen“ zeichnet die Landschaft aus dem Höhenmodell, ohne Kamera und ohne Berechtigungen. Direktlinks: `/?demo=garmisch`, `wank`, `muenchen`, `feldberg`, `brocken`, `essen`, `hattingen`, `velbert`. Im Debug-Panel simuliert „Kompassfehler simulieren“ einen Fehler von +6°/+1°. Daran lässt sich Einrasten und manuelles Ausrichten prüfen.
 
 ## Messmodus (Phase 0)
 
-`?debug=1` öffnet das Messpanel. Es zeigt GPS samt Genauigkeit, Region, DEM-Standorthöhe, Sensor-Heading, Quelle samt Kompassgenauigkeit, Pitch/Roll, Rohwerte α/β/γ, manuelle und automatische Korrektur, Einrast-Status, Horizontrechenzeit und FPS. Die erkannte Bild-Skyline lässt sich rot einblenden.
+`?debug=1` öffnet das Messpanel. Es zeigt GPS samt Genauigkeit, Missweisung, DEM-Standorthöhe, Sensor-Heading, Quelle samt Kompassgenauigkeit, Pitch/Roll, Rohwerte α/β/γ, manuelle und automatische Korrektur, Einrast-Status, Horizontrechenzeit und FPS. Die erkannte Bild-Skyline lässt sich rot einblenden.
 
 **Messanleitung:**
 
@@ -48,47 +51,50 @@ Für Kamera und Sensoren braucht ein echtes Smartphone HTTPS, am einfachsten üb
 ## Tests und Build
 
 ```bash
-pnpm test     # Vitest: Geometrie, Terrain (inkl. Golden Tests gegen die echten Pakete), Registrierung
+pnpm test     # Vitest: Geometrie, Terrain (inkl. Golden Tests gegen das echte Paket), WMM, Registrierung
 pnpm build
 ```
 
-Ausgewählte Tests: Golden Test Garmisch (Alpspitze von der Ortsmitte, Zugspitze und Alpspitze vom Wank, jeweils Azimut und Elevation ±0,2°). Synthetischer Skyline-Abgleich: Kurs ±8°, Pitch/Roll ±1°, 20 % verdeckt, mit Rauschen; Ergebnis Median 0,10°, Maximum 0,17°. Zusätzlich darf das Verfahren in schwierigem Gelände nie mehr als 1° daneben einrasten und meldet bei Nebel oder vollständiger Verdeckung keine Konfidenz.
+Ausgewählte Tests: Golden Test Garmisch (Alpspitze von der Ortsmitte, Zugspitze und Alpspitze vom Wank, jeweils Azimut und Elevation ±0,2°). Zugspitze von München in 93 km sichtbar. Feldberg und Brocken auf ±5 m. WMM gegen die zwölf NOAA-Testwerte. Der Sichtbarkeits-Vorfilter versteckt in einem Raster von 14 641 Punkten keinen einzigen sichtbaren. Synthetischer Skyline-Abgleich: Kurs ±8°, Pitch/Roll ±1°, 20 % verdeckt, mit Rauschen; Ergebnis Median 0,10°, Maximum 0,17°. Zusätzlich darf das Verfahren in schwierigem Gelände nie mehr als 1° daneben einrasten und meldet bei Nebel oder vollständiger Verdeckung keine Konfidenz.
 
 ## Datenpakete bauen
 
-Höhen (einmalige Extraktion aus Mapterhorn, danach selbst gehostet):
+Höhen (einmalige Extraktion aus Mapterhorn, danach selbst gehostet; setzt nach Abbruch fort):
 
 ```bash
-python3 scripts/build_terrain_pack.py                       # Garmisch
-python3 scripts/build_terrain_pack.py --name ruhr-sued --lat 51.385 --lon 7.10 --level 12:16 --level 10:45
+python3 scripts/build_terrain_pack.py --area scripts/data/germany.geojson --name de \
+  --level 12:20 --level 10:100 --level 8:180                     # ≈ 1 h, 222 MB
+python3 scripts/build_terrain_pack.py --point 47.49,11.10 --name test --level 12:10   # kleines Testpaket
 ```
 
-Ziele (Wikidata, fehlende Höhen aus dem Höhenpaket):
+Ziele (Wikidata, Abfragen werden in `.cache/wikidata` zwischengespeichert; Gipfel werden auf das Höhenpaket gerückt):
 
 ```bash
-python3 scripts/build_region_pois.py --region ruhr-sued --bbox 51.25,6.85,51.50,7.35
-python3 scripts/build_region_pois.py --region garmisch --bbox 47.18,10.62,47.80,11.58 --merge-osm scripts/data/garmisch-osm.json
+python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --merge-osm scripts/data/garmisch-osm.json
 ```
 
-Danach die Region in `public/data/regions.json` eintragen. Die Skripte brauchen Python 3.10+, Pillow und NumPy.
+Die Skripte brauchen Python 3.10+, Pillow, NumPy, Shapely und mapbox-vector-tile. Formate: [`public/data/README.md`](public/data/README.md).
 
 ## Datenquellen und Lizenzen
 
-- Gipfel Garmisch: © OpenStreetMap-Mitwirkende, ODbL
-- Weitere Ziele: Wikidata (CC0)
-- Höhen: © Mapterhorn; Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0); geoland.at / data.gv.at (CC BY 4.0); Land NRW (DGM1, dl-de/zero-2.0); Copernicus WorldDEM-30 © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA. Die für das Copernicus-Programm verantwortlichen Organisationen haften nicht für die Nutzung.
+- Ziele: Wikidata (CC0); Gipfel um Garmisch: © OpenStreetMap-Mitwirkende, ODbL
+- Höhen: © Mapterhorn und 45 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), die Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
+- Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)
+- Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
 
-In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben aus dem jeweiligen Paket-Manifest. Details: [`public/data/README.md`](public/data/README.md).
+In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
 
 ## Grenzen
 
-- **Ruhrgebiet:** Das NRW-DGM ist ein reines Geländemodell. Die sichtbare Skyline besteht dort oft aus Bäumen und Häusern, die bis zu einige Grad über der DEM-Linie liegen. Der Aligner gewichtet Bild-Skyline oberhalb des Geländes schwächer, rastet bei sehr gleichförmiger Skyline aber bewusst nicht ein. Im Flachland sind die Labels der Hauptnutzen.
-- Die Missweisung ist eine Konstante pro Region (Garmisch +4,4°, Ruhr +2,9°); ein WMM-Modell steht noch aus.
+- **Flachland und Mittelgebirge:** Die Landes-DGMs sind reine Geländemodelle. Die sichtbare Skyline besteht dort oft aus Bäumen und Häusern, die bis zu einige Grad über der DEM-Linie liegen. Der Aligner gewichtet Bild-Skyline oberhalb des Geländes schwächer, rastet bei sehr gleichförmiger Skyline aber bewusst nicht ein. Im Flachland sind die Labels der Hauptnutzen.
+- Ziele kommen außerhalb von Garmisch nur aus Wikidata. Dort fehlen manche kleine Kuppen, die in OpenStreetMap stehen.
+- Das WMM2025 gilt bis Ende 2029.
 - Die Genauigkeit von Kompass, Pitch/Roll und FOV auf echten Geräten ist noch nicht gemessen; dafür ist der Messmodus da.
 - Wolken, Nebel und Gegenlicht verhindern das Einrasten. Die Linie bleibt dann gestrichelt.
 
 ## Dokumentation
 
+- [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md): Ausbau auf ganz Deutschland, Hosting-Entscheidung
 - [`docs/PLAN-GRATLINIE.md`](docs/PLAN-GRATLINIE.md): Plan, PO-Entscheidungen, Status
 - [`docs/TECHNISCHE-UNTERSUCHUNG.md`](docs/TECHNISCHE-UNTERSUCHUNG.md): Browser-, Lizenz- und Risikoanalyse von 0.1
 

@@ -1,0 +1,22 @@
+[
+{"id": "wd:Q21763311", "name": "Speelberg", "lat": 50.9078, "lon": 4.77287, "source": "wikidata", "links": 1, "kind": "peak", "relief": 61, "ele": 82, "eleSource": "wikidata"},
+{"id": "wd:Q21770260", "name": "Beninksberg", "lat": 50.94848, "lon": 4.80034, "source": "wikidata", "links": 4, "kind": "peak", "relief": 50, "ele": 59, "eleSource": "wikidata"},
+{"id": "wd:Q119840211", "name": "Hermansheuvel", "lat": 50.94242, "lon": 5.00908, "source": "wikidata", "links": 1, "kind": "peak", "relief": 50, "ele": 77, "eleSource": "wikidata"},
+{"id": "wd:Q21764535", "name": "Rijnrodeberg", "lat": 50.93809, "lon": 5.05302, "source": "wikidata", "links": 1, "kind": "peak", "relief": 49, "ele": 65, "eleSource": "wikidata"},
+{"id": "wd:Q21765642", "name": "Luienberg", "lat": 50.95799, "lon": 5.00496, "source": "wikidata", "links": 1, "kind": "peak", "relief": 43, "ele": 39, "eleSource": "wikidata"},
+{"id": "wd:Q21767184", "name": "Kauwberg", "lat": 50.99777, "lon": 5.03105, "source": "wikidata", "links": 1, "kind": "peak", "relief": 40, "ele": 59, "eleSource": "wikidata"},
+{"id": "wd:Q2022100", "name": "Willekensberg", "lat": 50.98567, "lon": 5.16701, "source": "wikidata", "links": 3, "kind": "peak", "relief": 38, "ele": 47, "eleSource": "wikidata"},
+{"id": "wd:Q21767256", "name": "Kloosterberg", "lat": 50.9701, "lon": 5.05302, "source": "wikidata", "links": 1, "kind": "peak", "relief": 33, "ele": 24, "eleSource": "wikidata"},
+{"id": "wd:Q21760212", "name": "Weefberg", "lat": 51.02801, "lon": 4.96788, "source": "wikidata", "links": 1, "kind": "peak", "relief": 33, "ele": 24, "eleSource": "wikidata"},
+{"id": "wd:Q21767860", "name": "Hollandse Berg", "lat": 51.02714, "lon": 5.12444, "source": "wikidata", "links": 1, "kind": "peak", "relief": 32, "ele": 35, "eleSource": "wikidata"},
+{"id": "wd:Q114839889", "name": "Galgenberg (Bolderberg)", "lat": 50.98999, "lon": 5.26451, "source": "wikidata", "links": 2, "kind": "peak", "relief": 31, "ele": 57, "eleSource": "dem"},
+{"id": "wd:Q2200396", "name": "Saffraanberg", "lat": 50.78206, "lon": 5.25078, "source": "wikidata", "links": 5, "kind": "peak", "relief": 27, "ele": 81, "eleSource": "wikidata"},
+{"id": "wd:Q21768737", "name": "Ekelenberg", "lat": 51.01159, "lon": 5.02831, "source": "wikidata", "links": 1, "kind": "peak", "relief": 26, "ele": 25, "eleSource": "wikidata"},
+{"id": "wd:Q21764743", "name": "Schemersberg", "lat": 50.98999, "lon": 5.44579, "source": "wikidata", "links": 1, "kind": "peak", "relief": 24, "ele": 72, "eleSource": "wikidata"},
+{"id": "wd:Q21767802", "name": "Hertberg", "lat": 51.06341, "lon": 4.91432, "source": "wikidata", "links": 1, "kind": "peak", "relief": 23, "ele": 18, "eleSource": "wikidata"},
+{"id": "wd:Q4549441", "name": "Kepkensberg", "lat": 51.08239, "lon": 5.11894, "source": "wikidata", "links": 1, "kind": "peak", "relief": 22, "ele": 43, "eleSource": "dem"},
+{"id": "wd:Q21767134", "name": "Kaaienberg", "lat": 51.01505, "lon": 5.27, "source": "wikidata", "links": 1, "kind": "peak", "relief": 16, "ele": 33, "eleSource": "wikidata"},
+{"id": "wd:Q4651111", "name": "Sacramentsberg", "lat": 50.99172, "lon": 5.26176, "source": "wikidata", "links": 5, "kind": "peak", "relief": 11, "ele": 31, "eleSource": "wikidata"},
+{"id": "wd:Q21760260", "name": "Wetsberg", "lat": 51.07376, "lon": 5.05028, "source": "wikidata", "links": 1, "kind": "peak", "relief": 10, "ele": 32, "eleSource": "wikidata"},
+{"id": "wd:Q21760120", "name": "Voortberg", "lat": 51.01764, "lon": 4.96513, "source": "wikidata", "links": 2, "kind": "peak", "relief": 2, "ele": 17, "eleSource": "wikidata"}
+]

@@ -16,11 +16,15 @@
       ]
     },
     {
-      "source": "/data/terrain/(.*)",
+      "source": "/data/terrain/(.*).dem",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=604800" },
         { "key": "Content-Type", "value": "application/octet-stream" }
       ]
+    },
+    {
+      "source": "/data/pois/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     },
     {
       "source": "/sw.js",

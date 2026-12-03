@@ -1,0 +1,22 @@
+[
+{"id": "wd:Q32678690", "name": "Oldedünen", "lat": 53.60931, "lon": 6.71831, "source": "wikidata", "links": 1, "kind": "hill", "relief": 25, "ele": 5, "eleSource": "wikidata"},
+{"id": "wd:Q32678800", "name": "Oldmanns Olde Dünen", "lat": 53.6087, "lon": 6.71659, "source": "wikidata", "links": 1, "kind": "hill", "relief": 18, "ele": 5, "eleSource": "wikidata"},
+{"id": "wd:Q32671455", "name": "Norddünen", "lat": 53.60178, "lon": 6.6802, "source": "wikidata", "links": 1, "kind": "hill", "relief": 16, "ele": 7, "eleSource": "wikidata"},
+{"id": "wd:Q32582415", "name": "Kobbedünen", "lat": 53.61542, "lon": 6.75024, "source": "wikidata", "links": 1, "kind": "hill", "relief": 15, "ele": 2, "eleSource": "wikidata"},
+{"id": "wd:Q32518785", "name": "Haakdünen", "lat": 53.66976, "lon": 6.88585, "source": "wikidata", "links": 1, "kind": "hill", "relief": 14, "ele": 4, "eleSource": "wikidata"},
+{"id": "wd:Q32750250", "name": "Süddünen", "lat": 53.57651, "lon": 6.67368, "source": "wikidata", "links": 1, "kind": "hill", "relief": 14, "ele": 4, "eleSource": "wikidata"},
+{"id": "wd:Q32510239", "name": "Große Kaap", "lat": 53.59831, "lon": 6.66819, "source": "wikidata", "links": 1, "kind": "hill", "relief": 13, "ele": 11, "eleSource": "dem"},
+{"id": "wd:Q32748921", "name": "Steernklippdünen", "lat": 53.60666, "lon": 6.765, "source": "wikidata", "links": 1, "kind": "hill", "relief": 13, "ele": 3, "eleSource": "wikidata"},
+{"id": "wd:Q32762354", "name": "Woldedünen", "lat": 53.57854, "lon": 6.70046, "source": "wikidata", "links": 1, "kind": "hill", "relief": 11, "ele": 5, "eleSource": "wikidata"},
+{"id": "wd:Q2454252", "name": "Oldenklooster", "lat": 53.36418, "lon": 6.85461, "source": "wikidata", "links": 3, "kind": "hill", "relief": 10, "ele": 8, "eleSource": "dem"},
+{"id": "wd:Q17454819", "name": "Eenumerhoogte", "lat": 53.34266, "lon": 6.78526, "source": "wikidata", "links": 1, "kind": "hill", "relief": 8, "ele": 7, "eleSource": "dem"},
+{"id": "wd:Q32680433", "name": "Ostdünen", "lat": 53.60055, "lon": 6.72964, "source": "wikidata", "links": 1, "kind": "hill", "relief": 8, "ele": 3, "eleSource": "wikidata"},
+{"id": "wd:Q931301", "name": "Oldorp", "lat": 53.40145, "lon": 6.65274, "source": "wikidata", "links": 5, "kind": "hill", "relief": 7, "ele": 7, "eleSource": "dem"},
+{"id": "wd:Q32389483", "name": "Bantjedünen", "lat": 53.59098, "lon": 6.7063, "source": "wikidata", "links": 1, "kind": "hill", "relief": 6, "ele": 3, "eleSource": "wikidata"},
+{"id": "wd:Q31913101", "name": "Bill", "lat": 53.66814, "lon": 6.90165, "source": "wikidata", "links": 1, "kind": "hill", "relief": 6, "ele": 4, "eleSource": "dem"},
+{"id": "wd:Q22796587", "name": "Randelweer", "lat": 53.33405, "lon": 6.78286, "source": "wikidata", "links": 1, "kind": "hill", "relief": 6, "ele": 4, "eleSource": "dem"},
+{"id": "wd:Q32130485", "name": "Memmert", "lat": 53.64209, "lon": 6.88585, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 2, "eleSource": "dem"},
+{"id": "wd:Q3209584", "name": "Wierhuizen", "lat": 53.34102, "lon": 6.83847, "source": "wikidata", "links": 3, "kind": "hill", "relief": 4, "ele": 2, "eleSource": "dem"},
+{"id": "wd:Q32520313", "name": "Haiddünen", "lat": 53.66854, "lon": 6.96653, "source": "wikidata", "links": 1, "kind": "hill", "relief": 2, "ele": 0, "eleSource": "dem"},
+{"id": "wd:Q1695555", "name": "Küstenfunkstelle Borkum", "lat": 53.57909, "lon": 6.66646, "source": "wikidata", "links": 1, "kind": "tower", "ele": 10, "eleSource": "dem"}
+]

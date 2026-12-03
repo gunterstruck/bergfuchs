@@ -43,8 +43,14 @@ export const DEFAULT_LABEL_LAYOUT: Omit<LabelLayoutOptions, 'width' | 'height'> 
 
 const KIND_WEIGHT: Record<PoiKind, number> = { peak: 1_000, tower: 700, hill: 500, building: 400, castle: 300 };
 
-export function labelPriority(kind: PoiKind, ele: number, distance: number, prominence?: number): number {
-  return KIND_WEIGHT[kind] + (prominence ?? 0) * 0.5 + ele * 0.1 - distance / 100;
+/**
+ * Importance of a label. relief: how far a summit rises above its surroundings (capped, because in
+ * the Alps almost every summit rises far); links: number of Wikipedia language versions, a robust
+ * measure of how well known a place is. Distance counts logarithmically: 90 km is hardly less
+ * relevant than 75 km, but a hill 2 km away is.
+ */
+export function labelPriority(kind: PoiKind, ele: number, distance: number, relief = 0, links = 0): number {
+  return KIND_WEIGHT[kind] + Math.min(relief, 800) * 0.3 + ele * 0.08 + 90 * Math.log1p(links) - 160 * Math.log(Math.max(distance, 500) / 1000);
 }
 
 /** Greedy layout: most important labels first, stacked in rows above their point without overlap. */

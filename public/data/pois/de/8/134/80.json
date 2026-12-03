@@ -1,0 +1,8 @@
+[
+{"id": "wd:Q23736716", "name": "Tastebjerg", "lat": 55.00312, "lon": 9.52532, "source": "wikidata", "links": 1, "kind": "hill", "relief": 73, "ele": 73, "eleSource": "dem"},
+{"id": "wd:Q23752062", "name": "Galgebjerg", "lat": 55.01789, "lon": 9.55793, "source": "wikidata", "links": 1, "kind": "hill", "relief": 53, "ele": 53, "eleSource": "dem"},
+{"id": "wd:Q23753397", "name": "Smedebjerg", "lat": 55.02635, "lon": 9.68737, "source": "wikidata", "links": 1, "kind": "hill", "relief": 34, "ele": 34, "eleSource": "dem"},
+{"id": "wd:Q23738339", "name": "Stagebjerg", "lat": 55.10204, "lon": 8.52934, "source": "wikidata", "links": 1, "kind": "hill", "relief": 18, "ele": 18, "eleSource": "dem"},
+{"id": "wd:Q23747188", "name": "Høstbjerg", "lat": 55.1572, "lon": 8.5441, "source": "wikidata", "links": 3, "kind": "hill", "relief": 16, "ele": 16, "eleSource": "dem"},
+{"id": "wd:Q23744958", "name": "Løgpold", "lat": 54.9848, "lon": 9.33512, "source": "wikidata", "links": 1, "kind": "hill", "relief": 14, "ele": 43, "eleSource": "dem"}
+]

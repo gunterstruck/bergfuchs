@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeDemTile, decodeTerrarium, decodeTerrariumPixels, encodeRowDelta } from './demCodec';
+import { decodeDemTile, decodePlanarVarint, decodeTerrarium, decodeTerrariumPixels, encodePlanarVarint, encodeRowDelta } from './demCodec';
 import { apparentElevation, curvatureDrop, destination } from './geodesy';
 import { computeHorizon, skylineAt } from './horizonProfile';
 import type { HeightSampler } from './demSampler';
@@ -24,6 +24,22 @@ describe('Terrarium und .dem', () => {
     expect(Array.from(await decodeDemTile(raw, size))).toEqual(heights);
     const zipped = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     expect(Array.from(await decodeDemTile(zipped, size))).toEqual(heights);
+  });
+
+  it('kodiert und dekodiert v2 (planar, zigzag, varint) bis an die Int16-Grenzen', async () => {
+    const size = 4;
+    const heights = [0, 10, -5, 2962, 4000, 3999, 4001, 100, 1, 2, 3, 4, -400, 0, 32767, -32768];
+    const raw = encodePlanarVarint(heights, size);
+    expect(Array.from(decodePlanarVarint(raw, size))).toEqual(heights);
+    expect(Array.from(await decodeDemTile(raw, size, 'gzip-varint-zigzag-planar'))).toEqual(heights);
+    expect(() => decodePlanarVarint(raw.subarray(0, raw.length - 1), size)).toThrow(RangeError);
+  });
+
+  it('liest v2-Kacheln, die das Python-Build-Skript erzeugt hat', async () => {
+    // python3: build_terrain_pack.encode_dem(np.array(heights).reshape(4, 4)), base64
+    const fromPython = Uint8Array.from(atob('H4sIAAAAAAAC/2MQkV2nd8BOVGl59l47FsY/NgvZ5rH9+c/8/z87AAv1ug4bAAAA'), (c) => c.charCodeAt(0));
+    const heights = [0, 10, -5, 2962, 4000, 3999, 4001, 100, 1, 2, 3, 4, -400, 0, 32767, -32768];
+    expect(Array.from(await decodeDemTile(fromPython, 4, 'gzip-varint-zigzag-planar'))).toEqual(heights);
   });
 });
 

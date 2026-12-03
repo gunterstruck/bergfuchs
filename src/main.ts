@@ -6,7 +6,6 @@ import { exportMeasurement } from './app/measurement';
 import { startRearCamera, stopCamera } from './camera/camera';
 import { normalizeDegrees, signedAngleDifference } from './geo/angles';
 import { haversineDistance } from './geo/distance';
-import { loadPois } from './peaks/loadPeaks';
 import { nearbyPlaces } from './places/filterPlaces';
 import { loadReferencePlaces } from './places/loadPlaces';
 import { initialBearing } from './geo/bearing';
@@ -18,9 +17,12 @@ import { coverIntrinsics, focalFromLongSideFov, project, type Intrinsics, type P
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
 import { watchLocation, type LocationReading } from './sensors/location';
 import { requestOrientationPermission, watchOrientation } from './sensors/orientation';
+import { declinationAt } from './sensors/wmm';
 import { HorizonClient, type HorizonResult } from './terrain/horizonClient';
 import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
+import { packTilesAround } from './terrain/tileSource';
+import { poiTilesAround } from './peaks/loadPeaks';
 import type { OrientationReading, Peak, ReferencePlace } from './types';
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
 import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.worker';
@@ -69,7 +71,8 @@ interface State {
   demo: DemoSpot | null;
   regions: RegionInfo[];
   region: RegionInfo | null;
-  pois: Map<string, Peak[]>;
+  /** Magnetic declination at the current location (WMM2025), degrees east. */
+  declination: number | null;
   places: ReferencePlace[];
   location: LocationReading | null;
   orientation: OrientationReading | null;
@@ -99,7 +102,7 @@ const state: State = {
   demo: null,
   regions: [],
   region: null,
-  pois: new Map(),
+  declination: null,
   places: [],
   location: null,
   orientation: null,
@@ -255,18 +258,19 @@ function lineMode(now: number): LineMode {
 
 // ---------- terrain / horizon ----------
 
-async function ensurePois(region: RegionInfo): Promise<Peak[]> {
-  const cached = state.pois.get(region.id);
-  if (cached) return cached;
-  const pois = await loadPois(region.pois);
-  state.pois.set(region.id, pois);
-  return pois;
+/** Label points within the largest label distance (100 km), loaded tile by tile. */
+function poisAround(region: RegionInfo, location: { lat: number; lon: number }): Promise<Peak[]> {
+  return region.poiStore.around(location.lat, location.lon, 100_000);
+}
+
+function updateDeclination(location: { lat: number; lon: number; altitude?: number | null }): void {
+  state.declination = declinationAt(location.lat, location.lon, location.altitude ?? 0);
 }
 
 function renderAttribution(): void {
   const list = byId('attribution-list');
   const items: { text: string; url?: string }[] = [];
-  for (const text of state.region?.poiAttribution ?? ['© OpenStreetMap-Mitwirkende, ODbL', 'Wikidata (CC0)']) {
+  for (const text of state.region?.poiStore.index.attribution ?? ['Wikidata (CC0)']) {
     items.push({ text, url: text.includes('OpenStreetMap') ? 'https://www.openstreetmap.org/copyright' : undefined });
   }
   for (const entry of state.horizon?.attribution ?? []) items.push(entry);
@@ -299,7 +303,7 @@ async function maybeUpdateHorizon(): Promise<void> {
   state.horizonPending = true;
   setStatus(`Berechne Horizont · ${region.name}`);
   try {
-    const pois = await ensurePois(region);
+    const pois = await poisAround(region, location);
     horizonClient ??= new HorizonClient();
     const result = await horizonClient.compute(region.terrain, { lat: location.lat, lon: location.lon }, pois);
     state.horizon = result;
@@ -316,6 +320,45 @@ async function maybeUpdateHorizon(): Promise<void> {
   } finally {
     state.horizonPending = false;
   }
+}
+
+/**
+ * Fetches every terrain and label tile the current location needs, so the service worker keeps
+ * them (CacheFirst) for use without network, e.g. before a hike.
+ */
+async function saveOffline(): Promise<void> {
+  const region = state.region;
+  const location = state.horizonAt ?? state.location;
+  if (!region || !location) {
+    showToast('Erst den Standort bestimmen, dann speichern.');
+    return;
+  }
+  const urls = [
+    `${region.terrain}manifest.json`,
+    `${region.pois}index.json`,
+    ...packTilesAround(region.manifest, location.lat, location.lon, 150_000).map((tile) => `${region.terrain}${tile.z}/${tile.x}/${tile.y}.dem`),
+    ...poiTilesAround(region.poiStore.index, location.lat, location.lon, 100_000).map(({ x, y }) => region.poiStore.tileUrl(x, y)),
+  ];
+  let done = 0;
+  let bytes = 0;
+  let failed = 0;
+  const queue = [...urls];
+  const worker = async () => {
+    for (let url = queue.shift(); url; url = queue.shift()) {
+      try {
+        const response = await fetch(url);
+        if (response.ok) bytes += (await response.arrayBuffer()).byteLength;
+        else failed += 1;
+      } catch {
+        failed += 1;
+      }
+      done += 1;
+      if (done % 25 === 0) showToast(`Offline speichern … ${done}/${urls.length}`);
+    }
+  };
+  showToast(`Offline speichern … 0/${urls.length}`);
+  await Promise.all(Array.from({ length: 6 }, worker));
+  showToast(failed ? `${failed} von ${urls.length} Dateien fehlen, bitte mit Netz wiederholen.` : `Umgebung offline gespeichert · ${urls.length} Dateien, ${(bytes / 1e6).toFixed(1)} MB`);
 }
 
 // ---------- automatic alignment ----------
@@ -458,7 +501,7 @@ function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height:
       id: String(poi.id),
       x: p.x,
       y: p.y,
-      priority: labelPriority(poi.kind, poi.ele, poi.distance, poi.prominence),
+      priority: labelPriority(poi.kind, poi.ele, poi.distance, poi.relief ?? poi.prominence, poi.links),
       title: poi.name,
       subtitle: `${poi.ele} m · ${(poi.distance / 1000).toFixed(1)} km${poi.kind === 'peak' ? '' : ` · ${kindLabel(poi.kind)}`}`,
       kind: poi.kind,
@@ -534,7 +577,7 @@ function updateBanner(): void {
   let message = '';
   const reading = state.orientation;
   if (!state.demo) {
-    if (state.location && !regionFor(state.regions, state.location)) message = 'Hier gibt es noch keine Höhendaten. Regionen: Garmisch-Partenkirchen sowie Essen-Süd, Hattingen und Velbert.';
+    if (state.location && !regionFor(state.regions, state.location)) message = 'Hier gibt es noch keine Höhendaten. BergFuchs kennt bisher Deutschland samt 20 km Grenzgebiet.';
     else if (state.horizonError) message = `Höhendaten: ${state.horizonError}`;
     else if (reading?.source === 'relative-orientation') message = 'Dieser Browser liefert keinen absoluten Kompass. Probiere Chrome (Android) oder Safari (iOS).';
     else if (reading?.needsCalibration) message = 'Kompass ungenau: Bewege das Handy ein paarmal in Form einer Acht.';
@@ -550,7 +593,7 @@ function renderDebug(now: number): void {
   const sensor = currentSensorPose();
   byId('gps-value').textContent = location ? `${location.lat.toFixed(5)}, ${location.lon.toFixed(5)}` : 'wartet …';
   byId('accuracy-value').textContent = location ? `± ${Math.round(location.accuracy)} m` : '–';
-  byId('region-value').textContent = state.region?.name ?? 'keine';
+  byId('region-value').textContent = `${state.region?.name ?? 'keine'}${state.declination !== null ? ` · Missw. ${signed(state.declination)}` : ''}`;
   byId('ground-value').textContent = state.horizon ? `${state.horizon.horizon.groundHeight.toFixed(0)} m` : '–';
   byId('heading-value').textContent = fmt(sensor?.heading);
   byId('source-value').textContent = state.demo ? 'Demo' : `${(reading?.source ?? 'unavailable').replaceAll('-', ' ')} · ${reading?.accuracy != null ? `±${reading.accuracy.toFixed(0)}°` : '–'}`;
@@ -659,6 +702,7 @@ async function start(demo: DemoSpot | null): Promise<void> {
   if (demo) {
     demoHeadingInput.value = String(demo.heading);
     state.location = { lat: demo.lat, lon: demo.lon, altitude: null, accuracy: 5, altitudeAccuracy: null, timestamp: Date.now() };
+    updateDeclination(state.location);
     permissionCard.hidden = true;
     setStatus(`Demo · ${demo.label}`);
     await maybeUpdateHorizon();
@@ -669,7 +713,12 @@ async function start(demo: DemoSpot | null): Promise<void> {
     permissionMessage.textContent = 'Bitte erlaube jetzt Kamera, Standort und Bewegungssensoren.';
     const orientationPermission = requestOrientationPermission();
     stopLocation = watchLocation(
-      (reading) => { state.location = reading; void maybeUpdateHorizon(); },
+      (reading) => {
+        state.location = reading;
+        // A rough fix is plenty for the declination (it changes by ~1° per 100 km).
+        updateDeclination(reading);
+        void maybeUpdateHorizon();
+      },
       (message) => showError(message),
     );
     const cameraPromise = startRearCamera(video);
@@ -678,7 +727,7 @@ async function start(demo: DemoSpot | null): Promise<void> {
     stopOrientation = watchOrientation((reading) => {
       state.orientation = reading;
       updateSmoothedPose(reading);
-    }, () => state.region?.declination ?? regionFor(state.regions, state.location ?? { lat: 0, lon: 0 })?.declination ?? 0);
+    }, () => state.declination ?? 0);
     cameraStream = await cameraPromise;
     permissionCard.hidden = true;
     setStatus('Live · warte auf GPS');
@@ -706,6 +755,7 @@ function close(): void {
   state.horizon = null;
   state.horizonAt = null;
   state.region = null;
+  state.declination = null;
   state.lastAlign = null;
   state.detected = null;
   state.selectedLabel = null;
@@ -738,6 +788,7 @@ byId('reset-alignment').addEventListener('click', () => {
   saveAlignment();
   showToast('Ausrichtung zurückgesetzt');
 });
+byId('save-offline').addEventListener('click', () => void saveOffline());
 byId('save-measurement').addEventListener('click', async () => {
   const sensor = currentSensorPose();
   const size = sourceSize();

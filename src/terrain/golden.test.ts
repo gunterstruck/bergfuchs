@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { computeHorizon, skylineAt } from './horizonProfile';
 import { targetVisibility } from './visibility';
 import { loadRegionSampler } from './fsFetcher.testutil';
+import { manifestCovers } from './tileSource';
+import { visiblePois } from './poiVisibility';
 
 // Ortsmitte Garmisch (Marienplatz)
 const GARMISCH = { lat: 47.4925, lon: 11.0957 };
@@ -43,9 +45,9 @@ function expectOnSkyline(
   expect(Math.abs(peak.elevation - reference.elevation)).toBeLessThan(0.2);
 }
 
-describe('Golden Test Garmisch (echtes Höhenpaket)', async () => {
-  const town = await horizonFor('garmisch', GARMISCH);
-  const wank = await horizonFor('garmisch', WANK);
+describe('Golden Test Garmisch (Deutschland-Paket)', async () => {
+  const town = await horizonFor('de', GARMISCH);
+  const wank = await horizonFor('de', WANK);
 
   it('Ortsmitte: Alpspitze sichtbar, Azimut und Elevation ±0,2°', () => {
     expectOnSkyline(town.sampler, town.horizon, GARMISCH, ALPSPITZE, 0.6);
@@ -70,11 +72,11 @@ describe('Golden Test Garmisch (echtes Höhenpaket)', async () => {
   });
 });
 
-describe('Ruhrgebiet-Süd (echtes Höhenpaket)', async () => {
+describe('Ruhrgebiet-Süd (Deutschland-Paket)', async () => {
   // Hattingen, Isenberg (Gipfelplateau)
   const HATTINGEN = { lat: 51.386111, lon: 7.149444 };
-  const { pack, sampler } = await loadRegionSampler('ruhr-sued', HATTINGEN.lat, HATTINGEN.lon, 60_000);
-  const horizon = computeHorizon(sampler, HATTINGEN, { maxDistance: pack.coverageRadius(HATTINGEN.lat, HATTINGEN.lon), maxTerrainHeight: pack.maxLoadedHeight() + 5 });
+  const { pack, sampler } = await loadRegionSampler('de', HATTINGEN.lat, HATTINGEN.lon);
+  const horizon = computeHorizon(sampler, HATTINGEN, { maxDistance: 150_000, maxTerrainHeight: pack.maxLoadedHeight() + 5 });
 
   it('liefert eine vollständige, flache Skyline', () => {
     const values = Array.from(horizon.elevation);
@@ -90,8 +92,47 @@ describe('Ruhrgebiet-Süd (echtes Höhenpaket)', async () => {
   });
 });
 
+describe('Deutschland: Abdeckung, Gipfelhöhen, Fernsicht', async () => {
+  const { pack } = await loadRegionSampler('de', GARMISCH.lat, GARMISCH.lon, 1_000);
+
+  it('deckt Deutschland samt Grenzgebiet ab, aber nicht Paris oder Prag', () => {
+    const inside = [[54.78, 9.43], [51.152, 14.987], [47.66, 9.18], [50.776, 6.084], [53.55, 10.0], [47.56, 7.59]];
+    for (const [lat, lon] of inside) expect(manifestCovers(pack.manifest, lat, lon)).toBe(true);
+    expect(manifestCovers(pack.manifest, 48.85, 2.35)).toBe(false);
+    expect(manifestCovers(pack.manifest, 50.08, 14.42)).toBe(false);
+  });
+
+  it('braucht pro Standort höchstens ~260 Kacheln (fein nur im Nahbereich)', () => {
+    for (const [lat, lon] of [[GARMISCH.lat, GARMISCH.lon], [51.7991, 10.6156], [54.78, 9.43]]) {
+      const tiles = pack.tilesAround(lat, lon, 150_000);
+      expect(tiles.length).toBeLessThan(260);
+      expect(tiles.filter((tile) => tile.z === 12).length).toBeLessThan(130);
+    }
+  });
+
+  for (const [name, at, height] of [
+    ['Feldberg (1493 m)', { lat: 47.874, lon: 8.0047 }, 1493],
+    ['Brocken (1141 m)', { lat: 51.7991, lon: 10.6156 }, 1141],
+  ] as const) {
+    it(`Standorthöhe ${name} aus dem DEM ±5 m`, async () => {
+      const { sampler } = await loadRegionSampler('de', at.lat, at.lon, 2_000);
+      expect(Math.abs(sampler.heightAt(at.lat, at.lon, 0) - height)).toBeLessThan(5);
+    });
+  }
+
+  it('München (Olympiaberg): Zugspitze in 93 km sichtbar', async () => {
+    const MUENCHEN = { lat: 48.1693, lon: 11.5525 };
+    const { sampler, horizon } = await horizonFor('de', MUENCHEN);
+    const zugspitze = targetVisibility(sampler, MUENCHEN, horizon.observerHeight, ZUGSPITZE);
+    expect(zugspitze.visible).toBe(true);
+    expect(zugspitze.distance).toBeGreaterThan(92_000);
+    expect(zugspitze.bearing).toBeCloseTo(207.2, 0);
+    expect(zugspitze.elevation).toBeGreaterThan(0.9);
+  }, 20_000);
+});
+
 describe('Performance', async () => {
-  const { pack, sampler } = await loadRegionSampler('garmisch', GARMISCH.lat, GARMISCH.lon);
+  const { pack, sampler } = await loadRegionSampler('de', GARMISCH.lat, GARMISCH.lon);
   it('Horizont für 65° FOV in 0,1°-Schritten unter 1 s', () => {
     const started = performance.now();
     computeHorizon(sampler, GARMISCH, { azimuthStart: 190, azimuthSpan: 65, maxTerrainHeight: pack.maxLoadedHeight() + 5, maxDistance: 150_000 });
@@ -106,4 +147,30 @@ describe('Performance', async () => {
     console.info(`360° Horizont: ${elapsed.toFixed(0)} ms, ${horizon.ridges.length} Gratlinien`);
     expect(elapsed).toBeLessThan(8_000);
   });
+});
+
+describe('Vorfilter der Sichtbarkeit (Skyline statt Strahl)', async () => {
+  for (const [name, at] of [['Garmisch', GARMISCH], ['München', { lat: 48.1693, lon: 11.5525 }]] as const) {
+    it(`${name}: versteckt keinen sichtbaren Punkt und spart Strahlen`, async () => {
+      const { sampler, horizon } = await horizonFor('de', at);
+      // Raster aus Geländepunkten bis 90 km, je 1,5 km, 5 m über dem DEM
+      const targets = [];
+      for (let dy = -90; dy <= 90; dy += 1.5) {
+        for (let dx = -90; dx <= 90; dx += 1.5) {
+          const lat = at.lat + dy / 111.32;
+          const lon = at.lon + dx / (111.32 * Math.cos((at.lat * Math.PI) / 180));
+          const ground = sampler.heightAt(lat, lon, Math.hypot(dx, dy) * 1000);
+          if (Number.isFinite(ground)) targets.push({ id: targets.length, name: 'p', lat, lon, ele: ground + 5, kind: 'peak' as const, relief: 400 });
+        }
+      }
+      const t0 = performance.now();
+      const full = visiblePois(sampler, at, horizon.observerHeight, targets);
+      const t1 = performance.now();
+      const filtered = visiblePois(sampler, at, horizon.observerHeight, targets, 150, horizon);
+      const t2 = performance.now();
+      expect(filtered.map((poi) => poi.id)).toEqual(full.map((poi) => poi.id));
+      console.info(`${name}: ${targets.length} Punkte, ${full.length} sichtbar, Strahlen ${(t1 - t0).toFixed(0)} ms, mit Vorfilter ${(t2 - t1).toFixed(0)} ms`);
+      expect(t2 - t1).toBeLessThan(t1 - t0);
+    }, 60_000);
+  }
 });

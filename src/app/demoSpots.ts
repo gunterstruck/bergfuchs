@@ -13,6 +13,9 @@ export const DEMO_SPOTS: DemoSpot[] = [
   { id: 'essen', label: 'Essen-Süd · Neue Isenburg', lat: 51.410278, lon: 7.031111, heading: 335 },
   { id: 'hattingen', label: 'Hattingen · Isenberg', lat: 51.386111, lon: 7.149444, heading: 50 },
   { id: 'velbert', label: 'Velbert · Blick nach Essen', lat: 51.3325, lon: 7.0480, heading: 349 },
+  { id: 'feldberg', label: 'Schwarzwald · Feldberg', lat: 47.8740, lon: 8.0047, heading: 225 },
+  { id: 'brocken', label: 'Harz · Brocken', lat: 51.7991, lon: 10.6156, heading: 180 },
+  { id: 'muenchen', label: 'München · Olympiaberg', lat: 48.1693, lon: 11.5525, heading: 190 },
 ];
 
 export function demoSpot(id: string | null): DemoSpot {

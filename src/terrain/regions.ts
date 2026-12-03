@@ -1,35 +1,41 @@
-import { haversineDistance } from '../geo/distance';
 import type { Coordinates } from '../types';
+import { loadPoiIndex, PoiStore } from '../peaks/loadPeaks';
+import { manifestCovers, type TerrainManifest } from './tileSource';
 
-export interface RegionInfo {
+/** Entry of public/data/regions.json. */
+export interface RegionConfig {
   id: string;
   name: string;
-  center: { lat: number; lon: number };
-  radiusKm: number;
   /** Base URL of the terrain pack, ending in a slash. */
   terrain: string;
+  /** Base URL of the tiled label points, ending in a slash. */
   pois: string;
-  /** Magnetic declination in degrees east (approximation for the region; TODO WMM). */
-  declination: number;
-  poiAttribution: string[];
 }
 
+export interface RegionInfo extends RegionConfig {
+  manifest: TerrainManifest;
+  poiStore: PoiStore;
+}
+
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`${url} konnte nicht geladen werden (${response.status}).`);
+  return (await response.json()) as T;
+}
+
+/** Regions with their terrain manifest (coverage) and label index; small files from the own origin. */
 export async function loadRegions(signal?: AbortSignal): Promise<RegionInfo[]> {
-  const response = await fetch('/data/regions.json', { signal });
-  if (!response.ok) throw new Error(`Regionsliste konnte nicht geladen werden (${response.status}).`);
-  return (await response.json()) as RegionInfo[];
+  const configs = await fetchJson<RegionConfig[]>('/data/regions.json', signal);
+  return Promise.all(configs.map(async (config) => {
+    const [manifest, index] = await Promise.all([
+      fetchJson<TerrainManifest>(`${config.terrain}manifest.json`, signal),
+      loadPoiIndex(config.pois, signal),
+    ]);
+    return { ...config, manifest, poiStore: new PoiStore(config.pois, index) };
+  }));
 }
 
-/** The region whose centre is closest, if the observer lies within its radius. */
+/** The first region whose finest terrain level covers the observer. */
 export function regionFor(regions: RegionInfo[], observer: Coordinates): RegionInfo | null {
-  let best: RegionInfo | null = null;
-  let bestDistance = Infinity;
-  for (const region of regions) {
-    const distance = haversineDistance(observer, region.center);
-    if (distance <= region.radiusKm * 1000 && distance < bestDistance) {
-      best = region;
-      bestDistance = distance;
-    }
-  }
-  return best;
+  return regions.find((region) => manifestCovers(region.manifest, observer.lat, observer.lon)) ?? null;
 }
