@@ -16,7 +16,7 @@
     "radiusKm": 40,
     "terrain": "/data/terrain/ruhr-sued/",
     "pois": "/data/regions/ruhr-sued-pois.json",
-    "declination": 3.0,
+    "declination": 2.9,
     "poiAttribution": ["Wikidata (CC0)"]
   }
 ]

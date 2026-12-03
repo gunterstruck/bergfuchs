@@ -6,6 +6,24 @@ Stand: 3. Dezember 2026 · Rolle: Product Owner · Grundlage: Machbarkeitsstudie
 
 Über dem Kamerabild liegt eine sehr transparente Linie, die der echten Bergsilhouette folgt. Gipfelnamen sitzen genau am Gipfelpunkt und erscheinen nur, wenn der Gipfel vom Standort aus wirklich sichtbar ist. Die Linie kommt aus dem Höhenmodell, nicht aus dem Kamerabild. Das Kamerabild dient nur dazu, Kompass, Neigung und Rollwinkel zu korrigieren.
 
+## Status (umgesetzt in diesem Branch)
+
+| Meilenstein | Stand | Nachweis |
+|---|---|---|
+| M1 Terrain und Horizont | fertig | Golden Tests gegen die echten Pakete (Alpspitze, Zugspitze ±0,2°), 360°-Horizont ≈ 0,6 s in Node und ≈ 1 s im Browser-Worker (inkl. Laden) |
+| M1 Overlay, Labels, Sensorik, manuelle Ausrichtung | fertig | Projektions-, Anker-, Gesten- und Orientierungstests; Schreibtisch-Demo |
+| M2 Automatisches Einrasten | fertig (synthetisch und in der Demo geprüft) | Median 0,10° bei ±8° Kursfehler und 20 % Verdeckung; Demo holt simulierte +6°/+1° in ~1,4 s zurück |
+| M3 Schnittstelle SkySegmenter | vorbereitet | `src/vision/skySegmenter.ts`, `skyProbability` in `extractSkyline` |
+| Zusatz: Region Essen-Süd · Hattingen · Velbert | fertig | NRW-DGM1-Paket, ~100 Ziele aus Wikidata (Hügel, Burgen, Türme, Sender Langenberg, Essener Hochhäuser) |
+| Abnahme auf echten Geräten | **offen** | Phase-0-Messkampagne mit `?debug=1` |
+
+### Erkenntnisse aus der Umsetzung
+
+- Von der Ortsmitte Garmisch liegt der Zugspitzgipfel laut DEM etwa 0,5° hinter dem Waxensteinkamm. Der Golden Test prüft deshalb die Zugspitze vom Wank aus und hält den Befund von der Ortsmitte als eigenen Test fest. Vor Ort verifizieren.
+- Breite Gipfel verdecken sich mit ihrer eigenen Schulter. Die Sichtbarkeitsprüfung ignoriert darum die letzten 8 % (mindestens 300 m) vor dem Ziel.
+- Ein zusätzliches Gate „Skyline zu gleichförmig“ (Kostenanstieg bei ±0,5° Kurs) verhindert Fehl-Einrasten bei glatten Silhouetten. Im Ruhrgebiet greift es fast immer, dort rastet die Linie bewusst nicht ein.
+- Im Ruhrgebiet bilden Bäume und Gebäude die sichtbare Skyline, das DGM nicht. Labels sind dort der Hauptnutzen.
+
 ## PO-Entscheidungen
 
 | Frage | Entscheidung | Begründung |
@@ -20,6 +38,7 @@ Stand: 3. Dezember 2026 · Rolle: Product Owner · Grundlage: Machbarkeitsstudie
 | Ausrichtung MVP | Ziehen (Heading/Pitch), Pinch (FOV), Gipfel-Anker (1 Anker → Heading + Pitch, 2 Anker → zusätzlich Roll), gespeichert pro Bildschirmausrichtung | Wie bei PeakFinder. Liefert ohne Computer Vision sofort eine passende Linie. |
 | Einrasten (M2) | Klassisch: Sobel + Himmel-Prior + Dynamic Programming auf 320 px, robuste Registrierung, drei Gates | Kein OpenCV.js, kein ML-Laufzeitrisiko auf iOS |
 | ML (M3) | Nur Schnittstelle `SkySegmenter` | Laut Studie ist ONNX auf iOS noch instabil. |
+| Zweite Region | Essen-Süd, Hattingen, Velbert (Wunsch des Auftraggebers), Ziele aus Wikidata statt Overpass | Overpass war bei der Extraktion nicht erreichbar; Wikidata ist CC0 und liefert auch Türme und Burgen |
 | Lieferung | Ein Branch, ein Draft-PR, je Meilenstein eigene Commits | In dieser Sitzung darf nur ein Branch gepusht werden. Die Meilensteine sind trotzdem getrennt reviewbar. |
 
 ## Meilensteine und Umfang

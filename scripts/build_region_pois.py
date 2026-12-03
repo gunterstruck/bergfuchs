@@ -12,7 +12,7 @@ sits on the top of the structure.
 Usage:
   python3 scripts/build_region_pois.py --region ruhr-sued --bbox 51.25,6.85,51.50,7.35
   python3 scripts/build_region_pois.py --region garmisch --bbox 47.18,10.62,47.80,11.58 \
-      --merge-osm public/data/regions/garmisch-osm.json
+      --merge-osm scripts/data/garmisch-osm.json
 """
 
 from __future__ import annotations

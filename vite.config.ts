@@ -5,11 +5,11 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*', 'data/*.json'],
+      includeAssets: ['icons/*', 'data/*.json', 'data/regions/*.json'],
       manifest: {
         name: 'BergFuchs – Berge erkennen',
         short_name: 'BergFuchs',
-        description: 'Berge lokal mit Kamera, Standort und Blickrichtung beschriften.',
+        description: 'Gratlinie und Gipfelnamen lokal über dem Kamerabild.',
         theme_color: '#0d9488',
         background_color: '#f8fafc',
         display: 'standalone',
@@ -26,7 +26,19 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,json}']
+        globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        // Terrain tiles are large: cached when first used, not at install.
+        globIgnores: ['data/terrain/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/terrain/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bergfuchs-terrain-v1',
+              expiration: { maxEntries: 400 },
+            },
+          },
+        ],
       }
     })
   ]
