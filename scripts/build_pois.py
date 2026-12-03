@@ -381,17 +381,24 @@ def main() -> None:
             entry.pop("links")
         merged.append(entry)
 
-    # Duplicates: the same summit in the OSM extract (400 m) or two Wikidata items of one kind (120 m).
+    # Duplicates: the same summit in the OSM extract (400 m), two Wikidata items of one kind (120 m) or
+    # of the same name (300 m). Peak and hill count as one kind: Wikidata often has both for one summit.
+    def family(kind: str) -> str:
+        return "summit" if kind in ("peak", "hill") else kind
+
+    def duplicate_distance(entry: dict, other: dict) -> float:
+        if other["source"] == "osm" and family(entry["kind"]) == "summit":
+            return 400
+        if family(other["kind"]) != family(entry["kind"]):
+            return 0
+        return 300 if other["name"] == entry["name"] else 120
+
     result: list[dict] = []
     grid: dict[tuple[int, int], list[dict]] = {}
-    for entry in sorted(merged, key=lambda item: (item["source"] != "osm", -item.get("relief", 0))):
+    for entry in sorted(merged, key=lambda item: (item["source"] != "osm", -item.get("relief", 0), -item.get("links", 0))):
         cell = (round(entry["lat"] * 100), round(entry["lon"] * 60))
         neighbours = [o for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o in grid.get((cell[0] + dy, cell[1] + dx), [])]
-        duplicate = next((
-            other for other in neighbours
-            if ((other["source"] == "osm" and entry["kind"] in ("peak", "hill")) or other["kind"] == entry["kind"])
-            and haversine(entry, other) < (400 if other["source"] == "osm" else 120)
-        ), None)
+        duplicate = next((other for other in neighbours if haversine(entry, other) < duplicate_distance(entry, other)), None)
         if duplicate is not None:
             # Keep how well known the summit is, even if the OSM point wins.
             if entry.get("links", 0) > duplicate.get("links", 0):

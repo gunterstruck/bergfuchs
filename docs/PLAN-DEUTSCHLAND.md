@@ -27,7 +27,7 @@ Diese Entscheidung revidiert meine erste Einschätzung („gehört nicht mehr in
 | Quellenangaben automatisch aus der Abdeckungskarte von Mapterhorn | fertig | alle 16 Bundesländer und die Nachbarländer im Randgebiet, mit Lizenz |
 | Laden nach Bedarf: jede Stufe nur bis zur Entfernung, ab der der Sampler sie nutzt; alte Kacheln werden verworfen | fertig | ≈ 200–230 Kacheln und 5,6–7,7 MB pro neuem Standort, danach Cache |
 | Missweisung aus dem WMM2025 statt Konstante pro Region | fertig | trifft die zwölf NOAA-Testwerte auf 0,006° genau; Deutschland Ende 2026: +3,1° (Aachen) bis +5,4° (Görlitz) |
-| Ziele deutschlandweit, gekachelt (z8) | fertig | Wikidata (CC0) plus 15 OSM-Gipfel um Garmisch; Gipfel auf den DEM-Gipfelpunkt gerückt, Geländemaß „Relief“ (Höhe über dem tiefsten Punkt im 2-km-Umkreis) |
+| Ziele deutschlandweit, gekachelt (z8) | fertig | 46 082 Ziele in 76 Kacheln, 8,2 MB; 1–2 MB pro Standort. Wikidata (CC0) plus 15 OSM-Gipfel um Garmisch; Gipfel auf den DEM-Gipfelpunkt gerückt, Geländemaß „Relief“ (Höhe über dem tiefsten Punkt im 2-km-Umkreis) |
 | Beschriftungsweite nach Relief, Rang nach Relief, Höhe, Bekanntheit (Wikipedia-Sprachversionen) und log. Entfernung | fertig | Zugspitze steht von München aus (93 km) vor allen nahen Karwendelgipfeln |
 | Vorfilter der Sichtbarkeit über die 360°-Skyline | fertig | versteckt nachweislich keinen sichtbaren Punkt; Garmisch 2,6 s → 0,02 s für 14 641 Testpunkte |
 | „Umgebung offline speichern“ (Messpanel) | fertig | lädt alle Kacheln des Standorts in den Service-Worker-Cache |

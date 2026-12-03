@@ -57,7 +57,7 @@ Herkunft und Aufbereitung:
 1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage, Stand 3. Dezember 2026. Abgerissene Bauwerke (P576) fallen heraus. Gipfel und Hügel reichen bis 80 bzw. 20 km über die Grenze, Türme und Burgen bis 25 bzw. 12 km.
 2. Gipfel werden auf den höchsten DEM-Punkt im Umkreis von 200 m gerückt, weil Wikidata-Koordinaten oft gerundet sind. Unbekannte Höhen kommen aus dem Höhenpaket (`eleSource: "dem"`). Bei Türmen und Hochhäusern ist die Bauwerkshöhe addiert (`"dem+height"`).
 3. Kuppen mit weniger als 25 m Relief und ohne Wikipedia-Artikel fallen heraus.
-4. Dubletten werden zusammengeführt (OSM vor Wikidata innerhalb 400 m, gleiche Art innerhalb 120 m).
+4. Dubletten werden zusammengeführt: OSM vor Wikidata innerhalb 400 m, gleiche Art innerhalb 120 m, gleicher Name innerhalb 300 m. Gipfel und Hügel gelten dabei als eine Art, weil Wikidata für manche Kuppe beide Einträge führt.
 5. Um Garmisch kommen die OpenStreetMap-Gipfel aus `scripts/data/garmisch-osm.json` hinzu (© OpenStreetMap-Mitwirkende, ODbL 1.0, extrahiert am 1. September 2026). Die Kacheln, die sie enthalten, stehen deshalb unter ODbL.
 
 Wie weit ein Gipfel beschriftet wird, richtet sich nach seinem Relief: 250-mal das Relief, mindestens 8 km, höchstens 100 km. Wenn Labels sich überdecken, entscheidet eine Rangfolge aus Art, Relief, Höhe, Bekanntheit und logarithmischer Entfernung.

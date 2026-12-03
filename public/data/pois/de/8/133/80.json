@@ -1,0 +1,7 @@
+[
+{"id": "wd:Q2382297", "name": "Sütterknoll", "lat": 55.01178, "lon": 8.41398, "source": "wikidata", "links": 2, "kind": "hill", "relief": 34, "ele": 32, "eleSource": "dem"},
+{"id": "wd:Q30775629", "name": "Ellenbogen Berg", "lat": 55.03757, "lon": 8.38755, "source": "wikidata", "links": 1, "kind": "hill", "relief": 28, "ele": 26, "eleSource": "dem"},
+{"id": "wd:Q32276910", "name": "Sand Berg", "lat": 55.01651, "lon": 8.4157, "source": "wikidata", "links": 1, "kind": "hill", "relief": 27, "ele": 14, "eleSource": "wikidata"},
+{"id": "wd:Q32662663", "name": "Möven-Berg", "lat": 55.02773, "lon": 8.40746, "source": "wikidata", "links": 1, "kind": "hill", "relief": 20, "ele": 7, "eleSource": "wikidata"},
+{"id": "wd:Q32063067", "name": "Jensmetten-Berg", "lat": 55.03402, "lon": 8.4157, "source": "wikidata", "links": 1, "kind": "hill", "relief": 11, "ele": 3, "eleSource": "wikidata"}
+]
