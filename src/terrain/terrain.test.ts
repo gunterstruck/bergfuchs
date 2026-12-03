@@ -3,6 +3,7 @@ import { decodeDemTile, decodeTerrarium, decodeTerrariumPixels, encodeRowDelta }
 import { apparentElevation, curvatureDrop, destination } from './geodesy';
 import { computeHorizon, skylineAt } from './horizonProfile';
 import type { HeightSampler } from './demSampler';
+import { syntheticTerrain } from './synthetic.testutil';
 import { targetVisibility } from './visibility';
 import { haversineDistance } from '../geo/distance';
 import { initialBearing } from '../geo/bearing';
@@ -45,28 +46,6 @@ describe('Erdkrümmung und Refraktion', () => {
     expect(initialBearing({ lat: 47.5, lon: 11 }, point)).toBeCloseTo(225, 6);
   });
 });
-
-/** Analytic test terrain around (47, 11): flat 500 m plus Gaussian mountains in local metres. */
-export function syntheticTerrain(
-  mountains: { east: number; north: number; height: number; sigma: number }[],
-  base = 500,
-  origin = { lat: 47, lon: 11 },
-): HeightSampler {
-  const mPerLat = 111_195;
-  const mPerLon = mPerLat * Math.cos((origin.lat * Math.PI) / 180);
-  return {
-    heightAt(lat, lon) {
-      const east = (lon - origin.lon) * mPerLon;
-      const north = (lat - origin.lat) * mPerLat;
-      let h = base;
-      for (const m of mountains) {
-        const r2 = (east - m.east) ** 2 + (north - m.north) ** 2;
-        h += m.height * Math.exp(-r2 / (2 * m.sigma ** 2));
-      }
-      return h;
-    },
-  };
-}
 
 /** Reference: sample every 5 m without any of the optimisations of computeHorizon. */
 function bruteForceSkyline(terrain: HeightSampler, azimuth: number, maxDistance: number): number {

@@ -4,11 +4,17 @@ export interface Coordinates {
   altitude?: number | null;
 }
 
+export type PoiKind = 'peak' | 'hill' | 'tower' | 'building' | 'castle';
+
+/** A labelled point: summit, hill, tower or castle. `ele` is the height of the labelled top. */
 export interface Peak extends Coordinates {
-  id: number;
+  id: number | string;
   name: string;
   ele: number;
   prominence?: number;
+  kind?: PoiKind;
+  source?: 'osm' | 'wikidata';
+  eleSource?: string;
 }
 
 export interface PeakProjection extends Peak {
@@ -31,10 +37,25 @@ export interface PlaceProjection extends ReferencePlace {
   xPercent: number;
 }
 
+export type OrientationSource = 'ios-compass' | 'absolute-orientation' | 'relative-orientation' | 'unavailable';
+
+/** Camera pose of the rear camera. Heading is geographic (declination applied). */
 export interface OrientationReading {
   heading: number | null;
   pitch: number | null;
   roll: number | null;
   accuracy: number | null;
-  source: 'ios-compass' | 'absolute-orientation' | 'relative-orientation' | 'unavailable';
+  source: OrientationSource;
+  needsCalibration: boolean;
+  raw?: {
+    alpha: number | null;
+    beta: number | null;
+    gamma: number | null;
+    absolute: boolean;
+    absoluteEvent: boolean;
+    compassHeading: number | null;
+    compassAccuracy: number | null;
+    screenAngle: number;
+  };
+  timestamp: number;
 }
