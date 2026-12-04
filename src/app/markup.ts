@@ -2,7 +2,7 @@ import { DEMO_SPOTS } from './demoSpots';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.2</span></header>
+    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.4</span></header>
     <section class="hero">
       <div class="hero-mark" aria-hidden="true">⌁</div>
       <p class="eyebrow">LOCAL-FIRST · OHNE KONTO</p>
@@ -29,8 +29,16 @@ export const APP_MARKUP = `
     <header class="camera-header">
       <button class="icon-button" id="close" aria-label="Kamera schließen">←</button>
       <div class="live-status"><span></span><strong id="status">Starte …</strong></div>
-      <button class="icon-button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel" aria-label="Messwerte anzeigen">⚙</button>
+      <div class="header-actions">
+        <button class="icon-button" id="search-open" aria-label="Berg suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+        <button class="icon-button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel" aria-label="Messwerte anzeigen">⚙</button>
+      </div>
     </header>
+    <div class="target-bar" id="target-bar" hidden>
+      <button type="button" class="target-chip" id="target-chip"><span class="target-dot" aria-hidden="true"></span><span id="target-text"></span></button>
+      <button type="button" class="target-clear" id="target-clear" aria-label="Zielführung beenden">×</button>
+    </div>
+    <div class="target-arrow" id="target-arrow" hidden aria-hidden="true"><span class="target-arrow-head">➜</span><span id="target-arrow-text"></span></div>
     <div class="banner" id="banner" hidden></div>
     <div class="toast" id="toast" hidden></div>
     <aside class="debug-panel" id="debug-panel" hidden>
@@ -65,8 +73,31 @@ export const APP_MARKUP = `
         <button type="button" id="save-measurement">Messpunkt speichern</button>
         <button type="button" id="save-offline">Umgebung offline speichern</button>
       </div>
-      <p class="debug-note">Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Tippe ein Label und danach die echte Spitze an, um einen Anker zu setzen.</p>
+      <p class="debug-note">Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Anker: Label antippen, „Im Bild ausrichten“ wählen und danach die echte Spitze antippen.</p>
     </aside>
+    <section class="sheet info-sheet" id="info-sheet" role="dialog" aria-labelledby="info-title" hidden>
+      <header class="sheet-head">
+        <div><p class="eyebrow" id="info-kind">Gipfel</p><h2 id="info-title">–</h2></div>
+        <button type="button" class="sheet-close" id="info-close" aria-label="Schließen">×</button>
+      </header>
+      <dl class="facts" id="info-facts"></dl>
+      <p class="sight" id="info-sight"></p>
+      <figure class="section-figure">
+        <svg id="info-section" viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label="Geländeschnitt von dir zum Ziel, Erdkrümmung eingerechnet"></svg>
+        <figcaption><span id="info-section-left">Du</span><span id="info-section-caption">Geländeschnitt</span><span id="info-section-right"></span></figcaption>
+      </figure>
+      <p class="info-note" id="info-note"></p>
+      <div class="sheet-actions" id="info-actions"></div>
+      <p class="info-source" id="info-source"></p>
+    </section>
+    <section class="sheet search-sheet" id="search-sheet" role="dialog" aria-label="Berg suchen" hidden>
+      <form class="search-form" id="search-form" role="search">
+        <input id="search-input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Berg, Turm oder Burg …" aria-label="Name" />
+        <button type="button" class="search-close" id="search-close">Fertig</button>
+      </form>
+      <p class="search-hint" id="search-hint"></p>
+      <ol class="search-results" id="search-results"></ol>
+    </section>
     <div class="permission-card" id="permission-card">
       <div class="spinner"></div><h2>BergFuchs richtet sich ein</h2><p id="permission-message">Kamera, Standort und Bewegungssensor werden angefragt.</p>
     </div>
