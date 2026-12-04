@@ -1,0 +1,19 @@
+[
+{"id":"wd:Q1756903","name":"Nýrsko","lat":49.294,"lon":13.1436,"kind":"village","pop":5011,"links":26},
+{"id":"wd:Q508680","name":"Lohberg","lat":49.1833,"lon":13.1,"kind":"village","pop":1875,"links":37},
+{"id":"wd:Q526887","name":"Dešenice","lat":49.2744,"lon":13.171,"kind":"village","pop":717,"links":23},
+{"id":"wd:Q2242131","name":"Chudenín","lat":49.2931,"lon":13.1008,"kind":"village","pop":666,"links":25},
+{"id":"wd:Q924054","name":"Pocinovice","lat":49.3435,"lon":13.1335,"kind":"village","pop":588,"links":26},
+{"id":"wd:Q2408931","name":"Dlažov","lat":49.3659,"lon":13.1664,"kind":"village","pop":485,"links":25},
+{"id":"wd:Q1075701","name":"Chodská Lhota","lat":49.3585,"lon":13.0832,"kind":"village","pop":396,"links":26},
+{"id":"wd:Q1022021","name":"Běhařov","lat":49.3449,"lon":13.1602,"kind":"village","pop":185,"links":25},
+{"id":"wd:Q1818190","name":"Nová Ves u Kdyně","lat":49.3665,"lon":13.0388,"kind":"village","pop":149,"links":27},
+{"id":"wd:Q1823078","name":"Libkov","lat":49.3663,"lon":13.1344,"kind":"village","pop":131,"links":26},
+{"id":"wd:Q1748753","name":"Loučim","lat":49.3672,"lon":13.1121,"kind":"village","pop":118,"links":26},
+{"id":"wd:Q1574036","name":"Hamry na Šumavě","lat":49.2154,"lon":13.1605,"kind":"village","pop":117,"links":23},
+{"id":"wd:Q135928373","name":"Rittsteig","lat":49.2474,"lon":13.0482,"kind":"village","links":1},
+{"id":"wd:Q137571176","name":"Engelshütt","lat":49.2069,"lon":13.0316,"kind":"village","links":1},
+{"id":"wd:Q11357357","name":"Brčálník","lat":49.1924,"lon":13.2241,"kind":"hamlet","links":2},
+{"id":"wd:Q118558949","name":"Frahelsbruck","lat":49.1937,"lon":13.0332,"kind":"hamlet"},
+{"id":"wd:Q26773835","name":"Taubenhäusel","lat":49.2803,"lon":13.0969,"kind":"hamlet"}
+]

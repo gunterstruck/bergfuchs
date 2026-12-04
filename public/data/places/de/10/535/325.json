@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q21042","name":"Nebel","lat":54.6531,"lon":8.355,"kind":"village","pop":883,"links":34},
+{"id":"wd:Q28013","name":"Hörnum","lat":54.7606,"lon":8.2914,"kind":"village","pop":830,"links":38},
+{"id":"wd:Q28091","name":"Wittdün auf Amrum","lat":54.6264,"lon":8.3894,"kind":"village","pop":739,"links":34},
+{"id":"wd:Q20798","name":"Utersum","lat":54.7167,"lon":8.4,"kind":"village","pop":416,"links":36},
+{"id":"wd:Q21045","name":"Dunsum","lat":54.7303,"lon":8.4144,"kind":"village","pop":76,"links":36},
+{"id":"wd:Q15485993","name":"Großdün","lat":54.6328,"lon":8.3536,"kind":"village","links":3},
+{"id":"wd:Q19713047","name":"Klintum","lat":54.7308,"lon":8.4269,"kind":"village","links":3},
+{"id":"wd:Q15854147","name":"Westerheide","lat":54.6522,"lon":8.3419,"kind":"village","links":2},
+{"id":"wd:Q16830370","name":"Amrum","lat":54.6536,"lon":8.3511,"kind":"village","links":2},
+{"id":"wd:Q21141130","name":"Hedehusum","lat":54.7061,"lon":8.4169,"kind":"village","links":2},
+{"id":"wd:Q14426645","name":"Steenodde","lat":54.6381,"lon":8.3778,"kind":"hamlet","links":4},
+{"id":"wd:Q14453117","name":"Süddorf","lat":54.6411,"lon":8.3556,"kind":"hamlet","links":4}
+]

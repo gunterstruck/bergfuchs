@@ -1,0 +1,16 @@
+[
+{"id":"wd:Q984648","name":"Havneby","lat":55.0867,"lon":8.5613,"kind":"village","links":10},
+{"id":"wd:Q2457304","name":"Visby","lat":55.0089,"lon":8.78,"kind":"village","links":7},
+{"id":"wd:Q2442756","name":"Husum-Ballum","lat":55.0758,"lon":8.6731,"kind":"village","links":5},
+{"id":"wd:Q2478987","name":"Süder Seiersleff","lat":54.995,"lon":8.6956,"kind":"village","links":3},
+{"id":"wd:Q12300667","name":"Hjerpsted","lat":55.0206,"lon":8.6567,"kind":"village","links":2},
+{"id":"wd:Q30033235","name":"Westerende","lat":55.0916,"lon":8.6577,"kind":"village","links":2},
+{"id":"wd:Q12304756","name":"Bådsbøl-Ballum","lat":55.075,"lon":8.6583,"kind":"village","links":1},
+{"id":"wd:Q12342092","name":"Oster Gammelby","lat":54.9958,"lon":8.7686,"kind":"village","links":1},
+{"id":"wd:Q20897901","name":"Rømø Kirkeby","lat":55.1111,"lon":8.5403,"kind":"village","links":1},
+{"id":"wd:Q30033243","name":"Osterende","lat":55.0916,"lon":8.6657,"kind":"village","links":1},
+{"id":"wd:Q110597996","name":"Kongsmark","lat":55.1313,"lon":8.5487,"kind":"village"},
+{"id":"wd:Q112420247","name":"Emmerleff","lat":54.9825,"lon":8.6775,"kind":"village"},
+{"id":"wd:Q21997217","name":"Reisby","lat":55.049,"lon":8.6471,"kind":"village"},
+{"id":"wd:Q80206292","name":"Norder Seiersleff","lat":55.0131,"lon":8.7304,"kind":"village"}
+]

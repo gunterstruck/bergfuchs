@@ -93,6 +93,12 @@ DROP_CLASSES = {
 AREA_BUFFER_KM = {"city": 60, "town": 30, "village": 15, "suburb": 10, "hamlet": 10}
 CITY_POPULATION = 100_000
 TOWN_POPULATION = 20_000
+# Abroad the class tree calls even small communes "city": there, inhabitants alone decide.
+FOREIGN_TOWN_POPULATION = 10_000
+# Former municipalities without an end date (P576) in Wikidata, e.g. Altona.
+FORMER_MUNICIPALITY = {"Q19730508", "Q142153480"}
+# A city or town this close to a bigger one is a district or an old town merged into it (Śródmieście in Stettin).
+SAME_SPOT_KM = 0.5
 # Items of the same name within this distance are one place (municipality and its main village).
 SAME_NAME_KM = 3.0
 
@@ -172,25 +178,45 @@ def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool) -> tupl
     return rows, dropped
 
 
+STREET = re.compile(r"(straße|strasse|weg|damm|allee|platz|chaussee|ring)\b", re.IGNORECASE)
+
+
 def is_record_name(name: str) -> bool:
-    """Names of inventory entries, not places: "Bodendenkmal in X, #D-1-...", "Siedlung #3"."""
-    return "#" in name or name.startswith(("Bodendenkmal", "Baudenkmal"))
+    """Names of inventory entries, not places.
+
+    "Bodendenkmal in X, #D-1-...", monument ensembles with house numbers ("Wohnanlage Gorkistraße 28/70,
+    ..."), numbered entries ("Hof 2", "Gesamtanlage 111") and Zurich's "Kreis 4".
+    """
+    if "#" in name or name.startswith(("Bodendenkmal", "Baudenkmal")):
+        return True
+    if re.search(r"\d", name) and ("," in name or ";" in name or STREET.search(name)):
+        return True
+    return re.fullmatch(r"\S+ \d+[A-Za-z]?", name) is not None
 
 
 def display_name(label: str) -> str:
-    """Wikidata labels of small places sometimes carry a disambiguation: "Winkel (Siebeneick)" -> "Winkel"."""
-    return re.sub(r"\s*\([^)]*\)$", "", label).strip()
+    """Wikidata labels of small places sometimes carry a disambiguation: "Winkel (Siebeneick)" -> "Winkel".
+
+    Also "Stadtbezirk Mitte von Stettin" -> "Mitte" and "Esbjerg Kommune" -> "Esbjerg".
+    """
+    name = re.sub(r"\s*\([^)]*\)$", "", label).strip()
+    district = re.fullmatch(r"Stadtbezirk (.+?)(?: von .+)?", name)
+    if district:
+        name = district.group(1)
+    return re.sub(r" [Kk]ommune$", "", name)
 
 
 def classify(item: dict) -> str | None:
     roots, classes, pop = item["roots"], item["classes"], item["pop"]
-    municipality = "municipality" in roots and not item["dissolved"] and "Q19730508" not in classes
+    municipality = "municipality" in roots and not item["dissolved"] and not classes & FORMER_MUNICIPALITY
+    if item["label"].startswith("Stadtbezirk "):
+        # An administrative district of a city, even where Wikidata files it as a municipality (Poland).
+        return "suburb"
     if municipality:
         if pop >= CITY_POPULATION:
             return "city"
-        if "city" in roots or pop >= TOWN_POPULATION:
-            return "town"
-        return "village"
+        town = ("city" in roots and item["german"]) or pop >= (TOWN_POPULATION if item["german"] else FOREIGN_TOWN_POPULATION)
+        return "town" if town else "village"
     kinds = [DIRECT_CLASSES[c] for c in classes if c in DIRECT_CLASSES]
     # Ortsteile, former municipalities and former towns (Barmen, Elberfeld) are villages or districts now.
     if roots & {"ortsteil", "municipality", "city"}:
@@ -217,6 +243,7 @@ def main() -> None:
     margin_lon = max_buffer / (111.32 * math.cos(math.radians(north + margin_lat)))
     bounds = (west - margin_lon, south - margin_lat, east + margin_lon, north + margin_lat)
     inside = {kind: prep(area_km.buffer(km)) for kind, km in AREA_BUFFER_KM.items()}
+    germany = prep(area)
 
     rows, drop = fetch_cells(area_km, bounds, args.cache, args.cached_only)
     print(f"Wikidata: {len(rows)} Zeilen, {len(drop)} ausgeschlossen", flush=True)
@@ -233,8 +260,8 @@ def main() -> None:
             continue
         lat, lon = parse_point(row["coord"]["value"])
         item = items.setdefault(qid, {
-            "id": qid, "name": display_name(label), "lat": lat, "lon": lon, "classes": set(), "roots": set(),
-            "pop": 0, "links": int(row["links"]["value"]), "dissolved": False,
+            "id": qid, "name": display_name(label), "label": label, "lat": lat, "lon": lon, "classes": set(), "roots": set(),
+            "pop": 0, "links": int(row["links"]["value"]), "dissolved": False, "german": germany.contains(Point(lon, lat)),
         })
         item["classes"].add(row["cls"]["value"].rsplit("/", 1)[-1])
         if "root" in row:
@@ -264,6 +291,14 @@ def main() -> None:
     # One label per place: a municipality and the Ortsteil of the same name are one point on the map.
     def importance(place: dict) -> tuple:
         return (KIND_ORDER[place["kind"]], -place.get("pop", 0), -place.get("links", 0), place["id"])
+
+    # A city or town on the spot of a bigger one becomes a village (shown only when zoomed in).
+    major = sorted((p for p in places if p["kind"] in MAJOR_KINDS), key=importance)
+    demoted = 0
+    for i, place in enumerate(major):
+        if any(haversine(place, bigger) < SAME_SPOT_KM * 1000 for bigger in major[:i] if bigger["kind"] in MAJOR_KINDS):
+            place["kind"] = "village"
+            demoted += 1
 
     result: list[dict] = []
     grid: dict[tuple[int, int], list[dict]] = {}
@@ -312,7 +347,7 @@ def main() -> None:
     largest = max((p.stat().st_size for p in (out_dir / str(TILE_ZOOM)).rglob("*.json")), default=0)
     print(f"{out_dir.relative_to(ROOT)}: {len(result)} Orte {counts}, {len(tiles)} Kacheln, {size / 1e6:.1f} MB "
           f"(major.json {(out_dir / 'major.json').stat().st_size / 1e3:.0f} kB, größte Kachel {largest / 1e3:.0f} kB), "
-          f"{duplicates} Dubletten", flush=True)
+          f"{duplicates} Dubletten, {demoted} herabgestuft", flush=True)
 
 
 if __name__ == "__main__":

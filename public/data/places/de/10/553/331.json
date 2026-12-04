@@ -1,0 +1,23 @@
+[
+{"id":"wd:Q1016309","name":"Kołbaskowo","lat":53.3364,"lon":14.4383,"kind":"village","pop":603,"links":15},
+{"id":"wd:Q557824","name":"Gmina Kołbaskowo","lat":53.3512,"lon":14.4821,"kind":"village","links":18},
+{"id":"wd:Q8064042","name":"West","lat":53.4399,"lon":14.4972,"kind":"village","links":5},
+{"id":"wd:Q11701193","name":"Goślice","lat":53.5003,"lon":14.5308,"kind":"village","links":2},
+{"id":"wd:Q11793594","name":"Nowe Leśno","lat":53.5197,"lon":14.4917,"kind":"village","links":2},
+{"id":"wd:Q9274963","name":"Gołkowo","lat":53.3961,"lon":14.4181,"kind":"village","links":2},
+{"id":"wd:Q5618140","name":"Gumieńce","lat":53.4133,"lon":14.4953,"kind":"suburb","links":6},
+{"id":"wd:Q5627730","name":"Głębokie","lat":53.4791,"lon":14.4814,"kind":"suburb","links":5},
+{"id":"wd:Q8082133","name":"Świerczewo","lat":53.4285,"lon":14.512,"kind":"suburb","links":5},
+{"id":"wd:Q5627733","name":"Głębokie-Pilchowo","lat":53.4772,"lon":14.485,"kind":"suburb","links":4},
+{"id":"wd:Q6439934","name":"Krzekowo-Bezrzecze","lat":53.4492,"lon":14.4906,"kind":"suburb","links":4},
+{"id":"wd:Q8067420","name":"Zawadzkiego-Klonowica","lat":53.4561,"lon":14.4931,"kind":"suburb","links":4},
+{"id":"wd:Q11748943","name":"Krzekowo","lat":53.4494,"lon":14.4844,"kind":"suburb","links":3},
+{"id":"wd:Q9169995","name":"Bezrzecze","lat":53.4569,"lon":14.4667,"kind":"suburb","links":3},
+{"id":"wd:Q7667397","name":"Słowieńsko","lat":53.4206,"lon":14.5005,"kind":"suburb","links":2},
+{"id":"wd:Q219358","name":"Mierzyn","lat":53.4167,"lon":14.45,"kind":"hamlet","pop":9766,"links":14},
+{"id":"wd:Q2416915","name":"Przecław","lat":53.3739,"lon":14.4719,"kind":"hamlet","pop":3494,"links":14},
+{"id":"wd:Q1942052","name":"Ostoja","lat":53.4069,"lon":14.4698,"kind":"hamlet","pop":425,"links":8},
+{"id":"wd:Q1835694","name":"Bartoszewo","lat":53.5189,"lon":14.4569,"kind":"hamlet","links":10},
+{"id":"wd:Q8083541","name":"Żółtew","lat":53.5117,"lon":14.4542,"kind":"hamlet","links":7},
+{"id":"wd:Q3790493","name":"Pilchowo","lat":53.4931,"lon":14.4797,"kind":"hamlet","links":4}
+]

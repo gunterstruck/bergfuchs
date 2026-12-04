@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q263647","name":"Kirchbichl","lat":47.5111,"lon":12.0864,"kind":"village","pop":5855,"links":34},
+{"id":"wd:Q255913","name":"Söll","lat":47.5036,"lon":12.1919,"kind":"village","pop":3722,"links":35},
+{"id":"wd:Q700444","name":"Breitenbach am Inn","lat":47.4789,"lon":11.9733,"kind":"village","pop":3563,"links":31},
+{"id":"wd:Q692051","name":"Bad Häring","lat":47.5125,"lon":12.1236,"kind":"village","pop":3008,"links":30},
+{"id":"wd:Q665594","name":"Ellmau","lat":47.5139,"lon":12.3036,"kind":"village","pop":2866,"links":37},
+{"id":"wd:Q538018","name":"Angerberg","lat":47.5,"lon":12.0167,"kind":"village","pop":1925,"links":33},
+{"id":"wd:Q701149","name":"Scheffau am Wilden Kaiser","lat":47.5167,"lon":12.25,"kind":"village","pop":1504,"links":31},
+{"id":"wd:Q681724","name":"Itter","lat":47.4706,"lon":12.1439,"kind":"village","pop":1173,"links":32},
+{"id":"wd:Q255501","name":"Angath","lat":47.5,"lon":12.0667,"kind":"village","pop":1031,"links":33},
+{"id":"wd:Q97607791","name":"Liesfeld","lat":47.4765,"lon":12.0025,"kind":"village","pop":654,"links":1},
+{"id":"wd:Q110606677","name":"Kleinsöll","lat":47.4833,"lon":11.9917,"kind":"village","pop":526,"links":1},
+{"id":"wd:Q98682228","name":"Knappensiedlung Osterndorf","lat":47.5133,"lon":12.1207,"kind":"village"}
+]

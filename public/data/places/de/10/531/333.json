@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q2096106","name":"Oude Pekela","lat":53.1025,"lon":7.0067,"kind":"village","pop":8214,"links":15},
+{"id":"wd:Q2900922","name":"Nieuwe Pekela","lat":53.0786,"lon":6.9642,"kind":"village","pop":5604,"links":15},
+{"id":"wd:Q2281401","name":"Nieuw-Buinen","lat":52.9683,"lon":6.9583,"kind":"village","links":15},
+{"id":"wd:Q2388710","name":"1e Exloërmond","lat":52.9281,"lon":6.9339,"kind":"village","links":14},
+{"id":"wd:Q2724174","name":"Alteveer","lat":53.0508,"lon":6.9944,"kind":"village","links":12},
+{"id":"wd:Q2500115","name":"Musselkanaal","lat":52.9292,"lon":7.0153,"kind":"village","links":11},
+{"id":"wd:Q2015371","name":"Zandberg","lat":52.9178,"lon":7.0242,"kind":"village","links":10},
+{"id":"wd:Q2244676","name":"Ceresdorp","lat":52.9669,"lon":6.9742,"kind":"village","links":6},
+{"id":"wd:Q1862030","name":"Jipsingboermussel","lat":52.9206,"lon":7.0275,"kind":"hamlet","links":4},
+{"id":"wd:Q1824729","name":"Horsten","lat":52.9453,"lon":7.0078,"kind":"hamlet","links":3},
+{"id":"wd:Q2563089","name":"Oomsberg","lat":52.9639,"lon":7.0258,"kind":"hamlet","links":3},
+{"id":"wd:Q19884220","name":"Kavelingen","lat":52.9139,"lon":7.0119,"kind":"hamlet","links":2}
+]

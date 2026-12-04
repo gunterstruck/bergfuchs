@@ -1,0 +1,16 @@
+[
+{"id":"wd:Q21008","name":"Sylt","lat":54.8931,"lon":8.3236,"kind":"village","pop":14106,"links":31},
+{"id":"wd:Q27998","name":"Westerland","lat":54.91,"lon":8.3075,"kind":"village","pop":9032,"links":31},
+{"id":"wd:Q697215","name":"Sylt-Ost","lat":54.8667,"lon":8.3667,"kind":"village","pop":5833,"links":18},
+{"id":"wd:Q21039","name":"Rantum","lat":54.847,"lon":8.292,"kind":"village","pop":561,"links":22},
+{"id":"wd:Q27332","name":"Kampen","lat":54.95,"lon":8.3333,"kind":"village","pop":489,"links":39},
+{"id":"wd:Q20767","name":"Keitum","lat":54.8933,"lon":8.3708,"kind":"village","links":11},
+{"id":"wd:Q20629","name":"Morsum","lat":54.871,"lon":8.431,"kind":"village","links":9},
+{"id":"wd:Q20646","name":"Tinnum","lat":54.8992,"lon":8.3347,"kind":"village","links":9},
+{"id":"wd:Q20648","name":"Archsum","lat":54.8728,"lon":8.3936,"kind":"village","links":7},
+{"id":"wd:Q20649","name":"Munkmarsch","lat":54.9178,"lon":8.3578,"kind":"village","links":7},
+{"id":"wd:Q20772","name":"Eidum","lat":54.9093,"lon":8.2867,"kind":"village","links":5},
+{"id":"wd:Q16854924","name":"Norddörfer","lat":54.9456,"lon":8.3358,"kind":"village","links":2},
+{"id":"wd:Q15058196","name":"Nössekoog","lat":54.872,"lon":8.3717,"kind":"village","links":1},
+{"id":"wd:Q127416958","name":"Braderup","lat":54.9318,"lon":8.3514,"kind":"village"}
+]

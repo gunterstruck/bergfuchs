@@ -1,0 +1,12 @@
+[
+{"id":"wd:Q12317764","name":"Hoyer","lat":54.9622,"lon":8.6961,"kind":"village","pop":1181,"links":15},
+{"id":"wd:Q524034","name":"Neukirchen","lat":54.8689,"lon":8.7339,"kind":"village","pop":1117,"links":36},
+{"id":"wd:Q522859","name":"Klanxbüll","lat":54.8639,"lon":8.6822,"kind":"village","pop":1035,"links":36},
+{"id":"wd:Q559415","name":"Emmelsbüll-Horsbüll","lat":54.81,"lon":8.6969,"kind":"village","pop":909,"links":36},
+{"id":"wd:Q559472","name":"Friedrich-Wilhelm-Lübke-Koog","lat":54.8667,"lon":8.6333,"kind":"village","pop":162,"links":36},
+{"id":"wd:Q3168413","name":"Højer","lat":54.9642,"lon":8.6972,"kind":"village","links":9},
+{"id":"wd:Q12333880","name":"Ruttebüll","lat":54.9005,"lon":8.7537,"kind":"village","links":5},
+{"id":"wd:Q85557044","name":"Rosenkranz","lat":54.8949,"lon":8.7515,"kind":"village","links":2},
+{"id":"wd:Q12342118","name":"Osterby","lat":54.9667,"lon":8.7667,"kind":"village","links":1},
+{"id":"wd:Q15059957","name":"Seebüll","lat":54.8828,"lon":8.7763,"kind":"hamlet","links":5}
+]

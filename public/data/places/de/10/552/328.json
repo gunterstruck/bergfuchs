@@ -1,0 +1,13 @@
+[
+{"id":"wd:Q313975","name":"Bansin","lat":53.9705,"lon":14.1409,"kind":"village","pop":2503,"links":7},
+{"id":"wd:Q818741","name":"Pudagla","lat":53.9689,"lon":14.0672,"kind":"village","pop":491,"links":31},
+{"id":"wd:Q110832976","name":"Sellin","lat":53.9574,"lon":14.0937,"kind":"village","links":1},
+{"id":"wd:Q115108774","name":"Neu Sallenthin","lat":53.9585,"lon":14.1167,"kind":"village"},
+{"id":"wd:Q137911925","name":"Bansin Dorf","lat":53.9599,"lon":14.1289,"kind":"village"},
+{"id":"wd:Q32296737","name":"Seebad Bansin","lat":53.9711,"lon":14.1414,"kind":"hamlet","links":1},
+{"id":"wd:Q137911690","name":"Adlerhorst","lat":53.9683,"lon":14.1253,"kind":"hamlet"},
+{"id":"wd:Q137912417","name":"Falkenblick","lat":53.9619,"lon":14.1042,"kind":"hamlet"},
+{"id":"wd:Q137912419","name":"Fangel","lat":53.9633,"lon":14.1092,"kind":"hamlet"},
+{"id":"wd:Q137913446","name":"Langenberg","lat":53.983,"lon":14.1286,"kind":"hamlet"},
+{"id":"wd:Q137913965","name":"Neuhof","lat":53.9577,"lon":14.1545,"kind":"hamlet"}
+]

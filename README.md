@@ -108,7 +108,7 @@ python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --me
   --extra scripts/data/extra-pois.json   # von Hand ergänzte Kuppen
 ```
 
-Ortsnamen für die Karte (Wikidata; Cache in `.cache/wikidata-places`, etwa 45 Minuten beim ersten Lauf):
+Ortsnamen für die Karte (Wikidata; Cache in `.cache/wikidata-places`, gut eine Stunde beim ersten Lauf):
 
 ```bash
 python3 scripts/build_places.py --area scripts/data/germany.geojson --name de

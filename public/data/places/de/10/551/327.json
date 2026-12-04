@@ -1,0 +1,9 @@
+[
+{"id":"wd:Q628382","name":"Göhren","lat":54.3333,"lon":13.7333,"kind":"village","pop":1388,"links":33},
+{"id":"wd:Q641879","name":"Thiessow","lat":54.2773,"lon":13.7157,"kind":"village","pop":354,"links":27},
+{"id":"wd:Q1712959","name":"Lobbe","lat":54.3188,"lon":13.7203,"kind":"village","links":2},
+{"id":"wd:Q115109003","name":"Oie","lat":54.2436,"lon":13.911,"kind":"village"},
+{"id":"wd:Q33470097","name":"Ostseebad Göhren","lat":54.3414,"lon":13.7382,"kind":"hamlet","links":1},
+{"id":"wd:Q137913038","name":"Insel Oie","lat":54.243,"lon":13.9111,"kind":"hamlet"},
+{"id":"wd:Q137913039","name":"Insel Ruden","lat":54.2032,"lon":13.7703,"kind":"hamlet"}
+]

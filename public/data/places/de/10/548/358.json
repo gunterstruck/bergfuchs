@@ -1,0 +1,16 @@
+[
+{"id":"wd:Q203841","name":"Leogang","lat":47.4167,"lon":12.75,"kind":"village","pop":3263,"links":38},
+{"id":"wd:Q286881","name":"Maria Alm am Steinernen Meer","lat":47.3833,"lon":12.9,"kind":"village","pop":2197,"links":31},
+{"id":"wd:Q257140","name":"Dienten am Hochkönig","lat":47.3667,"lon":13.0,"kind":"village","pop":761,"links":33},
+{"id":"wd:Q701175","name":"Weißbach bei Lofer","lat":47.5167,"lon":12.75,"kind":"village","pop":429,"links":30},
+{"id":"wd:Q118495979","name":"Dorfheim","lat":47.4322,"lon":12.8361,"kind":"village","links":1},
+{"id":"wd:Q118496090","name":"Hohlwegen","lat":47.4811,"lon":12.8316,"kind":"village","links":1},
+{"id":"wd:Q118496867","name":"Schinking","lat":47.4105,"lon":12.8918,"kind":"village","links":1},
+{"id":"wd:Q118501130","name":"Schmalenbergham","lat":47.4169,"lon":12.8511,"kind":"village","links":1},
+{"id":"wd:Q118524082","name":"Gerling","lat":47.3845,"lon":12.8373,"kind":"village","links":1},
+{"id":"wd:Q118533359","name":"Ramseiden","lat":47.4242,"lon":12.8685,"kind":"village","links":1},
+{"id":"wd:Q118558610","name":"Almdorf","lat":47.4083,"lon":12.8732,"kind":"village","links":1},
+{"id":"wd:Q118606441","name":"Haid","lat":47.4089,"lon":12.8206,"kind":"village","links":1},
+{"id":"wd:Q1338498","name":"Uttenhofen","lat":47.4401,"lon":12.8087,"kind":"village","links":1},
+{"id":"wd:Q1619832","name":"Hinterthal","lat":47.4083,"lon":12.975,"kind":"hamlet","links":3}
+]

@@ -80,15 +80,17 @@ Ortsnamen für die Karte. Erzeugt mit `scripts/build_places.py`.
 
 Herkunft und Aufbereitung:
 
-1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage (STAND). Als Ort gilt jede Gemeinde (Unterklasse von Q15284, auch jenseits der Grenze), jeder Ortsteil (Unterklasse von Q253019) und jedes Objekt, dessen direkte Klasse Dorf, Pfarrdorf, ehemalige Gemeinde, Wohnviertel, Siedlungsteil, Wohnsiedlung, Arbeitersiedlung, Weiler, Wohnplatz, Ortslage, Örtlichkeit, Hofschaft, Bauerschaft oder Siedlung ist. Stadtbezirke als Verwaltungseinheit zählen nicht. Eine zweite Abfrage pro Zelle schließt Wüstungen, Lager und archäologische Stätten aus.
+Umfang: 99 813 Orte, davon 106 Großstädte, 2 823 Städte, 81 296 Dörfer und Ortsteile, 3 562 Wohnviertel und 12 026 Weiler. Zusammen 9,8 MB: `major.json` 305 kB, 743 Kacheln, die größte 150 kB.
+
+1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage, Stand 4. Dezember 2026. Als Ort gilt jede Gemeinde (Unterklasse von Q15284, auch jenseits der Grenze), jeder Ortsteil (Unterklasse von Q253019) und jedes Objekt, dessen direkte Klasse Dorf, Pfarrdorf, ehemalige Gemeinde, Wohnviertel, Siedlungsteil, Wohnsiedlung, Arbeitersiedlung, Weiler, Wohnplatz, Ortslage, Örtlichkeit, Hofschaft, Bauerschaft oder Siedlung ist. Stadtbezirke als Verwaltungseinheit zählen nicht. Eine zweite Abfrage pro Zelle schließt Wüstungen, Lager, archäologische Stätten, Burgställe, Hügelgräber und Bodendenkmäler aus. Allein in Bayern führt Wikidata gut 11 000 Bodendenkmäler zugleich als „Siedlung“. Einträge aus Denkmallisten mit Hausnummern im Namen („Wohnanlage … Straße 2–12, …“, „Hof 2“) fallen ebenfalls weg.
 2. Art:
    - `city`: Gemeinde mit mindestens 100 000 Einwohnern
-   - `town`: Gemeinde mit Stadtrecht (Unterklasse von Stadt oder Kleinstadt) oder mit mindestens 20 000 Einwohnern
-   - `village`: andere Gemeinde, ehemalige Gemeinde, Ortsteil, Dorf, auch frühere Städte wie Barmen
-   - `suburb`: Wohnviertel und Siedlungen in Städten
+   - `town`: deutsche Gemeinde mit Stadtrecht (Unterklasse von Stadt oder Kleinstadt) oder mit mindestens 20 000 Einwohnern. Jenseits der Grenze zählen nur die Einwohner, ab 10 000, weil der Klassenbaum dort auch kleine Communes zur Stadt macht.
+   - `village`: andere Gemeinde, ehemalige oder aufgehobene Gemeinde (etwa Altona), Ortsteil, Dorf, auch frühere Städte wie Barmen
+   - `suburb`: Wohnviertel und Siedlungen in Städten, auch Stadtbezirke, die Wikidata als Gemeinde führt (Stettin)
    - `hamlet`: Weiler, Wohnplätze, Hofschaften und ähnliches
-3. Klammerzusätze im Namen fallen weg („Winkel (Siebeneick)“ → „Winkel“).
-4. Gleichnamige Orte innerhalb von 3 km sind ein Ort, etwa eine Gemeinde und ihr Hauptort. Es bleibt der wichtigere.
+3. Namen werden gekürzt: Klammerzusätze fallen weg („Winkel (Siebeneick)“ → „Winkel“), „Stadtbezirk Mitte von Stettin“ wird „Mitte“ und „Esbjerg Kommune“ wird „Esbjerg“.
+4. Gleichnamige Orte innerhalb von 3 km sind ein Ort, etwa eine Gemeinde und ihr Hauptort. Es bleibt der wichtigere. Eine Stadt, die weniger als 500 m neben einer größeren liegt, wird zum Dorf herabgestuft, etwa eine eingemeindete Altstadt.
 5. Großstädte reichen 60 km über die Grenze, Städte 30 km, Dörfer 15 km, Wohnviertel und Weiler 10 km.
 
 Welche Arten die Karte beschriftet, hängt vom Maßstab ab (`PLACE_MAX_MPP` in `src/render/mapView.ts`). „Offline speichern“ legt `major.json` und die Dorfkacheln im Umkreis von 30 km in den Cache.

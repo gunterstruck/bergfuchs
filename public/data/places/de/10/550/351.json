@@ -1,0 +1,20 @@
+[
+{"id":"wd:Q1418345","name":"Finsterau","lat":48.9317,"lon":13.577,"kind":"village","pop":652,"links":4},
+{"id":"wd:Q835344","name":"Borová Lada","lat":48.9899,"lon":13.6599,"kind":"village","pop":281,"links":26},
+{"id":"wd:Q2065498","name":"Srní","lat":49.0873,"lon":13.4805,"kind":"village","pop":270,"links":26},
+{"id":"wd:Q2034281","name":"Rejštejn","lat":49.1406,"lon":13.5152,"kind":"village","pop":240,"links":26},
+{"id":"wd:Q1423523","name":"Waldhäuser","lat":48.9277,"lon":13.4647,"kind":"village","pop":239,"links":2},
+{"id":"wd:Q1394385","name":"Prášily","lat":49.1052,"lon":13.378,"kind":"village","pop":152,"links":26},
+{"id":"wd:Q933675","name":"Kvilda","lat":49.0193,"lon":13.5796,"kind":"village","pop":123,"links":24},
+{"id":"wd:Q37836277","name":"Guglöd","lat":48.9277,"lon":13.43,"kind":"village","pop":117},
+{"id":"wd:Q1590715","name":"Modrava","lat":49.0242,"lon":13.4993,"kind":"village","pop":107,"links":24},
+{"id":"wd:Q181746","name":"Nové Hutě","lat":49.0388,"lon":13.6457,"kind":"village","pop":100,"links":24},
+{"id":"wd:Q131191067","name":"Hirschbach","lat":49.012,"lon":13.3607,"kind":"village","pop":73},
+{"id":"wd:Q1629025","name":"Horská Kvilda","lat":49.0577,"lon":13.558,"kind":"village","pop":68,"links":24},
+{"id":"wd:Q37838605","name":"Jägerfleck","lat":48.926,"lon":13.3681,"kind":"village","pop":56},
+{"id":"wd:Q136598214","name":"Schachten","lat":49.0048,"lon":13.3834,"kind":"village","pop":24},
+{"id":"wd:Q114726473","name":"Stadtler Antheil I. Theil","lat":49.0908,"lon":13.474,"kind":"village"},
+{"id":"wd:Q37836250","name":"Graupsäge","lat":48.9234,"lon":13.444,"kind":"village"},
+{"id":"wd:Q11878081","name":"Vchynice-Tetov II","lat":49.0275,"lon":13.49,"kind":"suburb","pop":16,"links":6},
+{"id":"wd:Q18412656","name":"Roklanský Les","lat":48.9925,"lon":13.4122,"kind":"hamlet","links":4}
+]

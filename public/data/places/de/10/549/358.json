@@ -1,0 +1,12 @@
+[
+{"id":"wd:Q255361","name":"Werfen","lat":47.475,"lon":13.1889,"kind":"village","pop":3027,"links":36},
+{"id":"wd:Q685809","name":"Pfarrwerfen","lat":47.4583,"lon":13.2056,"kind":"village","pop":2292,"links":32},
+{"id":"wd:Q255417","name":"Mühlbach am Hochkönig","lat":47.3772,"lon":13.1258,"kind":"village","pop":1461,"links":32},
+{"id":"wd:Q17122879","name":"Dorfwerfen","lat":47.4578,"lon":13.2054,"kind":"village","links":2},
+{"id":"wd:Q16801718","name":"Landl","lat":47.5036,"lon":13.1681,"kind":"village","links":1},
+{"id":"wd:Q16856669","name":"Schlaming","lat":47.4755,"lon":13.2052,"kind":"village","links":1},
+{"id":"wd:Q16857354","name":"Sulzau","lat":47.5116,"lon":13.098,"kind":"village","links":1},
+{"id":"wd:Q16857954","name":"Werfen Markt","lat":47.4762,"lon":13.1889,"kind":"village","links":1},
+{"id":"wd:Q18411884","name":"Gainfeld","lat":47.4175,"lon":13.1838,"kind":"village","links":1},
+{"id":"wd:Q1796691","name":"Röth","lat":47.4969,"lon":13.0105,"kind":"suburb","links":2}
+]
