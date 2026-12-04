@@ -3,6 +3,7 @@
     "id": "de",
     "name": "Deutschland",
     "terrain": "/data/terrain/de/",
-    "pois": "/data/pois/de/"
+    "pois": "/data/pois/de/",
+    "places": "/data/places/de/"
   }
 ]

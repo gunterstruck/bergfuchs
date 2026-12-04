@@ -45,7 +45,8 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Die Karte ist in Blickrichtung gedreht (oben ist, wohin die Oberkante des Handys zeigt) und zeigt den Standort, Entfernungsringe, einen Nordpfeil und die Ziele der Umgebung. Von hier sichtbare Ziele sind weiß gefüllt, verdeckte nur umrandet. Eigene Ziele haben einen Stern.
 - Bei aktiver Zielführung führt eine Linie zum Ziel, oben steht „geradeaus“ oder wie weit man sich drehen muss. Liegt das Ziel außerhalb der Karte, zeigt ein Schild am Rand Richtung und Entfernung.
 - Zwei Finger zoomen (300 m bis 40 km), ein Tipp auf ein Ziel öffnet das Info-Blatt. Beim Anlegen eines eigenen Ziels kann man die Kuppe auch auf der Karte antippen.
-- Die Karte entsteht im Worker aus denselben Höhendaten wie der Horizont: Höhenstufen in Farbe, Schummerung, Höhenlinien. Sie braucht also keinen Kartendienst und funktioniert auch offline. Das Licht fällt immer von links oben auf dem Bildschirm ein; dreht man sich weit, wird die Karte neu berechnet, damit das Relief nicht umgekehrt wirkt. Straßen und Ortsnamen enthält sie nicht.
+- Die Karte entsteht im Worker aus denselben Höhendaten wie der Horizont: Höhenstufen in Farbe, Schummerung, Höhenlinien. Sie braucht also keinen Kartendienst und funktioniert auch offline. Das Licht fällt immer von links oben auf dem Bildschirm ein; dreht man sich weit, wird die Karte neu berechnet, damit das Relief nicht umgekehrt wirkt. Straßen enthält sie nicht.
+- Ortsnamen stehen als Schrift auf der Karte, je nach Zoom (Radius auf einem Handy im Hochformat): Großstädte immer, Städte bis etwa 30 km, Dörfer und Ortsteile bis etwa 9 km, Wohnviertel bis etwa 2,5 km, Weiler und Wohnplätze bis etwa 1,5 km. Städte bekommen ihren Platz vor den Zielen, Dörfer danach und nie über einer Zielmarke. Die Namen stammen aus Wikidata und kommen vom eigenen Server: alle Städte aus einer kleinen Datei, Dörfer und Weiler in Kacheln, die erst beim Hineinzoomen geladen werden.
 - Die Richtung kommt aus Kamera-Achse plus Bildschirm-Oberkante. Anders als die Kamerarichtung bleibt sie stabil, wenn das Handy flach liegt. Dieselbe Richtung nutzt jetzt auch die Kopplung von Gyroskop und Kompass.
 - Der Knopf unten rechts schaltet von Hand zwischen Karte und Kamera um, etwa in der Demo am Schreibtisch. Die Wahl gilt, bis man das Handy über die Schwelle kippt.
 
@@ -107,11 +108,17 @@ python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --me
   --extra scripts/data/extra-pois.json   # von Hand ergänzte Kuppen
 ```
 
+Ortsnamen für die Karte (Wikidata; Cache in `.cache/wikidata-places`, etwa 45 Minuten beim ersten Lauf):
+
+```bash
+python3 scripts/build_places.py --area scripts/data/germany.geojson --name de
+```
+
 Die Skripte brauchen Python 3.10+, Pillow, NumPy, Shapely und mapbox-vector-tile. Formate: [`public/data/README.md`](public/data/README.md).
 
 ## Datenquellen und Lizenzen
 
-- Ziele: Wikidata (CC0); Gipfel um Garmisch: © OpenStreetMap-Mitwirkende, ODbL
+- Ziele und Ortsnamen: Wikidata (CC0); Gipfel um Garmisch: © OpenStreetMap-Mitwirkende, ODbL
 - Höhen: © Mapterhorn und 45 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), die Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
 - Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)
 - Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
@@ -125,7 +132,7 @@ In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeig
 - Das WMM2025 gilt bis Ende 2029.
 - Die Genauigkeit von Kompass, Pitch/Roll und FOV auf echten Geräten ist noch nicht gemessen; dafür ist der Messmodus da.
 - Wolken, Nebel und Gegenlicht verhindern das Einrasten. Die Linie bleibt dann gestrichelt.
-- Die Karte zeigt nur Gelände und Ziele, keine Straßen, Wege oder Orte. Zum Navigieren taugt sie nicht.
+- Die Karte zeigt Gelände, Ziele und Ortsnamen, aber keine Straßen oder Wege. Zum Navigieren taugt sie nicht. Wo Wikidata einen Ortsteil nicht kennt, fehlt sein Name.
 
 ## Dokumentation
 

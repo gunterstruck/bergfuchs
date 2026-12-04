@@ -35,6 +35,21 @@ export interface PeakProjection extends Peak {
   xPercent: number;
 }
 
+export type PlaceKind = 'city' | 'town' | 'village' | 'suburb' | 'hamlet';
+
+/** A place name for the map (public/data/places/<name>/8/<x>/<y>.json, see scripts/build_places.py). */
+export interface Place {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  kind: PlaceKind;
+  /** Inhabitants, where Wikidata knows them. */
+  pop?: number;
+  /** Number of Wikipedia language versions. */
+  links?: number;
+}
+
 export interface ReferencePlace extends Coordinates {
   id: number;
   name: string;

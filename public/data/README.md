@@ -65,6 +65,34 @@ Herkunft und Aufbereitung:
 
 Wie weit ein Gipfel beschriftet wird, richtet sich nach seinem Relief: 250-mal das Relief, mindestens 8 km, höchstens 100 km. Wenn Labels sich überdecken, entscheidet eine Rangfolge aus Art, Relief, Höhe, Bekanntheit und logarithmischer Entfernung.
 
+## `places/de/`
+
+Ortsnamen für die Karte. Erzeugt mit `scripts/build_places.py`.
+
+- `major.json`: alle Großstädte und Städte (Arten `city` und `town`), die wichtigsten zuerst. Diese Datei lädt die App einmal und braucht sie in jedem Maßstab.
+- `10/{x}/{y}.json`: Dörfer, Ortsteile, Wohnviertel und Weiler, gekachelt auf Zoom 10 (etwa 0,35° × 0,23°, rund 25 km). Die Kacheln sind kleiner als bei den Zielen, weil allein Bayern Zehntausende Weiler hat. Die App lädt sie erst, wenn die Karte Dörfer beschriftet.
+- `index.json`: Name, `tileZoom`, Datum, Anzahl gesamt und je Art, `attribution`, `major` (Dateiname) und die Kacheln `[x, y, Anzahl]`
+- Jeder Ort hat diese Felder:
+  - `id` (Wikidata-ID), `name`, `lat`, `lon` (auf 4 Stellen, etwa 10 m)
+  - `kind`: `city`, `town`, `village`, `suburb` oder `hamlet`
+  - optional `pop`: Einwohnerzahl laut Wikidata (P1082, der größte angegebene Wert)
+  - optional `links`: Zahl der Wikipedia-Sprachversionen
+
+Herkunft und Aufbereitung:
+
+1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage (STAND). Als Ort gilt jede Gemeinde (Unterklasse von Q15284, auch jenseits der Grenze), jeder Ortsteil (Unterklasse von Q253019) und jedes Objekt, dessen direkte Klasse Dorf, Pfarrdorf, ehemalige Gemeinde, Wohnviertel, Siedlungsteil, Wohnsiedlung, Arbeitersiedlung, Weiler, Wohnplatz, Ortslage, Örtlichkeit, Hofschaft, Bauerschaft oder Siedlung ist. Stadtbezirke als Verwaltungseinheit zählen nicht. Eine zweite Abfrage pro Zelle schließt Wüstungen, Lager und archäologische Stätten aus.
+2. Art:
+   - `city`: Gemeinde mit mindestens 100 000 Einwohnern
+   - `town`: Gemeinde mit Stadtrecht (Unterklasse von Stadt oder Kleinstadt) oder mit mindestens 20 000 Einwohnern
+   - `village`: andere Gemeinde, ehemalige Gemeinde, Ortsteil, Dorf, auch frühere Städte wie Barmen
+   - `suburb`: Wohnviertel und Siedlungen in Städten
+   - `hamlet`: Weiler, Wohnplätze, Hofschaften und ähnliches
+3. Klammerzusätze im Namen fallen weg („Winkel (Siebeneick)“ → „Winkel“).
+4. Gleichnamige Orte innerhalb von 3 km sind ein Ort, etwa eine Gemeinde und ihr Hauptort. Es bleibt der wichtigere.
+5. Großstädte reichen 60 km über die Grenze, Städte 30 km, Dörfer 15 km, Wohnviertel und Weiler 10 km.
+
+Welche Arten die Karte beschriftet, hängt vom Maßstab ab (`PLACE_MAX_MPP` in `src/render/mapView.ts`). „Offline speichern“ legt `major.json` und die Dorfkacheln im Umkreis von 30 km in den Cache.
+
 ## `test-places.json`
 
 Zehn OSM-Stadtmittelpunkte im Ruhrgebiet als Orientierungsziele (© OpenStreetMap-Mitwirkende, ODbL). Sie lassen sich im Debug-Panel einblenden.

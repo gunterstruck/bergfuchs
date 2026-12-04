@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/data/pois/(.*)",
+      "source": "/data/(pois|places)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     },
     {
