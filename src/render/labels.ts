@@ -12,6 +12,8 @@ export interface LabelCandidate {
 }
 
 export interface PlacedLabel extends LabelCandidate {
+  /** Stack row above the point (0 = lowest). */
+  row: number;
   /** y of the label box bottom edge; the leader line runs from here to y. */
   boxBottom: number;
   boxWidth: number;
@@ -29,6 +31,10 @@ export interface LabelLayoutOptions {
   maxLabels: number;
   charWidth: number;
   padding: number;
+  /** Rows of the labels shown in the previous frame: they keep their row and win ties (no flicker). */
+  previous?: ReadonlyMap<string, number>;
+  /** Priority bonus for labels that were shown in the previous frame. */
+  stickiness: number;
 }
 
 export const DEFAULT_LABEL_LAYOUT: Omit<LabelLayoutOptions, 'width' | 'height'> = {
@@ -39,6 +45,7 @@ export const DEFAULT_LABEL_LAYOUT: Omit<LabelLayoutOptions, 'width' | 'height'> 
   maxLabels: 14,
   charWidth: 7.4,
   padding: 22,
+  stickiness: 150,
 };
 
 const KIND_WEIGHT: Record<PoiKind, number> = { peak: 1_000, tower: 700, hill: 500, building: 400, castle: 300 };
@@ -53,68 +60,99 @@ export function labelPriority(kind: PoiKind, ele: number, distance: number, reli
   return KIND_WEIGHT[kind] + Math.min(relief, 800) * 0.3 + ele * 0.08 + 90 * Math.log1p(links) - 160 * Math.log(Math.max(distance, 500) / 1000);
 }
 
-/** Greedy layout: most important labels first, stacked in rows above their point without overlap. */
+/**
+ * Greedy layout: most important labels first, stacked in rows above their point without overlap.
+ * With `previous`, labels shown in the last frame are placed first and try their old row first, so
+ * small movements of the phone do not make labels swap rows or replace each other.
+ */
 export function layoutLabels(candidates: LabelCandidate[], partial: Partial<LabelLayoutOptions> & { width: number; height: number }): PlacedLabel[] {
   const options = { ...DEFAULT_LABEL_LAYOUT, ...partial };
+  const previous = options.previous;
   const placed: PlacedLabel[] = [];
   const boxes: { left: number; right: number; top: number; bottom: number }[] = [];
+  const weight = (c: LabelCandidate) => c.priority + (previous?.has(c.id) ? options.stickiness : 0);
   const sorted = candidates
     .filter((c) => c.x >= 0 && c.x <= options.width && c.y >= options.topMargin && c.y <= options.height)
-    .sort((a, b) => b.priority - a.priority);
+    .sort((a, b) => weight(b) - weight(a));
   for (const candidate of sorted) {
     if (placed.length >= options.maxLabels) break;
     const boxWidth = Math.max(candidate.title.length, candidate.subtitle.length * 0.85) * options.charWidth + options.padding;
     const left = Math.min(Math.max(candidate.x - boxWidth / 2, 4), options.width - boxWidth - 4);
-    for (let row = 0; row < options.maxRows; row += 1) {
+    const oldRow = previous?.get(candidate.id);
+    const rows = Array.from({ length: options.maxRows }, (_, row) => row);
+    if (oldRow !== undefined && oldRow < options.maxRows) rows.sort((a, b) => (a === oldRow ? -1 : b === oldRow ? 1 : a - b));
+    for (const row of rows) {
       const bottom = candidate.y - options.gap - row * options.rowHeight;
       const top = bottom - options.rowHeight + 4;
-      if (top < options.topMargin) break;
+      if (top < options.topMargin) continue;
       const box = { left, right: left + boxWidth, top, bottom };
       const collides = boxes.some((other) => box.left < other.right + 4 && box.right > other.left - 4 && box.top < other.bottom + 2 && box.bottom > other.top - 2);
       if (collides) continue;
       boxes.push(box);
-      placed.push({ ...candidate, boxBottom: bottom, boxWidth, boxCenter: left + boxWidth / 2 });
+      placed.push({ ...candidate, row, boxBottom: bottom, boxWidth, boxCenter: left + boxWidth / 2 });
       break;
     }
   }
   return placed;
 }
 
-const KIND_ICON: Record<PoiKind, string> = { peak: '▲', hill: '◠', tower: '┃', building: '▮', castle: '♜' };
+export const KIND_ICON: Record<PoiKind, string> = { peak: '▲', hill: '◠', tower: '┃', building: '▮', castle: '♜' };
 
-/** Keeps one DOM element per label id and moves it each frame. */
+/** Keeps one DOM element per label id and moves it each frame; labels fade in and out. */
 export class LabelLayer {
   private readonly elements = new Map<string, HTMLDivElement>();
+  private readonly leaving = new Map<string, { element: HTMLDivElement; timer: number }>();
+  /** Rows of the labels placed last frame, for a stable layout (see layoutLabels). */
+  readonly rows = new Map<string, number>();
 
   constructor(private readonly root: HTMLElement) {}
 
-  update(labels: PlacedLabel[], selectedId: string | null): void {
+  update(labels: PlacedLabel[], selectedId: string | null, targetId: string | null = null): void {
     const seen = new Set<string>();
+    this.rows.clear();
     for (const label of labels) {
       seen.add(label.id);
+      this.rows.set(label.id, label.row);
       let element = this.elements.get(label.id);
       if (!element) {
-        element = document.createElement('div');
-        element.className = 'peak-label';
-        element.dataset.id = label.id;
-        element.innerHTML = '<button type="button"><strong></strong><span></span></button><i></i><b></b>';
-        this.root.append(element);
+        const leaving = this.leaving.get(label.id);
+        if (leaving) {
+          window.clearTimeout(leaving.timer);
+          this.leaving.delete(label.id);
+          element = leaving.element;
+          element.classList.remove('leaving');
+        } else {
+          element = document.createElement('div');
+          element.className = 'peak-label';
+          element.dataset.id = label.id;
+          element.innerHTML = '<button type="button"><strong></strong><span></span></button><i></i><b></b>';
+          this.root.append(element);
+        }
         this.elements.set(label.id, element);
       }
-      element.querySelector('strong')!.textContent = `${KIND_ICON[label.kind]} ${label.title}`;
-      element.querySelector('span')!.textContent = label.subtitle;
+      const title = `${KIND_ICON[label.kind]} ${label.title}`;
+      const strong = element.querySelector('strong')!;
+      if (strong.textContent !== title) strong.textContent = title;
+      const span = element.querySelector('span')!;
+      if (span.textContent !== label.subtitle) span.textContent = label.subtitle;
+      element.querySelector('button')!.setAttribute('aria-label', `${label.title}, ${label.subtitle}. Details anzeigen`);
       element.classList.toggle('selected', label.id === selectedId);
-      element.style.left = `${label.boxCenter}px`;
-      element.style.top = `${label.boxBottom}px`;
+      element.classList.toggle('target', label.id === targetId);
+      element.style.left = `${label.boxCenter.toFixed(1)}px`;
+      element.style.top = `${label.boxBottom.toFixed(1)}px`;
       const line = element.querySelector('i') as HTMLElement;
-      line.style.height = `${Math.max(0, label.y - label.boxBottom)}px`;
-      line.style.left = `calc(50% + ${label.x - label.boxCenter}px)`;
+      line.style.height = `${Math.max(0, label.y - label.boxBottom).toFixed(1)}px`;
+      line.style.left = `calc(50% + ${(label.x - label.boxCenter).toFixed(1)}px)`;
     }
     for (const [id, element] of this.elements) {
-      if (!seen.has(id)) {
+      if (seen.has(id)) continue;
+      this.elements.delete(id);
+      element.classList.add('leaving');
+      const timer = window.setTimeout(() => {
         element.remove();
-        this.elements.delete(id);
-      }
+        this.leaving.delete(id);
+      }, 220);
+      this.leaving.set(id, { element, timer });
     }
   }
 
