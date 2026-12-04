@@ -113,8 +113,8 @@
 .has-target .banner{top:calc(122px + env(safe-area-inset-top))}
 .install-hint{width:min(480px,100%);margin:18px 0 0;padding:12px 16px;border-radius:16px;background:#fff7e0;border:1px solid #f1dfa8;color:#5b4a17;font-size:.88rem;line-height:1.45;text-align:left}
 @media (prefers-color-scheme:dark){.install-hint{background:#3a3115;border-color:#5d4c1d;color:#f5e6b8}}
-.dedication{align-self:flex-end;max-width:calc(100% - 40px);margin:16px max(20px,env(safe-area-inset-right)) 0 20px;padding:10px 16px 10px 18px;border-right:3px solid var(--teal);border-radius:14px 0 0 14px;background:#ffffffb3;box-shadow:0 6px 18px #0d94881a;text-align:right;font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-style:italic;font-size:.98rem;line-height:1.35;color:#44566a}.dedication strong{display:block;margin-top:2px;font-style:normal;font-weight:700;font-size:1.12rem;letter-spacing:.01em;color:var(--ink)}.dedication strong span{color:var(--teal);margin-right:4px}
-@media (prefers-color-scheme:dark){.dedication{background:#102d2cb3;color:#c4d4d2}.dedication strong span{color:#63e6d2}}
+.dedication{margin:30px 0 0;padding:14px 26px 0;border-top:1px solid #0d948833;text-align:center;font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-style:italic;font-size:.98rem;line-height:1.35;color:#44566a}.dedication strong{display:block;margin-top:3px;font-style:normal;font-weight:700;font-size:1.12rem;letter-spacing:.01em;color:var(--ink)}.dedication strong span{color:var(--teal);margin-right:4px}
+@media (prefers-color-scheme:dark){.dedication{border-color:#63e6d233;color:#c4d4d2}.dedication strong span{color:#63e6d2}}
 .peak-label.own strong::after{content:" ★";color:#fcd34d}
 .own-add{display:block;width:100%;flex:none;margin:12px 0 4px;min-height:46px;padding:10px 16px;border-radius:999px;border:1px dashed #5eead499;background:#0d948822;color:#ccfbf1;font-weight:750;font-size:.9rem;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .result-own{margin-left:6px;color:#fcd34d;font-size:.8em}
