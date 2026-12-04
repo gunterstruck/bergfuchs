@@ -9,7 +9,7 @@ import type { Pose } from '../render/projection';
  */
 export class HeadingFusion {
   /** Absolute minus relative heading. */
-  private offset: number | null = null;
+  private currentOffset: number | null = null;
   private lastRelative: { heading: number; time: number } | null = null;
   private lastAbsoluteTime: number | null = null;
   private disagreeSince: number | null = null;
@@ -23,13 +23,18 @@ export class HeadingFusion {
   ) {}
 
   get ready(): boolean {
-    return this.offset !== null;
+    return this.currentOffset !== null;
+  }
+
+  /** Absolute minus relative heading (degrees), null until the compass has spoken. */
+  get offset(): number | null {
+    return this.currentOffset;
   }
 
   /** Feeds a relative heading and returns the fused geographic heading (null until the compass has spoken). */
   relative(heading: number, time: number): number | null {
     this.lastRelative = { heading, time };
-    return this.offset === null ? null : normalizeDegrees(heading + this.offset);
+    return this.currentOffset === null ? null : normalizeDegrees(heading + this.currentOffset);
   }
 
   /** Feeds an absolute heading measured at `time`; it is paired with the latest relative heading. */
@@ -37,18 +42,18 @@ export class HeadingFusion {
     const relative = this.lastRelative;
     if (!relative || Math.abs(time - relative.time) > 250) return;
     const measured = signedAngleDifference(heading, relative.heading);
-    if (this.offset === null) {
-      this.offset = measured;
+    if (this.currentOffset === null) {
+      this.currentOffset = measured;
       this.lastAbsoluteTime = time;
       return;
     }
-    const error = signedAngleDifference(measured, this.offset);
+    const error = signedAngleDifference(measured, this.currentOffset);
     const dt = Math.min(500, Math.max(0, time - (this.lastAbsoluteTime ?? time)));
     this.lastAbsoluteTime = time;
     if (Math.abs(error) > this.jumpLimit) {
       this.disagreeSince ??= time;
       if (time - this.disagreeSince >= this.jumpAfter) {
-        this.offset = measured;
+        this.currentOffset = measured;
         this.disagreeSince = null;
       }
       return;
@@ -56,11 +61,11 @@ export class HeadingFusion {
     this.disagreeSince = null;
     // Larger disagreements (a recalibrated compass, the first GPS declination) are followed faster.
     const tau = Math.abs(error) > 4 ? this.timeConstant / 3 : this.timeConstant;
-    this.offset = normalizeDegrees(this.offset + error * (1 - Math.exp(-dt / tau)));
+    this.currentOffset = normalizeDegrees(this.currentOffset + error * (1 - Math.exp(-dt / tau)));
   }
 
   reset(): void {
-    this.offset = null;
+    this.currentOffset = null;
     this.lastRelative = null;
     this.lastAbsoluteTime = null;
     this.disagreeSince = null;

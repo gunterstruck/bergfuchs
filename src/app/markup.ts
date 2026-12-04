@@ -16,6 +16,7 @@ export const APP_MARKUP = `
         </div>
       </details>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
+      <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
       <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>
     </section>
     <footer>Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.</footer>

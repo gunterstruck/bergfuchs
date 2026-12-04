@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { exportMeasurement } from './app/measurement';
+import { isIos, isStandalone, unsupportedBrowser } from './app/platform';
 import { startRearCamera, stopCamera } from './camera/camera';
 import { normalizeDegrees, signedAngleDifference } from './geo/angles';
 import { haversineDistance } from './geo/distance';
@@ -162,6 +163,8 @@ let stopOrientation: () => void = () => undefined;
 let detachGestures: () => void = () => undefined;
 let frameHandle = 0;
 let toastTimer = 0;
+/** When the live view was started, for hints that only make sense after a while. */
+let startedAt = 0;
 const captureCanvas = document.createElement('canvas');
 
 // ---------- helpers ----------
@@ -616,7 +619,12 @@ function updateBanner(): void {
     else if (state.horizonError) message = `Höhendaten: ${state.horizonError}`;
     else if (reading?.source === 'relative-orientation') message = 'Dieser Browser liefert keinen absoluten Kompass. Probiere Chrome (Android) oder Safari (iOS).';
     else if (reading?.needsCalibration) message = 'Kompass ungenau: Bewege das Handy ein paarmal in Form einer Acht.';
-    else if (state.location && state.location.accuracy > 250) message = `GPS noch ungenau (± ${Math.round(state.location.accuracy)} m) …`;
+    else if (state.location && state.location.accuracy > 1_000 && performance.now() - startedAt > 12_000) {
+      // Typical of a switched-off "precise location": accuracy stays at several kilometres.
+      message = `Standort nur ungefähr (± ${formatDistance(state.location.accuracy)}). ${isIos()
+        ? 'Auf dem iPhone: Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Genauer Standort“ einschalten.'
+        : 'Bitte in den Website-Einstellungen des Browsers den genauen Standort erlauben.'}`;
+    } else if (state.location && state.location.accuracy > 250) message = `GPS noch ungenau (± ${Math.round(state.location.accuracy)} m) …`;
   }
   banner.hidden = !message;
   if (banner.textContent !== message) banner.textContent = message;
@@ -940,6 +948,10 @@ async function loadStaticData(): Promise<void> {
 }
 
 async function start(demo: DemoSpot | null): Promise<void> {
+  const unsupported = unsupportedBrowser();
+  // iOS only asks for the motion sensors inside the tap itself, so ask before anything is awaited.
+  const orientationPermission = demo || unsupported ? null : requestOrientationPermission().catch(() => false);
+  startedAt = performance.now();
   landing.hidden = true;
   cameraScreen.hidden = false;
   permissionCard.hidden = false;
@@ -967,6 +979,10 @@ async function start(demo: DemoSpot | null): Promise<void> {
     showDetectedInput.checked = DEBUG;
   }
 
+  if (unsupported) {
+    showError(unsupported);
+    return;
+  }
   try {
     await loadStaticData();
   } catch (error) {
@@ -986,7 +1002,6 @@ async function start(demo: DemoSpot | null): Promise<void> {
 
   try {
     permissionMessage.textContent = 'Bitte erlaube jetzt Kamera, Standort und Bewegungssensoren.';
-    const orientationPermission = requestOrientationPermission();
     stopLocation = watchLocation(
       (reading) => {
         state.location = reading;
@@ -998,7 +1013,11 @@ async function start(demo: DemoSpot | null): Promise<void> {
     );
     const cameraPromise = startRearCamera(video);
     const allowed = await orientationPermission;
-    if (!allowed) throw new Error('Ohne Bewegungssensor kann BergFuchs die Blickrichtung nicht bestimmen.');
+    if (!allowed) {
+      throw new Error(isIos()
+        ? 'Ohne „Bewegung und Ausrichtung“ kennt BergFuchs die Blickrichtung nicht. Schließe Safari ganz (vom unteren Rand nach oben wischen), öffne BergFuchs erneut und tippe bei der Frage auf „Erlauben“.'
+        : 'Ohne Bewegungssensor kann BergFuchs die Blickrichtung nicht bestimmen.');
+    }
     stopOrientation = watchOrientation((reading) => {
       state.orientation = reading;
       updateSmoothedPose(reading);
@@ -1046,6 +1065,8 @@ function close(): void {
 }
 
 byId('start').addEventListener('click', () => void start(null));
+// iOS: Safari clears the storage of websites after seven days without a visit, home screen apps keep it.
+byId('ios-install').hidden = !(isIos() && !isStandalone());
 document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => {
   button.addEventListener('click', () => void start(demoSpot(button.dataset.demo ?? null)));
 });
