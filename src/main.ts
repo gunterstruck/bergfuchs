@@ -13,17 +13,22 @@ import { OffsetFilter, type Offset } from './registration/offsetFilter';
 import type { AlignResult } from './registration/aligner';
 import { solveOffsetFromAnchors, type TimedAnchor } from './render/anchors';
 import { labelPriority, LabelLayer, layoutLabels, type LabelCandidate } from './render/labels';
-import { coverIntrinsics, focalFromLongSideFov, project, type Intrinsics, type Pose } from './render/projection';
+import { coverIntrinsics, focalFromLongSideFov, project, viewFov, type Intrinsics, type Pose } from './render/projection';
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
 import { watchLocation, type LocationReading } from './sensors/location';
 import { requestOrientationPermission, watchOrientation } from './sensors/orientation';
+import { PoseSmoother } from './sensors/fusion';
 import { declinationAt } from './sensors/wmm';
-import { HorizonClient, type HorizonResult } from './terrain/horizonClient';
+import { HorizonClient, type HorizonResult, type Inspection } from './terrain/horizonClient';
+import { apparentElevation } from './terrain/geodesy';
 import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
 import { packTilesAround } from './terrain/tileSource';
 import { poiTilesAround } from './peaks/loadPeaks';
+import { searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, ReferencePlace } from './types';
+import { formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
+import { renderInfo, renderResults, setResultVisibility, type InfoView, type ResultView, type Sight } from './ui/sheets';
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
 import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.worker';
 
@@ -61,10 +66,17 @@ const showDetectedInput = byId<HTMLInputElement>('show-detected');
 const showPlacesInput = byId<HTMLInputElement>('show-places');
 const demoHeadingInput = byId<HTMLInputElement>('demo-heading');
 const simulateErrorInput = byId<HTMLInputElement>('simulate-error');
+const infoSheet = byId<HTMLElement>('info-sheet');
+const searchSheet = byId<HTMLElement>('search-sheet');
+const searchInput = byId<HTMLInputElement>('search-input');
+const searchResults = byId<HTMLOListElement>('search-results');
+const targetBar = byId<HTMLElement>('target-bar');
+const targetArrow = byId<HTMLElement>('target-arrow');
 
 const labelLayer = new LabelLayer(overlay);
 const alignmentStore = new AlignmentStore();
 const autoFilter = new OffsetFilter();
+const poseSmoother = new PoseSmoother();
 
 interface State {
   running: boolean;
@@ -95,6 +107,19 @@ interface State {
   lastAlignRequest: number;
   detected: { y: Float32Array; confidence: Float32Array; width: number; height: number; pose: Pose; intrinsics: Intrinsics } | null;
   fps: number;
+  /** All label points within 100 km (also the hidden ones): the search scope. */
+  nearbyPois: Peak[];
+  /** Point the user is being guided to. */
+  target: TargetState | null;
+}
+
+interface TargetState {
+  id: string;
+  poi: Peak;
+  /** Visibility from here; null until checked. */
+  sight: Sight | null;
+  inView: boolean;
+  hint: string;
 }
 
 const state: State = {
@@ -124,6 +149,8 @@ const state: State = {
   lastAlignRequest: 0,
   detected: null,
   fps: 0,
+  nearbyPois: [],
+  target: null,
 };
 
 let horizonClient: HorizonClient | null = null;
@@ -227,19 +254,8 @@ function effectivePose(sensor: Pose): Pose {
 
 function updateSmoothedPose(reading: OrientationReading): void {
   if (reading.heading === null || reading.pitch === null || reading.roll === null) return;
-  const target = { heading: reading.heading, pitch: reading.pitch, roll: reading.roll };
-  const previous = state.smoothedPose;
-  if (!previous) {
-    state.smoothedPose = target;
-  } else {
-    const k = 0.3;
-    state.smoothedPose = {
-      heading: normalizeDegrees(previous.heading + signedAngleDifference(target.heading, previous.heading) * k),
-      pitch: previous.pitch + (target.pitch - previous.pitch) * k,
-      roll: previous.roll + (target.roll - previous.roll) * k,
-    };
-  }
   const now = performance.now();
+  state.smoothedPose = poseSmoother.smooth({ heading: reading.heading, pitch: reading.pitch, roll: reading.roll }, reading.fused === true, now);
   state.poseHistory.push({ time: now, pose: state.smoothedPose });
   while (state.poseHistory.length && now - state.poseHistory[0].time > 700) state.poseHistory.shift();
 }
@@ -295,6 +311,7 @@ async function maybeUpdateHorizon(): Promise<void> {
   if (!region) {
     state.region = null;
     state.horizon = null;
+    state.nearbyPois = [];
     return;
   }
   const moved = state.horizonAt ? haversineDistance(state.horizonAt, location) : Infinity;
@@ -304,6 +321,7 @@ async function maybeUpdateHorizon(): Promise<void> {
   setStatus(`Berechne Horizont · ${region.name}`);
   try {
     const pois = await poisAround(region, location);
+    state.nearbyPois = pois;
     horizonClient ??= new HorizonClient();
     const result = await horizonClient.compute(region.terrain, { lat: location.lat, lon: location.lon }, pois);
     state.horizon = result;
@@ -313,6 +331,7 @@ async function maybeUpdateHorizon(): Promise<void> {
     state.autoShown = { heading: 0, pitch: 0, roll: 0 };
     sendHorizonToAligner();
     renderAttribution();
+    refreshTargetSight();
     setStatus(state.demo ? `Demo · ${state.demo.label}` : `Live · ${region.name}`);
   } catch (error) {
     state.horizonError = error instanceof Error ? error.message : String(error);
@@ -488,24 +507,38 @@ function drawDetectedSkyline(ctx: CanvasRenderingContext2D, intrinsics: Intrinsi
   ctx.restore();
 }
 
-function kindLabel(kind: string): string {
-  return ({ peak: 'Gipfel', hill: 'Hügel', tower: 'Turm', building: 'Hochhaus', castle: 'Burg' } as Record<string, string>)[kind] ?? '';
+function labelSubtitle(ele: number, distance: number, kind: Peak['kind']): string {
+  return `${formatNumber(ele)} m · ${formatDistance(distance)}${kind && kind !== 'peak' ? ` · ${KIND_NAME[kind]}` : ''}`;
 }
 
 function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height: number): number {
   const candidates: LabelCandidate[] = [];
+  const target = state.target;
+  let targetListed = false;
   for (const poi of state.horizon?.pois ?? []) {
     const p = project(pose, intrinsics, poi.bearing, poi.elevation);
     if (!p.inFront) continue;
+    const id = String(poi.id);
+    if (id === target?.id) targetListed = true;
     candidates.push({
-      id: String(poi.id),
+      id,
       x: p.x,
       y: p.y,
-      priority: labelPriority(poi.kind, poi.ele, poi.distance, poi.relief ?? poi.prominence, poi.links),
+      // The guided target always gets its label.
+      priority: id === target?.id ? 1e6 : labelPriority(poi.kind, poi.ele, poi.distance, poi.relief ?? poi.prominence, poi.links),
       title: poi.name,
-      subtitle: `${poi.ele} m · ${(poi.distance / 1000).toFixed(1)} km${poi.kind === 'peak' ? '' : ` · ${kindLabel(poi.kind)}`}`,
+      subtitle: labelSubtitle(poi.ele, poi.distance, poi.kind),
       kind: poi.kind,
     });
+  }
+  // A target without a regular label (hidden, or too far for one) is labelled where it is.
+  if (target && !targetListed && state.location) {
+    const { bearing, distance, elevation } = targetGeometry(target);
+    const p = project(pose, intrinsics, bearing, elevation);
+    if (p.inFront) {
+      const hidden = target.sight !== null && !target.sight.visible;
+      candidates.push({ id: target.id, x: p.x, y: p.y, priority: 1e6, title: target.poi.name, subtitle: `${hidden ? 'verdeckt · ' : ''}${labelSubtitle(target.poi.ele, distance, target.poi.kind)}`, kind: target.poi.kind ?? 'peak' });
+    }
   }
   if (showPlacesInput.checked && state.location) {
     for (const place of nearbyPlaces(state.places, state.location)) {
@@ -513,11 +546,11 @@ function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height:
       const distance = haversineDistance(state.location, place);
       const p = project(pose, intrinsics, bearing, -0.2);
       if (!p.inFront) continue;
-      candidates.push({ id: `place-${place.id}`, x: p.x, y: p.y, priority: 100 - distance / 1000, title: `◎ ${place.name}`, subtitle: `Orientierung · ${(distance / 1000).toFixed(1)} km`, kind: 'building' });
+      candidates.push({ id: `place-${place.id}`, x: p.x, y: p.y, priority: 100 - distance / 1000, title: `◎ ${place.name}`, subtitle: `Orientierung · ${formatDistance(distance)}`, kind: 'building' });
     }
   }
-  const placed = layoutLabels(candidates, { width, height });
-  labelLayer.update(placed, state.selectedLabel);
+  const placed = layoutLabels(candidates, { width, height, previous: labelLayer.rows });
+  labelLayer.update(placed, state.selectedLabel, target?.id ?? null);
   return placed.filter((label) => !label.id.startsWith('place-')).length;
 }
 
@@ -558,9 +591,11 @@ function frame(now: number): void {
       drawDetectedSkyline(ctx, intrinsics, pose);
     }
     visible = updateLabels(pose, intrinsics, width, height);
+    updateTarget(pose, intrinsics, width, height);
     byId('heading-chip').textContent = `${Math.round(pose.heading)}°`;
   } else {
     labelLayer.clear();
+    targetArrow.hidden = true;
   }
   const mode = state.horizon ? lineMode(now) : null;
   const chip = byId('mode-chip');
@@ -596,7 +631,7 @@ function renderDebug(now: number): void {
   byId('region-value').textContent = `${state.region?.name ?? 'keine'}${state.declination !== null ? ` · Missw. ${signed(state.declination)}` : ''}`;
   byId('ground-value').textContent = state.horizon ? `${state.horizon.horizon.groundHeight.toFixed(0)} m` : '–';
   byId('heading-value').textContent = fmt(sensor?.heading);
-  byId('source-value').textContent = state.demo ? 'Demo' : `${(reading?.source ?? 'unavailable').replaceAll('-', ' ')} · ${reading?.accuracy != null ? `±${reading.accuracy.toFixed(0)}°` : '–'}`;
+  byId('source-value').textContent = state.demo ? 'Demo' : `${(reading?.source ?? 'unavailable').replaceAll('-', ' ')}${reading?.fused ? ' + Gyro' : ''} · ${reading?.accuracy != null ? `±${reading.accuracy.toFixed(0)}°` : '–'}`;
   byId('tilt-value').textContent = `${fmt(sensor?.pitch)} / ${fmt(sensor?.roll)}`;
   const raw = reading?.raw;
   byId('raw-value').textContent = raw ? `${fmt(raw.alpha, 0)} ${fmt(raw.beta, 0)} ${fmt(raw.gamma, 0)}${raw.compassHeading !== null ? ` · K ${raw.compassHeading.toFixed(0)}°` : ''}` : '–';
@@ -619,18 +654,258 @@ function renderDebug(now: number): void {
   quality.classList.toggle('warning', relative || Boolean(reading?.needsCalibration));
 }
 
-// ---------- interaction ----------
+// ---------- points: info, search, guidance ----------
 
-function onTap(x: number, y: number, target: EventTarget | null): void {
-  const label = (target as HTMLElement | null)?.closest?.('.peak-label') as HTMLElement | null;
-  if (label?.dataset.id && !label.dataset.id.startsWith('place-')) {
-    state.selectedLabel = state.selectedLabel === label.dataset.id ? null : label.dataset.id;
-    if (state.selectedLabel) {
-      const poi = state.horizon?.pois.find((p) => String(p.id) === state.selectedLabel);
-      showToast(`Tippe jetzt auf die echte Spitze von ${poi?.name ?? 'diesem Ziel'}.`, 6_000);
-    }
+function poiById(id: string): Peak | null {
+  return state.nearbyPois.find((poi) => String(poi.id) === id)
+    ?? (state.horizon?.pois.find((poi) => String(poi.id) === id) as Peak | undefined)
+    ?? null;
+}
+
+function inspectTarget(poi: Peak): { id: string; lat: number; lon: number; ele: number } {
+  return { id: String(poi.id), lat: poi.lat, lon: poi.lon, ele: poi.ele };
+}
+
+/** Visibility (and optionally the terrain section) from the location of the last horizon. */
+function inspect(pois: Peak[], section = false): Promise<Inspection> | null {
+  if (!horizonClient || !state.horizon || !pois.length) return null;
+  return horizonClient.inspect(pois.map(inspectTarget), section);
+}
+
+function geometryTo(poi: Peak): { bearing: number; distance: number } {
+  const from = state.location ?? state.horizonAt;
+  if (!from) return { bearing: 0, distance: 0 };
+  return { bearing: initialBearing(from, poi), distance: haversineDistance(from, poi) };
+}
+
+function targetGeometry(target: TargetState): { bearing: number; distance: number; elevation: number } {
+  const { bearing, distance } = geometryTo(target.poi);
+  const observerHeight = state.horizon?.horizon.observerHeight;
+  const elevation = target.sight?.elevation ?? (observerHeight !== undefined ? apparentElevation(target.poi.ele, distance, observerHeight) : 0);
+  return { bearing, distance, elevation };
+}
+
+// Sheets share one history entry, so the back button (Android) closes them instead of the app.
+let sheetInHistory = false;
+
+function showSheet(sheet: HTMLElement): void {
+  for (const other of [infoSheet, searchSheet]) other.hidden = other !== sheet;
+  if (!sheetInHistory) {
+    history.pushState({ bergfuchsSheet: true }, '');
+    sheetInHistory = true;
+  }
+}
+
+function hideSheets(): void {
+  infoSheet.hidden = true;
+  searchSheet.hidden = true;
+  searchInput.blur();
+  infoId = null;
+}
+
+function closeSheets(): void {
+  hideSheets();
+  if (sheetInHistory) {
+    sheetInHistory = false;
+    history.back();
+  }
+}
+
+let infoId: string | null = null;
+let infoToken = 0;
+let infoState: InfoView | null = null;
+
+function infoBase(poi: Peak): InfoView {
+  const id = String(poi.id);
+  return {
+    poi,
+    ...geometryTo(poi),
+    groundHeight: state.horizon?.horizon.groundHeight ?? null,
+    sight: state.horizon ? undefined : null,
+    section: state.horizon ? undefined : null,
+    isTarget: state.target?.id === id,
+    canAlign: Boolean(state.horizon?.pois.some((visible) => String(visible.id) === id)),
+  };
+}
+
+const infoHandlers = {
+  guide: () => {
+    if (!infoState) return;
+    startGuidance(infoState.poi);
+    closeSheets();
+  },
+  stopGuide: () => {
+    clearTarget();
+    if (infoState) showInfo({ ...infoState, isTarget: false });
+  },
+  align: () => {
+    if (!infoState) return;
+    state.selectedLabel = String(infoState.poi.id);
+    closeSheets();
+    showToast(`Tippe jetzt auf die echte Spitze von ${infoState.poi.name}.`, 6_000);
+  },
+};
+
+function showInfo(view: InfoView): void {
+  infoState = view;
+  renderInfo(view, infoHandlers);
+}
+
+function openInfo(id: string): void {
+  const poi = poiById(id);
+  if (!poi) return;
+  infoId = id;
+  const token = ++infoToken;
+  showInfo(infoBase(poi));
+  infoSheet.scrollTop = 0;
+  showSheet(infoSheet);
+  inspect([poi], true)?.then((inspection) => {
+    if (token !== infoToken || infoId !== id || !infoState) return;
+    const sight = inspection.visibility[0] ?? null;
+    if (state.target?.id === id && sight) state.target.sight = sight;
+    showInfo({ ...infoState, sight, section: inspection.section });
+  }).catch(() => {
+    if (token === infoToken && infoState) showInfo({ ...infoState, sight: null, section: null });
+  });
+}
+
+function refreshTargetSight(): void {
+  const target = state.target;
+  if (!target) return;
+  inspect([target.poi])?.then((inspection) => {
+    if (state.target === target) target.sight = inspection.visibility[0] ?? null;
+  }).catch(() => undefined);
+}
+
+function startGuidance(poi: Peak): void {
+  state.target = { id: String(poi.id), poi, sight: null, inView: false, hint: '' };
+  state.selectedLabel = null;
+  targetBar.hidden = false;
+  cameraScreen.classList.add('has-target');
+  byId('target-text').textContent = poi.name;
+  refreshTargetSight();
+  showToast(`Zielführung zu ${poi.name}: Folge dem Pfeil.`);
+}
+
+function clearTarget(): void {
+  state.target = null;
+  targetBar.hidden = true;
+  targetArrow.hidden = true;
+  cameraScreen.classList.remove('has-target');
+}
+
+/** Chip text and edge arrow for the guided target; a short vibration when it comes into view. */
+function updateTarget(pose: Pose, intrinsics: Intrinsics, width: number, height: number): void {
+  const target = state.target;
+  if (!target || !state.location) {
+    targetArrow.hidden = true;
     return;
   }
+  const { bearing, distance, elevation } = targetGeometry(target);
+  const p = project(pose, intrinsics, bearing, elevation);
+  const margin = 24;
+  const inView = p.inFront && p.x > margin && p.x < width - margin && p.y > margin && p.y < height - margin;
+  const diff = signedAngleDifference(bearing, pose.heading);
+  const halfFov = viewFov(intrinsics, width, height).horizontal / 2;
+  const sideways = !p.inFront ? Math.abs(diff) > halfFov : p.x <= margin || p.x >= width - margin;
+  const hint = inView
+    ? (target.sight && !target.sight.visible ? 'im Bild, aber verdeckt' : 'im Bild')
+    : sideways ? turnHint(diff, Math.min(halfFov, Math.abs(diff) - 0.5)) : elevation > pose.pitch ? 'weiter oben' : 'weiter unten';
+  if (inView && !target.inView) navigator.vibrate?.(15);
+  target.inView = inView;
+  const text = `${target.poi.name} · ${formatDistance(distance)} · ${hint}`;
+  if (text !== target.hint) {
+    target.hint = text;
+    byId('target-text').textContent = text;
+    byId('target-arrow-text').textContent = hint;
+  }
+  targetArrow.hidden = inView;
+  if (inView) return;
+  // Direction from the screen centre: to the projected point, or sideways/up/down if it is behind.
+  let dx: number;
+  let dy: number;
+  if (p.inFront) {
+    dx = p.x - width / 2;
+    dy = p.y - height / 2;
+  } else if (sideways) {
+    dx = Math.sign(diff) || 1;
+    dy = 0;
+  } else {
+    dx = 0;
+    dy = elevation > pose.pitch ? -1 : 1;
+  }
+  const halfWidth = width / 2 - 64;
+  const up = height / 2 - 150;
+  const down = height / 2 - 120;
+  const scale = Math.min(dx ? halfWidth / Math.abs(dx) : Infinity, dy ? (dy < 0 ? up : down) / Math.abs(dy) : Infinity);
+  targetArrow.style.transform = `translate(${(width / 2 + dx * scale).toFixed(1)}px, ${(height / 2 + dy * scale).toFixed(1)}px)`;
+  (targetArrow.firstElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+}
+
+let searchTimer = 0;
+let searchToken = 0;
+let searchShown: ResultView[] = [];
+
+function openSearch(): void {
+  showSheet(searchSheet);
+  renderSearch(searchInput.value);
+  searchInput.focus();
+  searchInput.select();
+}
+
+function renderSearch(query: string): void {
+  const hint = byId('search-hint');
+  const observer = state.location;
+  const token = ++searchToken;
+  searchShown = [];
+  if (!observer) {
+    hint.textContent = 'Warte auf deinen Standort …';
+    searchResults.replaceChildren();
+    return;
+  }
+  if (!state.nearbyPois.length) {
+    hint.textContent = state.horizonPending || !state.horizon ? 'Lade die Ziele der Umgebung …' : 'Für diesen Ort gibt es keine Ziele.';
+    searchResults.replaceChildren();
+    return;
+  }
+  const labelled = new Set((state.horizon?.pois ?? []).map((poi) => String(poi.id)));
+  let pois: Peak[];
+  if (query.trim()) {
+    pois = searchPois(state.nearbyPois, query, observer, 20).map((hit) => hit.poi);
+    hint.textContent = pois.length ? '' : 'Nichts gefunden im Umkreis von 100 km. Prüfe die Schreibweise oder probiere einen Teil des Namens.';
+  } else {
+    // No query yet: what stands out from here.
+    pois = [...(state.horizon?.pois ?? [])]
+      .sort((a, b) => labelPriority(b.kind, b.ele, b.distance, b.relief ?? b.prominence, b.links) - labelPriority(a.kind, a.ele, a.distance, a.relief ?? a.prominence, a.links))
+      .slice(0, 12)
+      .map((poi) => poiById(String(poi.id)) ?? (poi as Peak));
+    hint.textContent = 'Tipp: Tippe auf das Mikrofon deiner Tastatur und sag den Namen. Ganze Sätze und ungefähre Aussprache sind kein Problem.'
+      + (pois.length ? ' Von hier gut zu sehen:' : '');
+  }
+  searchShown = pois.map((poi) => ({ poi, ...geometryTo(poi), visible: labelled.has(String(poi.id)) ? true : undefined }));
+  renderResults(searchResults, searchShown, pickResult);
+  // Check the visibility of the first results that have no label.
+  const unchecked = searchShown.slice(0, 10).filter((result) => result.visible === undefined);
+  inspect(unchecked.map((result) => result.poi))?.then((inspection) => {
+    if (token !== searchToken) return;
+    for (const entry of inspection.visibility) {
+      const index = searchShown.findIndex((result) => String(result.poi.id) === entry.id);
+      if (index < 0) continue;
+      searchShown[index].visible = entry.visible;
+      setResultVisibility(searchResults, index, entry.visible);
+    }
+  }).catch(() => undefined);
+}
+
+function pickResult(poi: Peak): void {
+  closeSheets();
+  startGuidance(poi);
+}
+
+// ---------- interaction ----------
+
+/** A tap on the camera image: sets an alignment anchor after "Im Bild ausrichten". */
+function onTap(x: number, y: number): void {
   if (!state.selectedLabel) return;
   const poi = state.horizon?.pois.find((p) => String(p.id) === state.selectedLabel);
   const sensor = currentSensorPose();
@@ -751,6 +1026,7 @@ function close(): void {
   state.location = null;
   state.orientation = null;
   state.smoothedPose = null;
+  poseSmoother.reset();
   state.poseHistory = [];
   state.horizon = null;
   state.horizonAt = null;
@@ -759,6 +1035,9 @@ function close(): void {
   state.lastAlign = null;
   state.detected = null;
   state.selectedLabel = null;
+  state.nearbyPois = [];
+  clearTarget();
+  closeSheets();
   autoFilter.reset();
   state.autoShown = { heading: 0, pitch: 0, roll: 0 };
   labelLayer.clear();
@@ -771,6 +1050,36 @@ document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => 
   button.addEventListener('click', () => void start(demoSpot(button.dataset.demo ?? null)));
 });
 byId('close').addEventListener('click', close);
+overlay.addEventListener('click', (event) => {
+  const id = (event.target as HTMLElement).closest<HTMLElement>('.peak-label')?.dataset.id;
+  if (!id || id.startsWith('place-')) return;
+  state.selectedLabel = null;
+  openInfo(id);
+});
+byId('search-open').addEventListener('click', openSearch);
+byId('search-close').addEventListener('click', closeSheets);
+byId('info-close').addEventListener('click', closeSheets);
+byId('search-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  window.clearTimeout(searchTimer);
+  renderSearch(searchInput.value);
+  if (searchInput.value.trim() && searchShown[0]) pickResult(searchShown[0].poi);
+  else searchInput.blur();
+});
+searchInput.addEventListener('input', () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => renderSearch(searchInput.value), 120);
+});
+byId('target-chip').addEventListener('click', () => { if (state.target) openInfo(state.target.id); });
+byId('target-clear').addEventListener('click', clearTarget);
+window.addEventListener('popstate', () => {
+  if (!sheetInHistory) return;
+  sheetInHistory = false;
+  hideSheets();
+});
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && (!infoSheet.hidden || !searchSheet.hidden)) closeSheets();
+});
 debugToggle.addEventListener('click', () => {
   debugPanel.hidden = !debugPanel.hidden;
   debugToggle.ariaExpanded = String(!debugPanel.hidden);

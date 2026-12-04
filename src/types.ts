@@ -17,8 +17,13 @@ export interface Peak extends Coordinates {
   /** Number of Wikipedia language versions (Wikidata sitelinks), a measure of how well known it is. */
   links?: number;
   kind?: PoiKind;
-  source?: 'osm' | 'wikidata';
+  /** local: added by hand (scripts/data/extra-pois.json), see `note`. */
+  source?: 'osm' | 'wikidata' | 'local';
+  /** Why and how a hand-added point was added. */
+  note?: string;
   eleSource?: string;
+  /** Title of the German Wikipedia article. */
+  wiki?: string;
 }
 
 export interface PeakProjection extends Peak {
@@ -50,6 +55,8 @@ export interface OrientationReading {
   roll: number | null;
   accuracy: number | null;
   source: OrientationSource;
+  /** Heading from the gyroscope, corrected slowly by the compass (smooth); false: compass only. */
+  fused?: boolean;
   needsCalibration: boolean;
   raw?: {
     alpha: number | null;

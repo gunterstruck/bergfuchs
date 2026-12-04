@@ -20,7 +20,7 @@ surroundings of the observer.
 
 Usage:
   python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de \
-      --merge-osm scripts/data/garmisch-osm.json
+      --merge-osm scripts/data/garmisch-osm.json --extra scripts/data/extra-pois.json
 """
 
 from __future__ import annotations
@@ -80,6 +80,18 @@ SELECT ?item ?itemLabel ?coord ?ele ?height ?cls ?links WHERE {{
   OPTIONAL {{ ?item wdt:P2044 ?ele . }}
   OPTIONAL {{ ?item wdt:P2048 ?height . }}
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "de,en". }}
+}}
+"""
+
+# German Wikipedia article titles of all items in a cell (for a direct link in the app).
+DEWIKI_QUERY = """
+SELECT ?item ?title WHERE {{
+  SERVICE wikibase:box {{
+    ?item wdt:P625 ?coord .
+    bd:serviceParam wikibase:cornerSouthWest "Point({w} {s})"^^geo:wktLiteral .
+    bd:serviceParam wikibase:cornerNorthEast "Point({e} {n})"^^geo:wktLiteral .
+  }}
+  ?article schema:about ?item ; schema:isPartOf <https://de.wikipedia.org/> ; schema:name ?title .
 }}
 """
 
@@ -241,26 +253,31 @@ def tile_of(lat: float, lon: float, z: int = TILE_ZOOM) -> tuple[int, int]:
     return x, y
 
 
-def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False) -> list[dict]:
+def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False, dewiki: bool = False) -> list:
+    """Queries Wikidata per 1° cell (cached). dewiki: German article titles as [qid, title] instead of the points."""
     cache.mkdir(parents=True, exist_ok=True)
     classes = " ".join(f"wd:{q}" for q in CLASSES)
     buffered = prep(area_km.buffer(max(AREA_BUFFER_KM.values())))
     west, south, east, north = bounds
-    rows: list[dict] = []
+    rows: list = []
     cells = [(s, w) for s in range(math.floor(south), math.ceil(north)) for w in range(math.floor(west), math.ceil(east))]
     for i, (s, w) in enumerate(cells, 1):
         cell = shapely.geometry.box(w, s, w + 1, s + 1).segmentize(0.05)
         if not buffered.intersects(to_km(cell)):
             continue
-        path = cache / f"{s}_{w}.json"
+        path = cache / f"{'dewiki_' if dewiki else ''}{s}_{w}.json"
         if path.exists():
             part = json.loads(path.read_text(encoding="utf-8"))
         elif cached_only:
             continue
         else:
             started = time.time()
-            part = sparql(QUERY.format(s=s, w=w, n=s + 1, e=w + 1, classes=classes))
-            path.write_text(json.dumps(part), encoding="utf-8")
+            if dewiki:
+                part = [[r["item"]["value"].rsplit("/", 1)[-1], r["title"]["value"]]
+                        for r in sparql(DEWIKI_QUERY.format(s=s, w=w, n=s + 1, e=w + 1))]
+            else:
+                part = sparql(QUERY.format(s=s, w=w, n=s + 1, e=w + 1, classes=classes))
+            path.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
             print(f"  Zelle {s}/{w} ({i}/{len(cells)}): {len(part)} Zeilen, {time.time() - started:.0f} s", flush=True)
             time.sleep(2)
         rows.extend(part)
@@ -273,6 +290,7 @@ def main() -> None:
     parser.add_argument("--name", required=True)
     parser.add_argument("--terrain", help="terrain pack name (default: --name)")
     parser.add_argument("--merge-osm", type=pathlib.Path)
+    parser.add_argument("--extra", type=pathlib.Path, help="hand-curated points missing from Wikidata and OSM")
     parser.add_argument("--cache", type=pathlib.Path, default=ROOT / ".cache" / "wikidata")
     parser.add_argument("--fetch-only", action="store_true", help="only fill the Wikidata cache")
     parser.add_argument("--cached-only", action="store_true", help="use the cached cells, query nothing")
@@ -291,6 +309,8 @@ def main() -> None:
 
     rows = fetch_cells(area_km, bounds, args.cache, args.cached_only)
     print(f"Wikidata: {len(rows)} Zeilen", flush=True)
+    articles = dict(fetch_cells(area_km, bounds, args.cache, args.cached_only, dewiki=True))
+    print(f"Wikipedia (de): {len(articles)} Artikel im Gebiet", flush=True)
     if args.fetch_only:
         return
     terrain = TerrainPack(ROOT / "public" / "data" / "terrain" / (args.terrain or args.name))
@@ -307,6 +327,8 @@ def main() -> None:
             "id": f"wd:{qid}", "name": name, "lat": lat, "lon": lon, "kinds": {},
             "source": "wikidata", "links": int(row["links"]["value"]),
         })
+        if qid in articles:
+            entry["wiki"] = articles[qid]
         entry["kinds"][kind] = min(min_height, entry["kinds"].get(kind, min_height))
         if "ele" in row:
             try:
@@ -344,6 +366,20 @@ def main() -> None:
             if summit is not None and low is not None:
                 entry["relief"] = round(max(0.0, summit[2] - low))
             merged.append(entry)
+    if args.extra:
+        # Hand-curated points (local names that neither Wikidata nor OSM list as a summit). The summit
+        # and its height come from the terrain pack, searched within `snap` metres of the given point.
+        for extra in json.loads(args.extra.read_text(encoding="utf-8")):
+            summit = terrain.summit(extra["lat"], extra["lon"], extra.get("snap", SNAP_RADIUS_M))
+            if summit is None:
+                raise SystemExit(f"Keine Höhendaten für {extra['name']}")
+            lat, lon, ground = summit
+            low = terrain.lowest_within(lat, lon, RELIEF_RADIUS_M)
+            merged.append({
+                "id": f"local:{extra['id']}", "name": extra["name"], "lat": round(lat, 5), "lon": round(lon, 5),
+                "ele": round(ground), "kind": extra["kind"], "source": "local", "eleSource": "dem",
+                "relief": round(max(0.0, ground - low)) if low is not None else 0, "note": extra["note"],
+            })
 
     print(f"Verarbeite {len(items)} Wikidata-Objekte ...", flush=True)
     dropped = 0
@@ -387,7 +423,7 @@ def main() -> None:
         return "summit" if kind in ("peak", "hill") else kind
 
     def duplicate_distance(entry: dict, other: dict) -> float:
-        if other["source"] == "osm" and family(entry["kind"]) == "summit":
+        if other["source"] in ("osm", "local") and family(entry["kind"]) == "summit":
             return 400
         if family(other["kind"]) != family(entry["kind"]):
             return 0
@@ -395,7 +431,7 @@ def main() -> None:
 
     result: list[dict] = []
     grid: dict[tuple[int, int], list[dict]] = {}
-    for entry in sorted(merged, key=lambda item: (item["source"] != "osm", -item.get("relief", 0), -item.get("links", 0))):
+    for entry in sorted(merged, key=lambda item: (item["source"] not in ("local", "osm"), -item.get("relief", 0), -item.get("links", 0))):
         cell = (round(entry["lat"] * 100), round(entry["lon"] * 60))
         neighbours = [o for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o in grid.get((cell[0] + dy, cell[1] + dx), [])]
         duplicate = next((other for other in neighbours if haversine(entry, other) < duplicate_distance(entry, other)), None)
@@ -403,6 +439,8 @@ def main() -> None:
             # Keep how well known the summit is, even if the OSM point wins.
             if entry.get("links", 0) > duplicate.get("links", 0):
                 duplicate["links"] = entry["links"]
+            if "wiki" in entry and "wiki" not in duplicate:
+                duplicate["wiki"] = entry["wiki"]
             continue
         grid.setdefault(cell, []).append(entry)
         result.append(entry)

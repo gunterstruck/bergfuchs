@@ -1,10 +1,10 @@
 [
-{"id": "wd:Q50734", "name": "Pinneberg", "lat": 54.18625, "lon": 7.87497, "source": "wikidata", "links": 5, "kind": "peak", "relief": 61, "ele": 61, "eleSource": "wikidata"},
-{"id": "wd:Q2504148", "name": "Uwe-Düne", "lat": 54.95426, "lon": 8.33055, "source": "wikidata", "links": 4, "kind": "hill", "relief": 51, "ele": 52, "eleSource": "wikidata"},
-{"id": "wd:Q1001342", "name": "Budersand", "lat": 54.76158, "lon": 8.29107, "source": "wikidata", "links": 2, "kind": "hill", "relief": 23, "ele": 22, "eleSource": "dem"},
+{"id": "wd:Q50734", "name": "Pinneberg", "lat": 54.18625, "lon": 7.87497, "source": "wikidata", "links": 5, "wiki": "Pinneberg (Helgoland)", "kind": "peak", "relief": 61, "ele": 61, "eleSource": "wikidata"},
+{"id": "wd:Q2504148", "name": "Uwe-Düne", "lat": 54.95426, "lon": 8.33055, "source": "wikidata", "links": 4, "wiki": "Uwe-Düne", "kind": "hill", "relief": 51, "ele": 52, "eleSource": "wikidata"},
+{"id": "wd:Q1001342", "name": "Budersand", "lat": 54.76158, "lon": 8.29107, "source": "wikidata", "links": 2, "wiki": "Budersand", "kind": "hill", "relief": 23, "ele": 22, "eleSource": "dem"},
 {"id": "wd:Q31298464", "name": "Tinghügel", "lat": 54.91777, "lon": 8.3515, "source": "wikidata", "links": 1, "kind": "hill", "relief": 17, "ele": 16, "eleSource": "dem"},
 {"id": "wd:Q31298950", "name": "Thörnhorn", "lat": 54.80158, "lon": 8.28352, "source": "wikidata", "links": 1, "kind": "hill", "relief": 15, "ele": 14, "eleSource": "dem"},
-{"id": "wd:Q2270275", "name": "Sender Helgoland", "lat": 54.18041, "lon": 7.88328, "source": "wikidata", "links": 3, "kind": "tower", "ele": 54, "eleSource": "dem"},
-{"id": "wd:Q1683252", "name": "Sender Westerland", "lat": 54.911, "lon": 8.30709, "source": "wikidata", "links": 2, "kind": "tower", "ele": 93, "eleSource": "dem+height"},
-{"id": "wd:Q2435862", "name": "Tinnumburg", "lat": 54.8969, "lon": 8.31888, "source": "wikidata", "links": 3, "kind": "castle", "ele": 4, "eleSource": "dem"}
+{"id": "wd:Q2270275", "name": "Sender Helgoland", "lat": 54.18041, "lon": 7.88328, "source": "wikidata", "links": 3, "wiki": "Sender Helgoland", "kind": "tower", "ele": 54, "eleSource": "dem"},
+{"id": "wd:Q1683252", "name": "Sender Westerland", "lat": 54.911, "lon": 8.30709, "source": "wikidata", "links": 2, "wiki": "Sender Westerland", "kind": "tower", "ele": 93, "eleSource": "dem+height"},
+{"id": "wd:Q2435862", "name": "Tinnumburg", "lat": 54.8969, "lon": 8.31888, "source": "wikidata", "links": 3, "wiki": "Tinnumburg", "kind": "castle", "ele": 4, "eleSource": "dem"}
 ]
