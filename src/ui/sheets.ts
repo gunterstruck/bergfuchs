@@ -57,6 +57,7 @@ function sourceLine(poi: Peak): HTMLElement[] {
   const parts: HTMLElement[] = [element('span', '', 'Quelle: ')];
   if (id.startsWith('wd:')) parts.push(externalLink(`https://www.wikidata.org/wiki/${id.slice(3)}`, `Wikidata ${id.slice(3)}`), element('span', '', ' (CC0)'));
   else if (id.startsWith('osm:')) parts.push(externalLink(`https://www.openstreetmap.org/node/${id.slice(4)}`, 'OpenStreetMap'), element('span', '', ' (ODbL)'));
+  else if (id.startsWith('local:')) parts.push(element('span', '', 'von Hand ergänzt'));
   else parts.push(element('span', '', id));
   const height = ({ wikidata: 'Wikidata', osm: 'OpenStreetMap', dem: 'Geländemodell', 'dem+height': 'Geländemodell + Bauwerk' } as Record<string, string>)[poi.eleSource ?? ''];
   if (height) parts.push(element('span', '', ` · Höhe: ${height}`));
@@ -64,13 +65,13 @@ function sourceLine(poi: Peak): HTMLElement[] {
 }
 
 function noteText(poi: Peak, kind: PoiKind): string {
-  const notes: string[] = [];
+  const notes: string[] = poi.note ? [poi.note] : [];
   if ((kind === 'peak' || kind === 'hill') && poi.relief !== undefined && poi.relief >= 15) {
     notes.push(`Ragt ${formatNumber(poi.relief)} m über seine Umgebung (tiefster Punkt im Umkreis von 2 km).`);
   }
   if (poi.eleSource === 'dem+height') notes.push('Die Höhe gilt für die Spitze: Gelände plus Bauwerkshöhe.');
   else if (poi.eleSource === 'dem' && (kind === 'tower' || kind === 'building')) notes.push('Die Bauwerkshöhe ist unbekannt, angegeben ist das Gelände am Fuß.');
-  else if (poi.eleSource === 'dem') notes.push('Keine vermessene Höhe hinterlegt, der Wert stammt aus dem Geländemodell.');
+  else if (poi.eleSource === 'dem' && !poi.note) notes.push('Keine vermessene Höhe hinterlegt, der Wert stammt aus dem Geländemodell.');
   return notes.join(' ');
 }
 

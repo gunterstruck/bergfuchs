@@ -11,7 +11,7 @@ export interface VisiblePoi {
   name: string;
   lat: number;
   lon: number;
-  source?: 'osm' | 'wikidata';
+  source?: 'osm' | 'wikidata' | 'local';
   ele: number;
   kind: PoiKind;
   prominence?: number;
