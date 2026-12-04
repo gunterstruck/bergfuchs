@@ -2,6 +2,7 @@ import type { Peak } from '../types';
 import { DemSampler } from './demSampler';
 import { computeHorizon, type HorizonOptions, type HorizonProfile } from './horizonProfile';
 import { locatePosition, locateTappedSummit, type LocatedPoint } from './locate';
+import { renderRelief, type ReliefImage, type ReliefRequest } from './reliefMap';
 import { visiblePois, type VisiblePoi } from './poiVisibility';
 import { terrainSection, type TerrainSection } from './terrainProfile';
 import { httpFetcher, TerrainPack } from './tileSource';
@@ -19,12 +20,15 @@ export type HorizonRequest =
   /** Visibility of single points from the last computed location, optionally with a terrain section to the first. */
   | { type: 'inspect'; id: number; targets: { id: string; lat: number; lon: number; ele: number }[]; section: boolean }
   /** A new own target: the summit at a tapped direction, or a known position (where the user stands). */
-  | { type: 'locate'; id: number; tap?: { azimuth: number; elevation: number }; position?: { lat: number; lon: number } };
+  | { type: 'locate'; id: number; tap?: { azimuth: number; elevation: number }; position?: { lat: number; lon: number; snap?: number } }
+  /** Shaded relief map around a point, from the terrain loaded for the last horizon. */
+  | ({ type: 'relief'; id: number } & ReliefRequest);
 
 export type HorizonResponse =
   | { type: 'result'; id: number; horizon: HorizonProfile; pois: VisiblePoi[]; attribution: { text: string; url: string }[]; timings: { load: number; horizon: number; pois: number } }
   | { type: 'inspection'; id: number; visibility: (TargetVisibility & { id: string })[]; section: TerrainSection | null }
   | { type: 'located'; id: number; point: LocatedPoint | null; visibility: TargetVisibility | null }
+  | { type: 'relief'; id: number; image: ReliefImage; ms: number }
   | { type: 'error'; id: number; message: string };
 
 const packs = new Map<string, Promise<TerrainPack>>();
@@ -40,6 +44,17 @@ let current: { sampler: DemSampler; observer: { lat: number; lon: number }; obse
 
 scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
   const request = event.data;
+  if (request.type === 'relief') {
+    if (!current) {
+      scope.postMessage({ type: 'error', id: request.id, message: 'Noch keine Höhendaten geladen.' } satisfies HorizonResponse);
+      return;
+    }
+    const t0 = performance.now();
+    const { center, halfSide, size, lightAzimuth } = request;
+    const image = renderRelief(current.sampler, { center, halfSide, size, lightAzimuth });
+    scope.postMessage({ type: 'relief', id: request.id, image, ms: performance.now() - t0 } satisfies HorizonResponse, [image.pixels.buffer]);
+    return;
+  }
   if (request.type === 'locate') {
     if (!current) {
       scope.postMessage({ type: 'error', id: request.id, message: 'Noch kein Horizont berechnet.' } satisfies HorizonResponse);
@@ -49,7 +64,7 @@ scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
     try {
       const point = request.tap
         ? locateTappedSummit(sampler, observer, observerHeight, request.tap.azimuth, request.tap.elevation, maxDistance)
-        : request.position ? locatePosition(sampler, observer, request.position.lat, request.position.lon) : null;
+        : request.position ? locatePosition(sampler, observer, request.position.lat, request.position.lon, request.position.snap) : null;
       const visibility = point && point.distance >= 150 ? targetVisibility(sampler, observer, observerHeight, point) : null;
       scope.postMessage({ type: 'located', id: request.id, point, visibility } satisfies HorizonResponse);
     } catch (error) {

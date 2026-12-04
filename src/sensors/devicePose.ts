@@ -22,6 +22,31 @@ export function poseFromDeviceOrientation(alpha: number, beta: number, gamma: nu
 }
 
 /**
+ * Direction for a map shown in viewing direction: the horizontal part of camera axis plus screen
+ * top. Held like a camera that is the viewing direction, lying flat the direction of the top edge,
+ * and in between both agree; unlike the camera azimuth it stays well defined when the phone lies
+ * flat (degrees from north, referenced like alpha).
+ */
+export function mapHeadingFromDeviceOrientation(alpha: number, beta: number, gamma: number, screenAngle = 0): number {
+  const cA = Math.cos(alpha * RAD), sA = Math.sin(alpha * RAD);
+  const cB = Math.cos(beta * RAD), sB = Math.sin(beta * RAD);
+  const cG = Math.cos(gamma * RAD), sG = Math.sin(gamma * RAD);
+  const colX: Vec3 = [cA * cG - sA * sB * sG, cG * sA + cA * sB * sG, -cB * sG];
+  const colY: Vec3 = [-cB * sA, cA * cB, sB];
+  const colZ: Vec3 = [cA * sG + cG * sA * sB, sA * sG - cA * cG * sB, cB * cG];
+  const cS = Math.cos(screenAngle * RAD), sS = Math.sin(screenAngle * RAD);
+  const up: Vec3 = [sS * colX[0] + cS * colY[0], sS * colX[1] + cS * colY[1], sS * colX[2] + cS * colY[2]];
+  const forward: Vec3 = [-colZ[0], -colZ[1], -colZ[2]];
+  let x = forward[0] + up[0];
+  let y = forward[1] + up[1];
+  if (Math.hypot(x, y) < 0.25) {
+    // Screen facing down at an odd angle: take whichever axis still points sideways.
+    [x, y] = Math.hypot(forward[0], forward[1]) > Math.hypot(up[0], up[1]) ? [forward[0], forward[1]] : [up[0], up[1]];
+  }
+  return ((Math.atan2(x, y) / RAD) % 360 + 360) % 360;
+}
+
+/**
  * iOS fallback without a gyroscope: alpha from webkitCompassHeading alone (alpha = 360 - compass).
  * Only right while the top of the device points forward (portrait, beta < 90); see iosAbsoluteAlpha.
  */

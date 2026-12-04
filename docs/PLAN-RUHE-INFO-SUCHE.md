@@ -93,4 +93,5 @@ Die Zurück-Taste unter Android schließt offene Blätter, statt die App zu verl
   - Sichtbar ist der Pollen etwa vom Demo-Standort Essen-Süd (7,3 km, 0,2° frei). Von nördlich der Ruhr und aus dem Ruhrtal bei Kupferdreh verdecken ihn die Höhen am Südufer knapp.
   - Seit 0.5 lassen sich solche Punkte in der App selbst anlegen: Tipp ins Bild oder „Mein Standort“, gespeichert nur auf dem Gerät (`src/peaks/ownTargets.ts`, Suche des Gipfels in `src/terrain/locate.ts`).
 - Höhe über NN des Standorts kommt aus dem Geländemodell, nicht aus dem GPS. Auf Türmen und in oberen Stockwerken liegt BergFuchs deshalb zu tief.
-- Mögliche nächste Schritte: Sonnenauf- und -untergang über einem Gipfel, Teilen eines Ausblicks als Bild mit Labels, eigene Ziele zwischen Geräten übertragen (Datei exportieren und importieren)
+- Seit 0.6 lassen sich eigene Ziele als Datei exportieren und auf einem anderen Gerät importieren (`serializeOwnTargets`, `parseOwnTargets`, `OwnTargetStore.merge`). Liegt das Handy flach, zeigt BergFuchs eine Reliefkarte in Blickrichtung (`src/terrain/reliefMap.ts`, `src/render/mapView.ts`).
+- Mögliche nächste Schritte: Ortsnamen auf der Karte (Städte und Dörfer aus OpenStreetMap, als eigenes kleines Paket), Sonnenauf- und -untergang über einem Gipfel, Teilen eines Ausblicks als Bild mit Labels

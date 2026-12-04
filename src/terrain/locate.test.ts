@@ -76,4 +76,12 @@ describe('terrain around a point', () => {
     expect(located.snapped).toBe(false);
     expect(located.bearing).toBeCloseTo(0, 0);
   });
+
+  it('snaps a spot tapped on the map to the summit nearby', () => {
+    const tapped = at(120, 6_900);
+    const located = locatePosition(terrain, observer, tapped.lat, tapped.lon, 250)!;
+    expect(located.snapped).toBe(true);
+    expect(haversineDistance(located, hillTop)).toBeLessThan(15);
+    expect(located.ele).toBeCloseTo(650, 0);
+  });
 });

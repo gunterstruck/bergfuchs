@@ -213,9 +213,16 @@ export function locateTappedSummit(
   return describePoint(sampler, observer, summit.lat, summit.lon, summit.height, true);
 }
 
-/** A point at a known position (e.g. where the user stands), with the terrain height there. */
-export function locatePosition(sampler: HeightSampler, observer: Observer, lat: number, lon: number): LocatedPoint | null {
+/**
+ * A point at a known position (where the user stands, or a spot tapped on the map), with the terrain
+ * height there. With snapRadius it moves to the highest terrain within that many metres.
+ */
+export function locatePosition(sampler: HeightSampler, observer: Observer, lat: number, lon: number, snapRadius = 0): LocatedPoint | null {
   const height = sampler.heightAt(lat, lon, 0);
   if (Number.isNaN(height)) return null;
+  if (snapRadius > 0) {
+    const top = highestNear(sampler, lat, lon, snapRadius);
+    return describePoint(sampler, observer, top.lat, top.lon, top.height, true);
+  }
   return describePoint(sampler, observer, lat, lon, height, false);
 }

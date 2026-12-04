@@ -1,6 +1,6 @@
 import type { OrientationReading, OrientationSource } from '../types';
 import { normalizeDegrees, signedAngleDifference } from '../geo/angles';
-import { alphaFromCompassHeading, iosAbsoluteAlpha, poseFromDeviceOrientation } from './devicePose';
+import { alphaFromCompassHeading, iosAbsoluteAlpha, mapHeadingFromDeviceOrientation, poseFromDeviceOrientation } from './devicePose';
 import { HeadingFusion } from './fusion';
 
 interface WebKitOrientationEvent extends DeviceOrientationEvent {
@@ -84,6 +84,7 @@ export function readingFromRaw(raw: RawOrientation, declination: number, timesta
   return {
     ...base,
     heading: normalizeDegrees(pose.heading + declination),
+    mapHeading: normalizeDegrees(mapHeadingFromDeviceOrientation(alpha, raw.beta, raw.gamma, raw.screenAngle) + declination),
     pitch: pose.pitch,
     roll: pose.roll,
     source,
@@ -131,7 +132,7 @@ export function watchOrientation(
     const reading = readingFromRaw(rawFromEvent(event, true), declination(), now);
     lastAbsolute = reading;
     lastAbsoluteTime = now;
-    if (reading.heading !== null) fusion.absolute(reading.heading, now);
+    if (reading.mapHeading != null) fusion.absolute(reading.mapHeading, now);
     if (now - lastFusedTime < 300) return;
     emit({ ...reading, fused: false });
   };
@@ -147,24 +148,28 @@ export function watchOrientation(
       return;
     }
     const gyro = poseFromDeviceOrientation(raw.alpha, raw.beta, raw.gamma, raw.screenAngle);
-    fusion.relative(gyro.heading, now);
+    // The fusion pairs gyroscope and compass by the map direction: unlike the camera azimuth it stays
+    // well defined when the phone lies flat. The offset between both is the same for any direction.
+    const gyroMap = mapHeadingFromDeviceOrientation(raw.alpha, raw.beta, raw.gamma, raw.screenAngle);
+    fusion.relative(gyroMap, now);
     let reference = lastAbsolute;
     if (compass) {
       // The offset the fusion holds (minus the declination) resolves ambiguous iOS samples.
       const offset = fusion.offset === null ? null : normalizeDegrees(fusion.offset - declination());
       reference = readingFromRaw(raw, declination(), now, offset === null ? null : offset > 180 ? offset - 360 : offset);
-      if (reference.heading !== null) fusion.absolute(reference.heading, now);
+      if (reference.mapHeading != null) fusion.absolute(reference.mapHeading, now);
     } else if (now - lastAbsoluteTime > 2_000) {
       reference = null;
     }
-    const heading = fusion.ready && reference ? fusion.relative(gyro.heading, now) : null;
+    const mapHeading = fusion.ready && reference ? fusion.relative(gyroMap, now) : null;
+    const heading = mapHeading === null || fusion.offset === null ? null : normalizeDegrees(gyro.heading + fusion.offset);
     if (heading === null || !reference) {
       if (now - lastAbsoluteTime < 1_000) return;
       emit({ ...readingFromRaw(raw, declination(), now), fused: false });
       return;
     }
     lastFusedTime = now;
-    emit({ ...reference, heading, pitch: gyro.pitch, roll: gyro.roll, fused: true, raw, timestamp: now });
+    emit({ ...reference, heading, mapHeading, pitch: gyro.pitch, roll: gyro.roll, fused: true, raw, timestamp: now });
   };
   window.addEventListener('deviceorientationabsolute', onAbsolute as EventListener, true);
   window.addEventListener('deviceorientation', onRelative, true);

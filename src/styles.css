@@ -135,3 +135,16 @@
 .search-results{flex:0 1 auto;min-height:0}
 .placing .toast{bottom:calc(200px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:520px){.place-bar{display:flex;align-items:center;gap:12px;max-width:680px;padding:8px 8px 8px 16px;bottom:calc(66px + env(safe-area-inset-bottom))}.place-bar p{flex:1;margin:0;font-size:.82rem}.place-actions button{flex:none;min-height:38px;padding:0 14px}.placing .toast{bottom:calc(130px + env(safe-area-inset-bottom))}}
+
+/* --- 0.6: eigene Ziele übertragen --- */
+.own-transfer{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 calc(4px + env(safe-area-inset-bottom));color:#a9bbb8;font-size:.8rem}
+.own-transfer span{margin-right:2px}
+.own-transfer button{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid #ffffff2e;background:#ffffff0f;color:#ccfbf1;font-weight:700;font-size:.8rem}
+
+/* --- 0.6: Karte, wenn das Handy flach liegt --- */
+#map-canvas{z-index:2}
+.map-mode video,.map-mode #demo-canvas,.map-mode #ridge-canvas,.map-mode .shade,.map-mode .peak-overlay{opacity:0;pointer-events:none}
+.map-mode .target-arrow,.map-mode .mode-chip{display:none}
+.map-toggle{flex:none;width:42px;height:42px;display:grid;place-items:center;padding:0;background:#071714b8;border-color:#ffffff2f}
+.map-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.map-toggle[aria-pressed="true"]{background:#0d9488e6;border-color:#5eead4}

@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { exportMeasurement } from './app/measurement';
+import { fileStamp, shareOrDownload } from './app/shareFile';
 import { isIos, isStandalone, unsupportedBrowser } from './app/platform';
 import { startRearCamera, stopCamera } from './camera/camera';
 import { normalizeDegrees, signedAngleDifference } from './geo/angles';
@@ -14,19 +15,21 @@ import { OffsetFilter, type Offset } from './registration/offsetFilter';
 import type { AlignResult } from './registration/aligner';
 import { solveOffsetFromAnchors, type TimedAnchor } from './render/anchors';
 import { labelPriority, LabelLayer, layoutLabels, type LabelCandidate } from './render/labels';
+import { coverRadius, drawMap, hitAt, mapOrigin, type MapFrame, type MapHit, type MapPoi, type ReliefLayer } from './render/mapView';
 import { coverIntrinsics, focalFromLongSideFov, project, unproject, viewFov, type Intrinsics, type Pose } from './render/projection';
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
 import { watchLocation, type LocationReading } from './sensors/location';
 import { requestOrientationPermission, watchOrientation } from './sensors/orientation';
-import { PoseSmoother } from './sensors/fusion';
+import { OneEuroFilter, PoseSmoother } from './sensors/fusion';
 import { declinationAt } from './sensors/wmm';
 import { HorizonClient, type HorizonResult, type Inspection, type Located } from './terrain/horizonClient';
+import { fromLocal } from './terrain/reliefMap';
 import { apparentElevation } from './terrain/geodesy';
 import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
 import { packTilesAround } from './terrain/tileSource';
 import { poiTilesAround } from './peaks/loadPeaks';
-import { cleanName, OwnTargetStore, ownTargetToPeak } from './peaks/ownTargets';
+import { cleanName, OwnTargetStore, ownTargetToPeak, parseOwnTargets, serializeOwnTargets, type OwnTarget } from './peaks/ownTargets';
 import { nameFromQuery, searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, ReferencePlace } from './types';
 import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
@@ -78,6 +81,10 @@ const ownSheet = byId<HTMLElement>('own-sheet');
 const ownNameInput = byId<HTMLInputElement>('own-name');
 const ownAddButton = byId<HTMLButtonElement>('own-add');
 const placeBar = byId<HTMLElement>('place-bar');
+const mapCanvas = byId<HTMLCanvasElement>('map-canvas');
+const mapToggle = byId<HTMLButtonElement>('map-toggle');
+const cameraHeader = cameraScreen.querySelector<HTMLElement>('.camera-header')!;
+const cameraFooter = cameraScreen.querySelector<HTMLElement>('.camera-footer')!;
 
 const labelLayer = new LabelLayer(overlay);
 const alignmentStore = new AlignmentStore();
@@ -122,7 +129,17 @@ interface State {
   placing: { name: string } | null;
   /** A located but not yet saved own target, shown in the image while its sheet is open. */
   draft: Draft | null;
+  /** What the screen shows: the camera with labels, or the relief map (phone lying flat). */
+  view: ViewMode;
+  /** Chosen with the button; cleared when the phone is tilted across the threshold. */
+  viewChoice: ViewMode | null;
+  /** Half the shorter screen side on the map, in metres. */
+  mapRadius: number;
+  /** Smoothed direction of the screen top (sensor, before corrections); null until known. */
+  mapHeading: number | null;
 }
+
+type ViewMode = 'camera' | 'map';
 
 interface Draft {
   poi: Peak;
@@ -172,6 +189,10 @@ const state: State = {
   target: null,
   placing: null,
   draft: null,
+  view: 'camera',
+  viewChoice: null,
+  mapRadius: 4_000,
+  mapHeading: null,
 };
 
 let horizonClient: HorizonClient | null = null;
@@ -186,6 +207,7 @@ let toastTimer = 0;
 /** When the live view was started, for hints that only make sense after a while. */
 let startedAt = 0;
 const captureCanvas = document.createElement('canvas');
+const mapHeadingFilter = new OneEuroFilter(0.8, 0.15, 1, 360);
 
 // ---------- helpers ----------
 
@@ -276,8 +298,9 @@ function effectivePose(sensor: Pose): Pose {
 }
 
 function updateSmoothedPose(reading: OrientationReading): void {
-  if (reading.heading === null || reading.pitch === null || reading.roll === null) return;
   const now = performance.now();
+  if (reading.mapHeading != null) state.mapHeading = mapHeadingFilter.filter(reading.mapHeading, now);
+  if (reading.heading === null || reading.pitch === null || reading.roll === null) return;
   state.smoothedPose = poseSmoother.smooth({ heading: reading.heading, pitch: reading.pitch, roll: reading.roll }, reading.fused === true, now);
   state.poseHistory.push({ time: now, pose: state.smoothedPose });
   while (state.poseHistory.length && now - state.poseHistory[0].time > 700) state.poseHistory.shift();
@@ -610,6 +633,14 @@ function frame(now: number): void {
     roll: state.autoShown.roll + (target.roll - state.autoShown.roll) * k,
   };
 
+  updateView();
+  if (state.view === 'map') {
+    drawMapView();
+    updateBanner();
+    if (!debugPanel.hidden && Math.floor(now / 250) !== Math.floor((now - dt) / 250)) renderDebug(now);
+    return;
+  }
+
   const { width, height } = viewSize();
   const intrinsics = viewIntrinsics();
   const sensor = currentSensorPose();
@@ -697,6 +728,200 @@ function renderDebug(now: number): void {
   quality.classList.toggle('warning', relative || Boolean(reading?.needsCalibration));
 }
 
+// ---------- map (phone lying flat) ----------
+
+/** Tilt (camera pitch, degrees) below which the map appears, and above which the camera returns. */
+const MAP_BELOW = -50;
+const CAMERA_ABOVE = -40;
+const MAP_RADIUS_RANGE: [number, number] = [300, 40_000];
+const MAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>';
+const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11.5h-17Z"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
+
+/** View chosen by the tilt alone (with hysteresis around 45°). */
+let tiltView: ViewMode = 'camera';
+let relief: (ReliefLayer & { lightAzimuth: number }) | null = null;
+let reliefPending = false;
+let mapHits: MapHit[] = [];
+let mapHintShown = false;
+let mapFont = '';
+
+function updateView(): void {
+  const pitch = state.demo ? null : state.orientation?.pitch ?? null;
+  if (pitch !== null) {
+    const tilt: ViewMode = tiltView === 'camera' ? (pitch < MAP_BELOW ? 'map' : 'camera') : (pitch > CAMERA_ABOVE ? 'camera' : 'map');
+    if (tilt !== tiltView) {
+      tiltView = tilt;
+      state.viewChoice = null;
+    }
+  }
+  setView(state.viewChoice ?? tiltView);
+}
+
+function setView(view: ViewMode): void {
+  if (view === state.view) return;
+  state.view = view;
+  const map = view === 'map';
+  cameraScreen.classList.toggle('map-mode', map);
+  mapCanvas.hidden = !map;
+  mapToggle.setAttribute('aria-pressed', String(map));
+  mapToggle.setAttribute('aria-label', map ? 'Kamera zeigen' : 'Karte zeigen');
+  mapToggle.innerHTML = map ? CAMERA_ICON : MAP_ICON;
+  if (state.target) state.target.hint = '';
+  if (state.placing) byId('place-text').textContent = placingText(state.placing.name);
+  if (map) {
+    labelLayer.clear();
+    targetArrow.hidden = true;
+    state.selectedLabel = null;
+    byId('visible-count').textContent = 'Karte';
+    if (!state.demo && !mapHintShown) {
+      mapHintShown = true;
+      showToast('Karte in Blickrichtung. Richtest du das Handy wieder auf, kommt die Kamera zurück.', 4_500);
+    }
+  }
+}
+
+/** Direction at the top of the map, with the same corrections as the camera (manual and automatic). */
+function currentMapHeading(): number | null {
+  const sensor = currentSensorPose();
+  if (state.demo || state.mapHeading === null) return sensor ? effectivePose(sensor).heading : null;
+  return normalizeDegrees(state.mapHeading + state.alignment.heading + state.autoShown.heading);
+}
+
+function currentMapFrame(): MapFrame | null {
+  const location = state.location;
+  const heading = currentMapHeading();
+  if (!location || heading === null) return null;
+  const { width, height } = viewSize();
+  const origin = mapOrigin(width, height);
+  const screenTop = cameraScreen.getBoundingClientRect().top;
+  const below = (element: HTMLElement) => (element.hidden ? 0 : element.getBoundingClientRect().bottom - screenTop);
+  return {
+    width,
+    height,
+    originX: origin.x,
+    originY: origin.y,
+    heading,
+    mpp: state.mapRadius / (Math.min(width, height) / 2),
+    center: { lat: location.lat, lon: location.lon },
+    top: Math.max(below(cameraHeader), below(targetBar), below(banner)) + 4,
+    bottom: cameraFooter.getBoundingClientRect().top - screenTop - 4,
+  };
+}
+
+/** Points for the map: every label point near enough, own targets and the guided target first. */
+function mapPois(frame: MapFrame): MapPoi[] {
+  const reach = coverRadius(frame) * 1.05;
+  // A cheap box test first: the pool holds every point within 100 km.
+  const dLat = reach / 111_320;
+  const dLon = dLat / Math.max(0.2, Math.cos((frame.center.lat * Math.PI) / 180));
+  const visible = new Set((state.horizon?.pois ?? []).map((poi) => String(poi.id)));
+  const pois: MapPoi[] = [];
+  const add = (poi: Peak, extra: number, target: boolean) => {
+    if (Math.abs(poi.lat - frame.center.lat) > dLat || Math.abs(poi.lon - frame.center.lon) > dLon) return;
+    const distance = haversineDistance(frame.center, poi);
+    if (distance > reach) return;
+    const kind = poi.kind ?? 'peak';
+    const own = poi.source === 'own';
+    pois.push({
+      id: String(poi.id), name: poi.name, lat: poi.lat, lon: poi.lon, kind, ele: poi.ele, own, target,
+      visible: visible.has(String(poi.id)),
+      priority: extra + (own ? 600 : 0) + labelPriority(kind, poi.ele, distance, poi.relief ?? poi.prominence, poi.links),
+    });
+  };
+  for (const poi of state.nearbyPois) add(poi, state.target?.id === String(poi.id) ? 1e6 : 0, state.target?.id === String(poi.id));
+  if (state.draft && !state.draft.here) add(state.draft.poi, 2e6, true);
+  return pois;
+}
+
+/** Asks the worker for a new relief image when the old one no longer covers the screen, is too coarse, or lit from the wrong side. */
+function maybeRequestRelief(frame: MapFrame): void {
+  if (!horizonClient || !state.horizon || reliefPending) return;
+  const needed = coverRadius(frame);
+  // Light from the upper left of the screen: relief lit from below looks inverted.
+  const light = normalizeDegrees(frame.heading - 45);
+  if (relief) {
+    const covered = haversineDistance(relief.center, frame.center) + needed <= relief.halfSide;
+    const sharp = relief.halfSide <= needed * 2.5;
+    const lit = Math.abs(signedAngleDifference(light, relief.lightAzimuth)) < 35;
+    if (covered && sharp && lit) return;
+  }
+  const halfSide = needed * 1.35;
+  const size = Math.round(Math.min(900, Math.max(320, ((2 * halfSide) / frame.mpp) * 0.5)));
+  reliefPending = true;
+  horizonClient.relief({ center: { ...frame.center }, halfSide, size, lightAzimuth: light })
+    .then(async ({ image }) => {
+      const bitmap = await createImageBitmap(new ImageData(image.pixels as Uint8ClampedArray<ArrayBuffer>, image.size, image.size));
+      if (relief?.bitmap instanceof ImageBitmap) relief.bitmap.close();
+      relief = { bitmap, center: image.center, halfSide: image.halfSide, lightAzimuth: image.lightAzimuth };
+    })
+    .catch(() => undefined)
+    .finally(() => { reliefPending = false; });
+}
+
+function drawMapView(): void {
+  const { width, height } = viewSize();
+  const ctx = resizeCanvas(mapCanvas, width, height);
+  const frame = currentMapFrame();
+  if (!frame) {
+    ctx.fillStyle = '#0e1a17';
+    ctx.fillRect(0, 0, width, height);
+    mapHits = [];
+    return;
+  }
+  maybeRequestRelief(frame);
+  const target = state.target;
+  const targetGeo = target ? geometryTo(target.poi) : null;
+  mapHits = drawMap(ctx, frame, {
+    relief,
+    pois: mapPois(frame),
+    target: target && targetGeo ? { name: target.poi.name, lat: target.poi.lat, lon: target.poi.lon, distance: targetGeo.distance } : null,
+    accuracy: state.demo ? null : state.location?.accuracy ?? null,
+    fontFamily: (mapFont ||= getComputedStyle(cameraScreen).fontFamily),
+  });
+  if (target && targetGeo) {
+    const diff = signedAngleDifference(targetGeo.bearing, frame.heading);
+    const hint = Math.abs(diff) <= 12 ? 'geradeaus' : turnHint(diff, 12);
+    const text = `${target.poi.name} · ${formatDistance(targetGeo.distance)} · ${hint}`;
+    if (text !== target.hint) {
+      target.hint = text;
+      byId('target-text').textContent = text;
+    }
+  }
+  byId('heading-chip').textContent = `${Math.round(frame.heading)}°`;
+}
+
+function setMapRadius(radius: number): void {
+  state.mapRadius = Math.max(MAP_RADIUS_RANGE[0], Math.min(MAP_RADIUS_RANGE[1], radius));
+}
+
+/** A tap on the map: a point opens its info; while adding an own target, the spot becomes the target. */
+async function onMapTap(x: number, y: number): Promise<void> {
+  const frame = currentMapFrame();
+  if (!frame) return;
+  if (state.placing) {
+    if (!horizonClient) return;
+    const c = Math.cos(frame.heading * Math.PI / 180);
+    const sn = Math.sin(frame.heading * Math.PI / 180);
+    const dx = (x - frame.originX) * frame.mpp;
+    const dy = (frame.originY - y) * frame.mpp;
+    // Inverse of localToScreen: rotate the screen offset back to east/north.
+    const east = dx * c + dy * sn;
+    const north = -dx * sn + dy * c;
+    const spot = fromLocal(frame.center, east, north);
+    byId('place-text').textContent = 'Suche die Kuppe im Höhenmodell …';
+    try {
+      showDraft(await horizonClient.locatePosition(spot.lat, spot.lon, Math.max(30, Math.min(400, frame.mpp * 14))), false);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Das hat nicht geklappt.');
+      if (state.placing) byId('place-text').textContent = placingText(state.placing.name);
+    }
+    return;
+  }
+  const id = hitAt(mapHits, x, y);
+  if (id === '__target' && state.target) openInfo(state.target.id);
+  else if (id && !id.startsWith('__') && id !== state.draft?.poi.id) openInfo(id);
+}
+
 // ---------- points: info, search, guidance ----------
 
 function poiById(id: string): Peak | null {
@@ -771,7 +996,7 @@ function infoBase(poi: Peak): InfoView {
     sight: state.horizon ? undefined : null,
     section: state.horizon ? undefined : null,
     isTarget: state.target?.id === id,
-    canAlign: Boolean(state.horizon?.pois.some((visible) => String(visible.id) === id)),
+    canAlign: state.view === 'camera' && Boolean(state.horizon?.pois.some((visible) => String(visible.id) === id)),
   };
 }
 
@@ -911,6 +1136,7 @@ function renderSearch(query: string): void {
   const suggested = nameFromQuery(query);
   ownAddButton.textContent = suggested ? `＋ „${suggested}“ selbst anlegen` : '＋ Eigenes Ziel anlegen';
   ownAddButton.hidden = !state.horizon;
+  byId('own-export').hidden = ownStore.list().length === 0;
   const observer = state.location;
   const token = ++searchToken;
   searchShown = [];
@@ -967,6 +1193,11 @@ function pickResult(poi: Peak): void {
 /** What the own-target sheet is editing: a new target (state.draft) or the target with this id. */
 let ownEditId: string | null = null;
 
+function placingText(name: string): string {
+  const what = name ? `die Kuppe von „${name}“` : 'die Kuppe';
+  return state.view === 'map' ? `Tippe auf der Karte auf ${what}.` : `Tippe im Bild auf ${what}, am besten auf ihre höchste Stelle.`;
+}
+
 function startPlacing(name: string): void {
   if (!state.horizon || !horizonClient) {
     showToast('Warte, bis die Höhendaten geladen sind.');
@@ -975,9 +1206,7 @@ function startPlacing(name: string): void {
   closeSheets();
   state.placing = { name };
   state.selectedLabel = null;
-  byId('place-text').textContent = name
-    ? `Tippe im Bild auf die Kuppe von „${name}“, am besten auf ihre höchste Stelle.`
-    : 'Tippe im Bild auf die Kuppe, am besten auf ihre höchste Stelle.';
+  byId('place-text').textContent = placingText(name);
   placeBar.hidden = false;
   cameraScreen.classList.add('placing');
 }
@@ -1017,7 +1246,9 @@ function showDraft(result: Located, here: boolean): void {
   if (!placing) return;
   const point = result.point;
   if (!point) {
-    byId('place-text').textContent = 'Dort ist kein Gelände. Tippe direkt auf die Kuppe oder knapp darunter.';
+    byId('place-text').textContent = state.view === 'map'
+      ? 'Dort gibt es keine Höhendaten. Tippe auf eine Stelle in Deutschland.'
+      : 'Dort ist kein Gelände. Tippe direkt auf die Kuppe oder knapp darunter.';
     return;
   }
   stopPlacing();
@@ -1036,7 +1267,7 @@ function showDraft(result: Located, here: boolean): void {
   const notes: string[] = [];
   if (here) notes.push('Gespeichert wird dein Standort, mit der Höhe aus dem Geländemodell. Von hier aus selbst bekommt er kein Label, von anderen Orten schon.');
   else {
-    notes.push('Eingerastet auf der höchsten Stelle in der Nähe deines Tipps; im Bild türkis markiert.');
+    notes.push(`Eingerastet auf der höchsten Stelle in der Nähe deines Tipps; ${state.view === 'map' ? 'auf der Karte' : 'im Bild'} türkis markiert.`);
     if (sight) notes.push(describeSight(sight.visible, sight.clearance).text);
   }
   const duplicate = state.nearbyPois
@@ -1116,10 +1347,74 @@ function removeOwnTarget(poi: Peak): void {
   showToast(`„${poi.name}“ gelöscht`);
 }
 
+function countTargets(n: number): string {
+  return n === 1 ? '1 Ziel' : `${n} Ziele`;
+}
+
+/** All own targets as a small file, handed to the share sheet (AirDrop, messages, mail) or downloaded. */
+async function exportOwnTargets(): Promise<void> {
+  const targets = ownStore.list();
+  if (!targets.length) {
+    showToast('Du hast noch keine eigenen Ziele.');
+    return;
+  }
+  const file = new File([serializeOwnTargets(targets)], `bergfuchs-ziele-${fileStamp()}.json`, { type: 'application/json' });
+  const result = await shareOrDownload(file, 'BergFuchs: eigene Ziele');
+  if (result === 'cancelled') return;
+  showToast(`${countTargets(targets.length)} ${result === 'shared' ? 'übergeben' : `als Datei „${file.name}“ gespeichert`}. Auf dem anderen Gerät: Suche öffnen, „Importieren“ antippen und die Datei wählen.`, 7_000);
+}
+
+/** Puts own targets into the running session: search pool, and labels for those visible from here. */
+function addOwnToSession(targets: OwnTarget[]): void {
+  const location = state.location ?? state.horizonAt;
+  if (!location) return;
+  const pois = targets.map(ownTargetToPeak).filter((poi) => haversineDistance(location, poi) <= 100_000);
+  state.nearbyPois.push(...pois);
+  inspect(pois)?.then((inspection) => {
+    const horizon = state.horizon;
+    if (!horizon) return;
+    for (const entry of inspection.visibility) {
+      const poi = pois.find((candidate) => String(candidate.id) === entry.id);
+      if (!poi || !entry.visible || horizon.pois.some((other) => String(other.id) === entry.id)) continue;
+      const { bearing, distance } = geometryTo(poi);
+      if (distance >= 150) horizon.pois.push({ ...poi, kind: poi.kind ?? 'hill', bearing, distance, elevation: entry.elevation, clearance: entry.clearance });
+    }
+  }).catch(() => undefined);
+}
+
+async function importOwnTargets(file: File): Promise<void> {
+  if (file.size > 2_000_000) {
+    showToast('Die Datei ist zu groß für eine Zieldatei von BergFuchs.');
+    return;
+  }
+  let incoming: OwnTarget[];
+  try {
+    incoming = parseOwnTargets(await file.text());
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.', 5_000);
+    return;
+  }
+  const { added, skipped, stored } = ownStore.merge(incoming);
+  addOwnToSession(added);
+  const known = skipped ? `${skipped === 1 ? '1 war' : `${skipped} waren`} schon da` : '';
+  let message = added.length ? `${countTargets(added.length)} übernommen${known ? `, ${known}` : ''}.` : incoming.length ? `Nichts Neues: ${known}.` : 'In der Datei stehen keine Ziele.';
+  const location = state.location ?? state.horizonAt;
+  const far = location ? added.filter((target) => haversineDistance(location, target) > 100_000).length : 0;
+  if (far) message += ` ${far === 1 ? 'Eins liegt' : `${far} liegen`} mehr als 100 km entfernt und ${far === 1 ? 'erscheint' : 'erscheinen'} erst in der Nähe.`;
+  if (!stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus?).';
+  showToast(message, 6_000);
+  if (!searchSheet.hidden) renderSearch(searchInput.value);
+}
+
 // ---------- interaction ----------
 
 /** A tap on the camera image: sets an alignment anchor after "Im Bild ausrichten". */
 function onTap(x: number, y: number): void {
+  if (state.view === 'map') {
+    const rect = cameraScreen.getBoundingClientRect();
+    void onMapTap(x - rect.left, y - rect.top);
+    return;
+  }
   if (state.placing) {
     void placeAtTap(x, y);
     return;
@@ -1143,10 +1438,15 @@ function attachInteraction(): void {
   detachGestures = attachGestures(cameraScreen, {
     focal: () => viewIntrinsics().focal,
     onChange: (delta) => {
+      if (state.view === 'map') {
+        // Two fingers zoom the map; dragging does nothing (the map follows you and your direction).
+        setMapRadius(state.mapRadius * delta.fovScale);
+        return;
+      }
       state.alignment = applyGesture(state.alignment, delta);
       state.manualConfirmed = true;
     },
-    onEnd: () => saveAlignment(),
+    onEnd: () => { if (state.view !== 'map') saveAlignment(); },
     onTap,
   });
 }
@@ -1268,6 +1568,14 @@ function close(): void {
   clearTarget();
   stopPlacing();
   closeSheets();
+  tiltView = 'camera';
+  state.viewChoice = null;
+  setView('camera');
+  state.mapHeading = null;
+  mapHeadingFilter.reset();
+  if (relief?.bitmap instanceof ImageBitmap) relief.bitmap.close();
+  relief = null;
+  mapHits = [];
   autoFilter.reset();
   state.autoShown = { heading: 0, pitch: 0, roll: 0 };
   labelLayer.clear();
@@ -1317,6 +1625,24 @@ byId('own-retry').addEventListener('click', () => {
   startPlacing(name);
 });
 byId('target-clear').addEventListener('click', clearTarget);
+mapToggle.innerHTML = MAP_ICON;
+mapToggle.addEventListener('click', () => {
+  state.viewChoice = state.view === 'map' ? 'camera' : 'map';
+  updateView();
+});
+cameraScreen.addEventListener('wheel', (event) => {
+  if (state.view !== 'map') return;
+  event.preventDefault();
+  setMapRadius(state.mapRadius * Math.exp(event.deltaY * 0.0015));
+}, { passive: false });
+byId('own-export').addEventListener('click', () => void exportOwnTargets());
+const importInput = byId<HTMLInputElement>('own-import-file');
+byId('own-import').addEventListener('click', () => importInput.click());
+importInput.addEventListener('change', () => {
+  const file = importInput.files?.[0];
+  importInput.value = '';
+  if (file) void importOwnTargets(file);
+});
 window.addEventListener('popstate', () => {
   if (!sheetInHistory) return;
   sheetInHistory = false;
