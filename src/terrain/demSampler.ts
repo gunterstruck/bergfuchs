@@ -5,6 +5,8 @@ import { tileNumericKey, type TerrainLevel } from './tileSource';
 export interface HeightSampler {
   /** distance: distance from the observer, used to pick a suitable resolution. */
   heightAt(lat: number, lon: number, distance: number): number;
+  /** The same in Web-Mercator world coordinates (0..1), for grids that reuse a row's y. */
+  heightAtWorld?(wx: number, wy: number, distance: number): number;
 }
 
 interface LevelState {
@@ -38,8 +40,10 @@ export class DemSampler implements HeightSampler {
   }
 
   heightAt(lat: number, lon: number, distance = 0): number {
-    const wx = lonToWorldX(lon);
-    const wy = latToWorldY(lat);
+    return this.heightAtWorld(lonToWorldX(lon), latToWorldY(lat), distance);
+  }
+
+  heightAtWorld(wx: number, wy: number, distance = 0): number {
     const allowed = Math.max(30, distance * this.detailFactor);
     let start = 0;
     while (start < this.levels.length - 1 && this.levels[start].mpp < allowed && this.levels[start + 1].mpp <= allowed) start += 1;

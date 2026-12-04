@@ -1,16 +1,18 @@
 import type { Peak } from '../types';
 import type { HorizonRequest, HorizonResponse } from './horizon.worker';
+import type { ReliefRequest } from './reliefMap';
 
 export type HorizonResult = Extract<HorizonResponse, { type: 'result' }>;
 export type Inspection = Extract<HorizonResponse, { type: 'inspection' }>;
 export type Located = Extract<HorizonResponse, { type: 'located' }>;
+export type Relief = Extract<HorizonResponse, { type: 'relief' }>;
 export type InspectTarget = Extract<HorizonRequest, { type: 'inspect' }>['targets'][number];
 
 /** Runs horizon computations in a Web Worker. */
 export class HorizonClient {
   private readonly worker = new Worker(new URL('./horizon.worker.ts', import.meta.url), { type: 'module' });
   private nextId = 1;
-  private readonly waiting = new Map<number, { resolve: (value: HorizonResult | Inspection | Located) => void; reject: (error: Error) => void }>();
+  private readonly waiting = new Map<number, { resolve: (value: HorizonResult | Inspection | Located | Relief) => void; reject: (error: Error) => void }>();
 
   constructor() {
     this.worker.onmessage = (event: MessageEvent<HorizonResponse>) => {
@@ -23,9 +25,9 @@ export class HorizonClient {
     };
   }
 
-  private send<T extends HorizonResult | Inspection | Located>(request: HorizonRequest): Promise<T> {
+  private send<T extends HorizonResult | Inspection | Located | Relief>(request: HorizonRequest): Promise<T> {
     return new Promise((resolve, reject) => {
-      this.waiting.set(request.id, { resolve: resolve as (value: HorizonResult | Inspection | Located) => void, reject });
+      this.waiting.set(request.id, { resolve: resolve as (value: HorizonResult | Inspection | Located | Relief) => void, reject });
       this.worker.postMessage(request);
     });
   }
@@ -44,9 +46,14 @@ export class HorizonClient {
     return this.send({ type: 'locate', id: this.nextId++, tap: { azimuth, elevation } });
   }
 
-  /** A known position (e.g. where the user stands) with its terrain height and relief. */
-  locatePosition(lat: number, lon: number): Promise<Located> {
-    return this.send({ type: 'locate', id: this.nextId++, position: { lat, lon } });
+  /** A known position (where the user stands, a spot on the map) with its terrain height and relief. */
+  locatePosition(lat: number, lon: number, snap = 0): Promise<Located> {
+    return this.send({ type: 'locate', id: this.nextId++, position: { lat, lon, snap } });
+  }
+
+  /** Shaded relief map around a point (terrain of the last horizon). */
+  relief(request: ReliefRequest): Promise<Relief> {
+    return this.send({ type: 'relief', id: this.nextId++, ...request });
   }
 
   terminate(): void {
