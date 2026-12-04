@@ -9,6 +9,8 @@ export interface LabelCandidate {
   title: string;
   subtitle: string;
   kind: PoiKind;
+  /** The user's own target (marked with a star). */
+  own?: boolean;
 }
 
 export interface PlacedLabel extends LabelCandidate {
@@ -138,6 +140,7 @@ export class LabelLayer {
       element.querySelector('button')!.setAttribute('aria-label', `${label.title}, ${label.subtitle}. Details anzeigen`);
       element.classList.toggle('selected', label.id === selectedId);
       element.classList.toggle('target', label.id === targetId);
+      element.classList.toggle('own', label.own === true);
       element.style.left = `${label.boxCenter.toFixed(1)}px`;
       element.style.top = `${label.boxBottom.toFixed(1)}px`;
       const line = element.querySelector('i') as HTMLElement;

@@ -2,7 +2,7 @@ import { DEMO_SPOTS } from './demoSpots';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.4</span></header>
+    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.5</span></header>
     <p class="dedication">Für meinen lieben Freund und Skatbruder<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>
     <section class="hero">
       <div class="hero-mark" aria-hidden="true">⌁</div>
@@ -39,6 +39,10 @@ export const APP_MARKUP = `
     <div class="target-bar" id="target-bar" hidden>
       <button type="button" class="target-chip" id="target-chip"><span class="target-dot" aria-hidden="true"></span><span id="target-text"></span></button>
       <button type="button" class="target-clear" id="target-clear" aria-label="Zielführung beenden">×</button>
+    </div>
+    <div class="place-bar" id="place-bar" hidden>
+      <p id="place-text">Tippe im Bild auf die Kuppe.</p>
+      <div class="place-actions"><button type="button" id="place-here">Mein Standort</button><button type="button" id="place-cancel">Abbrechen</button></div>
     </div>
     <div class="target-arrow" id="target-arrow" hidden aria-hidden="true"><span class="target-arrow-head">➜</span><span id="target-arrow-text"></span></div>
     <div class="banner" id="banner" hidden></div>
@@ -99,6 +103,20 @@ export const APP_MARKUP = `
       </form>
       <p class="search-hint" id="search-hint"></p>
       <ol class="search-results" id="search-results"></ol>
+      <button type="button" class="own-add" id="own-add">＋ Eigenes Ziel anlegen</button>
+    </section>
+    <section class="sheet own-sheet" id="own-sheet" role="dialog" aria-labelledby="own-title" hidden>
+      <header class="sheet-head">
+        <div><p class="eyebrow" id="own-kind">Neues Ziel</p><h2 id="own-title">–</h2></div>
+        <button type="button" class="sheet-close" id="own-close" aria-label="Abbrechen">×</button>
+      </header>
+      <p class="sight" id="own-sight"></p>
+      <form class="own-form" id="own-form">
+        <label for="own-name">Name</label>
+        <input id="own-name" type="text" enterkeyhint="done" autocomplete="off" maxlength="60" placeholder="z. B. Auf dem Pollen" />
+        <div class="sheet-actions"><button type="submit" class="primary-action" id="own-save">Speichern</button><button type="button" id="own-retry">Neu antippen</button></div>
+      </form>
+      <p class="info-source">Eigene Ziele bleiben auf diesem Gerät, im Speicher des Browsers. Sie werden nirgends hochgeladen.</p>
     </section>
     <div class="permission-card" id="permission-card">
       <div class="spinner"></div><h2>BergFuchs richtet sich ein</h2><p id="permission-message">Kamera, Standort und Bewegungssensor werden angefragt.</p>

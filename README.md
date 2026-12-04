@@ -35,6 +35,11 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Diktieren geht über die Mikrofontaste der Tastatur. Ganze Sätze („Ich möchte gerne die Zugspitze sehen“), Klangähnlichkeit (Kölner Phonetik) und Tippfehler sind kein Problem.
 - Ein Treffer startet die Zielführung: Ein Pfeil am Bildrand zeigt die Richtung, und das Handy vibriert, sobald das Ziel im Bild ist (nur Android; Safari kennt keine Vibration).
 
+**Eigene Ziele:** Fehlt eine Kuppe, legt man sie selbst an. Die Schaltfläche dafür steht in der Suche unter den Treffern und übernimmt den gesuchten Namen.
+- Ein Tipp ins Bild auf die Kuppe genügt. BergFuchs verfolgt die Sichtlinie durchs Höhenmodell bis zum Gelände, folgt der Silhouette zur höchsten Stelle und rastet dort ein. Liegt der Tipp knapp über dem Hügel, wird er bis zu 1° abgesenkt; ein höherer Berg weit dahinter wird nicht genommen.
+- Alternativ „Mein Standort“, wenn man oben steht.
+- Eigene Ziele haben einen Stern, bekommen bis 100 km ein Label und lassen sich suchen, umbenennen und löschen. Sie liegen nur im Speicher des Browsers auf diesem Gerät.
+
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
 Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Zur Laufzeit kontaktiert die App keine fremden Server: Höhen- und Gipfeldaten kommen vom eigenen Origin, also verrät auch kein Kachelabruf den Standort an Dritte.
