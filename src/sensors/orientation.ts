@@ -1,6 +1,7 @@
 import type { OrientationReading, OrientationSource } from '../types';
 import { normalizeDegrees, signedAngleDifference } from '../geo/angles';
 import { alphaFromCompassHeading, poseFromDeviceOrientation } from './devicePose';
+import { HeadingFusion } from './fusion';
 
 interface WebKitOrientationEvent extends DeviceOrientationEvent {
   webkitCompassHeading?: number;
@@ -47,9 +48,10 @@ export interface RawOrientation {
 /**
  * Turns raw sensor values into a camera pose. Accepted heading sources:
  * iOS webkitCompassHeading, or an absolute event on other browsers. Relative
- * alpha (Android `deviceorientation` without `absolute`) gives no heading,
- * because Chrome PWAs were seen to report ~90° regardless of the real direction.
- * Both accepted sources are magnetic, so the regional declination is added.
+ * alpha (Android `deviceorientation` without `absolute`) gives no heading on its own,
+ * because Chrome PWAs were seen to report ~90° regardless of the real direction;
+ * watchOrientation uses it only for changes, anchored to the compass (HeadingFusion).
+ * Both accepted sources are magnetic, so the declination is added.
  */
 export function readingFromRaw(raw: RawOrientation, declination: number, timestamp = Date.now()): OrientationReading {
   const base = { accuracy: raw.compassAccuracy, needsCalibration: false, raw, timestamp };
@@ -98,12 +100,14 @@ export function watchOrientation(
   onReading: (reading: OrientationReading) => void,
   declination: () => number,
 ): () => void {
-  let lastAbsoluteReading = 0;
+  const fusion = new HeadingFusion();
+  let lastAbsolute: OrientationReading | null = null;
+  let lastAbsoluteTime = 0;
+  let lastFusedTime = 0;
   let last: OrientationReading | null = null;
   let unsettledUntil = 0;
-  const emit = (raw: RawOrientation) => {
-    const now = Date.now();
-    const reading = readingFromRaw(raw, declination(), now);
+  const emit = (reading: OrientationReading) => {
+    const now = reading.timestamp;
     if (last?.heading != null && reading.heading !== null && now - last.timestamp < 150
       && Math.abs(signedAngleDifference(reading.heading, last.heading)) > JUMP_LIMIT) {
       unsettledUntil = now + 3_000;
@@ -112,13 +116,44 @@ export function watchOrientation(
     last = reading;
     onReading(reading);
   };
+  // Android: absolute (compass) events. While the gyroscope stream runs, they only steer the fusion.
   const onAbsolute = (event: DeviceOrientationEvent) => {
-    lastAbsoluteReading = Date.now();
-    emit(rawFromEvent(event, true));
+    const now = Date.now();
+    const reading = readingFromRaw(rawFromEvent(event, true), declination(), now);
+    lastAbsolute = reading;
+    lastAbsoluteTime = now;
+    if (reading.heading !== null) fusion.absolute(reading.heading, now);
+    if (now - lastFusedTime < 300) return;
+    emit({ ...reading, fused: false });
   };
+  // Relative events: gyroscope based on Android, and on iOS also carrying the compass heading.
   const onRelative = (event: DeviceOrientationEvent) => {
-    if (Date.now() - lastAbsoluteReading < 1_000) return;
-    emit(rawFromEvent(event, false));
+    const now = Date.now();
+    const raw = rawFromEvent(event, false);
+    const compass = raw.compassHeading !== null && raw.compassHeading >= 0;
+    if (raw.alpha === null || raw.beta === null || raw.gamma === null || (raw.absolute && !compass)) {
+      // No usable gyroscope stream: behave as before (absolute values or no heading).
+      if (now - lastAbsoluteTime < 1_000) return;
+      emit({ ...readingFromRaw(raw, declination(), now), fused: false });
+      return;
+    }
+    const gyro = poseFromDeviceOrientation(raw.alpha, raw.beta, raw.gamma, raw.screenAngle);
+    fusion.relative(gyro.heading, now);
+    let reference = lastAbsolute;
+    if (compass) {
+      reference = readingFromRaw(raw, declination(), now);
+      if (reference.heading !== null) fusion.absolute(reference.heading, now);
+    } else if (now - lastAbsoluteTime > 2_000) {
+      reference = null;
+    }
+    const heading = fusion.ready && reference ? fusion.relative(gyro.heading, now) : null;
+    if (heading === null || !reference) {
+      if (now - lastAbsoluteTime < 1_000) return;
+      emit({ ...readingFromRaw(raw, declination(), now), fused: false });
+      return;
+    }
+    lastFusedTime = now;
+    emit({ ...reference, heading, pitch: gyro.pitch, roll: gyro.roll, fused: true, raw, timestamp: now });
   };
   window.addEventListener('deviceorientationabsolute', onAbsolute as EventListener, true);
   window.addEventListener('deviceorientation', onRelative, true);
