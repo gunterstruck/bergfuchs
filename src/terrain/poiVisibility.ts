@@ -9,6 +9,9 @@ import { DEFAULT_VISIBILITY_OPTIONS, targetVisibility } from './visibility';
 export interface VisiblePoi {
   id: number | string;
   name: string;
+  lat: number;
+  lon: number;
+  source?: 'osm' | 'wikidata';
   ele: number;
   kind: PoiKind;
   prominence?: number;
@@ -80,6 +83,9 @@ export function visiblePois(
     result.push({
       id: poi.id,
       name: poi.name,
+      lat: poi.lat,
+      lon: poi.lon,
+      source: poi.source,
       ele: poi.ele,
       kind,
       prominence: poi.prominence,
