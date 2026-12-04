@@ -1,6 +1,6 @@
 [
-{"id": "wd:Q804286", "name": "Bakelberg", "lat": 54.36406, "lon": 12.40133, "source": "wikidata", "links": 6, "kind": "peak", "relief": 17, "ele": 18, "eleSource": "wikidata"},
-{"id": "wd:Q2234975", "name": "Schifferberg", "lat": 54.38146, "lon": 12.4288, "source": "wikidata", "links": 3, "kind": "peak", "relief": 15, "ele": 15, "eleSource": "wikidata"},
+{"id": "wd:Q804286", "name": "Bakelberg", "lat": 54.36406, "lon": 12.40133, "source": "wikidata", "links": 6, "wiki": "Bakelberg", "kind": "peak", "relief": 17, "ele": 18, "eleSource": "wikidata"},
+{"id": "wd:Q2234975", "name": "Schifferberg", "lat": 54.38146, "lon": 12.4288, "source": "wikidata", "links": 3, "wiki": "Schifferberg", "kind": "peak", "relief": 15, "ele": 15, "eleSource": "wikidata"},
 {"id": "wd:Q31290305", "name": "Priester-Berg", "lat": 54.16374, "lon": 12.61934, "source": "wikidata", "links": 1, "kind": "hill", "relief": 35, "ele": 35, "eleSource": "dem"},
 {"id": "wd:Q30738714", "name": "Hinrichs Berg", "lat": 54.42302, "lon": 11.27832, "source": "wikidata", "links": 1, "kind": "hill", "relief": 28, "ele": 28, "eleSource": "dem"},
 {"id": "wd:Q30714411", "name": "Galgen-Berg", "lat": 54.21838, "lon": 12.57849, "source": "wikidata", "links": 1, "kind": "hill", "relief": 24, "ele": 24, "eleSource": "dem"},
@@ -12,8 +12,8 @@
 {"id": "wd:Q30723531", "name": "Hof Berg", "lat": 54.31903, "lon": 12.53386, "source": "wikidata", "links": 1, "kind": "hill", "relief": 16, "ele": 16, "eleSource": "dem"},
 {"id": "wd:Q30658195", "name": "Großer Voß-Berg", "lat": 54.20091, "lon": 12.51429, "source": "wikidata", "links": 1, "kind": "hill", "relief": 14, "ele": 18, "eleSource": "dem"},
 {"id": "wd:Q30506295", "name": "Wilkens-Berg", "lat": 54.25189, "lon": 12.59703, "source": "wikidata", "links": 1, "kind": "hill", "relief": 11, "ele": 23, "eleSource": "dem"},
-{"id": "wd:Q1156767", "name": "Dachsberg (Rostocker Heide)", "lat": 54.23343, "lon": 12.25645, "source": "wikidata", "links": 1, "kind": "hill", "relief": 9, "ele": 8, "eleSource": "wikidata"},
+{"id": "wd:Q1156767", "name": "Dachsberg (Rostocker Heide)", "lat": 54.23343, "lon": 12.25645, "source": "wikidata", "links": 1, "wiki": "Dachsberg (Rostocker Heide)", "kind": "hill", "relief": 9, "ele": 8, "eleSource": "wikidata"},
 {"id": "wd:Q31359716", "name": "Reh-Berge", "lat": 54.41164, "lon": 12.4621, "source": "wikidata", "links": 1, "kind": "hill", "relief": 7, "ele": 6, "eleSource": "dem"},
 {"id": "wd:Q31332675", "name": "Köppenberg", "lat": 54.26212, "lon": 12.41953, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 4, "eleSource": "dem"},
-{"id": "wd:Q133895041", "name": "Mittelwellenkleinsender in der DDR", "lat": 54.2393, "lon": 12.4468, "source": "wikidata", "links": 1, "kind": "tower", "ele": 11, "eleSource": "dem"}
+{"id": "wd:Q133895041", "name": "Mittelwellenkleinsender in der DDR", "lat": 54.2393, "lon": 12.4468, "source": "wikidata", "links": 1, "wiki": "Mittelwellenkleinsender in der DDR", "kind": "tower", "ele": 11, "eleSource": "dem"}
 ]

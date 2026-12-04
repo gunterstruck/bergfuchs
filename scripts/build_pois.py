@@ -83,6 +83,18 @@ SELECT ?item ?itemLabel ?coord ?ele ?height ?cls ?links WHERE {{
 }}
 """
 
+# German Wikipedia article titles of all items in a cell (for a direct link in the app).
+DEWIKI_QUERY = """
+SELECT ?item ?title WHERE {{
+  SERVICE wikibase:box {{
+    ?item wdt:P625 ?coord .
+    bd:serviceParam wikibase:cornerSouthWest "Point({w} {s})"^^geo:wktLiteral .
+    bd:serviceParam wikibase:cornerNorthEast "Point({e} {n})"^^geo:wktLiteral .
+  }}
+  ?article schema:about ?item ; schema:isPartOf <https://de.wikipedia.org/> ; schema:name ?title .
+}}
+"""
+
 LON0 = 10.5
 
 
@@ -241,26 +253,31 @@ def tile_of(lat: float, lon: float, z: int = TILE_ZOOM) -> tuple[int, int]:
     return x, y
 
 
-def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False) -> list[dict]:
+def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False, dewiki: bool = False) -> list:
+    """Queries Wikidata per 1° cell (cached). dewiki: German article titles as [qid, title] instead of the points."""
     cache.mkdir(parents=True, exist_ok=True)
     classes = " ".join(f"wd:{q}" for q in CLASSES)
     buffered = prep(area_km.buffer(max(AREA_BUFFER_KM.values())))
     west, south, east, north = bounds
-    rows: list[dict] = []
+    rows: list = []
     cells = [(s, w) for s in range(math.floor(south), math.ceil(north)) for w in range(math.floor(west), math.ceil(east))]
     for i, (s, w) in enumerate(cells, 1):
         cell = shapely.geometry.box(w, s, w + 1, s + 1).segmentize(0.05)
         if not buffered.intersects(to_km(cell)):
             continue
-        path = cache / f"{s}_{w}.json"
+        path = cache / f"{'dewiki_' if dewiki else ''}{s}_{w}.json"
         if path.exists():
             part = json.loads(path.read_text(encoding="utf-8"))
         elif cached_only:
             continue
         else:
             started = time.time()
-            part = sparql(QUERY.format(s=s, w=w, n=s + 1, e=w + 1, classes=classes))
-            path.write_text(json.dumps(part), encoding="utf-8")
+            if dewiki:
+                part = [[r["item"]["value"].rsplit("/", 1)[-1], r["title"]["value"]]
+                        for r in sparql(DEWIKI_QUERY.format(s=s, w=w, n=s + 1, e=w + 1))]
+            else:
+                part = sparql(QUERY.format(s=s, w=w, n=s + 1, e=w + 1, classes=classes))
+            path.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
             print(f"  Zelle {s}/{w} ({i}/{len(cells)}): {len(part)} Zeilen, {time.time() - started:.0f} s", flush=True)
             time.sleep(2)
         rows.extend(part)
@@ -291,6 +308,8 @@ def main() -> None:
 
     rows = fetch_cells(area_km, bounds, args.cache, args.cached_only)
     print(f"Wikidata: {len(rows)} Zeilen", flush=True)
+    articles = dict(fetch_cells(area_km, bounds, args.cache, args.cached_only, dewiki=True))
+    print(f"Wikipedia (de): {len(articles)} Artikel im Gebiet", flush=True)
     if args.fetch_only:
         return
     terrain = TerrainPack(ROOT / "public" / "data" / "terrain" / (args.terrain or args.name))
@@ -307,6 +326,8 @@ def main() -> None:
             "id": f"wd:{qid}", "name": name, "lat": lat, "lon": lon, "kinds": {},
             "source": "wikidata", "links": int(row["links"]["value"]),
         })
+        if qid in articles:
+            entry["wiki"] = articles[qid]
         entry["kinds"][kind] = min(min_height, entry["kinds"].get(kind, min_height))
         if "ele" in row:
             try:
@@ -403,6 +424,8 @@ def main() -> None:
             # Keep how well known the summit is, even if the OSM point wins.
             if entry.get("links", 0) > duplicate.get("links", 0):
                 duplicate["links"] = entry["links"]
+            if "wiki" in entry and "wiki" not in duplicate:
+                duplicate["wiki"] = entry["wiki"]
             continue
         grid.setdefault(cell, []).append(entry)
         result.append(entry)

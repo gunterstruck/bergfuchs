@@ -18,5 +18,5 @@
 {"id": "wd:Q32130485", "name": "Memmert", "lat": 53.64209, "lon": 6.88585, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 2, "eleSource": "dem"},
 {"id": "wd:Q3209584", "name": "Wierhuizen", "lat": 53.34102, "lon": 6.83847, "source": "wikidata", "links": 3, "kind": "hill", "relief": 4, "ele": 2, "eleSource": "dem"},
 {"id": "wd:Q32520313", "name": "Haiddünen", "lat": 53.66854, "lon": 6.96653, "source": "wikidata", "links": 1, "kind": "hill", "relief": 2, "ele": 0, "eleSource": "dem"},
-{"id": "wd:Q1695555", "name": "Küstenfunkstelle Borkum", "lat": 53.57909, "lon": 6.66646, "source": "wikidata", "links": 1, "kind": "tower", "ele": 10, "eleSource": "dem"}
+{"id": "wd:Q1695555", "name": "Küstenfunkstelle Borkum", "lat": 53.57909, "lon": 6.66646, "source": "wikidata", "links": 1, "wiki": "Küstenfunkstelle Borkum", "kind": "tower", "ele": 10, "eleSource": "dem"}
 ]

@@ -12,7 +12,7 @@
 {"id": "wd:Q30733579", "name": "Fürstenbelt", "lat": 52.48414, "lon": 6.73067, "source": "wikidata", "links": 1, "kind": "hill", "relief": 6, "ele": 23, "eleSource": "dem"},
 {"id": "wd:Q31211458", "name": "Breiberg", "lat": 52.67649, "lon": 6.6651, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 12, "eleSource": "dem"},
 {"id": "wd:Q22572453", "name": "Nienhuis", "lat": 53.31026, "lon": 6.75951, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 2, "eleSource": "dem"},
-{"id": "wd:Q105137136", "name": "Burg Grasdorf", "lat": 52.49448, "lon": 6.99539, "source": "wikidata", "links": 1, "kind": "castle", "ele": 17, "eleSource": "dem"},
-{"id": "wd:Q15111968", "name": "Gut Laar (Grafschaft Bentheim)", "lat": 52.612, "lon": 6.7396, "source": "wikidata", "links": 1, "kind": "castle", "ele": 11, "eleSource": "dem"},
+{"id": "wd:Q105137136", "name": "Burg Grasdorf", "lat": 52.49448, "lon": 6.99539, "source": "wikidata", "links": 1, "wiki": "Burg Grasdorf", "kind": "castle", "ele": 17, "eleSource": "dem"},
+{"id": "wd:Q15111968", "name": "Gut Laar (Grafschaft Bentheim)", "lat": 52.612, "lon": 6.7396, "source": "wikidata", "links": 1, "wiki": "Gut Laar (Grafschaft Bentheim)", "kind": "castle", "ele": 11, "eleSource": "dem"},
 {"id": "wd:Q128788611", "name": "Slot Hardenberg", "lat": 52.57511, "lon": 6.61806, "source": "wikidata", "links": 1, "kind": "castle", "ele": 15, "eleSource": "dem"}
 ]
