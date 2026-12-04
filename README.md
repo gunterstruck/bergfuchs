@@ -72,6 +72,8 @@ pnpm test     # Vitest: Geometrie, Terrain (inkl. Golden Tests gegen das echte P
 pnpm build
 ```
 
+Das App-Symbol ist das Familienzeichen von TourFuchs und SoundFuchs: derselbe Fuchskopf, bei BergFuchs mit einem Berg auf dem Kopf. Quellen sind `public/icons/bergfuchs.svg` und `icon-maskable.svg`; `node scripts/build_icons.cjs` erzeugt daraus alle PNG-Größen (braucht Playwright mit Chromium).
+
 Ausgewählte Tests: Golden Test Garmisch (Alpspitze von der Ortsmitte, Zugspitze und Alpspitze vom Wank, jeweils Azimut und Elevation ±0,2°). Zugspitze von München in 93 km sichtbar. Feldberg und Brocken auf ±5 m. WMM gegen die zwölf NOAA-Testwerte. Der Sichtbarkeits-Vorfilter versteckt in einem Raster von 14 641 Punkten keinen einzigen sichtbaren. Synthetischer Skyline-Abgleich: Kurs ±8°, Pitch/Roll ±1°, 20 % verdeckt, mit Rauschen; Ergebnis Median 0,10°, Maximum 0,17°. Zusätzlich darf das Verfahren in schwierigem Gelände nie mehr als 1° daneben einrasten und meldet bei Nebel oder vollständiger Verdeckung keine Konfidenz.
 
 ## Datenpakete bauen

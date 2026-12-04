@@ -20,7 +20,7 @@ BergFuchs läuft in Safari ab **iOS 16.4**: Kamera, Standort, Kompass, Gyroskop 
 
 - Kamera: `playsinline` und `muted` sind gesetzt, ohne sie zeigt iOS das Video im Vollbildplayer.
 - Notch und Home-Indikator: `viewport-fit=cover` und `env(safe-area-inset-*)`.
-- Home-Bildschirm-Symbol als PNG (`apple-touch-icon`), Manifest mit `display: standalone`.
+- Home-Bildschirm-Symbol: `apple-touch-icon.png` mit 180 × 180 Pixeln, randlos und ohne Transparenz. iOS rundet die Ecken selbst und füllt durchsichtige Ecken schwarz. Das frühere Symbol hatte weiße Ecken und 192 Pixel. Manifest mit `display: standalone`.
 - Unschärfe-Effekte: `backdrop-filter` bekommt beim Build das Präfix `-webkit-`.
 - iPad: iPadOS meldet sich als Mac; BergFuchs erkennt es an der Touch-Unterstützung.
 
