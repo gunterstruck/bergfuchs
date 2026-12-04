@@ -33,11 +33,15 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Suche und Zielführung:** Die Lupe durchsucht alle Ziele im Umkreis von 100 km.
 - Diktieren geht über die Mikrofontaste der Tastatur. Ganze Sätze („Ich möchte gerne die Zugspitze sehen“), Klangähnlichkeit (Kölner Phonetik) und Tippfehler sind kein Problem.
-- Ein Treffer startet die Zielführung: Ein Pfeil am Bildrand zeigt die Richtung, und das Handy vibriert, sobald das Ziel im Bild ist.
+- Ein Treffer startet die Zielführung: Ein Pfeil am Bildrand zeigt die Richtung, und das Handy vibriert, sobald das Ziel im Bild ist (nur Android; Safari kennt keine Vibration).
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
 Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Zur Laufzeit kontaktiert die App keine fremden Server: Höhen- und Gipfeldaten kommen vom eigenen Origin, also verrät auch kein Kachelabruf den Standort an Dritte.
+
+## iPhone und iPad
+
+BergFuchs läuft in Safari ab iOS 16.4. Am besten über „Teilen → Zum Home-Bildschirm“ starten: Dann bleiben offline geladene Gegenden erhalten, die Safari bei Websites nach sieben Tagen ohne Besuch löscht. Für die Labels braucht BergFuchs den genauen Standort (Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Genauer Standort“). Was auf iOS anders ist und wie BergFuchs damit umgeht: [`docs/IOS.md`](docs/IOS.md).
 
 ## Lokal starten
 
@@ -108,6 +112,7 @@ In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeig
 
 ## Dokumentation
 
+- [`docs/IOS.md`](docs/IOS.md): Prüfung auf iPhone und iPad, Einschätzung zur Apple Watch
 - [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md): ruhige Anzeige, Info-Blatt, Suche und Zielführung (0.4)
 - [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md): Ausbau auf ganz Deutschland, Hosting-Entscheidung
 - [`docs/PLAN-GRATLINIE.md`](docs/PLAN-GRATLINIE.md): Plan, PO-Entscheidungen, Status
