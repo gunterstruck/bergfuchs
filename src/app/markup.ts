@@ -3,6 +3,7 @@ import { DEMO_SPOTS } from './demoSpots';
 export const APP_MARKUP = `
   <main class="landing" id="landing">
     <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.4</span></header>
+    <p class="dedication">Für meinen lieben Freund und Skatbruder<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>
     <section class="hero">
       <div class="hero-mark" aria-hidden="true">⌁</div>
       <p class="eyebrow">LOCAL-FIRST · OHNE KONTO</p>
