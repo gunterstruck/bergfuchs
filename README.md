@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.3: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
+> Prototyp 0.4: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -19,12 +19,25 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 ## So funktioniert es
 
 1. **Horizont aus dem Gelände:** Ein Web Worker lädt die nötigen Höhenkacheln vom eigenen Server und berechnet für den Standort per Ray-Casting den 360°-Horizont in 0,1°-Schritten. Erdkrümmung und Refraktion (k = 0,13) sind eingerechnet, ebenso innere Grate vor der Skyline. Ein eigener Strahl pro Ziel prüft, ob es wirklich sichtbar ist. Ziele, die klar unter der berechneten Skyline liegen, fallen vorher heraus.
-2. **Kamera-Pose:** Die volle Rotationsmatrix der Device Orientation (iOS: `webkitCompassHeading`, Android: nur absolute Werte), plus Missweisung aus dem WMM2025.
+2. **Kamera-Pose:** Die volle Rotationsmatrix der Device Orientation plus Missweisung aus dem WMM2025. Die Kamera folgt dem Gyroskop (Android: relatives `deviceorientation`, iOS: `alpha`). Der Kompass (Android: `deviceorientationabsolute`, iOS: `webkitCompassHeading`) korrigiert nur langsam dessen Drift. Ein One-Euro-Filter glättet den Rest. So bleibt die Anzeige ruhig, obwohl Magnetometer um einige Grad rauschen.
 3. **Projektion:** Lochkamera mit Heading/Pitch/Roll. Das Sichtfeld bezieht sich auf die lange Seite des Videobilds, deshalb gilt ein Wert für Hoch- und Querformat.
-4. **Manuell ausrichten:** Ziehen verschiebt die Linie. Zwei Finger ändern das Sichtfeld (Pinch) und den Rollwinkel (Drehen). Ein Anker entsteht so: Label antippen, danach die echte Spitze im Bild antippen. Ein Anker korrigiert Richtung und Neigung, zwei korrigieren zusätzlich den Rollwinkel. Die Werte werden pro Bildschirmausrichtung auf dem Gerät gespeichert.
+4. **Manuell ausrichten:** Ziehen verschiebt die Linie. Zwei Finger ändern das Sichtfeld (Pinch) und den Rollwinkel (Drehen). Ein Anker entsteht so: Label antippen, im Info-Blatt „Im Bild ausrichten“ wählen, danach die echte Spitze im Bild antippen. Ein Anker korrigiert Richtung und Neigung, zwei korrigieren zusätzlich den Rollwinkel. Die Werte werden pro Bildschirmausrichtung auf dem Gerät gespeichert.
 5. **Automatisch einrasten:** Bei ruhig gehaltenem Gerät analysiert ein zweiter Worker höchstens zweimal pro Sekunde ein auf 320 px verkleinertes Bild. Er erkennt die Bild-Skyline (Sobel-Kanten plus Himmel-Prior plus Dynamic Programming) und richtet die DEM-Linie daran aus (Kurs ±20°, Pitch, Roll). Eingerastet wird nur, wenn alle Gates halten: Abdeckung ≥ 40 %, eindeutiges Minimum, keine flache Kostenkurve, gute Residuen, und drei übereinstimmende Treffer in Folge. Danach ist die Linie durchgezogen. Vorher ist sie gestrichelt („ungefähr“).
 
-Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Zur Laufzeit kontaktiert die App keine fremden Server: Höhen- und Gipfeldaten kommen vom eigenen Origin, also verrät auch kein Kachelabruf den Standort an Dritte.
+6. **Ruhige Labels:** Schon sichtbare Labels behalten ihre Zeile und werden nur von deutlich wichtigeren verdrängt. Sie blenden weich ein und aus.
+
+**Info-Blatt:** Ein Tipp auf ein Label zeigt:
+- Höhe, Entfernung, Richtung und den Höhenunterschied zu dir
+- ob das Ziel frei, knapp oder gar nicht sichtbar ist, dazu einen Geländeschnitt mit der Sichtlinie
+- Links zu Wikipedia (deutscher Artikel, falls vorhanden) und OpenStreetMap
+
+**Suche und Zielführung:** Die Lupe durchsucht alle Ziele im Umkreis von 100 km.
+- Diktieren geht über die Mikrofontaste der Tastatur. Ganze Sätze („Ich möchte gerne die Zugspitze sehen“), Klangähnlichkeit (Kölner Phonetik) und Tippfehler sind kein Problem.
+- Ein Treffer startet die Zielführung: Ein Pfeil am Bildrand zeigt die Richtung, und das Handy vibriert, sobald das Ziel im Bild ist.
+
+Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
+
+Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Zur Laufzeit kontaktiert die App keine fremden Server: Höhen- und Gipfeldaten kommen vom eigenen Origin, also verrät auch kein Kachelabruf den Standort an Dritte.
 
 ## Lokal starten
 
@@ -67,7 +80,7 @@ python3 scripts/build_terrain_pack.py --area scripts/data/germany.geojson --name
 python3 scripts/build_terrain_pack.py --point 47.49,11.10 --name test --level 12:10   # kleines Testpaket
 ```
 
-Ziele (Wikidata, Abfragen werden in `.cache/wikidata` zwischengespeichert; Gipfel werden auf das Höhenpaket gerückt):
+Ziele (Wikidata samt Titeln der deutschen Wikipedia-Artikel; Abfragen werden in `.cache/wikidata` zwischengespeichert, `--cached-only` baut nur aus dem Cache; Gipfel werden auf das Höhenpaket gerückt):
 
 ```bash
 python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --merge-osm scripts/data/garmisch-osm.json
@@ -94,6 +107,7 @@ In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeig
 
 ## Dokumentation
 
+- [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md): ruhige Anzeige, Info-Blatt, Suche und Zielführung (0.4)
 - [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md): Ausbau auf ganz Deutschland, Hosting-Entscheidung
 - [`docs/PLAN-GRATLINIE.md`](docs/PLAN-GRATLINIE.md): Plan, PO-Entscheidungen, Status
 - [`docs/TECHNISCHE-UNTERSUCHUNG.md`](docs/TECHNISCHE-UNTERSUCHUNG.md): Browser-, Lizenz- und Risikoanalyse von 0.1
