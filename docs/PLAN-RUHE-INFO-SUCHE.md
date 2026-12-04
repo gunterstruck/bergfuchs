@@ -87,6 +87,10 @@ Die Zurück-Taste unter Android schließt offene Blätter, statt die App zu verl
 
 ## Bewusst offen
 
-- „Pollen“ gibt es in den Daten nicht. Vom Demo-Standort Essen-Süd schlägt die Suche Bollenberg (62 km), Böllenberg (55 km) und den Pollonius-Turm (54 km) vor. Fehlt ein bekannter Hügel ganz, steht er vermutlich nur in OpenStreetMap; OSM-Ziele gibt es bisher nur um Garmisch.
+- **Lokal bekannte Kuppen ohne Eintrag:** Der „Pollen“ zwischen Essen-Kupferdreh und Velbert fehlte, weil weder Wikidata noch OpenStreetMap ihn als Berg führen. In OSM steht der Name nur an einer Haltestelle, am Gut Pollen und am Bach Pollenbeeke.
+  - Lösung: eine kleine, gepflegte Liste `scripts/data/extra-pois.json`. Der Gipfel wird darin im Höhenmodell gesucht: 243 m, 155 m Relief.
+  - In der App heißt die Quelle „von Hand ergänzt“, mit Begründung im Info-Blatt.
+  - Sichtbar ist der Pollen etwa vom Demo-Standort Essen-Süd (7,3 km, 0,2° frei). Von nördlich der Ruhr und aus dem Ruhrtal bei Kupferdreh verdecken ihn die Höhen am Südufer knapp.
+  - Auf Dauer wäre es besser, solche Punkte in der App selbst anlegen zu können (auf dem Gerät gespeichert).
 - Höhe über NN des Standorts kommt aus dem Geländemodell, nicht aus dem GPS. Auf Türmen und in oberen Stockwerken liegt BergFuchs deshalb zu tief.
 - Mögliche nächste Schritte: Sonnenauf- und -untergang über einem Gipfel, Favoriten, Teilen eines Ausblicks als Bild mit Labels

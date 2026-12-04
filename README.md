@@ -83,7 +83,8 @@ python3 scripts/build_terrain_pack.py --point 47.49,11.10 --name test --level 12
 Ziele (Wikidata samt Titeln der deutschen Wikipedia-Artikel; Abfragen werden in `.cache/wikidata` zwischengespeichert, `--cached-only` baut nur aus dem Cache; Gipfel werden auf das Höhenpaket gerückt):
 
 ```bash
-python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --merge-osm scripts/data/garmisch-osm.json
+python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --merge-osm scripts/data/garmisch-osm.json \
+  --extra scripts/data/extra-pois.json   # von Hand ergänzte Kuppen
 ```
 
 Die Skripte brauchen Python 3.10+, Pillow, NumPy, Shapely und mapbox-vector-tile. Formate: [`public/data/README.md`](public/data/README.md).

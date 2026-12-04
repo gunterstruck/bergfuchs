@@ -1,0 +1,12 @@
+[
+  {
+    "id": "pollen-velbert",
+    "name": "Pollen",
+    "kind": "hill",
+    "lat": 51.3596,
+    "lon": 7.0972,
+    "snap": 300,
+    "note": "Kuppe „Auf dem Pollen“ zwischen Essen-Kupferdreh und Velbert-Nierenhof. Weder Wikidata noch OpenStreetMap führen sie als Berg, nur als Flurnamen (Haltestelle Pollen, Gut Pollen). Deshalb ist sie von Hand ergänzt, mit Gipfel und Höhe aus dem Geländemodell.",
+    "added": "2026-12-04"
+  }
+]

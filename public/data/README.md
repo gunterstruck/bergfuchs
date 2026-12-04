@@ -48,10 +48,11 @@ Beschriftete Ziele, gekachelt auf Zoom 8 (etwa 1,4° × 0,9°). Erzeugt mit `scr
   - `id`, `name`, `lat`, `lon`
   - `ele`: Höhe der Spitze
   - `kind`: `peak`, `hill`, `tower`, `building` oder `castle`
-  - `source` und `eleSource`
+  - `source` (`wikidata`, `osm` oder `local` für von Hand ergänzt) und `eleSource`
   - optional `relief`: Höhe über dem tiefsten Punkt im Umkreis von 2 km, aus dem Höhenpaket
   - optional `links`: Zahl der Wikipedia-Sprachversionen, ein Maß für die Bekanntheit
   - optional `wiki`: Titel des deutschen Wikipedia-Artikels; das Info-Blatt verlinkt ihn
+  - optional `note`: Begründung bei von Hand ergänzten Zielen
 
 Herkunft und Aufbereitung:
 
@@ -60,6 +61,7 @@ Herkunft und Aufbereitung:
 3. Kuppen mit weniger als 25 m Relief und ohne Wikipedia-Artikel fallen heraus.
 4. Dubletten werden zusammengeführt: OSM vor Wikidata innerhalb 400 m, gleiche Art innerhalb 120 m, gleicher Name innerhalb 300 m. Gipfel und Hügel gelten dabei als eine Art, weil Wikidata für manche Kuppe beide Einträge führt.
 5. Um Garmisch kommen die OpenStreetMap-Gipfel aus `scripts/data/garmisch-osm.json` hinzu (© OpenStreetMap-Mitwirkende, ODbL 1.0, extrahiert am 1. September 2026). Die Kacheln, die sie enthalten, stehen deshalb unter ODbL.
+6. Von Hand ergänzt werden Kuppen, die weder Wikidata noch OpenStreetMap als Berg führen (`scripts/data/extra-pois.json`, bisher nur der Pollen bei Velbert). Gipfelpunkt und Höhe kommen aus dem Höhenpaket, gesucht im angegebenen Umkreis.
 
 Wie weit ein Gipfel beschriftet wird, richtet sich nach seinem Relief: 250-mal das Relief, mindestens 8 km, höchstens 100 km. Wenn Labels sich überdecken, entscheidet eine Rangfolge aus Art, Relief, Höhe, Bekanntheit und logarithmischer Entfernung.
 

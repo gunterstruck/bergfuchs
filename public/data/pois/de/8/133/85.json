@@ -792,6 +792,7 @@
 {"id": "wd:Q30813996", "name": "Buchholz", "lat": 51.20075, "lon": 8.20421, "source": "wikidata", "links": 1, "kind": "hill", "relief": 155, "ele": 482, "eleSource": "dem"},
 {"id": "wd:Q30758314", "name": "Hellenberg", "lat": 51.34766, "lon": 8.03186, "source": "wikidata", "links": 1, "kind": "hill", "relief": 155, "ele": 408, "eleSource": "wikidata"},
 {"id": "wd:Q31291480", "name": "Phan-Kopf", "lat": 51.43593, "lon": 8.20387, "source": "wikidata", "links": 1, "kind": "hill", "relief": 155, "ele": 414, "eleSource": "wikidata"},
+{"id": "local:pollen-velbert", "name": "Pollen", "lat": 51.35946, "lon": 7.09665, "ele": 243, "kind": "hill", "source": "local", "eleSource": "dem", "relief": 155, "note": "Kuppe „Auf dem Pollen“ zwischen Essen-Kupferdreh und Velbert-Nierenhof. Weder Wikidata noch OpenStreetMap führen sie als Berg, nur als Flurnamen (Haltestelle Pollen, Gut Pollen). Deshalb ist sie von Hand ergänzt, mit Gipfel und Höhe aus dem Geländemodell."},
 {"id": "wd:Q31361537", "name": "Rahnsberg", "lat": 51.43871, "lon": 8.02534, "source": "wikidata", "links": 1, "kind": "hill", "relief": 155, "ele": 318, "eleSource": "wikidata"},
 {"id": "wd:Q63486661", "name": "Hohe Hahn", "lat": 51.37039, "lon": 7.91513, "source": "wikidata", "kind": "hill", "relief": 154, "ele": 404, "eleSource": "wikidata"},
 {"id": "wd:Q31307382", "name": "Michels-Berg", "lat": 50.8273, "lon": 8.02362, "source": "wikidata", "links": 1, "kind": "hill", "relief": 154, "ele": 386, "eleSource": "wikidata"},

@@ -20,7 +20,7 @@ surroundings of the observer.
 
 Usage:
   python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de \
-      --merge-osm scripts/data/garmisch-osm.json
+      --merge-osm scripts/data/garmisch-osm.json --extra scripts/data/extra-pois.json
 """
 
 from __future__ import annotations
@@ -290,6 +290,7 @@ def main() -> None:
     parser.add_argument("--name", required=True)
     parser.add_argument("--terrain", help="terrain pack name (default: --name)")
     parser.add_argument("--merge-osm", type=pathlib.Path)
+    parser.add_argument("--extra", type=pathlib.Path, help="hand-curated points missing from Wikidata and OSM")
     parser.add_argument("--cache", type=pathlib.Path, default=ROOT / ".cache" / "wikidata")
     parser.add_argument("--fetch-only", action="store_true", help="only fill the Wikidata cache")
     parser.add_argument("--cached-only", action="store_true", help="use the cached cells, query nothing")
@@ -365,6 +366,20 @@ def main() -> None:
             if summit is not None and low is not None:
                 entry["relief"] = round(max(0.0, summit[2] - low))
             merged.append(entry)
+    if args.extra:
+        # Hand-curated points (local names that neither Wikidata nor OSM list as a summit). The summit
+        # and its height come from the terrain pack, searched within `snap` metres of the given point.
+        for extra in json.loads(args.extra.read_text(encoding="utf-8")):
+            summit = terrain.summit(extra["lat"], extra["lon"], extra.get("snap", SNAP_RADIUS_M))
+            if summit is None:
+                raise SystemExit(f"Keine Höhendaten für {extra['name']}")
+            lat, lon, ground = summit
+            low = terrain.lowest_within(lat, lon, RELIEF_RADIUS_M)
+            merged.append({
+                "id": f"local:{extra['id']}", "name": extra["name"], "lat": round(lat, 5), "lon": round(lon, 5),
+                "ele": round(ground), "kind": extra["kind"], "source": "local", "eleSource": "dem",
+                "relief": round(max(0.0, ground - low)) if low is not None else 0, "note": extra["note"],
+            })
 
     print(f"Verarbeite {len(items)} Wikidata-Objekte ...", flush=True)
     dropped = 0
@@ -408,7 +423,7 @@ def main() -> None:
         return "summit" if kind in ("peak", "hill") else kind
 
     def duplicate_distance(entry: dict, other: dict) -> float:
-        if other["source"] == "osm" and family(entry["kind"]) == "summit":
+        if other["source"] in ("osm", "local") and family(entry["kind"]) == "summit":
             return 400
         if family(other["kind"]) != family(entry["kind"]):
             return 0
@@ -416,7 +431,7 @@ def main() -> None:
 
     result: list[dict] = []
     grid: dict[tuple[int, int], list[dict]] = {}
-    for entry in sorted(merged, key=lambda item: (item["source"] != "osm", -item.get("relief", 0), -item.get("links", 0))):
+    for entry in sorted(merged, key=lambda item: (item["source"] not in ("local", "osm"), -item.get("relief", 0), -item.get("links", 0))):
         cell = (round(entry["lat"] * 100), round(entry["lon"] * 60))
         neighbours = [o for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o in grid.get((cell[0] + dy, cell[1] + dx), [])]
         duplicate = next((other for other in neighbours if haversine(entry, other) < duplicate_distance(entry, other)), None)
