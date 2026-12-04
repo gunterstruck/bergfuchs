@@ -2,7 +2,7 @@ import { DEMO_SPOTS } from './demoSpots';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.5</span></header>
+    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.6</span></header>
     <p class="dedication">Für meinen lieben Freund und Skatbruder<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>
     <section class="hero">
       <div class="hero-mark" aria-hidden="true">⌁</div>
@@ -27,6 +27,7 @@ export const APP_MARKUP = `
     <canvas id="demo-canvas" class="layer" hidden aria-hidden="true"></canvas>
     <div class="shade"></div>
     <canvas id="ridge-canvas" class="layer" aria-hidden="true"></canvas>
+    <canvas id="map-canvas" class="layer" role="img" aria-label="Reliefkarte in Blickrichtung mit deinem Standort und den Zielen der Umgebung" hidden></canvas>
     <div class="peak-overlay" id="peak-overlay" aria-live="polite"></div>
     <header class="camera-header">
       <button class="icon-button" id="close" aria-label="Kamera schließen">←</button>
@@ -104,6 +105,7 @@ export const APP_MARKUP = `
       <p class="search-hint" id="search-hint"></p>
       <ol class="search-results" id="search-results"></ol>
       <button type="button" class="own-add" id="own-add">＋ Eigenes Ziel anlegen</button>
+      <div class="own-transfer"><span>Eigene Ziele</span><button type="button" id="own-export">Exportieren</button><button type="button" id="own-import">Importieren</button><input id="own-import-file" type="file" hidden /></div>
     </section>
     <section class="sheet own-sheet" id="own-sheet" role="dialog" aria-labelledby="own-title" hidden>
       <header class="sheet-head">
@@ -125,6 +127,7 @@ export const APP_MARKUP = `
       <span id="visible-count">0 Gipfel im Blick</span>
       <span id="mode-chip" class="mode-chip">ungefähr</span>
       <span id="heading-chip">–°</span>
+      <button type="button" class="icon-button map-toggle" id="map-toggle" aria-pressed="false" aria-label="Karte zeigen"></button>
     </div>
     <details class="attribution" id="attribution">
       <summary>© OpenStreetMap · Wikidata · Höhen: Mapterhorn u. a.</summary>

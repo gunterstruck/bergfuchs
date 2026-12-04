@@ -1,3 +1,4 @@
+import { haversineDistance } from '../geo/distance';
 import type { Peak } from '../types';
 
 /** A point the user added in the app. Stored in this browser only, never sent anywhere. */
@@ -45,6 +46,47 @@ function isOwnTarget(value: unknown): value is OwnTarget {
     && [t.lat, t.lon, t.ele, t.relief].every((n) => typeof n === 'number' && Number.isFinite(n))
     && Math.abs(t.lat as number) <= 90 && Math.abs(t.lon as number) <= 180 && typeof t.created === 'string';
 }
+
+/** Same form as a freshly added target: clean name, coordinates to 1e-6°, whole metres. */
+function normalized(target: OwnTarget): OwnTarget {
+  return {
+    id: target.id,
+    name: cleanName(target.name),
+    lat: Math.round(target.lat * 1e6) / 1e6,
+    lon: Math.round(target.lon * 1e6) / 1e6,
+    ele: Math.round(target.ele),
+    relief: Math.round(target.relief),
+    created: target.created,
+  };
+}
+
+/** Marks an exported file, so that a wrong file is recognised. */
+export const OWN_EXPORT_FORMAT = 'bergfuchs-eigene-ziele';
+
+/** The content of an export file: a small JSON that any device can import again. */
+export function serializeOwnTargets(targets: OwnTarget[], now = new Date()): string {
+  return JSON.stringify({ format: OWN_EXPORT_FORMAT, version: 1, exported: now.toISOString(), targets: targets.map(normalized) }, null, 1);
+}
+
+/** Targets from an export file (or a bare list of targets). Throws with a message for the user. */
+export function parseOwnTargets(text: string): OwnTarget[] {
+  const wrong = 'Das ist keine BergFuchs-Datei mit eigenen Zielen.';
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(wrong);
+  }
+  const record = data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : null;
+  const list = Array.isArray(data) ? data : record?.format === OWN_EXPORT_FORMAT ? record.targets : null;
+  if (!Array.isArray(list)) throw new Error(wrong);
+  const targets = list.filter(isOwnTarget).map(normalized);
+  if (list.length > 0 && targets.length === 0) throw new Error('In der Datei steht kein lesbares Ziel.');
+  return targets;
+}
+
+/** Two entries for the same place: the same name (ignoring case) within this distance (m). */
+const SAME_PLACE = 50;
 
 function randomId(): string {
   const bytes = new Uint8Array(6);
@@ -118,6 +160,28 @@ export class OwnTargetStore {
     target.name = clean;
     this.write();
     return { ...target };
+  }
+
+  /**
+   * Adds targets from another device. Skips the ones already here: the same id (imported before,
+   * or exported from here), or the same name at nearly the same place.
+   */
+  merge(incoming: OwnTarget[]): { added: OwnTarget[]; skipped: number; stored: boolean } {
+    const added: OwnTarget[] = [];
+    let skipped = 0;
+    for (const candidate of incoming) {
+      const target = normalized(candidate);
+      const key = target.name.toLocaleLowerCase('de');
+      const known = this.targets.some((other) => other.id === target.id
+        || (other.name.toLocaleLowerCase('de') === key && haversineDistance(other, target) <= SAME_PLACE));
+      if (known || !target.name) {
+        skipped += 1;
+        continue;
+      }
+      this.targets.push(target);
+      added.push({ ...target });
+    }
+    return { added, skipped, stored: added.length ? this.write() : true };
   }
 
   remove(id: string): boolean {

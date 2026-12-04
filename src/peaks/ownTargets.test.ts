@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, OWN_TARGETS_KEY, OwnTargetStore, ownTargetToPeak } from './ownTargets';
+import { cleanName, OWN_EXPORT_FORMAT, OWN_TARGETS_KEY, OwnTargetStore, ownTargetToPeak, parseOwnTargets, serializeOwnTargets } from './ownTargets';
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -57,5 +57,44 @@ describe('own targets as label points', () => {
   it('cleans names', () => {
     expect(cleanName(' Auf\tdem\n Pollen ')).toBe('Auf dem Pollen');
     expect(cleanName('x'.repeat(80))).toHaveLength(60);
+  });
+});
+
+describe('export and import', () => {
+  it('round-trips through the export file and skips what is already there', () => {
+    const phone = new OwnTargetStore(memory());
+    const a = phone.add(pollen, new Date('2026-12-04T12:00:00Z')).target;
+    const b = phone.add({ ...pollen, name: 'Kleiner Buckel', lat: 51.4, lon: 7.1 }).target;
+    const text = serializeOwnTargets(phone.list(), new Date('2026-12-05T08:00:00Z'));
+    expect(JSON.parse(text)).toMatchObject({ format: OWN_EXPORT_FORMAT, version: 1, exported: '2026-12-05T08:00:00.000Z' });
+    expect(parseOwnTargets(text)).toEqual([a, b]);
+
+    const storage = memory();
+    const tablet = new OwnTargetStore(storage);
+    // Created there independently: same name, 20 m away.
+    tablet.add({ ...pollen, lat: pollen.lat + 0.00018 });
+    const first = tablet.merge(parseOwnTargets(text));
+    expect(first.added.map((t) => t.name)).toEqual(['Kleiner Buckel']);
+    expect(first.skipped).toBe(1);
+    expect(first.stored).toBe(true);
+    expect(new OwnTargetStore(storage).list()).toHaveLength(2);
+    // Importing the same file again changes nothing.
+    expect(tablet.merge(parseOwnTargets(text))).toMatchObject({ added: [], skipped: 2 });
+  });
+
+  it('keeps targets with the same name at different places', () => {
+    const store = new OwnTargetStore(memory());
+    store.add(pollen);
+    const elsewhere = { ...pollen, id: 'own:x1', name: 'POLLEN', lat: 51.5, created: '2026-12-04' };
+    expect(store.merge([elsewhere]).added).toHaveLength(1);
+  });
+
+  it('accepts a bare list and rejects other files with a readable message', () => {
+    const target = { id: 'own:a', name: 'Buckel', lat: 51, lon: 7, ele: 100, relief: 20, created: '2026-12-04' };
+    expect(parseOwnTargets(JSON.stringify([target]))).toEqual([target]);
+    expect(() => parseOwnTargets('kein json')).toThrow('keine BergFuchs-Datei');
+    expect(() => parseOwnTargets(JSON.stringify({ format: 'bergfuchs-messpunkt', targets: [target] }))).toThrow('keine BergFuchs-Datei');
+    expect(() => parseOwnTargets(JSON.stringify({ format: OWN_EXPORT_FORMAT, targets: [{ id: 'wd:Q1' }] }))).toThrow('kein lesbares Ziel');
+    expect(parseOwnTargets(JSON.stringify({ format: OWN_EXPORT_FORMAT, targets: [] }))).toEqual([]);
   });
 });

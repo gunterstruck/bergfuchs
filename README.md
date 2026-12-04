@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.4: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
+> Prototyp 0.6: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -39,6 +39,15 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Ein Tipp ins Bild auf die Kuppe genügt. BergFuchs verfolgt die Sichtlinie durchs Höhenmodell bis zum Gelände, folgt der Silhouette zur höchsten Stelle und rastet dort ein. Liegt der Tipp knapp über dem Hügel, wird er bis zu 1° abgesenkt; ein höherer Berg weit dahinter wird nicht genommen.
 - Alternativ „Mein Standort“, wenn man oben steht.
 - Eigene Ziele haben einen Stern, bekommen bis 100 km ein Label und lassen sich suchen, umbenennen und löschen. Sie liegen nur im Speicher des Browsers auf diesem Gerät.
+- **Übertragen:** Unten in der Suche gibt „Exportieren“ alle eigenen Ziele als kleine Datei ans Teilen-Menü (AirDrop, Nachrichten, Mail, Dateien) oder lädt sie herunter. Auf dem anderen Gerät liest „Importieren“ sie ein. Ziele, die schon da sind (gleiche Kennung, oder gleicher Name auf höchstens 50 m), werden übersprungen. Die Datei geht nur dorthin, wohin man sie selbst schickt.
+
+**Karte, wenn das Handy flach liegt:** Neigt man das Handy mehr als etwa 45° nach vorn (Kamera zeigt zu Boden), zeigt BergFuchs statt des Kamerabilds eine Reliefkarte. Hebt man es wieder an, kommt die Kamera zurück. Die Schwelle hat eine Hysterese: Karte ab 50°, Kamera ab 40°, damit es an der Grenze nicht flackert.
+- Die Karte ist in Blickrichtung gedreht (oben ist, wohin die Oberkante des Handys zeigt) und zeigt den Standort, Entfernungsringe, einen Nordpfeil und die Ziele der Umgebung. Von hier sichtbare Ziele sind weiß gefüllt, verdeckte nur umrandet. Eigene Ziele haben einen Stern.
+- Bei aktiver Zielführung führt eine Linie zum Ziel, oben steht „geradeaus“ oder wie weit man sich drehen muss. Liegt das Ziel außerhalb der Karte, zeigt ein Schild am Rand Richtung und Entfernung.
+- Zwei Finger zoomen (300 m bis 40 km), ein Tipp auf ein Ziel öffnet das Info-Blatt. Beim Anlegen eines eigenen Ziels kann man die Kuppe auch auf der Karte antippen.
+- Die Karte entsteht im Worker aus denselben Höhendaten wie der Horizont: Höhenstufen in Farbe, Schummerung, Höhenlinien. Sie braucht also keinen Kartendienst und funktioniert auch offline. Das Licht fällt immer von links oben auf dem Bildschirm ein; dreht man sich weit, wird die Karte neu berechnet, damit das Relief nicht umgekehrt wirkt. Straßen und Ortsnamen enthält sie nicht.
+- Die Richtung kommt aus Kamera-Achse plus Bildschirm-Oberkante. Anders als die Kamerarichtung bleibt sie stabil, wenn das Handy flach liegt. Dieselbe Richtung nutzt jetzt auch die Kopplung von Gyroskop und Kompass.
+- Der Knopf unten rechts schaltet von Hand zwischen Karte und Kamera um, etwa in der Demo am Schreibtisch. Die Wahl gilt, bis man das Handy über die Schwelle kippt.
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
@@ -116,6 +125,7 @@ In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeig
 - Das WMM2025 gilt bis Ende 2029.
 - Die Genauigkeit von Kompass, Pitch/Roll und FOV auf echten Geräten ist noch nicht gemessen; dafür ist der Messmodus da.
 - Wolken, Nebel und Gegenlicht verhindern das Einrasten. Die Linie bleibt dann gestrichelt.
+- Die Karte zeigt nur Gelände und Ziele, keine Straßen, Wege oder Orte. Zum Navigieren taugt sie nicht.
 
 ## Dokumentation
 
