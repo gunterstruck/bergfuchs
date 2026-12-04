@@ -1,6 +1,6 @@
 import type { OrientationReading, OrientationSource } from '../types';
 import { normalizeDegrees, signedAngleDifference } from '../geo/angles';
-import { alphaFromCompassHeading, poseFromDeviceOrientation } from './devicePose';
+import { alphaFromCompassHeading, iosAbsoluteAlpha, poseFromDeviceOrientation } from './devicePose';
 import { HeadingFusion } from './fusion';
 
 interface WebKitOrientationEvent extends DeviceOrientationEvent {
@@ -53,7 +53,7 @@ export interface RawOrientation {
  * watchOrientation uses it only for changes, anchored to the compass (HeadingFusion).
  * Both accepted sources are magnetic, so the declination is added.
  */
-export function readingFromRaw(raw: RawOrientation, declination: number, timestamp = Date.now()): OrientationReading {
+export function readingFromRaw(raw: RawOrientation, declination: number, timestamp = Date.now(), iosOffset: number | null = null): OrientationReading {
   const base = { accuracy: raw.compassAccuracy, needsCalibration: false, raw, timestamp };
   if (raw.beta === null || raw.gamma === null) {
     return { ...base, heading: null, pitch: null, roll: null, source: 'unavailable' };
@@ -62,7 +62,16 @@ export function readingFromRaw(raw: RawOrientation, declination: number, timesta
   let alpha: number;
   if (raw.compassHeading !== null && raw.compassHeading >= 0) {
     source = 'ios-compass';
-    alpha = alphaFromCompassHeading(raw.compassHeading);
+    if (raw.alpha === null) alpha = alphaFromCompassHeading(raw.compassHeading);
+    else {
+      const absolute = iosAbsoluteAlpha(raw.alpha, raw.beta, raw.gamma, raw.compassHeading, iosOffset);
+      if (!absolute) {
+        // Ambiguous compass sample (phone half way between portrait and flat): tilt only.
+        const pose = poseFromDeviceOrientation(raw.alpha, raw.beta, raw.gamma, raw.screenAngle);
+        return { ...base, heading: null, pitch: pose.pitch, roll: pose.roll, source };
+      }
+      alpha = absolute.alpha;
+    }
   } else if (raw.alpha !== null && (raw.absolute || raw.absoluteEvent)) {
     source = 'absolute-orientation';
     alpha = raw.alpha;
@@ -141,7 +150,9 @@ export function watchOrientation(
     fusion.relative(gyro.heading, now);
     let reference = lastAbsolute;
     if (compass) {
-      reference = readingFromRaw(raw, declination(), now);
+      // The offset the fusion holds (minus the declination) resolves ambiguous iOS samples.
+      const offset = fusion.offset === null ? null : normalizeDegrees(fusion.offset - declination());
+      reference = readingFromRaw(raw, declination(), now, offset === null ? null : offset > 180 ? offset - 360 : offset);
       if (reference.heading !== null) fusion.absolute(reference.heading, now);
     } else if (now - lastAbsoluteTime > 2_000) {
       reference = null;

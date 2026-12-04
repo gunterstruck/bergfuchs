@@ -21,7 +21,47 @@ export function poseFromDeviceOrientation(alpha: number, beta: number, gamma: nu
   return poseFromBasis(forward, right, up);
 }
 
-/** iOS: webkitCompassHeading replaces the relative alpha (alpha = 360 - compass). */
+/**
+ * iOS fallback without a gyroscope: alpha from webkitCompassHeading alone (alpha = 360 - compass).
+ * Only right while the top of the device points forward (portrait, beta < 90); see iosAbsoluteAlpha.
+ */
 export function alphaFromCompassHeading(compassHeading: number): number {
   return (360 - compassHeading) % 360;
+}
+
+const azimuthOf = (v: Vec3) => ((Math.atan2(v[0], v[1]) / RAD) % 360 + 360) % 360;
+const angleBetween = (a: number, b: number) => ((((a - b) % 360) + 540) % 360) - 180;
+
+/**
+ * iOS: turns the relative alpha into a north-referenced one, using webkitCompassHeading.
+ *
+ * WebKit reports CLHeading.magneticHeading with Core Location's default reference, the top of
+ * the device in portrait (headingOrientation is never set). Two cases are unambiguous:
+ * - The top is roughly horizontal (landscape, or a phone held flat): the heading is the azimuth
+ *   of the top edge. In landscape that is 90° beside the camera, and the simple alpha = 360 -
+ *   heading is even 180° off as soon as the camera points above the horizon, because WebKit's
+ *   Euler angles then switch to beta ≈ 180°.
+ * - The top points up (portrait, held like a camera): the heading follows the camera direction.
+ * In between, both readings agree when the phone is only tilted; if they do not, the one closer
+ * to the previous offset wins, or the sample is skipped.
+ *
+ * Returns the alpha to use instead of the relative one, and the offset (absolute minus relative
+ * azimuth, degrees); null if the sample is ambiguous.
+ */
+export function iosAbsoluteAlpha(alpha: number, beta: number, gamma: number, compassHeading: number, previousOffset: number | null = null): { alpha: number; offset: number } | null {
+  const cA = Math.cos(alpha * RAD), sA = Math.sin(alpha * RAD);
+  const cB = Math.cos(beta * RAD), sB = Math.sin(beta * RAD);
+  const cG = Math.cos(gamma * RAD), sG = Math.sin(gamma * RAD);
+  const top: Vec3 = [-cB * sA, cA * cB, sB];
+  const camera: Vec3 = [-(cA * sG + cG * sA * sB), -(sA * sG - cA * cG * sB), -cB * cG];
+  const topHorizontal = Math.hypot(top[0], top[1]);
+  const byTop = angleBetween(compassHeading, azimuthOf(top));
+  const byCamera = angleBetween(compassHeading, azimuthOf(camera));
+  let offset: number | null;
+  if (topHorizontal >= 0.7) offset = byTop;
+  else if (topHorizontal < 0.3 || Math.abs(angleBetween(byTop, byCamera)) <= 15) offset = byCamera;
+  else if (previousOffset !== null) {
+    offset = Math.abs(angleBetween(byTop, previousOffset)) < Math.abs(angleBetween(byCamera, previousOffset)) ? byTop : byCamera;
+  } else offset = null;
+  return offset === null ? null : { alpha: (((alpha - offset) % 360) + 360) % 360, offset };
 }
