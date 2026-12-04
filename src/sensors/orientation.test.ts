@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alphaFromCompassHeading, iosAbsoluteAlpha, poseFromDeviceOrientation } from './devicePose';
+import { alphaFromCompassHeading, iosAbsoluteAlpha, mapHeadingFromDeviceOrientation, poseFromDeviceOrientation } from './devicePose';
 import { readingFromRaw, type RawOrientation } from './orientation';
 
 const upright: RawOrientation = {
@@ -114,5 +114,29 @@ describe('iOS-Kompass in jeder Haltung', () => {
     expect(iosAbsoluteAlpha(raw.alpha!, raw.beta!, raw.gamma!, raw.compassHeading!)).toBeNull();
     expect(readingFromRaw(raw, 0, 0, 123).heading).toBeCloseTo(200, 4);
     expect(readingFromRaw(asTop, 0, 0, 123).heading).toBeCloseTo(200, 4);
+  });
+});
+
+describe('Kartenrichtung', () => {
+  const angle = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+  it('follows the camera when held upright and the top edge when lying flat', () => {
+    expect(angle(mapHeadingFromDeviceOrientation(0, 90, 0), 0)).toBeLessThan(1e-6); // upright, facing north
+    expect(angle(mapHeadingFromDeviceOrientation(0, 30, 0), 0)).toBeLessThan(1e-6); // tilted back 60°
+    expect(angle(mapHeadingFromDeviceOrientation(0, 0, 0), 0)).toBeLessThan(1e-6); // flat, top to the north
+    expect(angle(mapHeadingFromDeviceOrientation(270, 0, 0), 90)).toBeLessThan(1e-6); // flat, top to the east
+  });
+
+  it('stays put where the camera azimuth flips (phone flat)', () => {
+    // A tenth of a degree either side of flat: the camera heading jumps by 180°, the map does not.
+    expect(angle(poseFromDeviceOrientation(30, 0.1, 0).heading, poseFromDeviceOrientation(30, -0.1, 0).heading)).toBeGreaterThan(170);
+    expect(angle(mapHeadingFromDeviceOrientation(30, 0.1, 0), mapHeadingFromDeviceOrientation(30, -0.1, 0))).toBeLessThan(0.5);
+    // Slight roll while flat changes little.
+    expect(angle(mapHeadingFromDeviceOrientation(30, 1, 3), mapHeadingFromDeviceOrientation(30, 1, -3))).toBeLessThan(6);
+  });
+
+  it('is part of an absolute reading, with the declination', () => {
+    const reading = readingFromRaw({ alpha: 270, beta: 2, gamma: 0, absolute: true, absoluteEvent: true, compassHeading: null, compassAccuracy: null, screenAngle: 0 }, 3);
+    expect(angle(reading.mapHeading!, 93)).toBeLessThan(0.5);
   });
 });

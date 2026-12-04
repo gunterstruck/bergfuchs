@@ -55,6 +55,8 @@ export interface OrientationReading {
   heading: number | null;
   pitch: number | null;
   roll: number | null;
+  /** Direction for the map in viewing direction (see mapHeadingFromDeviceOrientation); null if unknown. */
+  mapHeading?: number | null;
   accuracy: number | null;
   source: OrientationSource;
   /** Heading from the gyroscope, corrected slowly by the compass (smooth); false: compass only. */
