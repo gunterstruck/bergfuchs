@@ -1,6 +1,7 @@
 import type { Peak } from '../types';
 import { DemSampler } from './demSampler';
 import { computeHorizon, type HorizonOptions, type HorizonProfile } from './horizonProfile';
+import { locatePosition, locateTappedSummit, type LocatedPoint } from './locate';
 import { visiblePois, type VisiblePoi } from './poiVisibility';
 import { terrainSection, type TerrainSection } from './terrainProfile';
 import { httpFetcher, TerrainPack } from './tileSource';
@@ -16,11 +17,14 @@ export type HorizonRequest =
     options?: Partial<HorizonOptions>;
   }
   /** Visibility of single points from the last computed location, optionally with a terrain section to the first. */
-  | { type: 'inspect'; id: number; targets: { id: string; lat: number; lon: number; ele: number }[]; section: boolean };
+  | { type: 'inspect'; id: number; targets: { id: string; lat: number; lon: number; ele: number }[]; section: boolean }
+  /** A new own target: the summit at a tapped direction, or a known position (where the user stands). */
+  | { type: 'locate'; id: number; tap?: { azimuth: number; elevation: number }; position?: { lat: number; lon: number } };
 
 export type HorizonResponse =
   | { type: 'result'; id: number; horizon: HorizonProfile; pois: VisiblePoi[]; attribution: { text: string; url: string }[]; timings: { load: number; horizon: number; pois: number } }
   | { type: 'inspection'; id: number; visibility: (TargetVisibility & { id: string })[]; section: TerrainSection | null }
+  | { type: 'located'; id: number; point: LocatedPoint | null; visibility: TargetVisibility | null }
   | { type: 'error'; id: number; message: string };
 
 const packs = new Map<string, Promise<TerrainPack>>();
@@ -32,10 +36,27 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope;
 
 /** Terrain of the last computed location, kept for inspect requests. */
-let current: { sampler: DemSampler; observer: { lat: number; lon: number }; observerHeight: number } | null = null;
+let current: { sampler: DemSampler; observer: { lat: number; lon: number }; observerHeight: number; maxDistance: number } | null = null;
 
 scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
   const request = event.data;
+  if (request.type === 'locate') {
+    if (!current) {
+      scope.postMessage({ type: 'error', id: request.id, message: 'Noch kein Horizont berechnet.' } satisfies HorizonResponse);
+      return;
+    }
+    const { sampler, observer, observerHeight, maxDistance } = current;
+    try {
+      const point = request.tap
+        ? locateTappedSummit(sampler, observer, observerHeight, request.tap.azimuth, request.tap.elevation, maxDistance)
+        : request.position ? locatePosition(sampler, observer, request.position.lat, request.position.lon) : null;
+      const visibility = point && point.distance >= 150 ? targetVisibility(sampler, observer, observerHeight, point) : null;
+      scope.postMessage({ type: 'located', id: request.id, point, visibility } satisfies HorizonResponse);
+    } catch (error) {
+      scope.postMessage({ type: 'error', id: request.id, message: error instanceof Error ? error.message : String(error) } satisfies HorizonResponse);
+    }
+    return;
+  }
   if (request.type === 'inspect') {
     if (!current) {
       scope.postMessage({ type: 'error', id: request.id, message: 'Noch kein Horizont berechnet.' } satisfies HorizonResponse);
@@ -65,7 +86,7 @@ scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
     const t2 = performance.now();
     const pois = visiblePois(sampler, request.observer, horizon.observerHeight, request.pois, 150, horizon);
     const t3 = performance.now();
-    current = { sampler, observer: request.observer, observerHeight: horizon.observerHeight };
+    current = { sampler, observer: request.observer, observerHeight: horizon.observerHeight, maxDistance };
     const response: HorizonResponse = {
       type: 'result',
       id: request.id,
