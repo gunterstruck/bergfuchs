@@ -14,21 +14,22 @@ import { OffsetFilter, type Offset } from './registration/offsetFilter';
 import type { AlignResult } from './registration/aligner';
 import { solveOffsetFromAnchors, type TimedAnchor } from './render/anchors';
 import { labelPriority, LabelLayer, layoutLabels, type LabelCandidate } from './render/labels';
-import { coverIntrinsics, focalFromLongSideFov, project, viewFov, type Intrinsics, type Pose } from './render/projection';
+import { coverIntrinsics, focalFromLongSideFov, project, unproject, viewFov, type Intrinsics, type Pose } from './render/projection';
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
 import { watchLocation, type LocationReading } from './sensors/location';
 import { requestOrientationPermission, watchOrientation } from './sensors/orientation';
 import { PoseSmoother } from './sensors/fusion';
 import { declinationAt } from './sensors/wmm';
-import { HorizonClient, type HorizonResult, type Inspection } from './terrain/horizonClient';
+import { HorizonClient, type HorizonResult, type Inspection, type Located } from './terrain/horizonClient';
 import { apparentElevation } from './terrain/geodesy';
 import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
 import { packTilesAround } from './terrain/tileSource';
 import { poiTilesAround } from './peaks/loadPeaks';
-import { searchPois } from './search/fuzzy';
+import { cleanName, OwnTargetStore, ownTargetToPeak } from './peaks/ownTargets';
+import { nameFromQuery, searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, ReferencePlace } from './types';
-import { formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
+import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
 import { renderInfo, renderResults, setResultVisibility, type InfoView, type ResultView, type Sight } from './ui/sheets';
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
 import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.worker';
@@ -73,11 +74,16 @@ const searchInput = byId<HTMLInputElement>('search-input');
 const searchResults = byId<HTMLOListElement>('search-results');
 const targetBar = byId<HTMLElement>('target-bar');
 const targetArrow = byId<HTMLElement>('target-arrow');
+const ownSheet = byId<HTMLElement>('own-sheet');
+const ownNameInput = byId<HTMLInputElement>('own-name');
+const ownAddButton = byId<HTMLButtonElement>('own-add');
+const placeBar = byId<HTMLElement>('place-bar');
 
 const labelLayer = new LabelLayer(overlay);
 const alignmentStore = new AlignmentStore();
 const autoFilter = new OffsetFilter();
 const poseSmoother = new PoseSmoother();
+const ownStore = new OwnTargetStore();
 
 interface State {
   running: boolean;
@@ -112,6 +118,18 @@ interface State {
   nearbyPois: Peak[];
   /** Point the user is being guided to. */
   target: TargetState | null;
+  /** Adding an own target: waiting for a tap in the image (with the suggested name). */
+  placing: { name: string } | null;
+  /** A located but not yet saved own target, shown in the image while its sheet is open. */
+  draft: Draft | null;
+}
+
+interface Draft {
+  poi: Peak;
+  sight: Sight | null;
+  /** Located at the user's position (no label from here). */
+  here: boolean;
+  snapped: boolean;
 }
 
 interface TargetState {
@@ -152,6 +170,8 @@ const state: State = {
   fps: 0,
   nearbyPois: [],
   target: null,
+  placing: null,
+  draft: null,
 };
 
 let horizonClient: HorizonClient | null = null;
@@ -277,9 +297,14 @@ function lineMode(now: number): LineMode {
 
 // ---------- terrain / horizon ----------
 
-/** Label points within the largest label distance (100 km), loaded tile by tile. */
-function poisAround(region: RegionInfo, location: { lat: number; lon: number }): Promise<Peak[]> {
-  return region.poiStore.around(location.lat, location.lon, 100_000);
+/** Own targets within the largest label distance. */
+function ownPoisAround(location: { lat: number; lon: number }): Peak[] {
+  return ownStore.list().map(ownTargetToPeak).filter((poi) => haversineDistance(location, poi) <= 100_000);
+}
+
+/** Label points within the largest label distance (100 km), loaded tile by tile, plus own targets. */
+async function poisAround(region: RegionInfo, location: { lat: number; lon: number }): Promise<Peak[]> {
+  return [...await region.poiStore.around(location.lat, location.lon, 100_000), ...ownPoisAround(location)];
 }
 
 function updateDeclination(location: { lat: number; lon: number; altitude?: number | null }): void {
@@ -523,16 +548,26 @@ function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height:
     if (!p.inFront) continue;
     const id = String(poi.id);
     if (id === target?.id) targetListed = true;
+    const own = poi.source === 'own';
     candidates.push({
       id,
       x: p.x,
       y: p.y,
-      // The guided target always gets its label.
-      priority: id === target?.id ? 1e6 : labelPriority(poi.kind, poi.ele, poi.distance, poi.relief ?? poi.prominence, poi.links),
+      // The guided target always gets its label; own targets count like a well-known summit.
+      priority: id === target?.id ? 1e6 : labelPriority(poi.kind, poi.ele, poi.distance, poi.relief ?? poi.prominence, poi.links) + (own ? 600 : 0),
       title: poi.name,
       subtitle: labelSubtitle(poi.ele, poi.distance, poi.kind),
       kind: poi.kind,
+      own,
     });
+  }
+  // The own target being added, where it was found.
+  const draft = state.draft;
+  if (draft && !draft.here && state.location) {
+    const { bearing, distance } = geometryTo(draft.poi);
+    const observerHeight = state.horizon?.horizon.observerHeight ?? draft.poi.ele;
+    const p = project(pose, intrinsics, bearing, draft.sight?.elevation ?? apparentElevation(draft.poi.ele, distance, observerHeight));
+    if (p.inFront) candidates.push({ id: draft.poi.id as string, x: p.x, y: p.y, priority: 2e6, title: draft.poi.name, subtitle: labelSubtitle(draft.poi.ele, distance, draft.poi.kind), kind: draft.poi.kind ?? 'hill', own: true });
   }
   // A target without a regular label (hidden, or too far for one) is labelled where it is.
   if (target && !targetListed && state.location) {
@@ -553,7 +588,7 @@ function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height:
     }
   }
   const placed = layoutLabels(candidates, { width, height, previous: labelLayer.rows });
-  labelLayer.update(placed, state.selectedLabel, target?.id ?? null);
+  labelLayer.update(placed, state.selectedLabel, draft && !draft.here ? String(draft.poi.id) : target?.id ?? null);
   return placed.filter((label) => !label.id.startsWith('place-')).length;
 }
 
@@ -697,7 +732,7 @@ function targetGeometry(target: TargetState): { bearing: number; distance: numbe
 let sheetInHistory = false;
 
 function showSheet(sheet: HTMLElement): void {
-  for (const other of [infoSheet, searchSheet]) other.hidden = other !== sheet;
+  for (const other of [infoSheet, searchSheet, ownSheet]) other.hidden = other !== sheet;
   if (!sheetInHistory) {
     history.pushState({ bergfuchsSheet: true }, '');
     sheetInHistory = true;
@@ -707,8 +742,12 @@ function showSheet(sheet: HTMLElement): void {
 function hideSheets(): void {
   infoSheet.hidden = true;
   searchSheet.hidden = true;
+  ownSheet.hidden = true;
   searchInput.blur();
+  ownNameInput.blur();
   infoId = null;
+  state.draft = null;
+  ownEditId = null;
 }
 
 function closeSheets(): void {
@@ -751,6 +790,12 @@ const infoHandlers = {
     state.selectedLabel = String(infoState.poi.id);
     closeSheets();
     showToast(`Tippe jetzt auf die echte Spitze von ${infoState.poi.name}.`, 6_000);
+  },
+  rename: () => {
+    if (infoState) openRename(infoState.poi);
+  },
+  remove: () => {
+    if (infoState) removeOwnTarget(infoState.poi);
   },
 };
 
@@ -863,6 +908,9 @@ function openSearch(): void {
 
 function renderSearch(query: string): void {
   const hint = byId('search-hint');
+  const suggested = nameFromQuery(query);
+  ownAddButton.textContent = suggested ? `＋ „${suggested}“ selbst anlegen` : '＋ Eigenes Ziel anlegen';
+  ownAddButton.hidden = !state.horizon;
   const observer = state.location;
   const token = ++searchToken;
   searchShown = [];
@@ -880,15 +928,19 @@ function renderSearch(query: string): void {
   let pois: Peak[];
   if (query.trim()) {
     pois = searchPois(state.nearbyPois, query, observer, 20).map((hit) => hit.poi);
-    hint.textContent = pois.length ? '' : 'Nichts gefunden im Umkreis von 100 km. Prüfe die Schreibweise oder probiere einen Teil des Namens.';
+    hint.textContent = pois.length ? '' : 'Nichts gefunden im Umkreis von 100 km. Prüfe die Schreibweise oder probiere einen Teil des Namens. Fehlt der Berg? Dann leg ihn unten selbst an.';
   } else {
-    // No query yet: what stands out from here.
-    pois = [...(state.horizon?.pois ?? [])]
+    // No query yet: own targets, then what stands out from here.
+    const own = state.nearbyPois.filter((poi) => poi.source === 'own')
+      .sort((a, b) => haversineDistance(observer, a) - haversineDistance(observer, b));
+    const prominent = [...(state.horizon?.pois ?? [])]
+      .filter((poi) => poi.source !== 'own')
       .sort((a, b) => labelPriority(b.kind, b.ele, b.distance, b.relief ?? b.prominence, b.links) - labelPriority(a.kind, a.ele, a.distance, a.relief ?? a.prominence, a.links))
       .slice(0, 12)
       .map((poi) => poiById(String(poi.id)) ?? (poi as Peak));
+    pois = [...own, ...prominent];
     hint.textContent = 'Tipp: Tippe auf das Mikrofon deiner Tastatur und sag den Namen. Ganze Sätze und ungefähre Aussprache sind kein Problem.'
-      + (pois.length ? ' Von hier gut zu sehen:' : '');
+      + (own.length ? ' Deine Ziele und was von hier gut zu sehen ist:' : prominent.length ? ' Von hier gut zu sehen:' : '');
   }
   searchShown = pois.map((poi) => ({ poi, ...geometryTo(poi), visible: labelled.has(String(poi.id)) ? true : undefined }));
   renderResults(searchResults, searchShown, pickResult);
@@ -910,10 +962,168 @@ function pickResult(poi: Peak): void {
   startGuidance(poi);
 }
 
+// ---------- own targets ----------
+
+/** What the own-target sheet is editing: a new target (state.draft) or the target with this id. */
+let ownEditId: string | null = null;
+
+function startPlacing(name: string): void {
+  if (!state.horizon || !horizonClient) {
+    showToast('Warte, bis die Höhendaten geladen sind.');
+    return;
+  }
+  closeSheets();
+  state.placing = { name };
+  state.selectedLabel = null;
+  byId('place-text').textContent = name
+    ? `Tippe im Bild auf die Kuppe von „${name}“, am besten auf ihre höchste Stelle.`
+    : 'Tippe im Bild auf die Kuppe, am besten auf ihre höchste Stelle.';
+  placeBar.hidden = false;
+  cameraScreen.classList.add('placing');
+}
+
+function stopPlacing(): void {
+  state.placing = null;
+  placeBar.hidden = true;
+  cameraScreen.classList.remove('placing');
+}
+
+async function placeAtTap(x: number, y: number): Promise<void> {
+  const sensor = currentSensorPose();
+  if (!sensor || !horizonClient) return;
+  const rect = cameraScreen.getBoundingClientRect();
+  const direction = unproject(effectivePose(sensor), viewIntrinsics(), x - rect.left, y - rect.top);
+  byId('place-text').textContent = 'Suche die Kuppe im Höhenmodell …';
+  try {
+    showDraft(await horizonClient.locateTap(direction.azimuth, direction.elevation), false);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Das hat nicht geklappt.');
+  }
+}
+
+async function placeHere(): Promise<void> {
+  const location = state.location;
+  if (!location || !horizonClient) return;
+  try {
+    showDraft(await horizonClient.locatePosition(location.lat, location.lon), true);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Das hat nicht geklappt.');
+  }
+}
+
+/** Shows a located point in the image and opens the sheet to name and save it. */
+function showDraft(result: Located, here: boolean): void {
+  const placing = state.placing;
+  if (!placing) return;
+  const point = result.point;
+  if (!point) {
+    byId('place-text').textContent = 'Dort ist kein Gelände. Tippe direkt auf die Kuppe oder knapp darunter.';
+    return;
+  }
+  stopPlacing();
+  const poi: Peak = {
+    ...ownTargetToPeak({ id: 'own:draft', name: placing.name || 'Neues Ziel', lat: point.lat, lon: point.lon, ele: point.ele, relief: point.relief, created: '' }),
+  };
+  const sight = result.visibility ? { visible: result.visibility.visible, clearance: result.visibility.clearance, elevation: result.visibility.elevation } : null;
+  ownEditId = null;
+  showSheet(ownSheet);
+  state.draft = { poi, sight, here, snapped: point.snapped };
+  const kind = KIND_NAME[poi.kind ?? 'hill'];
+  byId('own-kind').textContent = 'Neues Ziel';
+  byId('own-title').textContent = here
+    ? `${kind} · ${formatNumber(poi.ele)} m · dein Standort`
+    : `${kind} · ${formatNumber(poi.ele)} m · ${formatDistance(point.distance)} ${compassPoint(point.bearing)}`;
+  const notes: string[] = [];
+  if (here) notes.push('Gespeichert wird dein Standort, mit der Höhe aus dem Geländemodell. Von hier aus selbst bekommt er kein Label, von anderen Orten schon.');
+  else {
+    notes.push('Eingerastet auf der höchsten Stelle in der Nähe deines Tipps; im Bild türkis markiert.');
+    if (sight) notes.push(describeSight(sight.visible, sight.clearance).text);
+  }
+  const duplicate = state.nearbyPois
+    .map((other) => ({ other, gap: haversineDistance(other, poi) }))
+    .filter(({ gap }) => gap < Math.max(150, point.distance * 0.02))
+    .sort((a, b) => a.gap - b.gap)[0];
+  if (duplicate) notes.push(`Ganz in der Nähe gibt es schon „${duplicate.other.name}“ (${formatDistance(duplicate.gap)} entfernt).`);
+  const sightElement = byId('own-sight');
+  sightElement.className = `sight ${!here && sight && !sight.visible ? 'blocked' : ''}`;
+  sightElement.textContent = notes.join(' ');
+  byId('own-retry').hidden = false;
+  byId('own-save').textContent = 'Speichern';
+  ownNameInput.value = placing.name;
+  if (!placing.name) ownNameInput.focus();
+}
+
+function openRename(poi: Peak): void {
+  ownEditId = String(poi.id);
+  showSheet(ownSheet);
+  byId('own-kind').textContent = 'Eigenes Ziel umbenennen';
+  byId('own-title').textContent = poi.name;
+  const sightElement = byId('own-sight');
+  sightElement.className = 'sight';
+  sightElement.textContent = `${KIND_NAME[poi.kind ?? 'hill']} · ${formatNumber(poi.ele)} m`;
+  byId('own-retry').hidden = true;
+  byId('own-save').textContent = 'Umbenennen';
+  ownNameInput.value = poi.name;
+  ownNameInput.focus();
+  ownNameInput.select();
+}
+
+/** Every copy of a point in the current session (search pool, labels, guidance). */
+function forEachCopy(id: string, change: (poi: { name: string }) => void): void {
+  for (const poi of state.nearbyPois) if (String(poi.id) === id) change(poi);
+  for (const poi of state.horizon?.pois ?? []) if (String(poi.id) === id) change(poi);
+  if (state.target?.id === id) change(state.target.poi);
+}
+
+function saveOwnTarget(): void {
+  const name = cleanName(ownNameInput.value);
+  if (!name) {
+    ownNameInput.focus();
+    showToast('Bitte gib dem Ziel einen Namen.');
+    return;
+  }
+  if (ownEditId) {
+    const id = ownEditId;
+    if (!ownStore.rename(id, name)) return;
+    forEachCopy(id, (poi) => { poi.name = name; });
+    closeSheets();
+    showToast(`Umbenannt in „${name}“`);
+    return;
+  }
+  const draft = state.draft;
+  if (!draft) return;
+  const { target, stored } = ownStore.add({ name, lat: draft.poi.lat, lon: draft.poi.lon, ele: draft.poi.ele, relief: draft.poi.relief ?? 0 });
+  const poi = ownTargetToPeak(target);
+  state.nearbyPois.push(poi);
+  const { bearing, distance } = geometryTo(poi);
+  if (state.horizon && draft.sight?.visible && distance >= 150) {
+    state.horizon.pois.push({ ...poi, kind: poi.kind ?? 'hill', bearing, distance, elevation: draft.sight.elevation, clearance: draft.sight.clearance });
+  }
+  closeSheets();
+  showToast(stored
+    ? `„${name}“ gespeichert, nur auf diesem Gerät.`
+    : `„${name}“ gilt nur bis zum Schließen: Der Browser speichert gerade nichts (privater Modus?).`, 5_000);
+}
+
+function removeOwnTarget(poi: Peak): void {
+  const id = String(poi.id);
+  if (!window.confirm(`Dein Ziel „${poi.name}“ löschen?`)) return;
+  ownStore.remove(id);
+  state.nearbyPois = state.nearbyPois.filter((other) => String(other.id) !== id);
+  if (state.horizon) state.horizon.pois = state.horizon.pois.filter((other) => String(other.id) !== id);
+  if (state.target?.id === id) clearTarget();
+  closeSheets();
+  showToast(`„${poi.name}“ gelöscht`);
+}
+
 // ---------- interaction ----------
 
 /** A tap on the camera image: sets an alignment anchor after "Im Bild ausrichten". */
 function onTap(x: number, y: number): void {
+  if (state.placing) {
+    void placeAtTap(x, y);
+    return;
+  }
   if (!state.selectedLabel) return;
   const poi = state.horizon?.pois.find((p) => String(p.id) === state.selectedLabel);
   const sensor = currentSensorPose();
@@ -1056,6 +1266,7 @@ function close(): void {
   state.selectedLabel = null;
   state.nearbyPois = [];
   clearTarget();
+  stopPlacing();
   closeSheets();
   autoFilter.reset();
   state.autoShown = { heading: 0, pitch: 0, roll: 0 };
@@ -1092,6 +1303,19 @@ searchInput.addEventListener('input', () => {
   searchTimer = window.setTimeout(() => renderSearch(searchInput.value), 120);
 });
 byId('target-chip').addEventListener('click', () => { if (state.target) openInfo(state.target.id); });
+ownAddButton.addEventListener('click', () => startPlacing(nameFromQuery(searchInput.value)));
+byId('place-here').addEventListener('click', () => void placeHere());
+byId('place-cancel').addEventListener('click', stopPlacing);
+byId('own-close').addEventListener('click', closeSheets);
+byId('own-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  saveOwnTarget();
+});
+byId('own-retry').addEventListener('click', () => {
+  const name = cleanName(ownNameInput.value);
+  closeSheets();
+  startPlacing(name);
+});
 byId('target-clear').addEventListener('click', clearTarget);
 window.addEventListener('popstate', () => {
   if (!sheetInHistory) return;
@@ -1099,7 +1323,8 @@ window.addEventListener('popstate', () => {
   hideSheets();
 });
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && (!infoSheet.hidden || !searchSheet.hidden)) closeSheets();
+  if (event.key === 'Escape' && (!infoSheet.hidden || !searchSheet.hidden || !ownSheet.hidden)) closeSheets();
+  else if (event.key === 'Escape' && state.placing) stopPlacing();
 });
 debugToggle.addEventListener('click', () => {
   debugPanel.hidden = !debugPanel.hidden;

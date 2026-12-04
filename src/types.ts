@@ -17,8 +17,10 @@ export interface Peak extends Coordinates {
   /** Number of Wikipedia language versions (Wikidata sitelinks), a measure of how well known it is. */
   links?: number;
   kind?: PoiKind;
-  /** local: added by hand (scripts/data/extra-pois.json), see `note`. */
-  source?: 'osm' | 'wikidata' | 'local';
+  /** local: added by hand (scripts/data/extra-pois.json), see `note`; own: added by the user in the app. */
+  source?: 'osm' | 'wikidata' | 'local' | 'own';
+  /** Own targets: ISO date of creation. */
+  created?: string;
   /** Why and how a hand-added point was added. */
   note?: string;
   eleSource?: string;

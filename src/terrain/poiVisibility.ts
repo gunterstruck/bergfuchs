@@ -11,7 +11,7 @@ export interface VisiblePoi {
   name: string;
   lat: number;
   lon: number;
-  source?: 'osm' | 'wikidata' | 'local';
+  source?: Peak['source'];
   ele: number;
   kind: PoiKind;
   prominence?: number;
@@ -38,6 +38,8 @@ export const MAX_DISTANCE_BY_KIND: Record<PoiKind, number> = {
  * 400 m and more ~ 100 km. Everything else uses the distance of its kind.
  */
 export function maxLabelDistance(poi: Peak): number {
+  // The user's own targets always get a label within the range of the label points.
+  if (poi.source === 'own') return 100_000;
   const kind = poi.kind ?? 'peak';
   if ((kind === 'peak' || kind === 'hill') && poi.relief !== undefined) return Math.min(100_000, Math.max(8_000, poi.relief * 250));
   return MAX_DISTANCE_BY_KIND[kind];

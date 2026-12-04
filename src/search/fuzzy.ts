@@ -28,6 +28,14 @@ export function cleanQuery(query: string): string[] {
   return kept.length ? kept : words;
 }
 
+/** Name suggestion from a query: the words without the filler around them, first letter upper case. */
+export function nameFromQuery(query: string): string {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  const kept = words.filter((word) => !FILLER.has(normalizeName(word)));
+  const name = (kept.length ? kept : words).join(' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 const GROUPS: [string, string][] = [['aeijouy', '0'], ['bp', '1'], ['dt', '2'], ['fvw', '3'], ['gkq', '4'], ['l', '5'], ['mn', '6'], ['r', '7'], ['sz', '8']];
 const CODE = new Map<string, string>(GROUPS.flatMap(([letters, code]) => [...letters].map((letter) => [letter, code] as [string, string])));
 

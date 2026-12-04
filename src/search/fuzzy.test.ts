@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Peak } from '../types';
-import { cleanQuery, colognePhonetic, levenshtein, matchScore, normalizeName, searchPois } from './fuzzy';
+import { cleanQuery, colognePhonetic, levenshtein, matchScore, normalizeName, searchPois, nameFromQuery } from './fuzzy';
 
 describe('Suche: Normalisierung und Klang', () => {
   it('schreibt Umlaute aus und entfernt Satzzeichen', () => {
@@ -62,5 +62,15 @@ describe('Suche: Treffer und Rangfolge', () => {
     expect(searchPois(pool, 'x', at)).toEqual([]);
     // Außerhalb von 100 km wird nicht gesucht.
     expect(searchPois([{ id: 4, name: 'Pollen', lat: 52.5, lon: 7.04, ele: 100, kind: 'hill' }], 'Pollen', at)).toEqual([]);
+  });
+});
+
+describe('nameFromQuery', () => {
+  it('keeps the name and drops the words around it', () => {
+    expect(nameFromQuery('Ich möchte gerne den Pollen sehen')).toBe('Pollen');
+    expect(nameFromQuery('pollen')).toBe('Pollen');
+    expect(nameFromQuery('  Kahler Asten ')).toBe('Kahler Asten');
+    expect(nameFromQuery('')).toBe('');
+    expect(nameFromQuery('der Berg')).toBe('Der Berg');
   });
 });
