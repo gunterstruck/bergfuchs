@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.10: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
+> Prototyp 0.11: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -50,6 +50,12 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Die Richtung kommt aus Kamera-Achse plus Bildschirm-Oberkante. Anders als die Kamerarichtung bleibt sie stabil, wenn das Handy flach liegt. Dieselbe Richtung nutzt jetzt auch die Kopplung von Gyroskop und Kompass.
 - Der Knopf unten rechts schaltet von Hand zwischen Karte und Kamera um, etwa in der Demo am Schreibtisch. Die Wahl gilt, bis man das Handy über die Schwelle kippt.
 
+**Startszene:** Oben auf der Startseite erzählt eine kleine Szene in vier Sekunden, was BergFuchs macht (`src/app/heroScene.ts`, `src/app/heroScene.css`).
+- Eine Wanderin mit Fuchs kommt von rechts, hebt das Handy zum Gipfel, die Gratlinie zeichnet sich, dann erscheint „▲ Zugspitze · 2962 m“. Danach wehen nur noch Haare und Schal, Wolken ziehen, der Fuchs wedelt.
+- Eine Vektorgrafik im Code, ohne Bilddateien und ohne fremde Server. Bei „Bewegung reduzieren“ steht gleich das Schlussbild da.
+- Der Himmel folgt dem Sonnenstand: Morgen, Tag, Abend, Nacht mit Sternen, Stirnlampe und dem Mond in seiner echten Phase. Im Winter trägt die Wanderin Mütze und Schal, im Sommer eine Kappe.
+- Oben rechts: Gruß nach Tageszeit, Mondphase und, wenn der Standort schon erlaubt ist, Sonnenauf- oder -untergang. Die Startseite fragt nie nach dem Standort; ohne Freigabe nimmt sie die Mitte Deutschlands. Sonne und Mond rechnet `src/sky/` auf dem Gerät aus (NOAA-Formeln, mittlerer Mondmonat).
+
 **Film „BergFuchs in zwei Minuten“:** Der Knopf 🎬 Film oben rechts auf der Startseite startet eine geführte Vorführung. Sie ist keine Videodatei: Ein Geister-Cursor bedient die echte App in der Schreibtisch-Demo Garmisch.
 - Ablauf: Gipfel im Bild, Drehen, Info-Blatt mit Geländeschnitt, Suche (Wank), eigenes Ziel, Zielpfeil, Reliefkarte mit Zoom, Datenschutz.
 - Sprechblasen erklären jeden Schritt. Die Stimme Thorsten liest sie vor (künstlich erzeugt mit Piper, Thorsten-Voice, CC0). Leise Musik läuft darunter und wird beim Sprechen leiser.
@@ -71,7 +77,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
-- Die beiden Rechtsseiten sind eigenständige HTML-Seiten ohne Skript. Der Service Worker liefert sie offline aus und biegt sie nicht auf die App um.
+- Die beiden Rechtsseiten sind eigenständige HTML-Seiten, nur mit dem kleinen Skript für Hell und Dunkel. Der Service Worker liefert sie offline aus und biegt sie nicht auf die App um.
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 

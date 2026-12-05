@@ -4,6 +4,7 @@ import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
+import { initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
 import { fileStamp, shareOrDownload } from './app/shareFile';
 import { isIos, isStandalone, unsupportedBrowser } from './app/platform';
@@ -44,6 +45,7 @@ import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.wor
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
 app.innerHTML = APP_MARKUP;
+initHeroScene();
 
 const byId = <T extends HTMLElement>(id: string) => {
   const element = document.getElementById(id);
@@ -1674,6 +1676,8 @@ async function start(demo: DemoSpot | null): Promise<void> {
 }
 
 function close(): void {
+  // The start scene may show sunrise or sunset for this place (in memory only).
+  if (!state.demo) setHeroPlace(state.location);
   state.running = false;
   cancelAnimationFrame(frameHandle);
   stopCamera(cameraStream);

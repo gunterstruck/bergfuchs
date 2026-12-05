@@ -23,6 +23,19 @@ Stand: 5. Dezember 2026 · Rolle: Product Owner · Vorgänger: [`PLAN-RUHE-INFO-
 - **Standbild-Pause:** Liegt das Handy im Kamerabild etwa zwei Minuten völlig still, friert BergFuchs das Bild ein und schaltet die Kamera ab. Die Beschriftung bleibt. Eine Bewegung oder ein Tipp weckt die Kamera wieder.
 - **Bildschirm wach halten** in Kamera und Karte (Screen Wake Lock). Verweigert das Handy es, etwa im Energiesparmodus, gibt es einen kurzen Hinweis.
 
+## Schritt 1b: Startszene mit Wow-Effekt (klein bis mittel)
+
+Angeregt von der Wetter-App auf dem Samsung-Handy: Statt des statischen Symbols erzählt eine kleine Szene in vier Sekunden, was BergFuchs macht.
+
+**Status:** umgesetzt in Prototyp 0.11.
+
+- Eine Wanderin mit Fuchs kommt von rechts ins Bild, hebt das Handy Richtung Gipfel, über dem Berg zeichnet sich die Gratlinie, dann erscheint das Schild „▲ Zugspitze · 2962 m“.
+- Danach eine ruhige Schleife: Haare und Schal wehen, Wolken ziehen, der Fuchs wedelt.
+- Eigene Figur im flachen, naiven Stil als Vektorgrafik im Code, ohne fremde Server, klein und offline. Die Grafik lässt sich später gegen eine beauftragte Illustration tauschen.
+- **Passend zum Moment, ohne Daten aus dem Netz:** Himmel nach Sonnenstand (Morgen, Tag, Abend, Nacht mit Sternen, Mond in seiner echten Phase, Stirnlampe), Kleidung nach Jahreszeit.
+- **Kleine Infos im Bild:** Gruß nach Tageszeit, Mondphase, und Sonnenauf- oder -untergang, wenn der Standort bereits erlaubt ist (lokal berechnet, nichts wird gespeichert oder gesendet). Auf der Startseite fragt BergFuchs nicht nach dem Standort.
+- Startknopf sofort sichtbar; bei „Bewegung reduzieren“ nur das Schlussbild; die Szene spielt einmal pro Besuch.
+
 ## Schritt 2: GPX-Touren ansehen (mittel bis groß)
 
 - **Import:** per Datei, auf Android auch über „Teilen → BergFuchs“ (z. B. aus Komoot). Mehrere Touren speichern, eine ist aktiv.
@@ -64,6 +77,15 @@ Hinweis zu Komoot: Eigene geplante Touren lassen sich als GPX herunterladen (App
 - **Ansagen von Thorsten,** vorab aufgenommen und abschaltbar, dazu Vibration.
 - **Ehrliche Grenzen:** Echte Abbiegehinweise wie im Auto gehen nicht, weil eine GPX-Datei nur die Linie enthält und keine Kreuzungen kennt. Eine Web-App bekommt bei gesperrtem Bildschirm kein GPS, Führung klappt also nur mit eingeschaltetem Bildschirm (siehe Schritt 1).
 - Auf dem Rad gehört das Handy in eine Halterung; in der Hand halten ist auch auf dem Fahrrad verboten.
+
+## Schritt 7: Fernsicht (mittel, Grundsatzentscheidung nötig)
+
+Die Wetterangabe, die für BergFuchs wirklich zählt: „Heute bis etwa 40 km Sicht, die Alpen sind zu sehen“ oder „Gipfel in Wolken“.
+
+- **Daten:** Vorhersage des Deutschen Wetterdienstes (Open Data, u. a. Sichtweite und Bewölkung), frei nutzbar mit Quellenangabe „Deutscher Wetterdienst“.
+- **Weg:** über eine Funktion auf unserem eigenen Server mit grob gerundetem Standort (etwa 10 km), zwischengespeichert. Der Wetterdienst sieht weder IP-Adresse noch genauen Standort.
+- **Anzeige:** in der Startszene (Dunst oder klare Sicht im Bild) und in der Kameraansicht, z. B. ferne Gipfel blasser, wenn die Sicht nicht reicht.
+- **Entscheidung vorher:** Das ist die erste Abfrage, die BergFuchs zur Laufzeit an einen Dienst stellt, der Daten mit dem Standort berechnet. Datenschutzerklärung und Grundregeln werden dafür angepasst. Ohne Netz oder ohne Standort entfällt die Angabe einfach.
 
 ## Später, oder nur als Link
 

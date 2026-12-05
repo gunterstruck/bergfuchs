@@ -1,0 +1,187 @@
+/* The start scene: naive, flat illustration; intro once, then quiet loops. */
+
+.hero { padding-top: 18px; }
+.hero-scene {
+  position: relative;
+  width: min(100%, 560px, calc(34svh * 400 / 220));
+  aspect-ratio: 400 / 220;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px #0d948826;
+  isolation: isolate;
+  container-type: inline-size;
+  /* day */
+  --sky-a: #9fd6ea; --sky-b: #cfeef0; --sky-c: #f3fbf6;
+  --far: #b9dbd9; --mid: #8fbcb8; --main: #5f9690; --shade: #4d807b; --snow: #f7fbfa;
+  --ground-base: #8cc79b; --ground-b-base: #6fb083; --cloud: #ffffff; --sun: #ffe08a; --glow: #fff3c4;
+  --info: #17324d; --info-shadow: #ffffffb3; --figure-filter: none;
+}
+.hero-scene[data-phase="dawn"] {
+  --sky-a: #8ea6d8; --sky-b: #e7b7c8; --sky-c: #fbd9c0;
+  --far: #b9b2cf; --mid: #9a97bf; --main: #6e7aa6; --shade: #5c6893; --snow: #fbe7ea;
+  --ground-base: #94b99a; --ground-b-base: #7aa287; --sun: #ffc58a; --glow: #ffd9b0; --info: #2c3555;
+}
+.hero-scene[data-phase="dusk"] {
+  --sky-a: #5f6aa6; --sky-b: #e98f7a; --sky-c: #f8c98d;
+  --far: #a487a6; --mid: #85709b; --main: #5d5a8a; --shade: #4b4877; --snow: #f8d9cf;
+  --ground-base: #7e9f88; --ground-b-base: #6a8b78; --cloud: #ffd9c9; --sun: #ffb36b; --glow: #ffcf8f;
+  --info: #ffffff; --info-shadow: #3a2c5c99; --figure-filter: saturate(.9) brightness(.92);
+}
+.hero-scene[data-phase="night"] {
+  --sky-a: #0b1d33; --sky-b: #173653; --sky-c: #2a4f6a;
+  --far: #2a4760; --mid: #22405a; --main: #1c3550; --shade: #162b42; --snow: #c7d6e4;
+  --ground-base: #24453f; --ground-b-base: #1b3833; --cloud: #8197ad;
+  --info: #e8f1f6; --info-shadow: #00000080; --figure-filter: brightness(.72) saturate(.75);
+}
+.hero-scene { --ground: var(--ground-base); --ground-b: var(--ground-b-base); }
+/* Winter: frosty meadow. */
+.hero-scene[data-season="winter"] {
+  --ground: color-mix(in srgb, var(--ground-base) 45%, #eef5f7);
+  --ground-b: color-mix(in srgb, var(--ground-b-base) 50%, #dfeaee);
+}
+
+.hs-svg { display: block; width: 100%; height: 100%; }
+.hs-sky-a { stop-color: var(--sky-a); }
+.hs-sky-b { stop-color: var(--sky-b); }
+.hs-sky-c { stop-color: var(--sky-c); }
+.hs-glow-a { stop-color: var(--glow); stop-opacity: .75; }
+.hs-glow-b { stop-color: var(--glow); stop-opacity: 0; }
+.hs-far { fill: var(--far); }
+.hs-mid { fill: var(--mid); }
+.hs-main { fill: var(--main); }
+.hs-shade { fill: var(--shade); }
+.hs-snow { fill: var(--snow); }
+.hs-ground { fill: var(--ground); }
+.hs-ground-b { fill: var(--ground-b); }
+.hs-tufts { fill: var(--ground-b); }
+.hs-cloud { fill: var(--cloud); opacity: .9; }
+.hero-scene[data-phase="night"] .hs-cloud { opacity: .35; }
+
+/* Sun by day top left (clear of the info text), low on the hills at dawn and dusk; the moon at night in its real phase. */
+.hs-sun { transform: translate(40px, 42px); }
+.hs-sun-disc { fill: var(--sun); }
+.hero-scene[data-phase="dawn"] .hs-sun,
+.hero-scene[data-phase="dusk"] .hs-sun { transform: translate(354px, 132px); }
+.hero-scene[data-phase="night"] .hs-sun { display: none; }
+.hs-moon { display: none; transform: translate(40px, 40px); }
+.hero-scene[data-phase="night"] .hs-moon { display: inline; }
+.hs-moon-dark { fill: #ffffff14; }
+.hs-moon-lit { fill: #f6efcf; filter: drop-shadow(0 0 4px #f6efcf88); }
+.hs-stars { display: none; fill: #fff; }
+.hero-scene[data-phase="night"] .hs-stars { display: inline; }
+.hs-stars circle { animation: hs-twinkle 3s ease-in-out infinite; }
+
+/* Ridge line and label, like in the camera view. */
+.hs-ridge { fill: none; stroke: #f4fffd; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 2px #0d9488); }
+.hs-beam { opacity: .22; mix-blend-mode: screen; }
+.hs-pill { fill: #071714d9; }
+.hs-name { fill: #fff; font: 800 10.5px Inter, ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
+.hs-height { fill: #d8faf3; font: 600 8px Inter, ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
+.hs-stem { stroke: #fff; stroke-width: 1; }
+.hs-peak-dot { fill: #fff; }
+.hs-pulse { fill: none; stroke: #fff; stroke-width: 1.2; transform-origin: 120px 41px; animation: hs-pulse 2.4s ease-out 4s infinite; opacity: 0; }
+
+/* Figures: colours, night dimming. */
+.hs-walker, .hs-fox { filter: var(--figure-filter); }
+.hs-pants { fill: #2f3e4f; }
+.hs-shoe { fill: #1f2933; }
+.hs-pack { fill: #e58a3a; }
+.hs-jacket { fill: #0f8f83; }
+.hs-sleeve { fill: #0c7d72; }
+.hs-strap { fill: none; stroke: #c46f27; stroke-width: 2.4; stroke-linecap: round; }
+.hs-scarf, .hs-scarf-tail { fill: #d65a4a; }
+.hs-skin { fill: #f2c4a2; }
+.hs-cheek { fill: #ef9b86; opacity: .55; }
+.hs-dark { fill: #2b2b2b; }
+.hs-hair, .hs-fringe { fill: #6b4636; }
+.hs-hat { fill: #e3b23c; }
+.hs-hat-band { fill: #c9952a; }
+.hs-pompom { fill: #f5e6c4; }
+.hs-phone { fill: #1f2933; }
+.hs-screen { fill: #7ff0dd; }
+.hs-fur { fill: #e6833a; }
+.hs-white { fill: #fff5ea; }
+.hs-ear { fill: #c9692b; }
+.hs-paw { fill: #5a3423; }
+.hs-tail { fill: #e6833a; }
+.hs-tail-tip { fill: #fff5ea; }
+.hs-cap { display: none; }
+.hero-scene[data-season="summer"] .hs-cap { display: inline; }
+.hero-scene[data-season="summer"] .hs-beanie,
+.hero-scene[data-season="summer"] .hs-scarf,
+.hero-scene[data-season="summer"] .hs-scarf-tail { display: none; }
+.hs-lamp { display: none; }
+.hero-scene[data-phase="night"] .hs-lamp { display: inline; }
+.hs-lamp-dot { fill: #fff3b0; }
+.hs-lamp-glow { fill: #fff3b0; opacity: .3; }
+
+/* Final pose (also the picture with reduced motion): arm raised towards the peak. */
+.hs-arm { transform-origin: 294px 120px; transform: rotate(125deg); }
+.hs-leg-front { transform-origin: 296px 149px; }
+.hs-leg-back { transform-origin: 302.5px 149px; }
+.hs-paw-a, .hs-paw-b { transform-box: fill-box; transform-origin: top center; }
+
+/* Quiet loops. */
+.hs-hair { transform-origin: 302px 96px; animation: hs-sway 2.8s ease-in-out infinite; }
+.hs-scarf-tail { transform-origin: 304px 114px; animation: hs-sway 2.2s ease-in-out infinite; }
+.hs-tail { transform-origin: 361px 168px; animation: hs-wag 1.4s ease-in-out infinite; }
+.hs-tail-tip { transform-origin: 361px 168px; animation: hs-wag 1.4s ease-in-out infinite; }
+.hs-cloud-1 { animation: hs-drift 70s linear -28s infinite; }
+.hs-cloud-2 { animation: hs-drift 95s linear -70s infinite; }
+
+/* Intro, once per visit (class is-playing for 4.6 s). */
+.is-playing .hs-walker { animation: hs-walk-in 1.7s cubic-bezier(.25, .6, .35, 1) .3s both; }
+.is-playing .hs-leg-front { animation: hs-step-a .56s ease-in-out .3s 3; }
+.is-playing .hs-leg-back { animation: hs-step-b .56s ease-in-out .3s 3; }
+.is-playing .hs-bob { animation: hs-bob .28s ease-in-out .3s 6; }
+.is-playing .hs-arm { animation: hs-raise .6s cubic-bezier(.3, .7, .4, 1) 2.15s both; }
+.is-playing .hs-screen { animation: hs-screen .3s ease-out 2.7s both; }
+.is-playing .hs-beam { animation: hs-beam 1.2s ease-out 2.8s both; }
+.is-playing .hs-ridge { animation: hs-draw .8s ease-in-out 2.9s both; }
+.is-playing .hs-label { animation: hs-pop .45s cubic-bezier(.3, 1.6, .5, 1) 3.55s both; }
+.is-playing .hs-fox { animation: hs-fox-in 1.8s cubic-bezier(.25, .6, .35, 1) .5s both; }
+.is-playing .hs-paw-a { animation: hs-trot-a .3s ease-in-out .5s 6; }
+.is-playing .hs-paw-b { animation: hs-trot-b .3s ease-in-out .5s 6; }
+.hs-label { transform-origin: 120px 41px; }
+
+@keyframes hs-walk-in { from { transform: translateX(150px); } to { transform: none; } }
+@keyframes hs-fox-in { from { transform: translateX(170px); } to { transform: none; } }
+@keyframes hs-step-a { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(15deg); } 75% { transform: rotate(-15deg); } }
+@keyframes hs-step-b { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
+@keyframes hs-bob { 50% { transform: translateY(-1.4px); } }
+@keyframes hs-raise { from { transform: rotate(0); } to { transform: rotate(125deg); } }
+@keyframes hs-screen { from { fill: #2b3a44; } to { fill: #7ff0dd; } }
+@keyframes hs-beam { 0% { opacity: 0; } 33% { opacity: .55; } 100% { opacity: .22; } }
+@keyframes hs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hs-pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: none; } }
+@keyframes hs-trot-a { 50% { transform: rotate(25deg); } }
+@keyframes hs-trot-b { 50% { transform: rotate(-25deg); } }
+@keyframes hs-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+@keyframes hs-wag { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+@keyframes hs-drift { from { transform: translateX(-60px); } to { transform: translateX(440px); } }
+@keyframes hs-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes hs-pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
+
+/* Info in the sky, top right. */
+.hero-info {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  color: var(--info);
+  text-align: right;
+  text-shadow: 0 1px 6px var(--info-shadow);
+  line-height: 1.25;
+  pointer-events: none;
+}
+/* Text grows with the scene, so it stays clear of the peak label on narrow and landscape screens. */
+.hero-info strong { font-size: .98rem; font-size: clamp(.72rem, 4.6cqw, 1.05rem); font-weight: 850; letter-spacing: -.01em; }
+.hero-info span { font-size: .74rem; font-size: clamp(.55rem, 3.45cqw, .8rem); font-weight: 700; opacity: .92; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-scene *, .hero-scene.is-playing * { animation: none !important; }
+}
