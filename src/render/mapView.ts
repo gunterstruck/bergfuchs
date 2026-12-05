@@ -3,6 +3,8 @@ import type { Place, PlaceKind, PoiKind } from '../types';
 import { formatDistance } from '../ui/describe';
 import { KIND_ICON } from './labels';
 import { drawTour, TOUR_COLOUR, type MapTour, type TourPill } from './tourLayer';
+import { drawSkyOnMap } from './skyLayer';
+import type { SkySnapshot } from '../sky/skyModel';
 
 const RAD = Math.PI / 180;
 
@@ -90,6 +92,8 @@ export interface MapScene {
   target: { name: string; lat: number; lon: number; distance: number } | null;
   /** The active tour, drawn under the points and labels. */
   tour?: MapTour | null;
+  /** Sun and moon as a sun path chart around you (switch under ⚙), under everything but the rings. */
+  sky?: SkySnapshot | null;
   /** GPS accuracy (m), drawn as a circle; null in the demo. */
   accuracy: number | null;
   fontFamily: string;
@@ -297,6 +301,8 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
     }
   }
   ctx.restore();
+
+  if (self && scene.sky) drawSkyOnMap(ctx, frame, scene.sky, scene.fontFamily);
 
   // The active tour: under the target line, the points and the labels.
   let tourPill: TourPill | null = null;

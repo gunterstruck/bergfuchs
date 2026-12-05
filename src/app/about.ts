@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.15';
+export const APP_VERSION = 'Prototyp 0.16';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -59,6 +59,9 @@ export const ABOUT_MARKUP = `
         ${faq('Eine Tour am Rechner ansehen',
           'Die GPX-Datei einfach auf die Startseite ziehen, oder „Tour aus GPX-Datei laden“ und dann „Ansehen: Karte, Profil, Panorama“. Dann zeigt BergFuchs die Tour groß: eine Reliefkarte zum Verschieben und Zoomen, das Höhenprofil und ein Panorama. Fährst du mit der Maus übers Profil, wandert der Punkt auf der Karte mit.',
           'Ein Klick ins Profil, auf die Tour, einen Gipfel oder irgendeinen Punkt der Karte zeigt, was man von dort sieht – etwa vom Gipfel. Das Panorama rechnet BergFuchs aus dem Geländemodell, bis 150 km weit, mit Erdkrümmung; Bäume und Häuser kennt es nicht. Die Tour liegt darin rosa, gestrichelt, wo ein Hang sie verdeckt. Ziehen dreht den Blick, der Rundblick darunter wählt die Richtung. Fehlen der Datei Höhen, nimmt BergFuchs sie aus dem Geländemodell. „Aufs Handy · QR-Code“ bringt die Tour danach aufs Handy.')}
+        ${faq('Wann verschwindet die Sonne hinter dem Berg?',
+          'Unter ⚙ „☀️ Sonne & Mond“ einschalten. Dann zeigt das Kamerabild Sonne und Mond mit ihrer Bahn über den Tag und den vollen Stunden, auch den Mond in seiner Phase. Die Leiste unten sagt, wann die Sonne hinter welchem Grat verschwindet oder hervorkommt, etwa „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km)“, und wie lange sie heute über dem Grat steht, verglichen mit dem flachen Land.',
+          'Mit dem Regler schiebst du die Uhrzeit und siehst, wo Sonne und Mond dann stehen; „Jetzt“ führt zurück. In der Karte liegt die Sonnenbahn als Kreis um dich: am Rand tief, zur Mitte hoch, dazu die Zeiten von Auf- und Untergang. Gerechnet wird mit dem Geländemodell, Bäume und Häuser kennt es nicht. Gipfelnamen liegen immer obenauf.')}
         ${faq('Mit dem Fahrrad unterwegs',
           'Im Tourblatt „Fahrradmodus“ wählen. Dann bleibt die Karte, auch wenn das Handy am Lenker kippt, die Kamera ist aus und der Bildschirm bleibt an. Unten stehen groß der Rest der Tour, die Höhenmeter und deine Geschwindigkeit.',
           'Sobald du fährst, dreht sich die Karte mit der Fahrtrichtung aus dem GPS; im Stand und beim Schieben nimmt BergFuchs den Kompass. Am Lenker stören Rahmen und Motor den Kompass oft, darum ist die Fahrtrichtung verlässlicher. „Beenden“ führt zurück.')}
@@ -88,7 +91,7 @@ export const ABOUT_MARKUP = `
           'Nur die Tour (Name, Linie, Höhen) oder die Namen und Orte deiner eigenen Ziele, und zwar im Link selbst, hinter dem „#“. Diesen Teil schickt kein Browser an einen Server, auch nicht an BergFuchs. Weitergegeben wird er nur, wohin du ihn schickst oder wem du den Code zeigst.',
           'Der Scanner nutzt die Kamera nur, solange er offen ist. Das Bild wird auf dem Gerät nach dem Code durchsucht und weder gespeichert noch übertragen.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
-          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung und die gewählte Darstellung (hell oder dunkel), im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Darstellung (hell oder dunkel) und ob Sonne und Mond eingeblendet sind, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
           'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',

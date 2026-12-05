@@ -1,0 +1,61 @@
+/* Sun and moon: the bar over the camera footer with the time slider. */
+
+.sky-bar {
+  position: absolute;
+  z-index: 6;
+  left: 12px;
+  right: 12px;
+  bottom: calc(70px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-width: 520px;
+  padding: 9px 10px 6px 12px;
+  border-radius: 18px;
+  background: #0b1b19d9;
+  border: 1px solid #fbbf2440;
+  color: #fff;
+  box-shadow: 0 10px 30px #0006;
+  backdrop-filter: blur(12px);
+}
+.sky-bar.chosen { border-color: #fbbf24b3; }
+.sky-line { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; }
+.sky-icon { flex: none; width: 20px; font-size: 1rem; line-height: 1.25; text-align: center; }
+.sky-text { display: flex; flex-direction: column; min-width: 0; }
+.sky-text strong { font-size: .84rem; font-weight: 750; line-height: 1.3; }
+.sky-text small { color: #fde68a; font-size: .72rem; font-weight: 650; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.sky-line:nth-child(2) .sky-text small { color: #cbd5e1; }
+.sky-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-right: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.sky-time { display: flex; align-items: center; gap: 8px; }
+.sky-time input { flex: 1; min-width: 0; height: 28px; accent-color: #fbbf24; }
+.sky-time output { flex: none; min-width: 42px; color: #fde68a; font-weight: 800; font-size: .82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.sky-time button:not(.sky-close) {
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #fbbf2480;
+  background: #fbbf2426;
+  color: #fde68a;
+  font-weight: 750;
+  font-size: .78rem;
+}
+/* Room for the bar: the toast and the open sources move up. */
+.sky-on .toast { bottom: calc(84px + var(--sky-height, 0px) + env(safe-area-inset-bottom)); }
+.sky-on .attribution[open] { bottom: calc(64px + var(--sky-height, 0px) + env(safe-area-inset-bottom)); }
+.placing .sky-bar, .bike-mode .sky-bar { display: none; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .sky-bar { left: auto; right: 12px; width: min(420px, 48vw); bottom: calc(64px + env(safe-area-inset-bottom)); padding-top: 8px; }
+  .sky-line { margin-bottom: 4px; }
+  .sky-text strong { font-size: .78rem; }
+}

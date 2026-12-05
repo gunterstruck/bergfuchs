@@ -51,6 +51,10 @@ import { drawTourInCamera } from './render/tourCamera';
 import type { PathSight } from './terrain/pathSight';
 import { bikeLines, directionText, speedText } from './tour/bike';
 import { CourseTracker } from './sensors/course';
+import { SkyBar } from './sky/skyBar';
+import { ridgeSummits, SkyModel, type SkySnapshot } from './sky/skyModel';
+import type { RidgeSummit } from './sky/skyEvents';
+import { drawSkyInCamera } from './render/skyLayer';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
@@ -150,6 +154,11 @@ let scanHold = false;
 const bikePanel = byId<HTMLElement>('bike-panel');
 // Bike mode: speed and direction of travel from GPS.
 const courseTracker = new CourseTracker();
+// Sun and moon (switch under ⚙): the bar with the time slider, and the positions for camera and map.
+const skyBar = new SkyBar();
+const skyModel = new SkyModel();
+let skyShown: SkySnapshot | null = null;
+let skySummits: { pois: HorizonResult['pois']; summits: RidgeSummit[] } | null = null;
 
 interface State {
   running: boolean;
@@ -802,6 +811,30 @@ function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height:
   return placed.filter((label) => !label.id.startsWith('place-')).length;
 }
 
+/** Sun and moon for the place and the chosen time; null while switched off or without a place. */
+function currentSky(): SkySnapshot | null {
+  if (!skyBar.enabled || document.body.classList.contains('film-running')) return null;
+  const here = state.location ?? state.horizonAt;
+  if (!here) return null;
+  const pois = state.horizon?.pois ?? [];
+  if (skySummits?.pois !== pois) skySummits = { pois, summits: ridgeSummits(pois) };
+  const height = state.horizon?.horizon.observerHeight ?? state.location?.altitude ?? 0;
+  return skyModel.snapshot({ observer: { lat: here.lat, lon: here.lon, height }, profile: state.horizon?.horizon ?? null, summits: skySummits.summits }, skyBar.time());
+}
+
+/** Fills the sky bar and keeps room for it (map labels, toast). */
+function renderSkyBar(sky: SkySnapshot | null): void {
+  const visible = Boolean(sky) && !state.bike && !state.placing;
+  skyBar.render(visible, sky);
+  cameraScreen.classList.toggle('sky-on', visible);
+  const height = `${Math.round(skyBar.height)}px`;
+  if (cameraScreen.style.getPropertyValue('--sky-height') !== height) cameraScreen.style.setProperty('--sky-height', height);
+}
+
+function screenFont(): string {
+  return (mapFont ||= getComputedStyle(cameraScreen).fontFamily);
+}
+
 let lastFrameTime = performance.now();
 
 function frame(now: number): void {
@@ -825,6 +858,8 @@ function frame(now: number): void {
   refreshTourSight(now);
   cameraPower.notePose(now, currentSensorPose());
   syncCamera(now);
+  skyShown = currentSky();
+  renderSkyBar(skyShown);
   if (state.view === 'map') {
     drawMapView();
     updateBikePanel();
@@ -847,6 +882,8 @@ function frame(now: number): void {
   let visible = 0;
   if (sensor) {
     const pose = effectivePose(sensor);
+    // Sun and moon first: the ridge line and the tour lie over them, the summit names over all.
+    if (skyShown) drawSkyInCamera(ctx, skyShown, pose, intrinsics, width, height, screenFont());
     if (state.horizon) {
       drawRidgeOverlay(ctx, state.horizon.horizon, pose, intrinsics, width, height, lineMode(now), { ...DEFAULT_OVERLAY_STYLE, alpha: Number(alphaInput.value), ridgeAlpha: Number(alphaInput.value) * 0.62 });
       drawCameraTour(ctx, pose, intrinsics, width, height);
@@ -1043,17 +1080,24 @@ function currentMapFrame(): MapFrame | null {
   const origin = mapOrigin(width, height);
   const screenTop = cameraScreen.getBoundingClientRect().top;
   const below = (element: HTMLElement) => (element.hidden ? 0 : Math.max(0, element.getBoundingClientRect().bottom - screenTop));
-  const floor = (state.bike ? bikePanel : cameraFooter).getBoundingClientRect().top - screenTop;
+  // The sky bar counts as the floor where it spans the screen (upright); across, it sits in a corner.
+  const skyBox = skyBar.height > 0 ? skyBar.element.getBoundingClientRect() : null;
+  const skyOn = skyBox !== null && skyBox.width > view.width * 0.6;
+  const skyTop = skyOn ? skyBox.top : Infinity;
+  const floor = Math.min((state.bike ? bikePanel : cameraFooter).getBoundingClientRect().top, skyTop) - screenTop;
+  const top = (Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner)) + 4) / scale;
+  const bottom = (floor - 4) / scale;
   return {
     width,
     height,
     originX: origin.x,
-    originY: origin.y,
+    // With the sky bar you stand higher up: room for the sun path chart around you.
+    originY: skyOn ? Math.min(origin.y, top + (bottom - top) * 0.6) : origin.y,
     heading,
     mpp: state.mapRadius / (Math.min(width, height) / 2),
     center: { lat: location.lat, lon: location.lon },
-    top: (Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner)) + 4) / scale,
-    bottom: (floor - 4) / scale,
+    top,
+    bottom,
   };
 }
 
@@ -1159,7 +1203,8 @@ function drawMapView(): void {
     target: target && targetGeo ? { name: target.poi.name, lat: target.poi.lat, lon: target.poi.lon, distance: targetGeo.distance } : null,
     accuracy: state.demo ? null : state.location?.accuracy ?? null,
     tour: tours.mapTour(),
-    fontFamily: (mapFont ||= getComputedStyle(cameraScreen).fontFamily),
+    sky: skyShown,
+    fontFamily: screenFont(),
   });
   if (target && targetGeo) {
     const diff = signedAngleDifference(targetGeo.bearing, frame.heading);
