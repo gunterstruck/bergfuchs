@@ -19,8 +19,25 @@ const TOUR_UNIT = 2e-5;
 /** Own targets more exactly, 10⁻⁵ degrees (about a metre). */
 const TARGET_UNIT = 1e-5;
 
-/** Bytes a QR code takes before it gets too fine for a phone camera at arm's length (QR version 20). */
-export const QR_BYTES = 720;
+/**
+ * The densest QR code BergFuchs shows: version 20 (97 × 97 modules) with error correction L. Finer
+ * codes get hard to read for a phone camera at arm's length, above all for jsQR on the iPhone.
+ */
+export const QR_MAX_VERSION = 20;
+/** Data codewords of version 20 at error correction L (ISO/IEC 18004, table 7). */
+const QR_DATA_BITS = 861 * 8;
+
+/**
+ * Bytes of code that fit into the QR code behind `prefix` (the address up to „=“, in byte mode),
+ * with the code itself in alphanumeric mode: about 750 behind a short address, fewer behind a long one.
+ */
+export function qrBytes(prefix: string): number {
+  // Mode and character count: 4 + 16 bits for bytes, 4 + 11 for alphanumeric (versions 10 to 26).
+  const free = QR_DATA_BITS - (4 + 16 + 8 * new TextEncoder().encode(prefix).length) - (4 + 11);
+  // Two characters take 11 bits, a single one 6; one base32 character carries 5 bits.
+  const chars = Math.floor(free / 11) * 2 + (free % 11 >= 6 ? 1 : 0);
+  return Math.max(0, Math.floor((chars * 5) / 8));
+}
 /** Bytes a link takes in a message (about 6 500 characters). */
 export const LINK_BYTES = 4_000;
 /** How exactly a tour is drawn in the link (m): the finest first, coarser while it does not fit. */

@@ -6,7 +6,7 @@ import { gpxFileName, parseGpx, writeGpx } from '../tour/gpx';
 import { prepareTrack, TourGeometry, type TourPoint } from '../tour/tour';
 import { qrMatrix, qrPixels } from './qr';
 import {
-  appBase, decodeTourBytes, encodeTourBytes, fromBase32, hasShared, LINK_BYTES, linkPrefix, MAX_SHARE_TOLERANCE, QR_BYTES,
+  appBase, decodeTourBytes, encodeTourBytes, fromBase32, hasShared, LINK_BYTES, linkPrefix, MAX_SHARE_TOLERANCE, QR_MAX_VERSION, qrBytes,
   readShared, targetCode, toBase32, tourCode, type SharedTarget,
 } from './shareLink';
 
@@ -60,6 +60,7 @@ function farthest(track: readonly TourPoint[], line: readonly TourPoint[]): numb
 }
 
 const BASE = 'https://bergfuchs.example/';
+const QR_BYTES = qrBytes(linkPrefix(BASE, 'tour'));
 
 describe('tours and targets in a link', () => {
   it('writes bytes as digits and capitals only, and reads them back', () => {
@@ -160,12 +161,28 @@ describe('tours and targets in a link', () => {
     const prefix = linkPrefix(BASE, 'tour');
     const matrix = await qrMatrix(prefix, code.code);
     // Dense, but not denser than a phone reads from a screen.
-    expect(matrix.version).toBeLessThanOrEqual(20);
+    expect(matrix.version).toBeLessThanOrEqual(QR_MAX_VERSION);
     const { data, width, height } = qrPixels(matrix, 3);
     const read = jsQR(data, width, height);
     expect(read?.data).toBe(`${prefix}${code.code}`);
     const shared = readShared(read!.data);
     expect(shared?.kind === 'tour' && shared.tour.name).toBe('Wank & Eckbauer');
+  });
+
+  it('fills a QR code up to version 20 behind a short or a long address, and not one byte more', async () => {
+    const track = hike(40, 5);
+    for (const base of ['http://localhost:4173/', 'https://bergfuchs.vercel.app/', 'https://bergfuchs-git-ccr-db96b805-483cqx-gunter-strucks-projects.vercel.app/']) {
+      const prefix = linkPrefix(base, 'tour');
+      const budget = qrBytes(prefix);
+      expect(budget).toBeGreaterThan(650);
+      const full = toBase32(Array.from({ length: budget }, (_, i) => (i * 37) % 256));
+      expect((await qrMatrix(prefix, full)).version).toBe(QR_MAX_VERSION);
+      const over = toBase32(Array.from({ length: budget + 1 }, (_, i) => (i * 37) % 256));
+      expect((await qrMatrix(prefix, over)).version).toBe(QR_MAX_VERSION + 1);
+      const code = tourCode({ name: 'Lange Runde', points: track }, budget);
+      if (code) expect((await qrMatrix(prefix, code.code)).version).toBeLessThanOrEqual(QR_MAX_VERSION);
+    }
+    expect(qrBytes(linkPrefix('http://localhost:4173/', 'tour'))).toBeGreaterThan(qrBytes(linkPrefix('https://bergfuchs-git-ccr-db96b805-483cqx-gunter-strucks-projects.vercel.app/', 'tour')));
   });
 
   it('knows the address of the app, wherever it was opened', () => {

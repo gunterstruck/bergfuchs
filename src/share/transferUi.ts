@@ -13,7 +13,7 @@ import { TourGeometry, type Tour } from '../tour/tour';
 import { tourSummary } from '../tour/tourUi';
 import { formatNumber } from '../ui/describe';
 import { drawQr, prepareReader, QrScanner, qrMatrix, readQrImage, startScanCamera } from './qr';
-import { appBase, LINK_BYTES, linkPrefix, QR_BYTES, readShared, targetCode, tourCode, type SharedContent, type SharedTarget, type SharedTour } from './shareLink';
+import { appBase, LINK_BYTES, linkPrefix, qrBytes, readShared, targetCode, tourCode, type SharedContent, type SharedTarget, type SharedTour } from './shareLink';
 
 export const TRANSFER_MARKUP = `
   <dialog class="transfer" id="transfer" aria-labelledby="transfer-title">
@@ -170,7 +170,7 @@ export class TransferUi {
   /** The tour as QR code, link and GPX file. */
   sendTour(tour: Tour): void {
     const base = appBase(location.href);
-    const qr = tourCode(tour, QR_BYTES);
+    const qr = tourCode(tour, qrBytes(linkPrefix(base, 'tour')));
     const link = tourCode(tour, LINK_BYTES);
     const summary = tourSummary(new TourGeometry(tour.points));
     this.send({
@@ -193,7 +193,7 @@ export class TransferUi {
   /** Own targets as QR code, link and file. */
   sendTargets(targets: OwnTarget[]): void {
     const base = appBase(location.href);
-    const qr = targetCode(targets, QR_BYTES);
+    const qr = targetCode(targets, qrBytes(linkPrefix(base, 'targets')));
     const link = qr ?? targetCode(targets, LINK_BYTES);
     this.send({
       kind: 'Eigene Ziele weitergeben',
@@ -230,10 +230,17 @@ export class TransferUi {
     linkButton.textContent = typeof navigator.share === 'function' ? 'Link teilen' : 'Link kopieren';
     linkButton.classList.toggle('transfer-primary', !options.qr);
     byId('transfer-file').textContent = options.fileLabel;
+    // Never the previous code while the new one is built: an empty white box until it is drawn.
+    const canvas = byId<HTMLCanvasElement>('transfer-qr');
+    canvas.width = 1;
+    canvas.height = 1;
+    delete canvas.dataset.version;
     if (options.qr) {
       const { prefix, code } = options.qr;
       void qrMatrix(prefix, code).then((matrix) => {
-        if (this.sending === options) drawQr(byId<HTMLCanvasElement>('transfer-qr'), matrix);
+        if (this.sending !== options) return;
+        drawQr(canvas, matrix);
+        canvas.dataset.version = String(matrix.version);
       }).catch(() => {
         if (this.sending !== options) return;
         box.hidden = true;
