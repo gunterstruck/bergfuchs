@@ -5,6 +5,7 @@ import { HERO_SCENE_MARKUP } from './heroScene';
 import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
 import { BIKE_PANEL_MARKUP } from '../tour/bike';
 import { TRANSFER_MARKUP } from '../share/transferUi';
+import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -29,6 +30,7 @@ export const APP_MARKUP = `
     <footer><span class="landing-legal"><button type="button" class="link-button" data-about="about-imprint-section">Impressum</button> · <a href="/datenschutz.html" target="_blank">Datenschutz</a> · <a href="/lizenz.html" target="_blank">Lizenz</a></span><br />Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
     ${ABOUT_MARKUP}
   </main>
+  ${DESK_MARKUP.trim()}
   <main class="camera-screen" id="camera-screen" hidden>
     <video id="camera" autoplay muted playsinline></video>
     <canvas id="camera-freeze" class="camera-freeze" hidden aria-hidden="true"></canvas>
@@ -149,4 +151,5 @@ export const APP_MARKUP = `
   </main>
   ${TOUR_FILE_INPUT}
   ${TRANSFER_MARKUP.trim()}
+  ${DROP_MARKUP}
 `;

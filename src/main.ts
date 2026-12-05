@@ -37,6 +37,8 @@ import type { TourGeometry } from './tour/tour';
 import { cleanName, newOwnTargetId, OwnTargetStore, ownTargetToPeak, parseOwnTargets, type OwnTarget } from './peaks/ownTargets';
 import { hasShared, type SharedTarget } from './share/shareLink';
 import { TransferUi } from './share/transferUi';
+import { DESK_HASH, DeskView } from './desk/deskView';
+import type { Tour } from './tour/tour';
 import { nameFromQuery, searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, Place, ReferencePlace } from './types';
 import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
@@ -113,7 +115,28 @@ const tours = new TourUi({
   showToast, showSheet, closeSheets, onLayout: () => undefined, planOffline: planTourOffline, startBike: () => setBike(true),
   shareTour: (tour) => transfer.sendTour(tour),
   scanCode: () => transfer.scan(),
+  viewTour: (tour) => openDesk(tour),
+  toursChanged: (loaded, message) => {
+    desk.refreshTours();
+    if (!desk.open) return;
+    if (loaded) desk.show(loaded);
+    else if (message) desk.note(message);
+  },
 }, cameraScreen, isAndroid());
+// The tour on the computer: large map, height profile, panorama from any point (src/desk).
+const desk = new DeskView({
+  regions: async () => {
+    await loadStaticData();
+    return state.regions;
+  },
+  ownPeaks: () => ownStore.list().map(ownTargetToPeak),
+  tours: () => tours.store.list(),
+  tour: (id) => tours.store.get(id),
+  select: (id) => tours.select(id),
+  loadFile: () => byId<HTMLInputElement>('tour-file').click(),
+  share: (tour) => transfer.sendTour(tour),
+  leave: leaveDesk,
+});
 // Passing tours and own targets on by QR code, link or file, and the scanner (src/share).
 const transfer = new TransferUi({
   holdCamera,
@@ -1677,10 +1700,49 @@ async function importOwnTargets(file: File): Promise<void> {
 }
 
 /** A file picked in the scanner window: own targets (JSON) or a tour (GPX). */
-async function importReceivedFile(file: File): Promise<void> {
+/** Own targets come as JSON, tours as GPX (XML). */
+async function isOwnTargetsFile(file: File): Promise<boolean> {
   const head = await file.slice(0, 200).text().catch(() => '');
-  if (/\.json$/i.test(file.name) || /^\s*[[{]/.test(head)) await importOwnTargets(file);
+  return /\.json$/i.test(file.name) || /^\s*[[{]/.test(head);
+}
+
+async function importReceivedFile(file: File): Promise<void> {
+  if (await isOwnTargetsFile(file)) await importOwnTargets(file);
   else await tours.importFiles([file], state.running ? 'sheet' : 'landing');
+}
+
+// ---------- the tour on the computer ----------
+
+/** Opens the view with map, profile and panorama (from the start page; the live view stays as it is). */
+function openDesk(tour: Tour): void {
+  if (state.running) return;
+  landing.hidden = true;
+  desk.show(tour);
+  if (window.location.hash !== DESK_HASH) history.pushState({ desk: true }, '', DESK_HASH);
+}
+
+function closeDesk(): void {
+  desk.hide();
+  landing.hidden = false;
+  if (window.location.hash === DESK_HASH) history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+/** The back arrow: like the browser's back button where the view was opened on this page. */
+function leaveDesk(): void {
+  if ((history.state as { desk?: boolean } | null)?.desk) history.back();
+  else closeDesk();
+}
+
+/** GPX files dragged onto the page: loaded and shown with map, profile and panorama; own targets taken over. */
+async function dropFiles(files: File[]): Promise<void> {
+  const gpx: File[] = [];
+  for (const file of files) {
+    if (await isOwnTargetsFile(file)) await importOwnTargets(file);
+    else gpx.push(file);
+  }
+  if (!gpx.length) return;
+  const tour = await tours.importFiles(gpx, state.running ? 'sheet' : 'landing');
+  if (tour && !state.running && !desk.open) openDesk(tour);
 }
 
 /** A link with a tour or own targets behind the „#“: asks before taking it over, then clears the address. */
@@ -1979,9 +2041,39 @@ byId('own-export').addEventListener('click', shareOwnTargets);
 byId('own-import').addEventListener('click', () => transfer.scan());
 window.addEventListener('hashchange', receiveFromAddress);
 window.addEventListener('popstate', () => {
+  // Back and forward between the start page and the view on the computer.
+  if (desk.open && window.location.hash !== DESK_HASH) closeDesk();
+  else if (!desk.open && !state.running && window.location.hash === DESK_HASH && tours.active) openDesk(tours.active);
   if (!sheetInHistory) return;
   sheetInHistory = false;
   hideSheets();
+});
+// Dragging files onto the page (on the computer): an overlay while dragging; the browser must not open the file itself.
+const dropZone = byId('drop-zone');
+let dragDepth = 0;
+const carriesFiles = (event: DragEvent) => Boolean(event.dataTransfer?.types.includes('Files'));
+window.addEventListener('dragenter', (event) => {
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  dragDepth += 1;
+  dropZone.hidden = false;
+});
+window.addEventListener('dragover', (event) => {
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('dragleave', (event) => {
+  if (!carriesFiles(event)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dropZone.hidden = true;
+});
+window.addEventListener('drop', (event) => {
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  dragDepth = 0;
+  dropZone.hidden = true;
+  void dropFiles([...(event.dataTransfer?.files ?? [])]);
 });
 window.addEventListener('keydown', (event) => {
   // Keys in a dialog (info, passing on) are the dialog's.
@@ -2049,6 +2141,15 @@ if (params.has('geteilt')) {
 
 // A link with a tour or own targets (#tour=…, #ziele=…), opened from a QR code or a message.
 receiveFromAddress();
+
+// Reloaded in the view on the computer: back to it with the active tour.
+if (window.location.hash === DESK_HASH) {
+  const active = tours.active;
+  if (active) {
+    history.replaceState({ desk: true }, '', DESK_HASH);
+    openDesk(active);
+  } else history.replaceState(null, '', window.location.pathname + window.location.search);
+}
 
 const demoParam = params.get('demo');
 if (demoParam) void start(demoSpot(demoParam));

@@ -93,6 +93,18 @@ export interface MapScene {
   /** GPS accuracy (m), drawn as a circle; null in the demo. */
   accuracy: number | null;
   fontFamily: string;
+  /**
+   * The map around the user (default): distance rings, viewing cone and the user's dot at the origin.
+   * False for the map on the computer: a scale bar instead, nothing at the origin.
+   */
+  self?: boolean;
+}
+
+/** A scale bar for the map on the computer: a round length of about 80–200 px and its label. */
+export function scaleBar(mpp: number, maxPx = 200): { meters: number; px: number; label: string } {
+  let meters = niceStep(maxPx * mpp);
+  if (meters / mpp < 60) meters *= 2;
+  return { meters, px: meters / mpp, label: ringLabel(meters) };
 }
 
 /** A tappable area of the map, in CSS pixels. */
@@ -239,13 +251,34 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   const font = (weight: number, size: number) => `${weight} ${size}px ${scene.fontFamily}`;
 
   // Distance rings, about two within the shorter half of the screen.
+  const self = scene.self !== false;
   const step = niceStep((Math.min(width, height) / 2) * mpp / 2);
-  const farthest = coverRadius(frame);
+  const farthest = self ? coverRadius(frame) : 0;
   ctx.save();
   ctx.font = font(700, 11);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const reserved: Box[] = [];
+  if (!self) {
+    // Scale bar at the lower left.
+    const bar = scaleBar(mpp);
+    const x0 = 16;
+    const y0 = frame.bottom - 18;
+    ctx.lineCap = 'butt';
+    for (const [colour, lineWidth] of [['rgba(7,23,20,0.75)', 6], ['#ffffff', 2.5]] as const) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 - 6);
+      ctx.lineTo(x0, y0);
+      ctx.lineTo(x0 + bar.px, y0);
+      ctx.lineTo(x0 + bar.px, y0 - 6);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'left';
+    haloText(ctx, bar.label, x0 + 6, y0 - 12, 'rgba(255,255,255,0.95)');
+    reserved.push({ x0: x0 - 4, y0: y0 - 22, x1: x0 + Math.max(bar.px, 60) + 4, y1: y0 + 6 });
+  }
   for (let r = step; r < farthest && r / step <= 12; r += step) {
     // Set each time: the halo of the ring label changes the stroke.
     ctx.setLineDash([5, 6]);
@@ -310,7 +343,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   }
 
   // Accuracy circle and viewing cone.
-  if (scene.accuracy !== null && scene.accuracy / mpp > 10) {
+  if (self && scene.accuracy !== null && scene.accuracy / mpp > 10) {
     ctx.beginPath();
     ctx.arc(originX, originY, scene.accuracy / mpp, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(94,234,212,0.12)';
@@ -319,15 +352,17 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
     ctx.lineWidth = 1;
     ctx.stroke();
   }
-  const cone = ctx.createRadialGradient(originX, originY, 4, originX, originY, 90);
-  cone.addColorStop(0, 'rgba(94,234,212,0.55)');
-  cone.addColorStop(1, 'rgba(94,234,212,0)');
-  ctx.fillStyle = cone;
-  ctx.beginPath();
-  ctx.moveTo(originX, originY);
-  ctx.arc(originX, originY, 90, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42);
-  ctx.closePath();
-  ctx.fill();
+  if (self) {
+    const cone = ctx.createRadialGradient(originX, originY, 4, originX, originY, 90);
+    cone.addColorStop(0, 'rgba(94,234,212,0.55)');
+    cone.addColorStop(1, 'rgba(94,234,212,0)');
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.arc(originX, originY, 90, -Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   // Points: markers for all, labels for the most important ones that find room. Place names share
   // the room: own targets and the guided target first, then cities and towns, then the other points,
@@ -335,7 +370,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   // that keeps it off the markers; a city or town that finds no such spot still gets its name, over markers.
   const hits: MapHit[] = [];
   const labelHits: MapHit[] = [];
-  const placed: Box[] = [...reserved, { x0: originX - 14, y0: originY - 14, x1: originX + 14, y1: originY + 14 }];
+  const placed: Box[] = [...reserved, ...(self ? [{ x0: originX - 14, y0: originY - 14, x1: originX + 14, y1: originY + 14 }] : [])];
   if (targetPill) placed.push({ x0: targetPill.x0, y0: targetPill.y0, x1: targetPill.x0 + targetPill.w, y1: targetPill.y0 + 28 });
   if (tourPill) placed.push({ x0: tourPill.x0, y0: tourPill.y0, x1: tourPill.x0 + tourPill.w, y1: tourPill.y0 + 28 });
   // Start and finish of the tour can be tapped where no point lies on top.
@@ -499,13 +534,15 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   }
 
   // The user.
-  ctx.beginPath();
-  ctx.arc(originX, originY, 8, 0, Math.PI * 2);
-  ctx.fillStyle = TEAL;
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
+  if (self) {
+    ctx.beginPath();
+    ctx.arc(originX, originY, 8, 0, Math.PI * 2);
+    ctx.fillStyle = TEAL;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
 
   // North arrow below the header, on the right.
   const nx = width - 34;

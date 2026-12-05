@@ -57,7 +57,7 @@ Hinweis zu Komoot: Eigene geplante Touren lassen sich als GPX herunterladen (App
 - **QR-Scanner in BergFuchs selbst:** Auf dem iPhone hat die App vom Home-Bildschirm einen eigenen Speicher. Ein QR über die normale Kamera landet sonst in Safari statt in der App.
 - **Sehr lange Touren** gehen als Datei weiter, wie heute beim Export der eigenen Ziele.
 
-**Status:** Teil 3a umgesetzt in Prototyp 0.14: „Weitergeben“ als QR-Code, Link oder Datei (GPX für Touren, JSON für eigene Ziele), Empfang über den Link mit Rückfrage, Scanner in der App (Kamera, Bild mit Code, eingefügter Link, Datei). Der QR-Code bleibt bis Version 20; eine Tagestour passt auf wenige Meter genau hinein, im Link meist auf 3 m. Teil 3b folgt: die Ansicht am Rechner mit großer Karte, Höhenprofil und Panorama von jedem Tourpunkt.
+**Status:** Teil 3a umgesetzt in Prototyp 0.14: „Weitergeben“ als QR-Code, Link oder Datei (GPX für Touren, JSON für eigene Ziele), Empfang über den Link mit Rückfrage, Scanner in der App (Kamera, Bild mit Code, eingefügter Link, Datei). Der QR-Code bleibt bis Version 20; eine Tagestour passt auf wenige Meter genau hinein, im Link meist auf 3 m. Teil 3b umgesetzt in Prototyp 0.15: GPX auf die Startseite ziehen öffnet die Ansicht am Rechner (`#ansicht`) mit großer Reliefkarte, Höhenprofil (fehlende Höhen aus dem Geländemodell) und einem gezeichneten Panorama von jedem Punkt der Tour oder der Karte, mit Beschriftung, Tour im Gelände und Rundblick; von dort „Aufs Handy · QR-Code“.
 
 ## Schritt 4: Himmel, Stufe 1: Sonne und Mond (mittel)
 

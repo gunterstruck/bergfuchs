@@ -7,13 +7,15 @@ export type Inspection = Extract<HorizonResponse, { type: 'inspection' }>;
 export type Located = Extract<HorizonResponse, { type: 'located' }>;
 export type Relief = Extract<HorizonResponse, { type: 'relief' }>;
 export type PathSightResult = Extract<HorizonResponse, { type: 'path' }>;
+export type Heights = Extract<HorizonResponse, { type: 'heights' }>;
+type Answer = HorizonResult | Inspection | Located | Relief | PathSightResult | Heights;
 export type InspectTarget = Extract<HorizonRequest, { type: 'inspect' }>['targets'][number];
 
 /** Runs horizon computations in a Web Worker. */
 export class HorizonClient {
   private readonly worker = new Worker(new URL('./horizon.worker.ts', import.meta.url), { type: 'module' });
   private nextId = 1;
-  private readonly waiting = new Map<number, { resolve: (value: HorizonResult | Inspection | Located | Relief | PathSightResult) => void; reject: (error: Error) => void }>();
+  private readonly waiting = new Map<number, { resolve: (value: Answer) => void; reject: (error: Error) => void }>();
 
   constructor() {
     this.worker.onmessage = (event: MessageEvent<HorizonResponse>) => {
@@ -26,9 +28,9 @@ export class HorizonClient {
     };
   }
 
-  private send<T extends HorizonResult | Inspection | Located | Relief | PathSightResult>(request: HorizonRequest): Promise<T> {
+  private send<T extends Answer>(request: HorizonRequest): Promise<T> {
     return new Promise((resolve, reject) => {
-      this.waiting.set(request.id, { resolve: resolve as (value: HorizonResult | Inspection | Located | Relief | PathSightResult) => void, reject });
+      this.waiting.set(request.id, { resolve: resolve as (value: Answer) => void, reject });
       this.worker.postMessage(request);
     });
   }
@@ -62,7 +64,20 @@ export class HorizonClient {
     return this.send({ type: 'path', id: this.nextId++, observer, lat, lon });
   }
 
+  /** Shaded relief of any area; the worker loads the terrain it needs (the map on the computer). */
+  area(terrainUrl: string, request: ReliefRequest): Promise<Relief> {
+    return this.send({ type: 'area', id: this.nextId++, terrainUrl, ...request });
+  }
+
+  /** Terrain heights under the points (NaN where the pack has none). */
+  heights(terrainUrl: string, lat: Float64Array, lon: Float64Array): Promise<Heights> {
+    return this.send({ type: 'heights', id: this.nextId++, terrainUrl, lat, lon });
+  }
+
+  /** Ends the worker; requests still waiting fail, so nobody waits for an answer that never comes. */
   terminate(): void {
     this.worker.terminate();
+    for (const handlers of this.waiting.values()) handlers.reject(new Error('Die Berechnung wurde beendet.'));
+    this.waiting.clear();
   }
 }

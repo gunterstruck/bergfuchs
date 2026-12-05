@@ -100,10 +100,55 @@ export function packTilesAround(manifest: TerrainManifest, lat: number, lon: num
   return result;
 }
 
+/**
+ * The level a map needs for pixels of `mpp` metres: the one DemSampler picks for them (its finest
+ * level whose pixels are not much finer than the map's, at least 30 m). Returns its zoom.
+ */
+export function levelForPixel(levels: TerrainLevel[], lat: number, mpp: number, tileSize = 256): number {
+  const sorted = [...levels].sort((a, b) => b.z - a.z);
+  const allowed = Math.max(30, mpp);
+  const size = (i: number) => metersPerPixel(lat, sorted[i].z, tileSize);
+  let start = 0;
+  while (start < sorted.length - 1 && size(start) < allowed && size(start + 1) <= allowed) start += 1;
+  return sorted[start].z;
+}
+
+/** Tiles of level `z` that cover the square of half side `halfSide` (m) around a point. */
+export function tilesInBox(manifest: TerrainManifest, z: number, lat: number, lon: number, halfSide: number): TileRef[] {
+  const level = manifest.levels.find((candidate) => candidate.z === z);
+  if (!level) return [];
+  const { x0, x1, y0, y1 } = tileBounds(level, z, lat, lon, halfSide);
+  const result: TileRef[] = [];
+  for (let x = x0; x <= x1; x += 1) {
+    for (let y = y0; y <= y1; y += 1) if (levelHasTile(level, x, y)) result.push({ z, x, y, key: tileNumericKey(z, x, y) });
+  }
+  return result;
+}
+
+/** Tiles of level `z` that contain the points (each once). */
+export function tilesAtPoints(manifest: TerrainManifest, z: number, lat: ArrayLike<number>, lon: ArrayLike<number>): TileRef[] {
+  const level = manifest.levels.find((candidate) => candidate.z === z);
+  if (!level) return [];
+  const n = 2 ** z;
+  const seen = new Map<number, TileRef>();
+  for (let i = 0; i < lat.length; i += 1) {
+    const x = Math.floor(lonToWorldX(lon[i]) * n);
+    const y = Math.floor(latToWorldY(lat[i]) * n);
+    const key = tileNumericKey(z, x, y);
+    if (!seen.has(key) && levelHasTile(level, x, y)) seen.set(key, { z, x, y, key });
+  }
+  return [...seen.values()];
+}
+
+/** Most tiles one map image or one height profile loads; beyond, a coarser level is used. */
+export const MAX_AREA_TILES = 160;
+
 /** Terrain pack: manifest plus decoded tiles held in memory. */
 export class TerrainPack {
   readonly tiles = new Map<number, Int16Array>();
   private readonly pending = new Map<number, Promise<void>>();
+  /** Tiles the server did not have (404). */
+  private readonly missing = new Set<number>();
 
   constructor(readonly manifest: TerrainManifest, private readonly fetcher: ByteFetcher) {
     if (manifest.format !== 'bergfuchs-dem-v1' && manifest.format !== 'bergfuchs-dem-v2') throw new Error(`Unbekanntes Terrainformat ${manifest.format}`);
@@ -155,6 +200,64 @@ export class TerrainPack {
     return this.tiles.size;
   }
 
+  /**
+   * Loads what a map image of the square around a point needs, for pixels of `mpp` metres: the
+   * level the sampler will use (coarser if it would take too many tiles) and the coarsest level for
+   * gaps. Keeps the other tiles unless the cache grows past `keepLimit`; tiles in `protect` (those
+   * of the last horizon) always stay. Returns the zoom used.
+   */
+  async loadArea(lat: number, lon: number, halfSide: number, mpp: number, protect: ReadonlySet<number> = new Set(), keepLimit = 1_500): Promise<number> {
+    const levels = this.levels;
+    let z = levelForPixel(levels, lat, mpp, this.manifest.tileSize);
+    let tiles = tilesInBox(this.manifest, z, lat, lon, halfSide);
+    for (const level of levels) {
+      if (level.z >= z) continue;
+      if (tiles.length <= MAX_AREA_TILES) break;
+      z = level.z;
+      tiles = tilesInBox(this.manifest, z, lat, lon, halfSide);
+    }
+    const coarsest = levels[levels.length - 1];
+    const needed = coarsest.z === z ? tiles : [...tiles, ...tilesInBox(this.manifest, coarsest.z, lat, lon, halfSide)];
+    await this.loadAll(needed, protect, keepLimit);
+    return z;
+  }
+
+  /**
+   * Loads the tiles under the points of a path at the finest level that takes at most
+   * MAX_AREA_TILES · 2 of them, plus the coarsest level. Returns the zoom used.
+   */
+  async loadPoints(lat: ArrayLike<number>, lon: ArrayLike<number>, protect: ReadonlySet<number> = new Set(), keepLimit = 1_500): Promise<number> {
+    const levels = this.levels;
+    let z = levels[0].z;
+    let tiles = tilesAtPoints(this.manifest, z, lat, lon);
+    for (const level of levels.slice(1)) {
+      if (tiles.length <= MAX_AREA_TILES * 2) break;
+      z = level.z;
+      tiles = tilesAtPoints(this.manifest, z, lat, lon);
+    }
+    const coarsest = levels[levels.length - 1];
+    await this.loadAll(coarsest.z === z ? tiles : [...tiles, ...tilesAtPoints(this.manifest, coarsest.z, lat, lon)], protect, keepLimit);
+    return z;
+  }
+
+  /** Loads tiles; then drops others (not protected) if the cache is too large. A tile dropped meanwhile is loaded again. */
+  private async loadAll(needed: TileRef[], protect: ReadonlySet<number>, keepLimit: number): Promise<void> {
+    for (let round = 0; round < 2; round += 1) {
+      await Promise.all(needed.map((tile) => this.loadTile(tile.z, tile.x, tile.y)));
+      // A horizon loaded meanwhile may have dropped tiles of this area.
+      if (needed.every((tile) => this.tiles.has(tile.key) || !this.exists(tile))) break;
+    }
+    if (this.tiles.size > keepLimit) {
+      const keep = new Set(needed.map((tile) => tile.key));
+      for (const key of [...this.tiles.keys()]) if (!keep.has(key) && !protect.has(key)) this.tiles.delete(key);
+    }
+  }
+
+  /** False for a tile the server did not have (404). */
+  private exists(tile: TileRef): boolean {
+    return !this.missing.has(tile.key);
+  }
+
   loadTile(z: number, x: number, y: number): Promise<void> {
     const key = tileNumericKey(z, x, y);
     if (this.tiles.has(key)) return Promise.resolve();
@@ -165,6 +268,7 @@ export class TerrainPack {
       if (!level || !levelHasTile(level, x, y)) return;
       const bytes = await this.fetcher(`${z}/${x}/${y}.dem`);
       if (bytes) this.tiles.set(key, await decodeDemTile(bytes, this.manifest.tileSize, this.manifest.encoding));
+      else this.missing.add(key);
     })().finally(() => this.pending.delete(key));
     this.pending.set(key, job);
     return job;
