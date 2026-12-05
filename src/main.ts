@@ -8,6 +8,8 @@ import { exportMeasurement } from './app/measurement';
 import { fileStamp, shareOrDownload } from './app/shareFile';
 import { isIos, isStandalone, unsupportedBrowser } from './app/platform';
 import { startRearCamera, stopCamera } from './camera/camera';
+import { CameraPower, type CameraPauseReason } from './camera/cameraPower';
+import { ScreenWake } from './app/screenWake';
 import { normalizeDegrees, signedAngleDifference } from './geo/angles';
 import { haversineDistance } from './geo/distance';
 import { nearbyPlaces } from './places/filterPlaces';
@@ -55,6 +57,7 @@ const DEBUG = params.get('debug') === '1';
 const landing = byId<HTMLElement>('landing');
 const cameraScreen = byId<HTMLElement>('camera-screen');
 const video = byId<HTMLVideoElement>('camera');
+const freezeCanvas = byId<HTMLCanvasElement>('camera-freeze');
 const demoCanvas = byId<HTMLCanvasElement>('demo-canvas');
 const ridgeCanvas = byId<HTMLCanvasElement>('ridge-canvas');
 const overlay = byId<HTMLElement>('peak-overlay');
@@ -201,6 +204,18 @@ let horizonClient: HorizonClient | null = null;
 let alignmentWorker: Worker | null = null;
 let alignmentRequestId = 0;
 let cameraStream: MediaStream | null = null;
+// Battery and heat: the camera sleeps in the map, in the background and after a long rest.
+const cameraPower = new CameraPower();
+let cameraReady = false;
+let cameraPaused: CameraPauseReason | null = null;
+let cameraStarting = false;
+let cameraRetryAt = 0;
+let cameraFailShown = false;
+let lastVideoSize: { width: number; height: number } | null = null;
+// The hint only in live use: in the desk demo and the film it would cover the speech bubbles.
+const screenWake = new ScreenWake((problem) => state.demo ? undefined : showToast(problem === 'unsupported'
+  ? 'Dieser Browser kann den Bildschirm nicht wach halten. Er geht nach der eingestellten Zeit aus.'
+  : 'Der Bildschirm kann ausgehen: Das Handy erlaubt gerade kein Wachhalten, etwa im Energiesparmodus.', 6_000));
 let stopLocation: () => void = () => undefined;
 let stopOrientation: () => void = () => undefined;
 let detachGestures: () => void = () => undefined;
@@ -237,8 +252,70 @@ function viewSize(): { width: number; height: number } {
 }
 
 function sourceSize(): { width: number; height: number } {
-  if (!state.demo && video.videoWidth > 0) return { width: video.videoWidth, height: video.videoHeight };
+  // While the camera sleeps the geometry of its last image stays, so labels do not jump.
+  if (!state.demo && video.videoWidth > 0) lastVideoSize = { width: video.videoWidth, height: video.videoHeight };
+  if (!state.demo && lastVideoSize) return lastVideoSize;
   return viewSize();
+}
+
+// ---------- camera power ----------
+
+/** Switches the camera off in the map, in the background and after a long rest, and on again. */
+function syncCamera(now: number): void {
+  if (state.demo || !cameraReady || !state.running) return;
+  const reason = cameraPower.pauseReason(now, state.view, document.hidden);
+  if (reason) {
+    if (cameraStream) pauseCamera(reason);
+    else if (cameraPaused) cameraPaused = reason;
+    return;
+  }
+  if (!cameraStream && !cameraStarting && now >= cameraRetryAt) void resumeCamera();
+}
+
+function pauseCamera(reason: CameraPauseReason): void {
+  // In the map the image is hidden anyway; otherwise the last image stays until the camera is back.
+  if (reason !== 'map' && video.readyState >= 2 && video.videoWidth > 0) {
+    freezeCanvas.width = video.videoWidth;
+    freezeCanvas.height = video.videoHeight;
+    freezeCanvas.getContext('2d')?.drawImage(video, 0, 0);
+    freezeCanvas.hidden = false;
+  }
+  stopCamera(cameraStream);
+  cameraStream = null;
+  cameraPaused = reason;
+  state.alignBusy = false;
+  pendingAlign = null;
+  if (reason === 'still') showToast('Kamera pausiert, um Akku zu sparen. Bewege das Handy oder tippe, dann geht es weiter.', 6_000);
+}
+
+async function resumeCamera(): Promise<void> {
+  cameraStarting = true;
+  try {
+    const stream = await startRearCamera(video);
+    if (!state.running || !cameraReady) {
+      stopCamera(stream);
+      return;
+    }
+    cameraStream = stream;
+    cameraPaused = null;
+    cameraFailShown = false;
+    const showLive = (): void => { freezeCanvas.hidden = true; };
+    if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(showLive);
+    else window.setTimeout(showLive, 200);
+  } catch {
+    cameraRetryAt = performance.now() + 5_000;
+    if (!cameraFailShown) showToast('Die Kamera startet gerade nicht. BergFuchs versucht es in ein paar Sekunden noch einmal.', 5_000);
+    cameraFailShown = true;
+  } finally {
+    cameraStarting = false;
+  }
+}
+
+function cameraLabel(): string {
+  if (state.demo) return 'Demo';
+  if (cameraStream) return 'an';
+  if (cameraStarting) return 'startet';
+  return cameraPaused ? `aus (${{ map: 'Karte', background: 'Hintergrund', still: 'Ruhe' }[cameraPaused]})` : '–';
 }
 
 function viewIntrinsics(): Intrinsics {
@@ -469,6 +546,7 @@ let pendingAlign: { id: number; base: Pose } | null = null;
 
 function requestAlignment(now: number): void {
   if (!alignmentWorker || !state.horizon || state.alignBusy || !autoAlignInput.checked) return;
+  if (!state.demo && !cameraStream) return;
   if (now - state.lastAlignRequest < 500 || !deviceIsSteady() || document.hidden) return;
   const sensor = currentSensorPose();
   if (!sensor) return;
@@ -642,6 +720,8 @@ function frame(now: number): void {
   };
 
   updateView();
+  cameraPower.notePose(now, currentSensorPose());
+  syncCamera(now);
   if (state.view === 'map') {
     drawMapView();
     updateBanner();
@@ -725,6 +805,7 @@ function renderDebug(now: number): void {
     : autoAlignInput.checked ? (deviceIsSteady() ? 'wartet' : 'Gerät ruhig halten') : 'aus';
   const t = state.horizon?.timings;
   byId('perf-value').textContent = `${t ? `${(t.load + t.horizon + t.pois).toFixed(0)} ms` : state.horizonPending ? 'rechnet …' : '–'} · ${state.fps.toFixed(0)} fps`;
+  byId('camera-value').textContent = `${cameraLabel()}${screenWake.active ? ' · Bildschirm bleibt an' : ''}`;
   byId('offset-output').textContent = signed(state.alignment.heading);
   byId('pitch-output').textContent = signed(state.alignment.pitch);
   byId('fov-output').textContent = `${state.alignment.fov.toFixed(1)}°`;
@@ -787,7 +868,7 @@ function setView(view: ViewMode): void {
     byId('visible-count').textContent = 'Karte';
     if (!state.demo && !mapHintShown) {
       mapHintShown = true;
-      showToast('Karte in Blickrichtung. Richtest du das Handy wieder auf, kommt die Kamera zurück.', 4_500);
+      showToast('Karte in Blickrichtung. Die Kamera geht dabei aus und spart Akku. Richtest du das Handy wieder auf, kommt sie zurück.', 5_500);
     }
   }
 }
@@ -1522,6 +1603,8 @@ async function start(demo: DemoSpot | null): Promise<void> {
   state.anchors = [];
   syncAlignmentInputs();
   state.running = true;
+  cameraPower.reset(performance.now());
+  void screenWake.enable();
   lastFrameTime = performance.now();
   frameHandle = requestAnimationFrame(frame);
   attachInteraction();
@@ -1575,7 +1658,14 @@ async function start(demo: DemoSpot | null): Promise<void> {
       state.orientation = reading;
       updateSmoothedPose(reading);
     }, () => state.declination ?? 0);
-    cameraStream = await cameraPromise;
+    const stream = await cameraPromise;
+    if (!state.running) {
+      stopCamera(stream);
+      return;
+    }
+    cameraStream = stream;
+    cameraReady = true;
+    cameraPower.reset(performance.now());
     permissionCard.hidden = true;
     setStatus('Live · warte auf GPS');
   } catch (error) {
@@ -1588,6 +1678,13 @@ function close(): void {
   cancelAnimationFrame(frameHandle);
   stopCamera(cameraStream);
   cameraStream = null;
+  cameraReady = false;
+  cameraPaused = null;
+  cameraRetryAt = 0;
+  cameraFailShown = false;
+  lastVideoSize = null;
+  freezeCanvas.hidden = true;
+  screenWake.disable();
   stopLocation();
   stopOrientation();
   detachGestures();
@@ -1636,6 +1733,18 @@ document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => 
   button.addEventListener('click', () => void start(demoSpot(button.dataset.demo ?? null)));
 });
 byId('close').addEventListener('click', close);
+// A tap or key counts as movement for the camera's rest pause.
+cameraScreen.addEventListener('pointerdown', () => cameraPower.noteActivity(performance.now()), { capture: true, passive: true });
+window.addEventListener('keydown', () => { if (state.running) cameraPower.noteActivity(performance.now()); });
+document.addEventListener('visibilitychange', () => {
+  if (!state.running) return;
+  const now = performance.now();
+  if (!document.hidden) {
+    cameraPower.noteActivity(now);
+    void screenWake.resume();
+  }
+  syncCamera(now);
+});
 overlay.addEventListener('click', (event) => {
   const id = (event.target as HTMLElement).closest<HTMLElement>('.peak-label')?.dataset.id;
   if (!id || id.startsWith('place-')) return;
@@ -1735,7 +1844,7 @@ byId('save-measurement').addEventListener('click', async () => {
     video: size,
     screenAngle: screen.orientation?.angle ?? null,
     groundHeight: state.horizon?.horizon.groundHeight ?? null,
-  }, state.demo ? demoCanvas : video, state.demo ? demoCanvas.width : size.width, state.demo ? demoCanvas.height : size.height);
+  }, state.demo ? demoCanvas : cameraStream || freezeCanvas.hidden ? video : freezeCanvas, state.demo ? demoCanvas.width : size.width, state.demo ? demoCanvas.height : size.height);
   showToast(result === 'shared' ? 'Messpunkt geteilt' : 'Messpunkt heruntergeladen');
 });
 window.addEventListener('resize', () => {

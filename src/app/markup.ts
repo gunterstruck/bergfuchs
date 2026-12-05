@@ -27,6 +27,7 @@ export const APP_MARKUP = `
   </main>
   <main class="camera-screen" id="camera-screen" hidden>
     <video id="camera" autoplay muted playsinline></video>
+    <canvas id="camera-freeze" class="camera-freeze" hidden aria-hidden="true"></canvas>
     <canvas id="demo-canvas" class="layer" hidden aria-hidden="true"></canvas>
     <div class="shade"></div>
     <canvas id="ridge-canvas" class="layer" aria-hidden="true"></canvas>
@@ -66,6 +67,7 @@ export const APP_MARKUP = `
         <div><dt>Korrektur Einrasten</dt><dd id="auto-value">–</dd></div>
         <div><dt>Einrasten</dt><dd id="align-value">–</dd></div>
         <div><dt>Horizont · FPS</dt><dd id="perf-value">–</dd></div>
+        <div><dt>Kamera</dt><dd id="camera-value">–</dd></div>
       </dl>
       <label>Heading-Korrektur <output id="offset-output">0°</output><input id="offset" type="range" min="-30" max="30" step="0.1" value="0" /></label>
       <label>Pitch-Korrektur <output id="pitch-output">0°</output><input id="pitch-offset" type="range" min="-10" max="10" step="0.1" value="0" /></label>

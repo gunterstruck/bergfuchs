@@ -1,7 +1,8 @@
 import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
+import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.9';
+export const APP_VERSION = 'Prototyp 0.10';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -26,6 +27,14 @@ export const ABOUT_MARKUP = `
       <button type="button" class="primary about-film" id="about-film" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span> Film ansehen · 2 Minuten</button>
       <p>BergFuchs legt eine Gratlinie aus dem Höhenmodell über das Kamerabild und beschriftet die Gipfel, Türme und Burgen, die du von deinem Standort aus wirklich sehen kannst. Für ganz Deutschland, ohne Konto und ohne Werbung.</p>
       <p class="about-note"><b>Privates, nicht-kommerzielles Projekt.</b> Nutzung auf eigene Gefahr, ohne Gewähr und ohne Haftung. BergFuchs ist <b>kein Navigations- oder Sicherheitswerkzeug</b>: Plane Touren mit Karte und Wetterbericht und verlass dich im Gelände nicht auf die App.</p>
+      <div class="about-setting" role="group" aria-labelledby="about-theme">
+        <p><b id="about-theme">🎨 Darstellung</b><br /><span>Automatisch folgt dem Hell- oder Dunkelmodus deines Handys. Die Kameraansicht bleibt immer dunkel.</span></p>
+        <div class="segmented">
+          <button type="button" data-theme-choice="auto" aria-pressed="true">Automatisch</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false"><span aria-hidden="true">☀️</span> Hell</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false"><span aria-hidden="true">🌙</span> Dunkel</button>
+        </div>
+      </div>
       <p><b>💬 Feedback und Ideen:</b> Fehler gefunden oder einen Wunsch? ${link(ISSUES_URL, 'Auf GitHub melden')} · <a href="mailto:${CONTACT_EMAIL}?subject=BergFuchs%20Feedback">E-Mail schreiben</a></p>
 
       <section aria-labelledby="about-how">
@@ -49,6 +58,9 @@ export const ABOUT_MARKUP = `
         ${faq('Ohne Netz unterwegs',
           'Vor der Tour unter ⚙ „Umgebung offline speichern“ tippen. Dann liegen Höhen, Ziele und Ortsnamen der Gegend auf dem Gerät.',
           'Auf dem iPhone BergFuchs über „Teilen“ → „Zum Home-Bildschirm“ hinzufügen. Sonst löscht Safari gespeicherte Daten nach sieben Tagen ohne Besuch.')}
+        ${faq('Wie spart BergFuchs Akku?',
+          'Die Kamera läuft nur, wenn ihr Bild gebraucht wird. Liegt das Handy flach und zeigt die Karte, geht sie nach gut zwei Sekunden aus. Wechselst du in eine andere App, ebenfalls. Hältst du das Handy zwei Minuten völlig still, bleibt das letzte Bild stehen und die Kamera pausiert; eine Bewegung oder ein Tipp weckt sie wieder. Das schont Akku und hält das Handy kühler.',
+          'In Kamera und Karte bleibt der Bildschirm an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus. Im Energiesparmodus kann das Handy das Wachhalten verweigern, dann sagt BergFuchs Bescheid.')}
         ${faq('Ausprobieren ohne Berge',
           '„Am Schreibtisch testen“ auf der Startseite zeigt acht Orte, von Garmisch bis zum Brocken, ohne Kamera und Sensoren. Den Rundgang mit Erklärungen zeigt der Film.')}
       </section>
@@ -60,7 +72,7 @@ export const ABOUT_MARKUP = `
           'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
-          'Deine eigenen Ziele und die Korrektur der Ausrichtung, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+          'Deine eigenen Ziele, die Korrektur der Ausrichtung und die gewählte Darstellung (hell oder dunkel), im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
           'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
@@ -110,6 +122,7 @@ export function initAbout(startFilm: () => void): void {
   for (const button of document.querySelectorAll<HTMLElement>('[data-about]')) {
     button.addEventListener('click', () => openAt(button.dataset.about));
   }
+  initThemeSwitch(dialog);
   dialog.querySelector('#about-close')?.addEventListener('click', close);
   // A tap on the dimmed backdrop closes, a tap inside does not.
   dialog.addEventListener('click', (event) => {

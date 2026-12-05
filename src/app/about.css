@@ -87,6 +87,33 @@ body:has(dialog.about[open]) { overflow: hidden; }
   background: #effcf9;
   font-size: .88rem;
 }
+.about-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #dfe7ea;
+  border-radius: 14px;
+}
+.about-setting p { margin: 0; font-size: .88rem; }
+.about-setting p span { color: var(--muted); font-size: .8rem; }
+.segmented { display: flex; flex: 1 1 250px; padding: 3px; border-radius: 999px; background: #e9eff1; }
+.segmented button {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-weight: 750;
+  font-size: .84rem;
+  white-space: nowrap;
+}
+.segmented button[aria-pressed="true"] { background: #fff; color: var(--teal-dark); box-shadow: 0 1px 4px #0002; }
 .about section { margin-top: 22px; }
 .about h3 { margin: 0 0 8px; font-size: 1.02rem; }
 .about section > p { margin: 6px 0 10px; color: var(--muted); }
@@ -119,16 +146,17 @@ body:has(dialog.about[open]) { overflow: hidden; }
   .about-body { padding-left: 16px; padding-right: 16px; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .info-button { background: #102d2c; border-color: #24524d; color: #8ff0de; }
-  .info-button:hover { background: #143a38; }
-  .link-button { color: #63e6d2; }
-  .about { background: #0f1e25; }
-  .about-head { border-color: #273840; }
-  .about-close { background: #15262e; border-color: #2e4249; }
-  .about-note { background: #102d2c; }
-  .about details { background: #13252d; border-color: #273840; }
-  .about summary::after { color: #63e6d2; }
-  .about details p, .about ul { color: #c4d4d2; }
-  .about a { color: #63e6d2; }
-}
+:where(.dark) .info-button { background: #102d2c; border-color: #24524d; color: #8ff0de; }
+:where(.dark) .info-button:hover { background: #143a38; }
+:where(.dark) .link-button { color: #63e6d2; }
+:where(.dark) .about { background: #0f1e25; }
+:where(.dark) .about-head { border-color: #273840; }
+:where(.dark) .about-close { background: #15262e; border-color: #2e4249; }
+:where(.dark) .about-note { background: #102d2c; }
+:where(.dark) .about details { background: #13252d; border-color: #273840; }
+:where(.dark) .about summary::after { color: #63e6d2; }
+:where(.dark) .about details p, :where(.dark) .about ul { color: #c4d4d2; }
+:where(.dark) .about a { color: #63e6d2; }
+:where(.dark) .about-setting { border-color: #273840; }
+:where(.dark) .segmented { background: #13252d; }
+:where(.dark) .segmented button[aria-pressed="true"] { background: #1f3a40; color: #8ff0de; }
