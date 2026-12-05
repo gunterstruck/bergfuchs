@@ -11,7 +11,7 @@ describe('film narration', () => {
     const texts = Object.values(LINES) as string[];
     for (const text of texts) {
       const file = index[text];
-      expect(file, `keine Aufnahme für „${text}“ – node scripts/build_film_speech.mjs`).toBeTruthy();
+      expect(file, `keine Aufnahme für „${text}“ – node scripts/build_speech.mjs`).toBeTruthy();
       expect(file).toBe(`${createHash('sha256').update(text).digest('hex').slice(0, 16)}.mp3`);
       const path = new URL(file, root);
       expect(existsSync(path)).toBe(true);

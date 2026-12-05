@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_MARKUP } from '../app/markup';
 import { CameraPower } from '../camera/cameraPower';
 import { CourseTracker, type CourseFix } from '../sensors/course';
-import { bikeLines, directionText, speedText } from './bike';
+import { bikeLines, directionText, speedText, voiceButton } from './bike';
 
 const M_PER_LAT = 111_195;
 
@@ -18,6 +18,16 @@ describe('bike mode', () => {
     expect(bikeLines('350 m neben der Tour')).toEqual({ main: '350 m neben der Tour', sub: '' });
     expect(bikeLines('Tourstart 12 km · SW')).toEqual({ main: 'Tourstart 12 km · SW', sub: '' });
     expect(bikeLines(null).main).toBe('Fahrradmodus');
+    // The bend ahead or the wrong direction come first, large.
+    expect(bikeLines('In 40 m scharf links · noch 3,0 km')).toEqual({ main: 'In 40 m scharf links', sub: 'noch 3,0 km' });
+    expect(bikeLines('Falsche Richtung · noch 3,0 km')).toEqual({ main: 'Falsche Richtung', sub: 'noch 3,0 km' });
+  });
+
+  it('has a button for the announcements', () => {
+    expect(APP_MARKUP).toContain('id="bike-voice"');
+    expect(APP_MARKUP).toContain('id="bike-arrow"');
+    expect(voiceButton(true)).toEqual({ text: '🔊', label: 'Ansagen aus' });
+    expect(voiceButton(false)).toEqual({ text: '🔇', label: 'Ansagen an' });
   });
 
   it('gives speed in km/h and says where the direction comes from', () => {

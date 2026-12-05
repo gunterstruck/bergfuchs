@@ -1,6 +1,6 @@
-# Thorsten: die Stimme im Film
+# Thorsten: die Stimme im Film und bei den Ansagen auf der Tour
 
-Die MP3-Dateien unter `public/audio/thorsten/` sind künstlich erzeugte Sprachaufnahmen der festen Sätze aus `src/film/lines.ts`.
+Die MP3-Dateien unter `public/audio/thorsten/` (Film, Sätze aus `src/film/lines.ts`) und `public/audio/kurs/` (Ansagen beim Folgen einer Tour, Sätze aus `src/tour/courseLines.ts`) sind künstlich erzeugte Sprachaufnahmen fester Sätze.
 Sie wurden lokal mit Piper (`piper-tts` 1.3.0) und dem Modell `de_DE-thorsten-high` erzeugt.
 
 - Einstellungen: length_scale 1.04, sentence_silence 0.3, Lautheit auf −16 LUFS angeglichen
@@ -26,7 +26,7 @@ python3 -m venv .piper && .piper/bin/pip install piper-tts==1.3.0
 base=https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx
 curl -fsSLo thorsten.onnx "$base" && curl -fsSLo thorsten.onnx.json "$base.json"
 sha256sum thorsten.onnx thorsten.onnx.json   # mit den Werten oben vergleichen
-PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_film_speech.mjs
+PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_speech.mjs
 ```
 
-Der Generator nimmt alle Sätze aus `src/film/lines.ts`. Vorhandene Aufnahmen bleiben, `FORCE=1` erzeugt alle neu, nicht mehr gebrauchte werden gelöscht. Der Test `src/film/lines.test.ts` meldet Sätze ohne Aufnahme.
+Der Generator nimmt alle Sätze aus `src/film/lines.ts` und `src/tour/courseLines.ts`, jede Gruppe in ihren eigenen Ordner mit eigener `index.json` und einer stillen `ready.mp3`. Vorhandene Aufnahmen bleiben, `FORCE=1` erzeugt alle neu, nicht mehr gebrauchte werden gelöscht. Die Tests `src/film/lines.test.ts` und `src/tour/course.test.ts` melden Sätze ohne Aufnahme.

@@ -4,6 +4,7 @@ import { APP_MARKUP } from '../app/markup';
 import { splitAt, tourScreenPoints } from '../render/tourLayer';
 import type { MapFrame } from '../render/mapView';
 import { drawTourProfile } from './profile';
+import { findTurns, type CourseView } from './course';
 import { TourGeometry, type TourPoint } from './tour';
 import { SHARE_CACHE, tourBarText, tourSummary, tourWhereText } from './tourUi';
 
@@ -34,6 +35,32 @@ describe('tour texts', () => {
     const essen = { lat: 51.41, lon: 7.03 };
     expect(tourBarText(tour, tour.locate(essen.lat, essen.lon), essen)).toBe('Tourstart 526 km · SO');
     expect(tourBarText(tour, null, null)).toBe(tourSummary(tour));
+  });
+});
+
+describe('tour texts while following the tour', () => {
+  const here = { lat: 47.49 + 0.01, lon: 11.1 + east(20) };
+  const position = tour.locate(here.lat, here.lon)!;
+  const view = (state: CourseView['state'], turn: CourseView['turn'] = null): CourseView => ({ state, bearing: 0, turn, offset: position.offset });
+
+  it('names the bend ahead before what is left', () => {
+    const ell = new TourGeometry([{ lat: 47.49, lon: 11.1, ele: null }, { lat: 47.4945, lon: 11.1, ele: null }, { lat: 47.4945, lon: 11.1066, ele: null }]);
+    const turn = findTurns(ell)[0];
+    expect(tourBarText(tour, position, here, view('on', { turn, distance: 42 }))).toBe('In 40 m rechts · noch 1,1 km');
+    expect(tourBarText(tour, position, here, view('on', { turn, distance: 8 }))).toBe('Jetzt rechts · noch 1,1 km');
+    expect(tourBarText(tour, position, here, view('on'))).toBe('noch 1,1 km · ↑ 75 m · ↓ 49 m');
+  });
+
+  it('warns beside the tour and the wrong way round, and says when you are there', () => {
+    expect(tourBarText(tour, position, here, view('off'))).toBe('20 m neben der Tour');
+    expect(tourBarText(tour, position, here, view('wrong-way'))).toBe('Falsche Richtung · noch 1,1 km');
+    expect(tourBarText(tour, position, here, view('arrived'))).toBe('Am Ziel · Tour geschafft');
+    // Before joining the tour, the bar says where it is, as without a course.
+    expect(tourBarText(tour, position, here, view('approach'))).toBe(tourBarText(tour, position, here));
+  });
+
+  it('has the switches for voice and vibration in the tour sheet', () => {
+    for (const id of ['course-voice', 'course-vibrate', 'tour-arrow']) expect(APP_MARKUP).toContain(`id="${id}"`);
   });
 });
 

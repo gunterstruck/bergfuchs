@@ -15,12 +15,30 @@
   backdrop-filter: blur(14px);
   font-variant-numeric: tabular-nums;
 }
+.bike-head { display: flex; align-items: center; gap: 12px; }
+.bike-head > div { flex: 1; min-width: 0; }
+.bike-arrow { flex: none; width: 64px; height: 64px; transition: transform .25s ease-out; }
+.bike-arrow svg { display: block; width: 100%; height: 100%; fill: #ff4d8d; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; }
+.bike-panel.warn { border-color: #fbbf24; }
+.bike-panel.warn .bike-arrow svg { fill: #fbbf24; }
+.bike-panel.warn .bike-main { color: #fde68a; }
 .bike-main { margin: 0; font-size: clamp(1.9rem, 9vw, 2.6rem); font-weight: 850; line-height: 1.1; letter-spacing: -.02em; }
 .bike-sub { margin: 4px 0 0; font-size: clamp(1.15rem, 5.4vw, 1.5rem); font-weight: 750; color: #ffd1e1; }
 .bike-sub:empty { display: none; }
 .bike-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .bike-speed { font-size: clamp(1.3rem, 6vw, 1.7rem); font-weight: 850; color: #83f1df; }
 .bike-direction { flex: 1; min-width: 0; font-size: .78rem; color: #a9bbb8; }
+.bike-voice {
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  border-radius: 999px;
+  border: 1px solid #ffffff40;
+  background: #ffffff14;
+  color: #fff;
+  font-size: 1.2rem;
+}
+.bike-voice[aria-pressed="false"] { opacity: .65; }
 .bike-exit {
   flex: none;
   min-height: 46px;

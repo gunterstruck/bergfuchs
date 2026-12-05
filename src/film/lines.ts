@@ -1,7 +1,7 @@
 /**
  * Everything the film says, as speech bubble and as recorded narration.
- * Pure data without imports: scripts/build_film_speech.mjs reads this file directly with Node.
- * A changed sentence needs a new recording (`node scripts/build_film_speech.mjs`), the test
+ * Pure data without imports: scripts/build_speech.mjs reads this file directly with Node.
+ * A changed sentence needs a new recording (`node scripts/build_speech.mjs`), the test
  * src/film/lines.test.ts reports sentences without one.
  */
 export const LINES = {

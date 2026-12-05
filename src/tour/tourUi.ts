@@ -4,12 +4,16 @@
  */
 import './tour.css';
 import { initialBearing } from '../geo/bearing';
+import { signedAngleDifference } from '../geo/angles';
 import { haversineDistance } from '../geo/distance';
 import { countCached, fetchForOffline, keepStorage, OFFLINE_VIEW, type OfflinePlan } from '../app/offline';
 import type { MapTour } from '../render/tourLayer';
 import { compassName, compassPoint, formatDistance, formatNumber } from '../ui/describe';
 import { parseGpx } from './gpx';
 import { BIKE_START_MARKUP } from './bike';
+import { Course, TURN_WORDS, type CourseState, type CourseView } from './course';
+import { COURSE_ARROW } from './courseArrow';
+import { canVibrate, COURSE_CONTROLS_MARKUP, CourseVoice } from './courseVoice';
 import { drawTourProfile } from './profile';
 import { TourGeometry, type Tour, type TourPosition } from './tour';
 import { TourStore } from './tourStore';
@@ -29,7 +33,7 @@ export const SHARE_CACHE = 'bergfuchs-geteilt-v1';
 
 export const TOUR_BAR_MARKUP = `
     <div class="tour-bar" id="tour-bar" hidden>
-      <button type="button" class="tour-chip" id="tour-chip" aria-label="Tour öffnen"><span class="tour-dot" aria-hidden="true"></span><span id="tour-text"></span></button>
+      <button type="button" class="tour-chip" id="tour-chip" aria-label="Tour öffnen"><span class="tour-dot" aria-hidden="true"></span><span class="tour-arrow" id="tour-arrow" aria-hidden="true">${COURSE_ARROW}</span><span id="tour-text"></span></button>
     </div>`;
 
 export const TOUR_SHEET_MARKUP = `
@@ -44,7 +48,7 @@ export const TOUR_SHEET_MARKUP = `
           <svg id="tour-profile" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Höhenprofil der Tour"></svg>
           <figcaption><span>Start</span><span id="tour-profile-caption">Höhenprofil</span><span>Ziel</span></figcaption>
         </figure>
-        <p class="tour-where" id="tour-where"></p>
+        <p class="tour-where" id="tour-where"></p>${COURSE_CONTROLS_MARKUP}
         <div class="tour-offline">
           <button type="button" class="tour-offline-button" id="tour-offline">Tour offline speichern</button>
           <p class="tour-offline-status" id="tour-offline-status" role="status">Höhen, Ziele und Ortsnamen entlang der ganzen Tour, für unterwegs ohne Netz.</p>
@@ -93,6 +97,8 @@ export interface TourUiHost {
   viewTour(tour: Tour): void;
   /** The saved tours changed; after loading a file, with the tour loaded (or null) and the message. */
   toursChanged(loaded: Tour | null, message: string): void;
+  /** The announcements were switched on or off (the bike panel has a button for it). */
+  voiceChanged?(on: boolean): void;
 }
 
 /** „310 Dateien, 14,2 MB“ */
@@ -109,9 +115,23 @@ export function tourSummary(tour: TourGeometry): string {
   return parts.join(' · ');
 }
 
-/** Text of the bar: what is left on the tour, how far off it you are, or where its start lies. */
-export function tourBarText(tour: TourGeometry, position: TourPosition | null, here: { lat: number; lon: number } | null): string {
+/**
+ * Text of the bar: the bend ahead and what is left on the tour, how far off it you are, or where its
+ * start lies. With `course`, the state of following the tour decides (see course.ts).
+ */
+export function tourBarText(tour: TourGeometry, position: TourPosition | null, here: { lat: number; lon: number } | null, course: CourseView | null = null): string {
   if (!position || !here) return tourSummary(tour);
+  if (course && course.state !== 'approach') {
+    if (course.state === 'arrived') return 'Am Ziel · Tour geschafft';
+    if (course.state === 'off') return `${formatDistance(position.offset)} neben der Tour`;
+    const left = `noch ${formatDistance(tour.rest(position.along).distance)}`;
+    if (course.state === 'wrong-way') return `Falsche Richtung · ${left}`;
+    if (course.turn) {
+      const { turn, distance } = course.turn;
+      const word = TURN_WORDS[turn.kind];
+      return `${distance < 15 ? `Jetzt ${word}` : `In ${formatDistance(distance)} ${word}`} · ${left}`;
+    }
+  }
   if (position.offset <= ON_TOUR) {
     const rest = tour.rest(position.along);
     if (rest.distance < 40) return 'Am Ziel · Tour geschafft';
@@ -149,6 +169,13 @@ export class TourUi {
   /** Last `along` while on the tour: decides between passages and marks what is behind you. */
   private hint: number | null = null;
   private position: TourPosition | null = null;
+  /** Following the active tour: arrow, hints, announcements. */
+  private course: Course | null = null;
+  /** Voice and vibration of the announcements. */
+  readonly voice = new CourseVoice();
+  /** The arrow's angle to where the view looks (degrees, + right), null without one. */
+  private arrowAngle: number | null = null;
+  private arrowKey = '';
   private here: { lat: number; lon: number } | null = null;
   private barText = '';
   private readonly bar = byId('tour-bar');
@@ -193,6 +220,14 @@ export class TourUi {
       if (button.dataset.action === 'delete') this.remove(id);
       else this.activate(this.tourId === id ? null : id);
     });
+    const voice = byId<HTMLInputElement>('course-voice');
+    const vibrate = byId<HTMLInputElement>('course-vibrate');
+    voice.checked = this.voice.settings.voice;
+    vibrate.checked = this.voice.settings.vibrate && canVibrate();
+    vibrate.disabled = !canVibrate();
+    if (!canVibrate()) byId('course-vibrate-note').textContent = ' (kann dieser Browser nicht, etwa Safari auf dem iPhone)';
+    voice.addEventListener('change', () => this.setVoice(voice.checked));
+    vibrate.addEventListener('change', () => this.voice.setVibrate(vibrate.checked));
     if (isAndroid) byId('tour-share-hint').textContent = ' oder, wenn BergFuchs auf dem Startbildschirm liegt, in der Dateien-App „Teilen“ → BergFuchs wählen';
     this.load();
     this.renderLanding();
@@ -206,6 +241,7 @@ export class TourUi {
   private setTour(tour: Tour | null): void {
     this.tourId = tour?.id ?? null;
     this.geometry = tour ? new TourGeometry(tour.points) : null;
+    this.course = this.geometry ? new Course(this.geometry) : null;
     this.hint = null;
     this.position = null;
     this.barText = '';
@@ -312,20 +348,28 @@ export class TourUi {
     }
   }
 
-  /** New position: where it lies on the tour, and the bar. */
-  update(here: { lat: number; lon: number } | null, force = false): void {
+  /**
+   * New position (on every frame): where it lies on the tour, the course with its announcements, and
+   * the bar. `quiet`: nothing is said or vibrated (demo).
+   */
+  update(here: { lat: number; lon: number; accuracy?: number } | null, force = false, quiet = false): void {
     const moved = force || !this.here || !here || this.here.lat !== here.lat || this.here.lon !== here.lon;
     this.here = here ? { lat: here.lat, lon: here.lon } : null;
     const tour = this.geometry;
+    const fresh = Boolean(tour && here && moved);
     if (tour && here && moved) {
       this.position = tour.locate(here.lat, here.lon, this.hint);
       if (this.position && this.position.offset <= ON_TOUR) this.hint = this.position.along;
     } else if (!tour || !here) this.position = null;
     const show = Boolean(tour && this.running() && !this.filming());
-    const text = tour ? tourBarText(tour, this.position, this.here) : '';
+    const events = this.course?.step(this.here, this.position, here?.accuracy ?? 0, Date.now(), fresh) ?? [];
+    if (events.length && show && !quiet) this.voice.announce(events);
+    const course = this.course?.view ?? null;
+    const text = tour ? tourBarText(tour, this.position, this.here, course) : '';
     if (text !== this.barText) {
       this.barText = text;
       byId('tour-text').textContent = text;
+      byId('tour-chip').classList.toggle('warn', course?.state === 'off' || course?.state === 'wrong-way');
       if (!this.sheet.hidden) this.renderSheet();
     }
     if (this.bar.hidden === show) {
@@ -347,6 +391,50 @@ export class TourUi {
   /** What the bar says (empty without a tour); the bike panel shows it large. */
   get text(): string {
     return this.geometry && !this.filming() ? this.barText : '';
+  }
+
+  /** How following the tour stands (null without a tour). */
+  get courseState(): CourseState | null {
+    return this.geometry && !this.filming() ? this.course?.view.state ?? null : null;
+  }
+
+  /** The way on (degrees from north): along the tour, back to it, or to its start; null without. */
+  private wayBearing(): number | null {
+    const tour = this.geometry;
+    const here = this.here;
+    const position = this.position;
+    if (!tour || !here || !position || !this.course || this.filming()) return null;
+    if (this.course.view.state === 'approach' && position.offset > NEAR_TOUR) return initialBearing(here, tour.points[0]);
+    return this.course.view.bearing;
+  }
+
+  /**
+   * Turns the arrow in the tour bar towards the way on, relative to where the view looks (camera:
+   * the direction of the phone; map: the top of the map). Returns the angle (degrees, + right).
+   */
+  pointArrow(heading: number | null): number | null {
+    const bearing = this.wayBearing();
+    const angle = bearing === null || heading === null || !Number.isFinite(heading) ? null : signedAngleDifference(bearing, heading);
+    this.arrowAngle = angle;
+    const key = angle === null ? '' : String(Math.round(angle / 2) * 2);
+    if (key !== this.arrowKey) {
+      this.arrowKey = key;
+      byId('tour-chip').classList.toggle('has-arrow', angle !== null);
+      if (angle !== null) byId('tour-arrow').style.transform = `rotate(${key}deg)`;
+    }
+    return angle;
+  }
+
+  /** The last angle of the arrow (the bike panel shows it large). */
+  get angle(): number | null {
+    return this.arrowAngle;
+  }
+
+  /** Voice on or off, from the sheet or the bike panel; on, in the tap, it may speak from now on. */
+  setVoice(on: boolean): void {
+    this.voice.setVoice(on);
+    byId<HTMLInputElement>('course-voice').checked = on;
+    this.host.voiceChanged?.(on);
   }
 
   /** The active tour for the camera image: its shape, an id that changes with it, and what is behind you. */

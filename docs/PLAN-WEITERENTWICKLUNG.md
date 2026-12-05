@@ -86,6 +86,8 @@ Hinweis zu Komoot: Eigene geplante Touren lassen sich als GPX herunterladen (App
 - **Ehrliche Grenzen:** Echte Abbiegehinweise wie im Auto gehen nicht, weil eine GPX-Datei nur die Linie enthält und keine Kreuzungen kennt. Eine Web-App bekommt bei gesperrtem Bildschirm kein GPS, Führung klappt also nur mit eingeschaltetem Bildschirm (siehe Schritt 1).
 - Auf dem Rad gehört das Handy in eine Halterung; in der Hand halten ist auch auf dem Fahrrad verboten.
 
+**Status:** umgesetzt in Prototyp 0.18: Pfeil zum Weiterweg in der Tourleiste und groß im Fahrradmodus, gedreht gegen Blick- oder Fahrtrichtung. Warnung ab 40 m neben der Tour (mit Rücksicht auf die GPS-Genauigkeit, erst nach 4 s), „Wieder auf der Tour“, Hinweise vor deutlichen Knicken der Linie (halb, normal, scharf, umkehren; etwa 8 s vorher), falsche Richtung, Ankunft. Zwölf Ansagen von Thorsten, vorab mit Piper aufgenommen und offline vorgehalten, dazu Vibrationsmuster; beides im Tourblatt abschaltbar, die Stimme auch im Fahrradmodus. Die Grenzen stehen im Tourblatt und im Info-Fenster. Nebenbei: Am Wendepunkt einer Hin-und-zurück-Tour geht es jetzt mit dem Rückweg weiter.
+
 ## Schritt 7: Fernsicht (mittel, Grundsatzentscheidung nötig)
 
 Die Wetterangabe, die für BergFuchs wirklich zählt: „Heute bis etwa 40 km Sicht, die Alpen sind zu sehen“ oder „Gipfel in Wolken“.
