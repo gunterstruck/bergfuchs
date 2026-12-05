@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.18';
+export const APP_VERSION = 'Prototyp 0.19';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -48,6 +48,9 @@ export const ABOUT_MARKUP = `
         ${faq('Ein Gipfel fehlt oder hat keinen Namen.',
           'BergFuchs zeigt nur, was von deinem Standort aus sichtbar ist. Im Flachland verdecken oft Bäume und Häuser, die das Höhenmodell nicht kennt. Die Namen stammen aus Wikidata, um Garmisch zusätzlich aus OpenStreetMap; kleine Kuppen fehlen dort manchmal.',
           'Fehlt dir etwas, leg es selbst an: Lupe, Namen eingeben, „selbst anlegen“ und die Kuppe im Bild antippen. Eigene Ziele haben einen Stern.')}
+        ${faq('Sieht man heute die Alpen?',
+          'BergFuchs rechnet mit dem Gelände, nicht mit dem Wetter. „Frei sichtbar“ im Info-Blatt heißt: Kein Hang steht davor. Ob Dunst, Hochnebel oder Wolken den Blick nehmen oder der Gipfel in Wolken steckt, weiß BergFuchs nicht.',
+          'Darum steht im Info-Blatt jedes Ziels der Link „Sicht und Wolken beim DWD“. Er führt zur Seite des Deutschen Wetterdienstes mit Vorhersage, Satellitenbild und Wetterkameras. Er öffnet sich erst, wenn du ihn antippst, und nimmt weder deinen Standort noch das Ziel mit. Eine eigene Wetterabfrage macht BergFuchs nicht, so bleibt dein Standort auf dem Gerät.')}
         ${faq('Einen Berg suchen und hinfinden',
           'Die Lupe durchsucht alle Ziele im Umkreis von 100 km. Du kannst auch über das Mikrofon deiner Tastatur sprechen, ganze Sätze und ungefähre Aussprache sind kein Problem.',
           'Tippst du einen Treffer an, zeigt ein Pfeil am Bildrand, wohin du dich drehen musst. Unter Android vibriert das Handy, sobald das Ziel im Bild ist.')}
@@ -107,7 +110,7 @@ export const ABOUT_MARKUP = `
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
           'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
         ${faq('Welche Knöpfe führen zu anderen Diensten?',
-          'Nur Links, die du selbst antippst: Wikipedia und OpenStreetMap im Info-Blatt eines Ziels, die Quellenangaben, GitHub und E-Mail. Ab dann gelten die Regeln des jeweiligen Anbieters.',
+          'Nur Links, die du selbst antippst: Wikipedia, OpenStreetMap und „Sicht und Wolken beim DWD“ (Deutscher Wetterdienst) im Info-Blatt eines Ziels, die Quellenangaben, GitHub und E-Mail. Ab dann gelten die Regeln des jeweiligen Anbieters.',
           '„Weitergeben“ und „Messpunkt speichern“ erzeugen QR-Codes, Links und Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
       </section>

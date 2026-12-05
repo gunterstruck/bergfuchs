@@ -8,6 +8,7 @@ import { TRANSFER_MARKUP } from '../share/transferUi';
 import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
 import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
 import { NIGHT_CONTROLS_MARKUP } from '../sky/nightSettings';
+import { WEATHER_LINK, WEATHER_URL } from '../ui/describe';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -107,6 +108,7 @@ export const APP_MARKUP = `
       </header>
       <dl class="facts" id="info-facts"></dl>
       <p class="sight" id="info-sight"></p>
+      <p class="info-weather" id="info-weather">Dunst, Nebel und Wolken kennt das Höhenmodell nicht. <a href="${WEATHER_URL}" target="_blank" rel="noreferrer">${WEATHER_LINK} ↗</a></p>
       <figure class="section-figure">
         <svg id="info-section" viewBox="0 0 320 120" preserveAspectRatio="none" role="img" aria-label="Geländeschnitt von dir zum Ziel, Erdkrümmung eingerechnet"></svg>
         <figcaption><span id="info-section-left">Du</span><span id="info-section-caption">Geländeschnitt</span><span id="info-section-right"></span></figcaption>
