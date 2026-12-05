@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.12';
+export const APP_VERSION = 'Prototyp 0.13';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -55,14 +55,18 @@ export const ABOUT_MARKUP = `
           'Legst du das Handy flach hin, wird aus dem Kamerabild eine Reliefkarte in deiner Blickrichtung: Gelände, Ziele, Ortsnamen, die Linie zu deinem Ziel und deine Tour. Zwei Finger zoomen. Der Knopf unten rechts schaltet auch von Hand um. Straßen und Wege zeigt die Karte nicht.')}
         ${faq('Eine Tour ansehen (GPX)',
           'Auf der Startseite „Tour aus GPX-Datei laden“ oder unterwegs oben der Knopf mit der Wegelinie. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“. Liegt BergFuchs auf dem Android-Startbildschirm, geht auch „Teilen“ → BergFuchs in der Dateien-App.',
-          'Die Reliefkarte zeigt die Tour mit Start und Ziel, das schon gelaufene Stück blasser. Die Leiste oben sagt, wie viele Kilometer und Höhenmeter noch vor dir liegen; antippen öffnet das Höhenprofil mit „Du bist hier“. BergFuchs plant keine Wege, er zeigt deine Tour in der Landschaft. Die Touren bleiben auf dem Gerät.')}
+          'Die Reliefkarte zeigt die Tour mit Start und Ziel, das schon gelaufene Stück blasser. Im Kamerabild liegt sie als Linie auf dem Gelände: durchgezogen, wo du sie sehen kannst, gestrichelt, wo ein Hang oder Grat davor liegt. Die Leiste oben sagt, wie viele Kilometer und Höhenmeter noch vor dir liegen; antippen öffnet das Höhenprofil mit „Du bist hier“. BergFuchs plant keine Wege, er zeigt deine Tour in der Landschaft. Die Touren bleiben auf dem Gerät.')}
+        ${faq('Mit dem Fahrrad unterwegs',
+          'Im Tourblatt „Fahrradmodus“ wählen. Dann bleibt die Karte, auch wenn das Handy am Lenker kippt, die Kamera ist aus und der Bildschirm bleibt an. Unten stehen groß der Rest der Tour, die Höhenmeter und deine Geschwindigkeit.',
+          'Sobald du fährst, dreht sich die Karte mit der Fahrtrichtung aus dem GPS; im Stand und beim Schieben nimmt BergFuchs den Kompass. Am Lenker stören Rahmen und Motor den Kompass oft, darum ist die Fahrtrichtung verlässlicher. „Beenden“ führt zurück.')}
         ${faq('Eigene Ziele aufs andere Handy bringen',
           'In der Suche unten gibt „Exportieren“ deine eigenen Ziele als kleine Datei weiter, etwa per AirDrop, Nachricht oder Mail. Auf dem anderen Gerät liest „Importieren“ sie ein. Doppelte Ziele werden übersprungen.')}
         ${faq('Ohne Netz unterwegs',
-          'Vor der Tour unter ⚙ „Umgebung offline speichern“ tippen. Dann liegen Höhen, Ziele und Ortsnamen der Gegend auf dem Gerät.',
+          'Mit Tour: im Tourblatt oder auf der Startseite „Tour offline speichern“ tippen. Dann liegen Höhen, Ziele und Ortsnamen entlang der ganzen Tour auf dem Gerät, mit der vollen Fernsicht von jedem Punkt; für eine Tagestour meist 10 bis 20 MB. Ohne Tour: unter ⚙ „Umgebung offline speichern“ für die Gegend, in der du gerade bist.',
+          'BergFuchs bittet den Browser dabei, die Daten nicht von selbst zu löschen, wenn der Speicher knapp wird.',
           'Auf dem iPhone BergFuchs über „Teilen“ → „Zum Home-Bildschirm“ hinzufügen. Sonst löscht Safari gespeicherte Daten nach sieben Tagen ohne Besuch.')}
         ${faq('Wie spart BergFuchs Akku?',
-          'Die Kamera läuft nur, wenn ihr Bild gebraucht wird. Liegt das Handy flach und zeigt die Karte, geht sie nach gut zwei Sekunden aus. Wechselst du in eine andere App, ebenfalls. Hältst du das Handy zwei Minuten völlig still, bleibt das letzte Bild stehen und die Kamera pausiert; eine Bewegung oder ein Tipp weckt sie wieder. Das schont Akku und hält das Handy kühler.',
+          'Die Kamera läuft nur, wenn ihr Bild gebraucht wird. Liegt das Handy flach und zeigt die Karte, geht sie nach gut zwei Sekunden aus, im Fahrradmodus sofort. Wechselst du in eine andere App, ebenfalls. Hältst du das Handy zwei Minuten völlig still, bleibt das letzte Bild stehen und die Kamera pausiert; eine Bewegung oder ein Tipp weckt sie wieder. Das schont Akku und hält das Handy kühler.',
           'In Kamera und Karte bleibt der Bildschirm an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus. Im Energiesparmodus kann das Handy das Wachhalten verweigern, dann sagt BergFuchs Bescheid.')}
         ${faq('Ausprobieren ohne Berge',
           '„Am Schreibtisch testen“ auf der Startseite zeigt acht Orte, von Garmisch bis zum Brocken, ohne Kamera und Sensoren. Den Rundgang mit Erklärungen zeigt der Film.')}
@@ -72,7 +76,7 @@ export const ABOUT_MARKUP = `
         <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
-          'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau.',
+          'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau. Speicherst du eine Tour offline, sieht er ebenso grob, durch welche Gegend sie führt; die Tour selbst bleibt auf dem Gerät.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
           'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung und die gewählte Darstellung (hell oder dunkel), im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}

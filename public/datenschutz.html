@@ -43,6 +43,7 @@
     <li>Der <b>Standort</b> bestimmt, welche Höhen- und Gipfeldaten geladen werden und wo die Gratlinie liegt. Er wird nicht übertragen und nicht gespeichert.</li>
     <li>Die <b>Startseite</b> fragt nie nach dem Standort. Hast du ihn BergFuchs schon früher erlaubt, berechnet sie damit auf dem Gerät die Zeit für Sonnenauf- oder -untergang und die Farben des Himmels. Ohne Freigabe nimmt sie dafür die Mitte Deutschlands. Auch hier wird nichts gespeichert oder übertragen.</li>
     <li>Die <b>Sensordaten</b> bestimmen die Blickrichtung. Sie bleiben im Arbeitsspeicher und werden nicht übertragen.</li>
+    <li>Im <b>Fahrradmodus</b> rechnet BergFuchs aus den letzten GPS-Positionen der vergangenen Sekunden Geschwindigkeit und Fahrtrichtung, nur im Arbeitsspeicher. Eine Strecke wird nicht aufgezeichnet.</li>
   </ul>
   <p>Die Freigaben kannst du jederzeit in den Einstellungen des Browsers oder Geräts entziehen. Die Demo „Am Schreibtisch testen“ und der Film brauchen keine dieser Freigaben.</p>
 
@@ -53,13 +54,13 @@
     <li>die <b>Touren</b>, die du aus GPX-Dateien geladen hast (Name und Strecke mit Höhen, vereinfacht), und welche davon gerade angezeigt wird,</li>
     <li>die <b>Korrektur der Ausrichtung</b> je Bildschirmausrichtung,</li>
     <li>deine Wahl der <b>Darstellung</b> (hell oder dunkel), falls du nicht „Automatisch“ gewählt hast,</li>
-    <li>die App selbst und die geladenen <b>Höhen-, Gipfel- und Ortsdaten</b>, damit BergFuchs auch offline funktioniert.</li>
+    <li>die App selbst und die geladenen <b>Höhen-, Gipfel- und Ortsdaten</b>, damit BergFuchs auch offline funktioniert. Beim Offline-Speichern bittet BergFuchs den Browser, diese Daten nicht von selbst zu löschen, wenn der Speicher knapp wird.</li>
   </ul>
   <p>Diese Daten verlassen dein Gerät nicht. Du entfernst sie, indem du die Websitedaten von BergFuchs im Browser löschst.</p>
 
   <h2>5. Hosting und Abruf der Daten</h2>
   <p>Die Anwendung und ihre Daten werden über <a href="https://vercel.com" target="_blank" rel="noreferrer">Vercel</a> (Vercel Inc.) ausgeliefert. Beim Abruf verarbeitet Vercel technisch notwendige Zugriffsdaten wie IP-Adresse, Zeitpunkt und angeforderte Datei, um die Anwendung bereitzustellen. Für den Betrieb bei Vercel gilt dessen <a href="https://vercel.com/legal/dpa" target="_blank" rel="noreferrer">Data Processing Addendum</a>; Übermittlungen aus der EU erfolgen danach auf Grundlage der EU-Standardvertragsklauseln.</p>
-  <p>BergFuchs lädt Höhen, Gipfel und Ortsnamen stückweise für deine Umgebung, ausschließlich von diesem Server. Aus den abgerufenen Dateien lässt sich daher ablesen, in welcher Gegend du ungefähr bist, auf einige Kilometer genau – so wie bei jeder Kartenanwendung. Diese Zugriffsdaten wertet der Betreiber nicht aus und führt sie nicht mit anderen Daten zusammen.</p>
+  <p>BergFuchs lädt Höhen, Gipfel und Ortsnamen stückweise für deine Umgebung, ausschließlich von diesem Server. Aus den abgerufenen Dateien lässt sich daher ablesen, in welcher Gegend du ungefähr bist, auf einige Kilometer genau – so wie bei jeder Kartenanwendung. Speicherst du eine Tour offline, ruft BergFuchs die Stücke entlang der Tour ab; daraus lässt sich ebenso grob ablesen, durch welche Gegend die Tour führt. Die Tour selbst wird nicht übertragen. Diese Zugriffsdaten wertet der Betreiber nicht aus und führt sie nicht mit anderen Daten zusammen.</p>
   <p>Rechtsgrundlage ist das berechtigte Interesse an einer sicheren und funktionierenden Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO).</p>
 
   <h2>6. Keine Cookies, keine Analyse, keine Dritten</h2>

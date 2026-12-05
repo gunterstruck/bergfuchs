@@ -3,6 +3,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
 import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
+import { BIKE_PANEL_MARKUP } from '../tour/bike';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -139,6 +140,7 @@ export const APP_MARKUP = `
       <span id="heading-chip">–°</span>
       <button type="button" class="icon-button map-toggle" id="map-toggle" aria-pressed="false" aria-label="Karte zeigen"></button>
     </div>
+    ${BIKE_PANEL_MARKUP.trim()}
     <details class="attribution" id="attribution">
       <summary>© OpenStreetMap · Wikidata · Höhen: Mapterhorn u. a.</summary>
       <div id="attribution-list"></div>

@@ -32,8 +32,9 @@ import { fromLocal } from './terrain/reliefMap';
 import { apparentElevation } from './terrain/geodesy';
 import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
-import { packTilesAround } from './terrain/tileSource';
 import { poiTilesAround } from './peaks/loadPeaks';
+import { fetchForOffline, keepStorage, offlinePlan, spotsAlong, TOUR_SPOT_SPACING, type OfflinePlan } from './app/offline';
+import type { TourGeometry } from './tour/tour';
 import { cleanName, OwnTargetStore, ownTargetToPeak, parseOwnTargets, serializeOwnTargets, type OwnTarget } from './peaks/ownTargets';
 import { nameFromQuery, searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, Place, ReferencePlace } from './types';
@@ -42,6 +43,11 @@ import { renderInfo, renderResults, setResultVisibility, type InfoView, type Res
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
 import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.worker';
 import { TourUi } from './tour/tourUi';
+import { sightSamples, type SightSamples } from './tour/tourSight';
+import { drawTourInCamera } from './render/tourCamera';
+import type { PathSight } from './terrain/pathSight';
+import { bikeLines, directionText, speedText } from './tour/bike';
+import { CourseTracker } from './sensors/course';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
@@ -102,7 +108,10 @@ const autoFilter = new OffsetFilter();
 const poseSmoother = new PoseSmoother();
 const ownStore = new OwnTargetStore();
 // Tours from GPX files: bar, sheet and the line on the map (src/tour).
-const tours = new TourUi({ showToast, showSheet, closeSheets, onLayout: () => undefined }, cameraScreen, isAndroid());
+const tours = new TourUi({ showToast, showSheet, closeSheets, onLayout: () => undefined, planOffline: planTourOffline, startBike: () => setBike(true) }, cameraScreen, isAndroid());
+const bikePanel = byId<HTMLElement>('bike-panel');
+// Bike mode: speed and direction of travel from GPS.
+const courseTracker = new CourseTracker();
 
 interface State {
   running: boolean;
@@ -149,6 +158,10 @@ interface State {
   mapRadius: number;
   /** Smoothed direction of the screen top (sensor, before corrections); null until known. */
   mapHeading: number | null;
+  /** Bike mode: map fixed, camera off, large panel. */
+  bike: boolean;
+  /** Bike mode: the shown direction of travel from GPS, eased; null while it does not count. */
+  bikeHeading: number | null;
 }
 
 type ViewMode = 'camera' | 'map';
@@ -205,6 +218,8 @@ const state: State = {
   viewChoice: null,
   mapRadius: 4_000,
   mapHeading: null,
+  bike: false,
+  bikeHeading: null,
 };
 
 let horizonClient: HorizonClient | null = null;
@@ -224,6 +239,8 @@ const screenWake = new ScreenWake((problem) => state.demo ? undefined : showToas
   ? 'Dieser Browser kann den Bildschirm nicht wach halten. Er geht nach der eingestellten Zeit aus.'
   : 'Der Bildschirm kann ausgehen: Das Handy erlaubt gerade kein Wachhalten, etwa im Energiesparmodus.', 6_000));
 let stopLocation: () => void = () => undefined;
+/** The card shows a location error that a later fix clears (not a denied permission). */
+let locationLapse = false;
 let stopOrientation: () => void = () => undefined;
 let detachGestures: () => void = () => undefined;
 let frameHandle = 0;
@@ -231,6 +248,10 @@ let toastTimer = 0;
 /** When the live view was started, for hints that only make sense after a while. */
 let startedAt = 0;
 const captureCanvas = document.createElement('canvas');
+/** The active tour seen from where you are (camera image), and what was asked for last. */
+let tourSight: { id: string; samples: SightSamples; sight: PathSight | null; ms: number } | null = null;
+let tourSightAsked: { id: string; horizon: HorizonResult; at: { lat: number; lon: number }; time: number } | null = null;
+let tourSightPending = false;
 const mapHeadingFilter = new OneEuroFilter(0.8, 0.15, 1, 360);
 
 // ---------- helpers ----------
@@ -270,7 +291,7 @@ function sourceSize(): { width: number; height: number } {
 /** Switches the camera off in the map, in the background and after a long rest, and on again. */
 function syncCamera(now: number): void {
   if (state.demo || !cameraReady || !state.running) return;
-  const reason = cameraPower.pauseReason(now, state.view, document.hidden);
+  const reason = cameraPower.pauseReason(now, state.view, document.hidden, state.bike);
   if (reason) {
     if (cameraStream) pauseCamera(reason);
     else if (cameraPaused) cameraPaused = reason;
@@ -479,48 +500,70 @@ async function maybeUpdateHorizon(): Promise<void> {
 }
 
 /**
- * Fetches every terrain and label tile the current location needs, so the service worker keeps
- * them (CacheFirst) for use without network, e.g. before a hike.
+ * Fetches every terrain, label and place-name tile the current location needs, so the service worker
+ * keeps them for use without network, e.g. before a hike (src/app/offline.ts).
  */
 async function saveOffline(): Promise<void> {
   const region = state.region;
   const location = state.horizonAt ?? state.location;
-  if (!region || !location) {
+  const plan = region && location ? offlinePlan(region, [location]) : null;
+  if (!plan) {
     showToast('Erst den Standort bestimmen, dann speichern.');
     return;
   }
-  const urls = [
-    `${region.terrain}manifest.json`,
-    `${region.pois}index.json`,
-    ...packTilesAround(region.manifest, location.lat, location.lon, 150_000).map((tile) => `${region.terrain}${tile.z}/${tile.x}/${tile.y}.dem`),
-    ...poiTilesAround(region.poiStore.index, location.lat, location.lon, 100_000).map(({ x, y }) => region.poiStore.tileUrl(x, y)),
-    // Place names: all cities and towns, and the villages as far as the map names them.
-    ...(region.placeStore && region.places ? [
-      `${region.places}index.json`,
-      region.placeStore.majorUrl,
-      ...poiTilesAround(region.placeStore.index, location.lat, location.lon, 30_000).map(({ x, y }) => region.placeStore!.tiles.tileUrl(x, y)),
-    ] : []),
-  ];
-  let done = 0;
-  let bytes = 0;
-  let failed = 0;
-  const queue = [...urls];
-  const worker = async () => {
-    for (let url = queue.shift(); url; url = queue.shift()) {
-      try {
-        const response = await fetch(url);
-        if (response.ok) bytes += (await response.arrayBuffer()).byteLength;
-        else failed += 1;
-      } catch {
-        failed += 1;
-      }
-      done += 1;
-      if (done % 25 === 0) showToast(`Offline speichern … ${done}/${urls.length}`);
-    }
-  };
-  showToast(`Offline speichern … 0/${urls.length}`);
-  await Promise.all(Array.from({ length: 6 }, worker));
-  showToast(failed ? `${failed} von ${urls.length} Dateien fehlen, bitte mit Netz wiederholen.` : `Umgebung offline gespeichert · ${urls.length} Dateien, ${(bytes / 1e6).toFixed(1)} MB`);
+  void keepStorage();
+  showToast(`Offline speichern … 0/${plan.urls.length}`);
+  const result = await fetchForOffline(plan.urls, (done, total) => { if (done % 25 === 0) showToast(`Offline speichern … ${done}/${total}`); });
+  showToast(result.failed ? `${result.failed} von ${result.files} Dateien fehlen, bitte mit Netz wiederholen.` : `Umgebung offline gespeichert · ${result.files} Dateien, ${(result.bytes / 1e6).toFixed(1)} MB`);
+}
+
+/** The files a tour needs without network: spots every kilometre, each with the full far view if it fits. */
+async function planTourOffline(tour: TourGeometry): Promise<OfflinePlan | string> {
+  try {
+    await loadStaticData();
+  } catch {
+    return 'Die Übersicht der Daten ließ sich nicht laden. Bitte mit Netz noch einmal versuchen.';
+  }
+  const spots = spotsAlong(tour.length, (along) => tour.at(along));
+  const region = spots.map((spot) => regionFor(state.regions, spot)).find((found) => found !== null);
+  if (!region) return 'Die Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat.';
+  return offlinePlan(region, spots, TOUR_SPOT_SPACING)
+    ?? `Die Tour ist zu lang, um sie auf einmal offline zu speichern (${formatDistance(tour.length)}). Lade sie in Etappen als eigene Touren.`;
+}
+
+/**
+ * Asks the worker how the active tour lies in the terrain: for each new horizon or tour, and when
+ * you have walked on (the near part of the line must start at your feet).
+ */
+function refreshTourSight(now: number): void {
+  const active = tours.cameraTour();
+  if (!active) tourSight = null;
+  const horizon = state.horizon;
+  const here = state.location ?? state.horizonAt;
+  if (!active || !here || !horizon || !horizonClient || tourSightPending) return;
+  const last = tourSightAsked;
+  if (last && last.id === active.id && last.horizon === horizon && (haversineDistance(last.at, here) < 15 || now - last.time < 1_500)) return;
+  const at = { lat: here.lat, lon: here.lon };
+  tourSightAsked = { id: active.id, horizon, at, time: now };
+  const samples = sightSamples(active.geometry, at);
+  if (!samples.count) {
+    tourSight = { id: active.id, samples, sight: null, ms: 0 };
+    return;
+  }
+  tourSightPending = true;
+  horizonClient.pathSight(at, samples.lat, samples.lon)
+    .then((result) => {
+      if (state.running) tourSight = { id: active.id, samples, sight: result.sight, ms: result.ms };
+    })
+    .catch(() => { tourSightAsked = null; })
+    .finally(() => { tourSightPending = false; });
+}
+
+function drawCameraTour(ctx: CanvasRenderingContext2D, pose: Pose, intrinsics: Intrinsics, width: number, height: number): void {
+  const active = tours.cameraTour();
+  const sight = tourSight;
+  if (!active || !sight?.sight || sight.id !== active.id) return;
+  drawTourInCamera(ctx, { along: sight.samples.along, start: sight.samples.start, ...sight.sight, done: active.done }, pose, intrinsics, width, height);
 }
 
 // ---------- automatic alignment ----------
@@ -728,10 +771,12 @@ function frame(now: number): void {
 
   updateView();
   tours.update(state.location);
+  refreshTourSight(now);
   cameraPower.notePose(now, currentSensorPose());
   syncCamera(now);
   if (state.view === 'map') {
     drawMapView();
+    updateBikePanel();
     updateBanner();
     if (!debugPanel.hidden && Math.floor(now / 250) !== Math.floor((now - dt) / 250)) renderDebug(now);
     return;
@@ -753,6 +798,7 @@ function frame(now: number): void {
     const pose = effectivePose(sensor);
     if (state.horizon) {
       drawRidgeOverlay(ctx, state.horizon.horizon, pose, intrinsics, width, height, lineMode(now), { ...DEFAULT_OVERLAY_STYLE, alpha: Number(alphaInput.value), ridgeAlpha: Number(alphaInput.value) * 0.62 });
+      drawCameraTour(ctx, pose, intrinsics, width, height);
       drawDetectedSkyline(ctx, intrinsics, pose);
     }
     visible = updateLabels(pose, intrinsics, width, height);
@@ -812,7 +858,7 @@ function renderDebug(now: number): void {
     ? `${autoFilter.isLocked(now) ? '🔒 ' : ''}${align.reason} · ${(align.coverage * 100).toFixed(0)} % · ${align.cost.toFixed(1)} px · ${state.lastAlignMs.toFixed(0)} ms`
     : autoAlignInput.checked ? (deviceIsSteady() ? 'wartet' : 'Gerät ruhig halten') : 'aus';
   const t = state.horizon?.timings;
-  byId('perf-value').textContent = `${t ? `${(t.load + t.horizon + t.pois).toFixed(0)} ms` : state.horizonPending ? 'rechnet …' : '–'} · ${state.fps.toFixed(0)} fps`;
+  byId('perf-value').textContent = `${t ? `${(t.load + t.horizon + t.pois).toFixed(0)} ms` : state.horizonPending ? 'rechnet …' : '–'} · ${state.fps.toFixed(0)} fps${tourSight?.sight ? ` · Tour ${tourSight.samples.count} P. ${tourSight.ms.toFixed(0)} ms` : ''}`;
   byId('camera-value').textContent = `${cameraLabel()}${screenWake.active ? ' · Bildschirm bleibt an' : ''}`;
   byId('offset-output').textContent = signed(state.alignment.heading);
   byId('pitch-output').textContent = signed(state.alignment.pitch);
@@ -855,7 +901,47 @@ function updateView(): void {
       state.viewChoice = null;
     }
   }
-  setView(state.viewChoice ?? tiltView);
+  // On the handlebar the tilt changes all the time: the map stays.
+  setView(state.bike ? 'map' : state.viewChoice ?? tiltView);
+}
+
+/** Bike mode on or off: the map stays whatever the tilt, the camera goes off at once, a large panel. */
+function setBike(on: boolean): void {
+  if (state.bike === on) return;
+  state.bike = on;
+  state.bikeHeading = null;
+  cameraScreen.classList.toggle('bike-mode', on);
+  bikePanel.hidden = !on;
+  if (on) {
+    closeSheets();
+    stopPlacing();
+    mapHintShown = true;
+    showToast('Fahrradmodus: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm bleibt an. Beim Fahren dreht sich die Karte mit der Fahrtrichtung.', 7_000);
+  } else state.viewChoice = null;
+  updateView();
+  bikeShown = '';
+  updateBikePanel();
+}
+
+let bikeShown = '';
+
+function updateBikePanel(): void {
+  if (!state.bike) return;
+  const { main, sub } = bikeLines(tours.text || null);
+  const speed = speedText(state.demo ? null : courseTracker.speed(Date.now()));
+  const direction = directionText(state.bikeHeading !== null);
+  const key = `${main}|${sub}|${speed}|${direction}`;
+  if (key === bikeShown) return;
+  bikeShown = key;
+  byId('bike-main').textContent = main;
+  byId('bike-sub').textContent = sub;
+  byId('bike-speed').textContent = speed;
+  byId('bike-direction').textContent = direction;
+}
+
+/** The map is drawn larger in bike mode: names, symbols and the tour line, readable at arm's length. */
+function mapScale(): number {
+  return state.bike ? 1.3 : 1;
 }
 
 function setView(view: ViewMode): void {
@@ -883,6 +969,13 @@ function setView(view: ViewMode): void {
 
 /** Direction at the top of the map, with the same corrections as the camera (manual and automatic). */
 function currentMapHeading(): number | null {
+  // Riding: the direction of travel from GPS, eased so the map turns smoothly between fixes.
+  const course = state.bike && !state.demo ? courseTracker.course(Date.now()) : null;
+  if (course !== null) {
+    state.bikeHeading = state.bikeHeading === null ? course : normalizeDegrees(state.bikeHeading + signedAngleDifference(course, state.bikeHeading) * 0.08);
+    return state.bikeHeading;
+  }
+  state.bikeHeading = null;
   const sensor = currentSensorPose();
   if (state.demo || state.mapHeading === null) return sensor ? effectivePose(sensor).heading : null;
   return normalizeDegrees(state.mapHeading + state.alignment.heading + state.autoShown.heading);
@@ -892,10 +985,14 @@ function currentMapFrame(): MapFrame | null {
   const location = state.location;
   const heading = currentMapHeading();
   if (!location || heading === null) return null;
-  const { width, height } = viewSize();
+  const scale = mapScale();
+  const view = viewSize();
+  const width = view.width / scale;
+  const height = view.height / scale;
   const origin = mapOrigin(width, height);
   const screenTop = cameraScreen.getBoundingClientRect().top;
-  const below = (element: HTMLElement) => (element.hidden ? 0 : element.getBoundingClientRect().bottom - screenTop);
+  const below = (element: HTMLElement) => (element.hidden ? 0 : Math.max(0, element.getBoundingClientRect().bottom - screenTop));
+  const floor = (state.bike ? bikePanel : cameraFooter).getBoundingClientRect().top - screenTop;
   return {
     width,
     height,
@@ -904,8 +1001,8 @@ function currentMapFrame(): MapFrame | null {
     heading,
     mpp: state.mapRadius / (Math.min(width, height) / 2),
     center: { lat: location.lat, lon: location.lon },
-    top: Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner)) + 4,
-    bottom: cameraFooter.getBoundingClientRect().top - screenTop - 4,
+    top: (Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner)) + 4) / scale,
+    bottom: (floor - 4) / scale,
   };
 }
 
@@ -991,6 +1088,8 @@ function maybeRequestRelief(frame: MapFrame): void {
 function drawMapView(): void {
   const { width, height } = viewSize();
   const ctx = resizeCanvas(mapCanvas, width, height);
+  const scale = mapScale();
+  if (scale !== 1) ctx.scale(scale, scale);
   const frame = currentMapFrame();
   if (!frame) {
     ctx.fillStyle = '#0e1a17';
@@ -1547,7 +1646,7 @@ async function importOwnTargets(file: File): Promise<void> {
 function onTap(x: number, y: number): void {
   if (state.view === 'map') {
     const rect = cameraScreen.getBoundingClientRect();
-    void onMapTap(x - rect.left, y - rect.top);
+    void onMapTap((x - rect.left) / mapScale(), (y - rect.top) / mapScale());
     return;
   }
   if (state.placing) {
@@ -1653,11 +1752,24 @@ async function start(demo: DemoSpot | null): Promise<void> {
     stopLocation = watchLocation(
       (reading) => {
         state.location = reading;
+        // A fix after a lapse (tunnel, forest): the location is back, the card goes.
+        if (locationLapse) {
+          locationLapse = false;
+          permissionCard.hidden = true;
+        }
+        courseTracker.push({ lat: reading.lat, lon: reading.lon, time: reading.timestamp, accuracy: reading.accuracy, speed: reading.speed ?? null, heading: reading.heading ?? null });
         // A rough fix is plenty for the declination (it changes by ~1° per 100 km).
         updateDeclination(reading);
         void maybeUpdateHorizon();
       },
-      (message) => showError(message),
+      (message, code) => {
+        // Denied: nothing works. A lapse after a first fix only gets a hint; the watch keeps trying.
+        if (code !== 1 && state.location) showToast(`${message} BergFuchs versucht es weiter.`, 5_000);
+        else {
+          locationLapse = code !== 1;
+          showError(message);
+        }
+      },
     );
     const cameraPromise = startRearCamera(video);
     const allowed = await orientationPermission;
@@ -1700,6 +1812,7 @@ function close(): void {
   freezeCanvas.hidden = true;
   screenWake.disable();
   stopLocation();
+  locationLapse = false;
   stopOrientation();
   detachGestures();
   alignmentWorker?.terminate();
@@ -1722,6 +1835,8 @@ function close(): void {
   clearTarget();
   stopPlacing();
   closeSheets();
+  setBike(false);
+  courseTracker.reset();
   tiltView = 'camera';
   state.viewChoice = null;
   setView('camera');
@@ -1730,6 +1845,8 @@ function close(): void {
   if (relief?.bitmap instanceof ImageBitmap) relief.bitmap.close();
   relief = null;
   mapHits = [];
+  tourSight = null;
+  tourSightAsked = null;
   autoFilter.reset();
   state.autoShown = { heading: 0, pitch: 0, roll: 0 };
   labelLayer.clear();
@@ -1796,6 +1913,7 @@ byId('own-retry').addEventListener('click', () => {
   startPlacing(name);
 });
 byId('target-clear').addEventListener('click', clearTarget);
+byId('bike-exit').addEventListener('click', () => setBike(false));
 mapToggle.innerHTML = MAP_ICON;
 mapToggle.addEventListener('click', () => {
   state.viewChoice = state.view === 'map' ? 'camera' : 'map';

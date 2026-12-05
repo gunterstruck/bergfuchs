@@ -5,9 +5,11 @@
 import './tour.css';
 import { initialBearing } from '../geo/bearing';
 import { haversineDistance } from '../geo/distance';
+import { countCached, fetchForOffline, keepStorage, OFFLINE_VIEW, type OfflinePlan } from '../app/offline';
 import type { MapTour } from '../render/tourLayer';
 import { compassName, compassPoint, formatDistance, formatNumber } from '../ui/describe';
 import { parseGpx } from './gpx';
+import { BIKE_START_MARKUP } from './bike';
 import { drawTourProfile } from './profile';
 import { TourGeometry, type Tour, type TourPosition } from './tour';
 import { TourStore } from './tourStore';
@@ -41,8 +43,12 @@ export const TOUR_SHEET_MARKUP = `
           <figcaption><span>Start</span><span id="tour-profile-caption">Höhenprofil</span><span>Ziel</span></figcaption>
         </figure>
         <p class="tour-where" id="tour-where"></p>
+        <div class="tour-offline">
+          <button type="button" class="tour-offline-button" id="tour-offline">Tour offline speichern</button>
+          <p class="tour-offline-status" id="tour-offline-status" role="status">Höhen, Ziele und Ortsnamen entlang der ganzen Tour, für unterwegs ohne Netz.</p>
+        </div>
         <div class="sheet-actions"><button type="button" id="tour-hide">Tour ausblenden</button></div>
-      </div>
+      </div>${BIKE_START_MARKUP}
       <h3 class="tour-list-title" id="tour-list-title">Gespeicherte Touren</h3>
       <ol class="tour-list" id="tour-list"></ol>
       <button type="button" class="tour-load" id="tour-load">＋ GPX-Datei laden</button>
@@ -53,6 +59,7 @@ export const LANDING_TOUR_MARKUP = `
       <div class="landing-tour">
         <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Tour aus GPX-Datei laden</span></button>
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
+        <button type="button" class="tour-landing-offline" id="landing-tour-offline" hidden>Für unterwegs offline speichern</button>
       </div>`;
 
 /** The file input shared by the start page and the sheet. */
@@ -64,6 +71,15 @@ export interface TourUiHost {
   closeSheets(): void;
   /** The tour bar changed its height or appeared (the map keeps labels below it). */
   onLayout(): void;
+  /** Which files the tour needs without network; a message instead if it cannot be saved. */
+  planOffline(tour: TourGeometry): Promise<OfflinePlan | string>;
+  /** Switches the live view to bike mode. */
+  startBike(): void;
+}
+
+/** „310 Dateien, 14,2 MB“ */
+function filesText(files: number, bytes: number): string {
+  return `${formatNumber(files)} Dateien, ${formatNumber(bytes / 1e6, 1)} MB`;
 }
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -120,6 +136,10 @@ export class TourUi {
   private readonly bar = byId('tour-bar');
   private readonly sheet = byId('tour-sheet');
   private readonly fileInput = byId<HTMLInputElement>('tour-file');
+  /** A save for use without network is running (one at a time). */
+  private saving = false;
+  /** The last word on saving offline, per tour id: shown in the sheet until something new is known. */
+  private offlineText = new Map<string, string>();
 
   constructor(private readonly host: TourUiHost, private readonly screen: HTMLElement, isAndroid: boolean) {
     byId('tour-chip').addEventListener('click', () => this.openSheet());
@@ -127,6 +147,9 @@ export class TourUi {
     byId('tour-hide').addEventListener('click', () => this.activate(null));
     byId('tour-load').addEventListener('click', () => this.fileInput.click());
     byId('landing-tour-load').addEventListener('click', () => this.fileInput.click());
+    byId('tour-offline').addEventListener('click', () => void this.saveOffline('sheet'));
+    byId('bike-start').addEventListener('click', () => host.startBike());
+    byId('landing-tour-offline').addEventListener('click', () => void this.saveOffline('landing'));
     this.fileInput.addEventListener('change', () => {
       const file = this.fileInput.files?.[0];
       this.fileInput.value = '';
@@ -264,6 +287,18 @@ export class TourUi {
     return document.body.classList.contains('film-running');
   }
 
+  /** What the bar says (empty without a tour); the bike panel shows it large. */
+  get text(): string {
+    return this.geometry && !this.filming() ? this.barText : '';
+  }
+
+  /** The active tour for the camera image: its shape, an id that changes with it, and what is behind you. */
+  cameraTour(): { id: string; geometry: TourGeometry; done: number | null } | null {
+    const tour = this.geometry;
+    if (!tour || !this.tourId || this.filming()) return null;
+    return { id: this.tourId, geometry: tour, done: this.hint };
+  }
+
   /** The tour for the relief map, or null. */
   mapTour(): MapTour | null {
     const tour = this.geometry;
@@ -283,6 +318,67 @@ export class TourUi {
   openSheet(): void {
     this.renderSheet();
     this.host.showSheet(this.sheet);
+    void this.checkOffline();
+  }
+
+  /** Saves terrain, labels and place names along the active tour, so it works without network. */
+  async saveOffline(from: 'landing' | 'sheet'): Promise<void> {
+    const tour = this.geometry;
+    const id = this.tourId;
+    if (!tour || !id || this.saving) return;
+    const report = (text: string) => {
+      this.offlineText.set(id, text);
+      if (from === 'landing') this.renderLanding(text);
+      if (this.tourId === id) byId('tour-offline-status').textContent = text;
+    };
+    this.setSaving(true);
+    try {
+      report('Plane die Dateien entlang der Tour …');
+      const plan = await this.host.planOffline(tour);
+      if (typeof plan === 'string') {
+        report(plan);
+        return;
+      }
+      void keepStorage();
+      const result = await fetchForOffline(plan.urls, (done, total) => {
+        if (done % 20 === 0 || done === total) report(`Offline speichern … ${formatNumber(done)} von ${formatNumber(total)} Dateien`);
+      });
+      if (result.failed) report(`${formatNumber(result.failed)} von ${formatNumber(result.files)} Dateien fehlen. Bitte mit Netz noch einmal tippen, dann kommen nur die fehlenden.`);
+      else {
+        const short = plan.view < OFFLINE_VIEW ? ` Wegen der Länge der Tour reicht die Fernsicht ${formatNumber(plan.view / 1_000)} km weit statt ${formatNumber(OFFLINE_VIEW / 1_000)} km.` : '';
+        report(`✓ Tour offline gespeichert: Höhen, Ziele und Ortsnamen entlang der Tour (${filesText(result.files, result.bytes)}).${short}`);
+      }
+    } finally {
+      this.setSaving(false);
+    }
+  }
+
+  private setSaving(saving: boolean): void {
+    this.saving = saving;
+    for (const button of [byId<HTMLButtonElement>('tour-offline'), byId<HTMLButtonElement>('landing-tour-offline')]) button.disabled = saving;
+  }
+
+  /** Whether the files of the active tour are already kept (shown when the sheet opens). */
+  private async checkOffline(): Promise<void> {
+    const tour = this.geometry;
+    const id = this.tourId;
+    if (!tour || !id || this.saving || typeof caches === 'undefined') return;
+    try {
+      const plan = await this.host.planOffline(tour);
+      if (typeof plan === 'string' || this.tourId !== id || this.saving) return;
+      const kept = await countCached(plan.urls);
+      if (this.tourId !== id || this.saving) return;
+      const total = plan.urls.length;
+      const text = kept >= total ? '✓ Diese Tour ist offline gespeichert: Höhen, Ziele und Ortsnamen entlang der ganzen Tour.'
+        : kept > total * 0.2 ? `Offline liegen ${formatNumber(kept)} von ${formatNumber(total)} Dateien für diese Tour. Tippen holt den Rest.`
+          : null;
+      if (text) {
+        this.offlineText.set(id, text);
+        byId('tour-offline-status').textContent = text;
+      }
+    } catch {
+      // No word on the state; the button still works.
+    }
   }
 
   private renderSheet(): void {
@@ -302,6 +398,7 @@ export class TourUi {
       byId('tour-profile').innerHTML = drawTourProfile(tour, this.hint);
       byId('tour-profile-caption').textContent = onTour ? '● Du bist hier' : 'Höhenprofil';
       byId('tour-where').textContent = tourWhereText(tour, this.position, this.here);
+      byId('tour-offline-status').textContent = this.offlineText.get(this.tourId!) ?? 'Höhen, Ziele und Ortsnamen entlang der ganzen Tour, für unterwegs ohne Netz.';
     }
     const list = this.store.list();
     byId('tour-list-title').hidden = list.length === 0;
@@ -322,8 +419,9 @@ export class TourUi {
   private renderLanding(message?: string): void {
     const note = byId('landing-tour-note');
     const active = this.active;
-    const text = message ?? (active ? `Aktive Tour: „${active.name}“ · ${tourSummary(this.geometry!)}. Unterwegs zeigt die Karte sie dir.` : '');
+    const text = message ?? (active ? `Aktive Tour: „${active.name}“ · ${tourSummary(this.geometry!)}. Unterwegs zeigen Kamerabild und Karte sie dir.` : '');
     note.textContent = text;
     note.hidden = !text;
+    byId('landing-tour-offline').hidden = !active;
   }
 }

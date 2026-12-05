@@ -65,12 +65,15 @@ export class CameraPower {
     }
   }
 
-  /** Why the camera should be off right now, or null if it should run. */
-  pauseReason(now: number, view: 'camera' | 'map', hidden: boolean): CameraPauseReason | null {
+  /**
+   * Why the camera should be off right now, or null if it should run. `mapAtOnce`: the map stays
+   * for sure (bike mode), so the camera goes off without waiting.
+   */
+  pauseReason(now: number, view: 'camera' | 'map', hidden: boolean, mapAtOnce = false): CameraPauseReason | null {
     if (view === 'map') this.mapSince ??= now;
     else this.mapSince = null;
     if (hidden) return 'background';
-    if (this.mapSince !== null && now - this.mapSince >= this.options.mapDelayMs) return 'map';
+    if (this.mapSince !== null && (mapAtOnce || now - this.mapSince >= this.options.mapDelayMs)) return 'map';
     if (view === 'camera' && now - this.lastMove >= this.options.stillMs) return 'still';
     return null;
   }

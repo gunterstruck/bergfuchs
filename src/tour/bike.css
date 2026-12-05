@@ -1,0 +1,61 @@
+/* Bike mode: a large panel at the bottom, nothing that needs the camera. */
+
+.bike-panel {
+  position: absolute;
+  z-index: 6;
+  left: 12px;
+  right: 12px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  padding: 14px 16px 12px;
+  border-radius: 24px;
+  border: 1px solid #ff4d8d66;
+  background: #071714eb;
+  color: #fff;
+  box-shadow: 0 16px 40px #0009;
+  backdrop-filter: blur(14px);
+  font-variant-numeric: tabular-nums;
+}
+.bike-main { margin: 0; font-size: clamp(1.9rem, 9vw, 2.6rem); font-weight: 850; line-height: 1.1; letter-spacing: -.02em; }
+.bike-sub { margin: 4px 0 0; font-size: clamp(1.15rem, 5.4vw, 1.5rem); font-weight: 750; color: #ffd1e1; }
+.bike-sub:empty { display: none; }
+.bike-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.bike-speed { font-size: clamp(1.3rem, 6vw, 1.7rem); font-weight: 850; color: #83f1df; }
+.bike-direction { flex: 1; min-width: 0; font-size: .78rem; color: #a9bbb8; }
+.bike-exit {
+  flex: none;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #ffffff40;
+  background: #ffffff14;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+/* The panel takes the place of the footer and the tour bar; the header keeps only what fits a glove. */
+.bike-mode .camera-footer,
+.bike-mode .tour-bar,
+.bike-mode .live-status { display: none; }
+.bike-mode .camera-header .icon-button { width: 54px; height: 54px; }
+.bike-mode .target-bar { top: calc(78px + env(safe-area-inset-top)); }
+.bike-mode .attribution[open] { bottom: calc(190px + env(safe-area-inset-bottom)); }
+
+/* In the tour sheet. */
+.tour-bike { margin: 18px 0 0; }
+.tour-bike-button {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid #ffffff33;
+  background: #ffffff12;
+  color: #fff;
+  font-weight: 750;
+  font-size: .95rem;
+}
+.tour-bike-note { margin: 6px 4px 0; font-size: .78rem; line-height: 1.45; color: #a9bbb8; }
+
+/* Hints appear above the panel, not on it. */
+.bike-mode .toast { bottom: calc(210px + env(safe-area-inset-bottom)); }
