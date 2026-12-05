@@ -1,0 +1,9 @@
+[
+{"id":"wd:Q681867","name":"Steeg","lat":47.2425,"lon":10.2944,"kind":"village","pop":671,"links":31},
+{"id":"wd:Q679998","name":"Bach","lat":47.2667,"lon":10.4,"kind":"village","pop":634,"links":32},
+{"id":"wd:Q692512","name":"Holzgau","lat":47.2639,"lon":10.3472,"kind":"village","pop":412,"links":30},
+{"id":"wd:Q1641920","name":"Hägerau","lat":47.2475,"lon":10.3057,"kind":"village","pop":187,"links":2},
+{"id":"wd:Q111240573","name":"Stockach","lat":47.2603,"lon":10.3794,"kind":"village","pop":175,"links":2},
+{"id":"wd:Q692527","name":"Kaisers","lat":47.2153,"lon":10.3003,"kind":"village","pop":76,"links":31},
+{"id":"wd:Q136193034","name":"Lechleiten","lat":47.2621,"lon":10.2009,"kind":"village","pop":66,"links":1}
+]

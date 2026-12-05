@@ -1,0 +1,23 @@
+[
+{"id":"wd:Q634558","name":"Groß Mohrdorf","lat":54.3833,"lon":12.95,"kind":"village","pop":765,"links":32},
+{"id":"wd:Q551014","name":"Pruchten","lat":54.3833,"lon":12.6667,"kind":"village","pop":726,"links":31},
+{"id":"wd:Q1679461","name":"Sundische Wiesen","lat":54.4305,"lon":12.8017,"kind":"village","links":2},
+{"id":"wd:Q40173663","name":"Günz","lat":54.3691,"lon":12.918,"kind":"village","links":2},
+{"id":"wd:Q40235095","name":"Nisdorf","lat":54.3843,"lon":12.8897,"kind":"village","links":2},
+{"id":"wd:Q130284564","name":"Bresewitz","lat":54.4032,"lon":12.6789,"kind":"village","links":1},
+{"id":"wd:Q104588751","name":"Fahrenkamp","lat":54.3805,"lon":12.7811,"kind":"village"},
+{"id":"wd:Q104588768","name":"Glöwitz","lat":54.3691,"lon":12.7706,"kind":"village"},
+{"id":"wd:Q137911957","name":"Batevitz","lat":54.3921,"lon":12.9286,"kind":"village"},
+{"id":"wd:Q137912033","name":"Bisdorf","lat":54.4035,"lon":12.9458,"kind":"village"},
+{"id":"wd:Q137912974","name":"Hohendorf","lat":54.3993,"lon":12.9733,"kind":"village"},
+{"id":"wd:Q137913165","name":"Kinnbackenhagen","lat":54.4088,"lon":12.9197,"kind":"village"},
+{"id":"wd:Q137913225","name":"Klein Mohrdorf","lat":54.3852,"lon":12.9453,"kind":"village"},
+{"id":"wd:Q137913741","name":"Muuks","lat":54.373,"lon":12.9878,"kind":"village"},
+{"id":"wd:Q137915036","name":"Wendisch Langendorf","lat":54.4227,"lon":12.9772,"kind":"village"},
+{"id":"wd:Q1735654","name":"Pramort","lat":54.4297,"lon":12.924,"kind":"hamlet","links":3},
+{"id":"wd:Q137911686","name":"Ablage","lat":54.4188,"lon":12.7792,"kind":"hamlet"},
+{"id":"wd:Q137913210","name":"Klein Kirr","lat":54.4205,"lon":12.7258,"kind":"hamlet"},
+{"id":"wd:Q137913720","name":"Müggenburg","lat":54.4257,"lon":12.7364,"kind":"hamlet"},
+{"id":"wd:Q137913742","name":"Muuks Ausbau","lat":54.383,"lon":13.0031,"kind":"hamlet"},
+{"id":"wd:Q137915060","name":"Westhof","lat":54.4205,"lon":12.7964,"kind":"hamlet"}
+]

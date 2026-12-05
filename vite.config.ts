@@ -30,7 +30,7 @@ export default defineConfig({
         skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
         // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
-        globIgnores: ['data/terrain/**', 'data/pois/**'],
+        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**'],
         runtimeCaching: [
           {
             // Manifest and label index: fresh when online, cached for offline use.
@@ -50,6 +50,11 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/data/pois/'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'bergfuchs-pois-v1', expiration: { maxEntries: 300 } },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/places/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bergfuchs-places-v1', expiration: { maxEntries: 300 } },
           },
         ],
       }

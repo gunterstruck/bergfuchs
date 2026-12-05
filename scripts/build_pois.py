@@ -114,7 +114,8 @@ def sparql(query: str) -> list[dict]:
     for attempt in range(5):
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
-                return json.load(resp)["results"]["bindings"]
+                # strict=False: a few labels carry raw control characters.
+                return json.loads(resp.read().decode("utf-8"), strict=False)["results"]["bindings"]
         except Exception:  # noqa: BLE001
             if attempt == 4:
                 raise

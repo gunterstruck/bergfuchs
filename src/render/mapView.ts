@@ -1,5 +1,5 @@
 import { toLocal } from '../terrain/reliefMap';
-import type { PoiKind } from '../types';
+import type { Place, PlaceKind, PoiKind } from '../types';
 import { formatDistance } from '../ui/describe';
 import { KIND_ICON } from './labels';
 
@@ -84,6 +84,8 @@ export interface ReliefLayer {
 export interface MapScene {
   relief: ReliefLayer | null;
   pois: MapPoi[];
+  /** Place names around (all kinds; drawMap picks those that suit the scale). */
+  places: Place[];
   target: { name: string; lat: number; lon: number; distance: number } | null;
   /** GPS accuracy (m), drawn as a circle; null in the demo. */
   accuracy: number | null;
@@ -111,7 +113,47 @@ const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 &
 const TEAL = '#0d9488';
 const LABEL_HEIGHT = 22;
 const MAX_LABELS = 32;
+const MAX_PLACE_LABELS = 24;
 const widthCache = new Map<string, number>();
+
+const PLACE_ORDER: Record<PlaceKind, number> = { city: 0, town: 1, village: 2, suburb: 3, hamlet: 4 };
+/** Up to which scale (metres per CSS pixel) a kind of place is named: villages only when zoomed in. */
+export const PLACE_MAX_MPP: Record<PlaceKind, number> = { city: Infinity, town: 160, village: 45, suburb: 14, hamlet: 9 };
+const PLACE_STYLE: Record<PlaceKind, { font: string; size: number; colour: string }> = {
+  city: { font: '800 16px', size: 16, colour: '#fffaf0' },
+  town: { font: '700 14px', size: 14, colour: '#fffaf0' },
+  village: { font: '600 12.5px', size: 12.5, colour: '#f3eee4' },
+  suburb: { font: '600 11.5px', size: 11.5, colour: 'rgba(243,238,228,0.9)' },
+  hamlet: { font: 'italic 500 11px', size: 11, colour: 'rgba(243,238,228,0.85)' },
+};
+
+/** Order among places of one kind: bigger, better known and nearer first. */
+export function placeScore(place: Pick<Place, 'pop' | 'links'>, distance: number): number {
+  return 40 * Math.log10(1 + (place.pop ?? 0)) + 25 * Math.log1p(place.links ?? 0) - 30 * Math.log(Math.max(distance, 300) / 1_000);
+}
+
+export interface PlaceCandidate {
+  place: Place;
+  x: number;
+  y: number;
+}
+
+/**
+ * Place names that suit the scale and lie on the screen, in the order they get room: cities, towns,
+ * villages, districts, hamlets, and within a kind by placeScore.
+ */
+export function placeCandidates(frame: MapFrame, places: Place[]): PlaceCandidate[] {
+  return places
+    .filter((place) => frame.mpp <= PLACE_MAX_MPP[place.kind])
+    .map((place) => {
+      const { east, north } = toLocal(frame.center, place.lat, place.lon);
+      return { place, ...localToScreen(frame, east, north), score: placeScore(place, Math.hypot(east, north)) };
+    })
+    .filter(({ x, y }) => x > -60 && x < frame.width + 60 && y > frame.top - 10 && y < frame.bottom + 10)
+    .sort((a, b) => PLACE_ORDER[a.place.kind] - PLACE_ORDER[b.place.kind] || b.score - a.score)
+    .slice(0, 400)
+    .map(({ place, x, y }) => ({ place, x, y }));
+}
 
 function textWidth(ctx: CanvasRenderingContext2D, text: string): number {
   const key = `${ctx.font}|${text}`;
@@ -135,9 +177,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Text with a dark halo, readable on any part of the relief. */
-function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, colour = '#ffffff'): void {
+function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, colour = '#ffffff', halo = 3.5): void {
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = halo;
   ctx.strokeStyle = 'rgba(7,23,20,0.85)';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = colour;
@@ -241,6 +283,16 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
     ctx.restore();
     if (!inside) targetEdge = end;
   }
+  // The pill for a target beyond the edge (drawn last); computed here so labels keep off it.
+  let targetPill: { x0: number; y0: number; w: number; text: string } | null = null;
+  if (scene.target && targetEdge) {
+    ctx.font = font(800, 12.5);
+    const text = `${scene.target.name} · ${formatDistance(scene.target.distance)}`;
+    const w = textWidth(ctx, text) + 34;
+    const x0 = Math.max(8, Math.min(width - 8 - w, targetEdge.x - w / 2));
+    const y0 = Math.max(frame.top + 4, Math.min(frame.bottom - 4 - 28, targetEdge.y - 14));
+    targetPill = { x0, y0, w, text };
+  }
 
   // Accuracy circle and viewing cone.
   if (scene.accuracy !== null && scene.accuracy / mpp > 10) {
@@ -262,36 +314,70 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   ctx.closePath();
   ctx.fill();
 
-  // Points: markers for all, labels for the most important ones that find room.
+  // Points: markers for all, labels for the most important ones that find room. Place names share
+  // the room: own targets and the guided target first, then cities and towns, then the other points,
+  // then villages, districts and hamlets. A name sits on its place, or just above or below it where
+  // that keeps it off the markers; a city or town that finds no such spot still gets its name, over markers.
   const hits: MapHit[] = [];
   const labelHits: MapHit[] = [];
   const placed: Box[] = [...reserved, { x0: originX - 14, y0: originY - 14, x1: originX + 14, y1: originY + 14 }];
+  if (targetPill) placed.push({ x0: targetPill.x0, y0: targetPill.y0, x1: targetPill.x0 + targetPill.w, y1: targetPill.y0 + 28 });
   const onScreen = scene.pois
     .map((poi) => ({ poi, ...mapPoint(frame, poi.lat, poi.lon) }))
     .filter(({ x, y }) => x > -10 && x < width + 10 && y > frame.top - 10 && y < frame.bottom + 10)
     .sort((a, b) => b.poi.priority - a.poi.priority)
     .slice(0, 400);
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
+  const markers: Box[] = onScreen.map(({ x, y }) => ({ x0: x - 6, y0: y - 6, x1: x + 6, y1: y + 6 }));
+  for (const { poi, x, y } of onScreen) hits.push({ id: poi.id, x0: x - 12, y0: y - 12, x1: x + 12, y1: y + 12 });
+  const fits = (box: Box) => box.x0 > 4 && box.x1 < width - 4 && box.y0 > frame.top && box.y1 < frame.bottom && !placed.some((other) => overlaps(box, other));
+
   let labels = 0;
   const drawnLabels: { poi: MapPoi; x: number; y: number; box: Box; text: string }[] = [];
-  for (const entry of onScreen) {
-    const { poi, x, y } = entry;
-    hits.push({ id: poi.id, x0: x - 12, y0: y - 12, x1: x + 12, y1: y + 12 });
-    if (labels >= MAX_LABELS && !poi.target) continue;
+  const labelPoi = ({ poi, x, y }: (typeof onScreen)[number]) => {
+    if (labels >= MAX_LABELS && !poi.target) return;
     ctx.font = font(700, 12.5);
     const text = `${KIND_ICON[poi.kind]} ${poi.name}${poi.own ? ' ★' : ''}`;
     const w = textWidth(ctx, text) + 16;
     const above = { x0: x - w / 2, y0: y - 9 - LABEL_HEIGHT, x1: x + w / 2, y1: y - 9 };
     const below = { x0: x - w / 2, y0: y + 9, x1: x + w / 2, y1: y + 9 + LABEL_HEIGHT };
-    const fits = (box: Box) => box.x0 > 4 && box.x1 < width - 4 && box.y0 > frame.top && box.y1 < frame.bottom && !placed.some((other) => overlaps(box, other));
     const box = fits(above) ? above : fits(below) ? below : null;
-    if (!box) continue;
+    if (!box) return;
     placed.push(box);
     labels += 1;
     drawnLabels.push({ poi, x, y, box, text });
     labelHits.push({ id: poi.id, ...box });
-  }
+  };
+
+  const names: { place: Place; x: number; y: number }[] = [];
+  const candidates = placeCandidates(frame, scene.places);
+  const nameFont = (kind: PlaceKind) => `${PLACE_STYLE[kind].font} ${scene.fontFamily}`;
+  const labelPlace = ({ place, x, y }: PlaceCandidate) => {
+    if (names.length >= MAX_PLACE_LABELS) return;
+    ctx.font = nameFont(place.kind);
+    const half = textWidth(ctx, place.name) / 2 + 3;
+    const halfHeight = PLACE_STYLE[place.kind].size / 2 + 2;
+    const boxAt = ([dx, dy]: [number, number]) => ({ x0: x + dx - half, y0: y + dy - halfHeight, x1: x + dx + half, y1: y + dy + halfHeight });
+    const clear = (box: Box) => fits(box) && !markers.some((marker) => overlaps(box, marker));
+    const shift = 2 * halfHeight + 2;
+    const side = half + 8;
+    // Cities and towns may move further, e.g. off the user's own dot in the town centre, and if
+    // markers leave no room they cover a few rather than lose their name.
+    const major = PLACE_ORDER[place.kind] <= PLACE_ORDER.town;
+    const spots: [number, number][] = major
+      ? [[0, 0], [0, -shift], [0, shift], [side, 0], [-side, 0], [0, -2 * shift], [0, 2 * shift]]
+      : [[0, 0], [0, -shift], [0, shift]];
+    const spot = spots.find((at) => clear(boxAt(at))) ?? (major ? spots.find((at) => fits(boxAt(at))) : undefined);
+    if (!spot) return;
+    placed.push(boxAt(spot));
+    names.push({ place, x: x + spot[0], y: y + spot[1] });
+  };
+  const isMajor = (candidate: PlaceCandidate) => PLACE_ORDER[candidate.place.kind] <= PLACE_ORDER.town;
+
+  for (const entry of onScreen) if (entry.poi.target || entry.poi.own) labelPoi(entry);
+  for (const candidate of candidates) if (isMajor(candidate)) labelPlace(candidate);
+  for (const entry of onScreen) if (!entry.poi.target && !entry.poi.own) labelPoi(entry);
+  for (const candidate of candidates) if (!isMajor(candidate)) labelPlace(candidate);
+
   // Labels win over markers they cover (hitAt searches from the end).
   hits.push(...labelHits);
   // Markers first, labels on top.
@@ -318,6 +404,14 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
       ctx.stroke();
     }
   }
+  // Place names over the markers (a city name may cover a few), below the labels of points.
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  for (const { place, x, y } of names) {
+    ctx.font = nameFont(place.kind);
+    haloText(ctx, place.name, x, y + 0.5, PLACE_STYLE[place.kind].colour, place.kind === 'city' ? 4 : 3.5);
+  }
+  ctx.textAlign = 'left';
   ctx.font = font(700, 12.5);
   for (const { poi, box, text } of drawnLabels) {
     roundRect(ctx, box.x0, box.y0, box.x1 - box.x0, LABEL_HEIGHT, 9);
@@ -334,12 +428,9 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   }
 
   // The guided target beyond the screen edge: a pill with its name and distance.
-  if (scene.target && targetEdge) {
+  if (targetPill && targetEdge) {
+    const { x0, y0, w, text } = targetPill;
     ctx.font = font(800, 12.5);
-    const text = `${scene.target.name} · ${formatDistance(scene.target.distance)}`;
-    const w = textWidth(ctx, text) + 34;
-    const x0 = Math.max(8, Math.min(width - 8 - w, targetEdge.x - w / 2));
-    const y0 = Math.max(frame.top + 4, Math.min(frame.bottom - 4 - 28, targetEdge.y - 14));
     roundRect(ctx, x0, y0, w, 28, 14);
     ctx.fillStyle = 'rgba(13,148,136,0.96)';
     ctx.fill();

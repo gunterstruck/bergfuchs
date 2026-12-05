@@ -1,0 +1,12 @@
+[
+{"id":"wd:Q567731","name":"Lech","lat":47.21,"lon":10.1428,"kind":"village","pop":1569,"links":44},
+{"id":"wd:Q535102","name":"Schröcken","lat":47.25,"lon":10.0833,"kind":"village","pop":216,"links":35},
+{"id":"wd:Q696372","name":"Warth","lat":47.2589,"lon":10.1819,"kind":"village","pop":184,"links":32},
+{"id":"wd:Q135396909","name":"Hochkrumbach","lat":47.2684,"lon":10.1419,"kind":"village","pop":21,"links":1},
+{"id":"wd:Q248801","name":"Zürs","lat":47.1689,"lon":10.1633,"kind":"village","links":12},
+{"id":"wd:Q17521181","name":"Alpe Rauz","lat":47.1374,"lon":10.1786,"kind":"village","links":2},
+{"id":"wd:Q61964028","name":"Neßlegg","lat":47.262,"lon":10.1029,"kind":"village","links":2},
+{"id":"wd:Q121434850","name":"Oberlech","lat":47.2172,"lon":10.1367,"kind":"village","links":1},
+{"id":"wd:Q1021696","name":"Bürstegg","lat":47.2383,"lon":10.1596,"kind":"hamlet","links":4},
+{"id":"wd:Q60375583","name":"Zug","lat":47.2006,"lon":10.1094,"kind":"hamlet","links":2}
+]

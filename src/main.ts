@@ -15,7 +15,7 @@ import { OffsetFilter, type Offset } from './registration/offsetFilter';
 import type { AlignResult } from './registration/aligner';
 import { solveOffsetFromAnchors, type TimedAnchor } from './render/anchors';
 import { labelPriority, LabelLayer, layoutLabels, type LabelCandidate } from './render/labels';
-import { coverRadius, drawMap, hitAt, mapOrigin, type MapFrame, type MapHit, type MapPoi, type ReliefLayer } from './render/mapView';
+import { coverRadius, drawMap, hitAt, mapOrigin, PLACE_MAX_MPP, type MapFrame, type MapHit, type MapPoi, type ReliefLayer } from './render/mapView';
 import { coverIntrinsics, focalFromLongSideFov, project, unproject, viewFov, type Intrinsics, type Pose } from './render/projection';
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
 import { watchLocation, type LocationReading } from './sensors/location';
@@ -31,7 +31,7 @@ import { packTilesAround } from './terrain/tileSource';
 import { poiTilesAround } from './peaks/loadPeaks';
 import { cleanName, OwnTargetStore, ownTargetToPeak, parseOwnTargets, serializeOwnTargets, type OwnTarget } from './peaks/ownTargets';
 import { nameFromQuery, searchPois } from './search/fuzzy';
-import type { OrientationReading, Peak, ReferencePlace } from './types';
+import type { OrientationReading, Peak, Place, ReferencePlace } from './types';
 import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
 import { renderInfo, renderResults, setResultVisibility, type InfoView, type ResultView, type Sight } from './ui/sheets';
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
@@ -408,6 +408,12 @@ async function saveOffline(): Promise<void> {
     `${region.pois}index.json`,
     ...packTilesAround(region.manifest, location.lat, location.lon, 150_000).map((tile) => `${region.terrain}${tile.z}/${tile.x}/${tile.y}.dem`),
     ...poiTilesAround(region.poiStore.index, location.lat, location.lon, 100_000).map(({ x, y }) => region.poiStore.tileUrl(x, y)),
+    // Place names: all cities and towns, and the villages as far as the map names them.
+    ...(region.placeStore && region.places ? [
+      `${region.places}index.json`,
+      region.placeStore.majorUrl,
+      ...poiTilesAround(region.placeStore.index, location.lat, location.lon, 30_000).map(({ x, y }) => region.placeStore!.tiles.tileUrl(x, y)),
+    ] : []),
   ];
   let done = 0;
   let bytes = 0;
@@ -741,6 +747,10 @@ const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8
 let tiltView: ViewMode = 'camera';
 let relief: (ReliefLayer & { lightAzimuth: number }) | null = null;
 let reliefPending = false;
+/** Place names of the tiles around the map view, and which tiles they are. */
+let mapPlaces: Place[] = [];
+let mapPlacesKey = '';
+let mapPlacesPending = false;
 let mapHits: MapHit[] = [];
 let mapHintShown = false;
 let mapFont = '';
@@ -833,6 +843,35 @@ function mapPois(frame: MapFrame): MapPoi[] {
   return pois;
 }
 
+/**
+ * Loads the place names the map view needs: all cities and towns, and the tiles with villages and
+ * hamlets once the scale names them (the view then reaches some 25 km). The store keeps them.
+ */
+function ensureMapPlaces(frame: MapFrame): void {
+  const region = state.region;
+  const store = region?.placeStore;
+  if (!region || !store || mapPlacesPending) return;
+  const reach = frame.mpp <= PLACE_MAX_MPP.village ? Math.min(coverRadius(frame) * 1.1, 40_000) : 0;
+  const tiles = reach > 0 ? poiTilesAround(store.index, frame.center.lat, frame.center.lon, reach) : [];
+  const key = `${region.id}:${tiles.map(({ x, y }) => `${x}/${y}`).join(',')}`;
+  if (key === mapPlacesKey) return;
+  mapPlacesPending = true;
+  Promise.all([store.major(), reach > 0 ? store.minorAround(frame.center.lat, frame.center.lon, reach) : []])
+    .then(([major, minor]) => { mapPlaces = [...major, ...minor]; })
+    .catch(() => undefined)
+    // Also after an error: the same tiles are tried again only when the view needs other tiles.
+    .finally(() => { mapPlacesKey = key; mapPlacesPending = false; });
+}
+
+/** Place names near enough to be on the screen and named at this scale. */
+function placesForMap(frame: MapFrame): Place[] {
+  const reach = coverRadius(frame) * 1.05;
+  const dLat = reach / 111_320;
+  const dLon = dLat / Math.max(0.2, Math.cos((frame.center.lat * Math.PI) / 180));
+  return mapPlaces.filter((place) => frame.mpp <= PLACE_MAX_MPP[place.kind]
+    && Math.abs(place.lat - frame.center.lat) <= dLat && Math.abs(place.lon - frame.center.lon) <= dLon);
+}
+
 /** Asks the worker for a new relief image when the old one no longer covers the screen, is too coarse, or lit from the wrong side. */
 function maybeRequestRelief(frame: MapFrame): void {
   if (!horizonClient || !state.horizon || reliefPending) return;
@@ -869,11 +908,13 @@ function drawMapView(): void {
     return;
   }
   maybeRequestRelief(frame);
+  ensureMapPlaces(frame);
   const target = state.target;
   const targetGeo = target ? geometryTo(target.poi) : null;
   mapHits = drawMap(ctx, frame, {
     relief,
     pois: mapPois(frame),
+    places: placesForMap(frame),
     target: target && targetGeo ? { name: target.poi.name, lat: target.poi.lat, lon: target.poi.lon, distance: targetGeo.distance } : null,
     accuracy: state.demo ? null : state.location?.accuracy ?? null,
     fontFamily: (mapFont ||= getComputedStyle(cameraScreen).fontFamily),

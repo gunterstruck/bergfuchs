@@ -1,0 +1,15 @@
+[
+{"id":"wd:Q3495470","name":"Stad Almelo","lat":52.3545,"lon":6.6662,"kind":"village","pop":11204,"links":4},
+{"id":"wd:Q2331262","name":"Aadorp","lat":52.3786,"lon":6.6272,"kind":"village","pop":1525,"links":16},
+{"id":"wd:Q1811218","name":"Daarlerveen","lat":52.4333,"lon":6.5833,"kind":"village","links":14},
+{"id":"wd:Q2544104","name":"Vroomshoop","lat":52.4603,"lon":6.5658,"kind":"village","links":13},
+{"id":"wd:Q979469","name":"Daarle","lat":52.4322,"lon":6.5381,"kind":"village","links":11},
+{"id":"wd:Q1994625","name":"Geerdijk","lat":52.4761,"lon":6.5697,"kind":"village","links":8},
+{"id":"wd:Q2914959","name":"Westerhaar-Vriezenveensewijk","lat":52.4603,"lon":6.6203,"kind":"village","links":7},
+{"id":"wd:Q3482923","name":"Sibculo","lat":52.4811,"lon":6.6369,"kind":"village","links":7},
+{"id":"wd:Q2383299","name":"Westerhoeven","lat":52.4331,"lon":6.5844,"kind":"village","links":6},
+{"id":"wd:Q3020246","name":"De Pollen","lat":52.4325,"lon":6.6644,"kind":"village","links":6},
+{"id":"wd:Q14318256","name":"Schelfhorst","lat":52.3778,"lon":6.6783,"kind":"suburb","links":1},
+{"id":"wd:Q2497231","name":"Waterrijk","lat":52.3892,"lon":6.6472,"kind":"suburb","links":1},
+{"id":"wd:Q2212030","name":"De Garstelanden","lat":52.4653,"lon":6.6275,"kind":"hamlet","links":2}
+]

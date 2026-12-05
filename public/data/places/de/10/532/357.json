@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q21979634","name":"Brunstatt-Didenheim","lat":47.7239,"lon":7.3233,"kind":"village","pop":8259,"links":23},
+{"id":"wd:Q367380","name":"Brunstatt","lat":47.7233,"lon":7.3228,"kind":"village","pop":8058,"links":37},
+{"id":"wd:Q3456410","name":"Stadtrepublik Mülhausen","lat":47.7486,"lon":7.3392,"kind":"village","pop":7956,"links":12},
+{"id":"wd:Q392089","name":"Flaxlanden","lat":47.6958,"lon":7.3153,"kind":"village","pop":1370,"links":41},
+{"id":"wd:Q367442","name":"Bruebach","lat":47.6997,"lon":7.3597,"kind":"village","pop":1042,"links":43},
+{"id":"wd:Q635266","name":"Steinbrunn-le-Bas","lat":47.6758,"lon":7.3672,"kind":"village","pop":848,"links":38},
+{"id":"wd:Q148634","name":"Rantzwiller","lat":47.6514,"lon":7.3769,"kind":"village","pop":802,"links":40},
+{"id":"wd:Q635359","name":"Steinbrunn-le-Haut","lat":47.6614,"lon":7.3483,"kind":"village","pop":693,"links":37},
+{"id":"wd:Q83248","name":"Jettingen","lat":47.5978,"lon":7.3714,"kind":"village","pop":522,"links":42},
+{"id":"wd:Q149110","name":"Wahlbach","lat":47.6311,"lon":7.3469,"kind":"village","pop":508,"links":39},
+{"id":"wd:Q140136","name":"Zaessingue","lat":47.6231,"lon":7.3669,"kind":"village","pop":375,"links":40},
+{"id":"wd:Q325080","name":"Franken","lat":47.6028,"lon":7.355,"kind":"village","pop":354,"links":43}
+]

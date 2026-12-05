@@ -1,0 +1,13 @@
+[
+{"id":"wd:Q741589","name":"Wiltz","lat":49.9661,"lon":5.9325,"kind":"village","pop":8538,"links":48},
+{"id":"wd:Q985404","name":"Wintger","lat":50.0533,"lon":5.9144,"kind":"village","pop":5038,"links":32},
+{"id":"wd:Q985392","name":"Goesdorf","lat":49.9167,"lon":5.9667,"kind":"village","pop":1682,"links":27},
+{"id":"wd:Q3246512","name":"Weidingen","lat":49.9717,"lon":5.94,"kind":"village","pop":765,"links":8},
+{"id":"wd:Q3057429","name":"Erpeldingen","lat":49.9779,"lon":5.9461,"kind":"village","pop":465,"links":10},
+{"id":"wd:Q986394","name":"Eschweiler","lat":49.9972,"lon":5.9472,"kind":"village","pop":399,"links":24},
+{"id":"wd:Q1880583","name":"Dahl","lat":49.93,"lon":5.97,"kind":"village","pop":355,"links":10},
+{"id":"wd:Q2908595","name":"Bögen","lat":50.05,"lon":5.9333,"kind":"village","pop":277,"links":12},
+{"id":"wd:Q896630","name":"Brachtenbach","lat":50.0167,"lon":5.9167,"kind":"village","pop":271,"links":11},
+{"id":"wd:Q2513485","name":"Heisdorf","lat":50.0474,"lon":5.9012,"kind":"village","pop":213,"links":11},
+{"id":"wd:Q2669445","name":"Selscheid","lat":50.0178,"lon":5.9469,"kind":"village","pop":128,"links":6}
+]

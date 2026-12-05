@@ -1,0 +1,15 @@
+[
+{"id":"wd:Q509557","name":"Krün","lat":47.5,"lon":11.2833,"kind":"village","pop":2069,"links":40},
+{"id":"wd:Q552346","name":"Wallgau","lat":47.5167,"lon":11.2833,"kind":"village","pop":1548,"links":42},
+{"id":"wd:Q664826","name":"Scharnitz","lat":47.3883,"lon":11.265,"kind":"village","pop":1361,"links":34},
+{"id":"wd:Q20051640","name":"Barmsee","lat":47.4963,"lon":11.2528,"kind":"village","pop":165,"links":3},
+{"id":"wd:Q131918062","name":"Am Schmalensee","lat":47.4663,"lon":11.2607,"kind":"village","pop":67},
+{"id":"wd:Q131918065","name":"Buckelwiesen","lat":47.4765,"lon":11.2628,"kind":"village","pop":55},
+{"id":"wd:Q131918057","name":"Am Brunnstein","lat":47.3999,"lon":11.2655,"kind":"village","pop":50},
+{"id":"wd:Q131918064","name":"Beim Gerber","lat":47.4303,"lon":11.2637,"kind":"village","pop":15},
+{"id":"wd:Q131918063","name":"Am Seinsbach","lat":47.4729,"lon":11.2804,"kind":"village","pop":9},
+{"id":"wd:Q131918060","name":"Am Horn","lat":47.4728,"lon":11.277,"kind":"village","pop":7},
+{"id":"wd:Q131918059","name":"Am Gletscherschliff","lat":47.4252,"lon":11.2528,"kind":"village","pop":5},
+{"id":"wd:Q1018893","name":"Bächental","lat":47.5172,"lon":11.5944,"kind":"village","links":1},
+{"id":"wd:Q1619807","name":"Hinterriß","lat":47.473,"lon":11.4667,"kind":"hamlet","pop":36,"links":4}
+]

@@ -1,0 +1,9 @@
+[
+{"id":"wd:Q455645","name":"Ensisheim","lat":47.8656,"lon":7.3525,"kind":"village","pop":7306,"links":50},
+{"id":"wd:Q495474","name":"Sausheim","lat":47.7867,"lon":7.3731,"kind":"village","pop":5666,"links":41},
+{"id":"wd:Q274688","name":"Baldersheim","lat":47.8003,"lon":7.3803,"kind":"village","pop":2596,"links":48},
+{"id":"wd:Q149124","name":"Ruelisheim","lat":47.8231,"lon":7.3583,"kind":"village","pop":2519,"links":41},
+{"id":"wd:Q326411","name":"Battenheim","lat":47.8197,"lon":7.3817,"kind":"village","pop":1560,"links":46},
+{"id":"wd:Q148517","name":"Niederentzen","lat":47.9478,"lon":7.3811,"kind":"village","pop":857,"links":41},
+{"id":"wd:Q149339","name":"Oberentzen","lat":47.9436,"lon":7.3778,"kind":"village","pop":723,"links":40}
+]

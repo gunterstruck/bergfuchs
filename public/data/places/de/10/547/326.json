@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q543184","name":"Prerow","lat":54.4469,"lon":12.5678,"kind":"village","pop":1324,"links":33},
+{"id":"wd:Q388839","name":"Born a. Darß","lat":54.3858,"lon":12.5267,"kind":"village","pop":1037,"links":32},
+{"id":"wd:Q672088","name":"Wieck a. Darß","lat":54.4097,"lon":12.5819,"kind":"village","pop":701,"links":31},
+{"id":"wd:Q402819","name":"Ahrenshoop","lat":54.3814,"lon":12.42,"kind":"village","pop":642,"links":39},
+{"id":"wd:Q440340","name":"Althagen","lat":54.3732,"lon":12.4175,"kind":"village","links":3},
+{"id":"wd:Q121434915","name":"Bodstedt","lat":54.3732,"lon":12.6272,"kind":"village"},
+{"id":"wd:Q137912812","name":"Gutglück","lat":54.3691,"lon":12.6533,"kind":"village"},
+{"id":"wd:Q1167034","name":"Darßer Ort","lat":54.4727,"lon":12.5025,"kind":"hamlet","links":3},
+{"id":"wd:Q31918446","name":"Born","lat":54.3854,"lon":12.5305,"kind":"hamlet","links":1},
+{"id":"wd:Q35640714","name":"Wieck","lat":54.4094,"lon":12.5811,"kind":"hamlet","links":1},
+{"id":"wd:Q137912043","name":"Bliesenrade","lat":54.3905,"lon":12.5883,"kind":"hamlet"},
+{"id":"wd:Q137913024","name":"Ibenhorst","lat":54.4038,"lon":12.4905,"kind":"hamlet"}
+]

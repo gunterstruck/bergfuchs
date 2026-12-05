@@ -1,0 +1,17 @@
+[
+{"id":"wd:Q985667","name":"Gozdnica","lat":51.4389,"lon":15.0956,"kind":"village","pop":2847,"links":30},
+{"id":"wd:Q502512","name":"Rietschen","lat":51.4,"lon":14.7833,"kind":"village","pop":2385,"links":37},
+{"id":"wd:Q162619","name":"Klein Priebus","lat":51.4544,"lon":14.9573,"kind":"village","pop":123,"links":7},
+{"id":"wd:Q164072","name":"Gmina Przewóz","lat":51.4833,"lon":14.95,"kind":"village","links":18},
+{"id":"wd:Q1809663","name":"Wymiarki","lat":51.5122,"lon":15.0833,"kind":"village","links":17},
+{"id":"wd:Q160203","name":"Podrosche","lat":51.4708,"lon":14.9458,"kind":"village","links":5},
+{"id":"wd:Q160675","name":"Pechern","lat":51.4875,"lon":14.8625,"kind":"village","links":5},
+{"id":"wd:Q160226","name":"Skerbersdorf","lat":51.5014,"lon":14.8117,"kind":"village","links":4},
+{"id":"wd:Q48860709","name":"Witoszyn Górny","lat":51.5378,"lon":15.0989,"kind":"village","links":4},
+{"id":"wd:Q160671","name":"Werdeck","lat":51.4792,"lon":14.9083,"kind":"village","links":3},
+{"id":"wd:Q1975023","name":"Neißebrück","lat":51.4822,"lon":14.9027,"kind":"village","links":2},
+{"id":"wd:Q93863581","name":"Werda","lat":51.3993,"lon":14.7661,"kind":"village","links":2},
+{"id":"wd:Q2339767","name":"Steinbach","lat":51.4139,"lon":14.9569,"kind":"village","links":1},
+{"id":"wd:Q2017070","name":"Okalenice","lat":51.5633,"lon":14.8653,"kind":"hamlet","links":2},
+{"id":"wd:Q97169254","name":"Jamnitz-Pattag","lat":51.4906,"lon":14.8852,"kind":"hamlet","links":1}
+]
