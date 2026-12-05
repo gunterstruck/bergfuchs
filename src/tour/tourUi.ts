@@ -1,0 +1,329 @@
+/**
+ * Tours in the app: the bar with what is left, the sheet with height profile and the list of saved
+ * tours, loading GPX files (file picker, and on Android "Teilen → BergFuchs"), and the line on the start page.
+ */
+import './tour.css';
+import { initialBearing } from '../geo/bearing';
+import { haversineDistance } from '../geo/distance';
+import type { MapTour } from '../render/tourLayer';
+import { compassName, compassPoint, formatDistance, formatNumber } from '../ui/describe';
+import { parseGpx } from './gpx';
+import { drawTourProfile } from './profile';
+import { TourGeometry, type Tour, type TourPosition } from './tour';
+import { TourStore } from './tourStore';
+
+export const TOUR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="5.5" r="2.2"/><path d="M7.6 17.6c3.4-.8 3.8-3.1 2.3-4.6s-1.1-3.9 2.3-4.6 4.3-1 4.3-1"/></svg>';
+
+/** The largest GPX file read (a week of 1-second recording is some 10 MB). */
+export const MAX_GPX_BYTES = 25_000_000;
+/** On the tour: within this distance of the line (m). */
+export const ON_TOUR = 75;
+/** Beyond this distance the bar points to the start instead. */
+export const NEAR_TOUR = 2_000;
+/** Where the service worker puts files shared to BergFuchs on Android. */
+export const SHARE_CACHE = 'bergfuchs-geteilt-v1';
+
+export const TOUR_BAR_MARKUP = `
+    <div class="tour-bar" id="tour-bar" hidden>
+      <button type="button" class="tour-chip" id="tour-chip" aria-label="Tour öffnen"><span class="tour-dot" aria-hidden="true"></span><span id="tour-text"></span></button>
+    </div>`;
+
+export const TOUR_SHEET_MARKUP = `
+    <section class="sheet tour-sheet" id="tour-sheet" role="dialog" aria-labelledby="tour-title" hidden>
+      <header class="sheet-head">
+        <div><p class="eyebrow" id="tour-kind">Touren</p><h2 id="tour-title">Keine Tour aktiv</h2></div>
+        <button type="button" class="sheet-close" id="tour-close" aria-label="Schließen">×</button>
+      </header>
+      <div id="tour-active" hidden>
+        <dl class="facts" id="tour-facts"></dl>
+        <figure class="tour-profile" id="tour-profile-figure">
+          <svg id="tour-profile" viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Höhenprofil der Tour"></svg>
+          <figcaption><span>Start</span><span id="tour-profile-caption">Höhenprofil</span><span>Ziel</span></figcaption>
+        </figure>
+        <p class="tour-where" id="tour-where"></p>
+        <div class="sheet-actions"><button type="button" id="tour-hide">Tour ausblenden</button></div>
+      </div>
+      <h3 class="tour-list-title" id="tour-list-title">Gespeicherte Touren</h3>
+      <ol class="tour-list" id="tour-list"></ol>
+      <button type="button" class="tour-load" id="tour-load">＋ GPX-Datei laden</button>
+      <p class="info-source">Touren bleiben auf diesem Gerät, im Speicher des Browsers, und werden nirgends hochgeladen. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“, dann hier laden<span id="tour-share-hint"></span>.</p>
+    </section>`;
+
+export const LANDING_TOUR_MARKUP = `
+      <div class="landing-tour">
+        <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Tour aus GPX-Datei laden</span></button>
+        <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
+      </div>`;
+
+/** The file input shared by the start page and the sheet. */
+export const TOUR_FILE_INPUT = '<input id="tour-file" type="file" hidden />';
+
+export interface TourUiHost {
+  showToast(text: string, duration?: number): void;
+  showSheet(sheet: HTMLElement): void;
+  closeSheets(): void;
+  /** The tour bar changed its height or appeared (the map keeps labels below it). */
+  onLayout(): void;
+}
+
+const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** „12,4 km · ↑ 820 m · ↓ 820 m“ */
+export function tourSummary(tour: TourGeometry): string {
+  const parts = [formatDistance(tour.length)];
+  if (tour.hasHeights) parts.push(`↑ ${formatNumber(tour.ascent)} m`, `↓ ${formatNumber(tour.descent)} m`);
+  return parts.join(' · ');
+}
+
+/** Text of the bar: what is left on the tour, how far off it you are, or where its start lies. */
+export function tourBarText(tour: TourGeometry, position: TourPosition | null, here: { lat: number; lon: number } | null): string {
+  if (!position || !here) return tourSummary(tour);
+  if (position.offset <= ON_TOUR) {
+    const rest = tour.rest(position.along);
+    if (rest.distance < 40) return 'Am Ziel · Tour geschafft';
+    const parts = [`noch ${formatDistance(rest.distance)}`];
+    if (rest.ascent !== null && rest.descent !== null) parts.push(`↑ ${formatNumber(rest.ascent)} m`, `↓ ${formatNumber(rest.descent)} m`);
+    return parts.join(' · ');
+  }
+  if (position.offset <= NEAR_TOUR) return `${formatDistance(position.offset)} neben der Tour`;
+  const start = tour.points[0];
+  return `Tourstart ${formatDistance(haversineDistance(here, start))} · ${compassPoint(initialBearing(here, start))}`;
+}
+
+/** A sentence for the sheet: where you are relative to the tour. */
+export function tourWhereText(tour: TourGeometry, position: TourPosition | null, here: { lat: number; lon: number } | null): string {
+  if (!position || !here) return 'Draußen zeigt BergFuchs hier, wo du auf der Tour bist und was noch vor dir liegt.';
+  if (position.offset <= ON_TOUR) {
+    const rest = tour.rest(position.along);
+    if (rest.distance < 40) return 'Du bist am Ziel der Tour.';
+    let text = `Du bist bei Kilometer ${formatNumber(position.along / 1_000, 1)}. Noch ${formatDistance(rest.distance)}`;
+    if (rest.ascent !== null && rest.descent !== null) text += `, ${formatNumber(rest.ascent)} m bergauf und ${formatNumber(rest.descent)} m bergab`;
+    return `${text}.`;
+  }
+  if (position.offset <= NEAR_TOUR) {
+    const bearing = initialBearing(here, position);
+    return `Die Tour verläuft ${formatDistance(position.offset)} von dir entfernt im ${compassName(bearing)}.`;
+  }
+  const start = tour.points[0];
+  return `Der Start liegt ${formatDistance(haversineDistance(here, start))} entfernt im ${compassName(initialBearing(here, start))}.`;
+}
+
+export class TourUi {
+  readonly store = new TourStore();
+  private geometry: TourGeometry | null = null;
+  private tourId: string | null = null;
+  /** Last `along` while on the tour: decides between passages and marks what is behind you. */
+  private hint: number | null = null;
+  private position: TourPosition | null = null;
+  private here: { lat: number; lon: number } | null = null;
+  private barText = '';
+  private readonly bar = byId('tour-bar');
+  private readonly sheet = byId('tour-sheet');
+  private readonly fileInput = byId<HTMLInputElement>('tour-file');
+
+  constructor(private readonly host: TourUiHost, private readonly screen: HTMLElement, isAndroid: boolean) {
+    byId('tour-chip').addEventListener('click', () => this.openSheet());
+    byId('tour-close').addEventListener('click', () => host.closeSheets());
+    byId('tour-hide').addEventListener('click', () => this.activate(null));
+    byId('tour-load').addEventListener('click', () => this.fileInput.click());
+    byId('landing-tour-load').addEventListener('click', () => this.fileInput.click());
+    this.fileInput.addEventListener('change', () => {
+      const file = this.fileInput.files?.[0];
+      this.fileInput.value = '';
+      // The message goes where the user is: start page or live view.
+      if (file) void this.importFiles([file], this.running() ? 'sheet' : 'landing');
+    });
+    byId('tour-list').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-tour]');
+      if (!button) return;
+      const id = button.dataset.tour!;
+      if (button.dataset.action === 'delete') this.remove(id);
+      else this.activate(this.tourId === id ? null : id);
+    });
+    if (isAndroid) byId('tour-share-hint').textContent = ' oder, wenn BergFuchs auf dem Startbildschirm liegt, in der Dateien-App „Teilen“ → BergFuchs wählen';
+    this.load();
+    this.renderLanding();
+  }
+
+  private load(): void {
+    const tour = this.store.active();
+    this.setTour(tour);
+  }
+
+  private setTour(tour: Tour | null): void {
+    this.tourId = tour?.id ?? null;
+    this.geometry = tour ? new TourGeometry(tour.points) : null;
+    this.hint = null;
+    this.position = null;
+    this.barText = '';
+    this.update(this.here, true);
+  }
+
+  get active(): Tour | null {
+    return this.tourId ? this.store.get(this.tourId) : null;
+  }
+
+  private activate(id: string | null): void {
+    this.store.setActive(id);
+    this.setTour(this.store.active());
+    this.renderSheet();
+    this.renderLanding();
+  }
+
+  private remove(id: string): void {
+    const tour = this.store.get(id);
+    if (!tour || !window.confirm(`Tour „${tour.name}“ löschen?`)) return;
+    this.store.remove(id);
+    if (this.tourId === id) this.setTour(null);
+    this.renderSheet();
+    this.renderLanding();
+  }
+
+  /** Reads GPX files (from the picker or shared on Android) and makes the last one active. */
+  async importFiles(files: File[], from: 'landing' | 'sheet'): Promise<void> {
+    const messages: string[] = [];
+    let loaded: Tour | null = null;
+    for (const file of files) {
+      if (file.size > MAX_GPX_BYTES) {
+        messages.push(`„${file.name}“ ist zu groß für eine Tour.`);
+        continue;
+      }
+      try {
+        const parsed = parseGpx(await file.text());
+        const result = this.store.add(parsed, file.name);
+        loaded = result.tour;
+        const geometry = new TourGeometry(result.tour.points);
+        let message = `Tour „${result.tour.name}“ geladen: ${tourSummary(geometry)}.`;
+        if (!geometry.hasHeights) message += ' Die Datei enthält keine Höhen, darum fehlt das Profil.';
+        if (result.dropped) message += ` Für sie ${result.dropped === 1 ? 'musste die älteste Tour' : `mussten die ${result.dropped} ältesten Touren`} weichen.`;
+        if (!result.stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus oder Speicher voll), die Tour gilt nur bis zum Schließen.';
+        messages.push(message);
+      } catch (error) {
+        messages.push(`„${file.name}“: ${error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.'}`);
+      }
+    }
+    if (loaded) this.setTour(this.store.active());
+    this.renderSheet();
+    const text = messages.join(' ');
+    if (from === 'landing') this.renderLanding(text);
+    else this.host.showToast(text, 7_000);
+  }
+
+  /** Files shared to BergFuchs on Android: the service worker parked them in the cache. */
+  async importShared(failed = false): Promise<void> {
+    if (typeof caches === 'undefined') return;
+    try {
+      const cache = await caches.open(SHARE_CACHE);
+      const requests = await cache.keys();
+      const files: File[] = [];
+      for (const request of requests) {
+        const response = await cache.match(request);
+        await cache.delete(request);
+        if (!response) continue;
+        const name = decodeURIComponent(response.headers.get('X-File-Name') ?? 'geteilt.gpx');
+        files.push(new File([await response.blob()], name));
+      }
+      if (files.length) await this.importFiles(files, 'landing');
+      else this.renderLanding(failed
+        ? 'Die geteilte Datei ließ sich nicht annehmen. Lade sie hier mit „Tour aus GPX-Datei laden“.'
+        : 'Es kam keine Datei an. Teile eine GPX-Datei, zum Beispiel aus der Dateien-App.');
+    } catch {
+      this.renderLanding('Die geteilte Datei ließ sich nicht lesen.');
+    }
+  }
+
+  /** New position: where it lies on the tour, and the bar. */
+  update(here: { lat: number; lon: number } | null, force = false): void {
+    const moved = force || !this.here || !here || this.here.lat !== here.lat || this.here.lon !== here.lon;
+    this.here = here ? { lat: here.lat, lon: here.lon } : null;
+    const tour = this.geometry;
+    if (tour && here && moved) {
+      this.position = tour.locate(here.lat, here.lon, this.hint);
+      if (this.position && this.position.offset <= ON_TOUR) this.hint = this.position.along;
+    } else if (!tour || !here) this.position = null;
+    const show = Boolean(tour && this.running() && !this.filming());
+    const text = tour ? tourBarText(tour, this.position, this.here) : '';
+    if (text !== this.barText) {
+      this.barText = text;
+      byId('tour-text').textContent = text;
+      if (!this.sheet.hidden) this.renderSheet();
+    }
+    if (this.bar.hidden === show) {
+      this.bar.hidden = !show;
+      this.screen.classList.toggle('has-tour', show);
+      this.host.onLayout();
+    }
+  }
+
+  private running(): boolean {
+    return !this.screen.hidden;
+  }
+
+  /** The film shows the desk demo as it ships: without the user's own tour. */
+  private filming(): boolean {
+    return document.body.classList.contains('film-running');
+  }
+
+  /** The tour for the relief map, or null. */
+  mapTour(): MapTour | null {
+    const tour = this.geometry;
+    if (!tour || this.filming()) return null;
+    const here = this.here;
+    const position = this.position;
+    let nearest: MapTour['nearest'] = null;
+    if (here && position) {
+      const start = tour.points[0];
+      nearest = position.offset > NEAR_TOUR
+        ? { lat: start.lat, lon: start.lon, distance: haversineDistance(here, start) }
+        : { lat: position.lat, lon: position.lon, distance: position.offset };
+    }
+    return { points: tour.points, along: tour.along, done: this.hint, nearest };
+  }
+
+  openSheet(): void {
+    this.renderSheet();
+    this.host.showSheet(this.sheet);
+  }
+
+  private renderSheet(): void {
+    const tour = this.geometry;
+    const active = this.active;
+    byId('tour-active').hidden = !tour;
+    byId('tour-kind').textContent = tour ? 'Aktive Tour' : 'Touren';
+    byId('tour-title').textContent = active?.name ?? 'Keine Tour aktiv';
+    if (tour) {
+      const facts: [string, string][] = [['Länge', formatDistance(tour.length)]];
+      if (tour.hasHeights) {
+        facts.push(['Bergauf', `${formatNumber(tour.ascent)} m`], ['Bergab', `${formatNumber(tour.descent)} m`], ['Höchster Punkt', `${formatNumber(tour.maxEle!)} m`]);
+      }
+      byId('tour-facts').innerHTML = facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('');
+      const onTour = this.position && this.position.offset <= ON_TOUR;
+      byId('tour-profile-figure').hidden = !tour.hasHeights;
+      byId('tour-profile').innerHTML = drawTourProfile(tour, this.hint);
+      byId('tour-profile-caption').textContent = onTour ? '● Du bist hier' : 'Höhenprofil';
+      byId('tour-where').textContent = tourWhereText(tour, this.position, this.here);
+    }
+    const list = this.store.list();
+    byId('tour-list-title').hidden = list.length === 0;
+    byId('tour-list').innerHTML = list.map(({ id }) => {
+      const stored = this.store.get(id);
+      const summary = stored ? tourSummary(new TourGeometry(stored.points)) : '';
+      const current = id === this.tourId;
+      return `<li class="${current ? 'current' : ''}"><button type="button" class="tour-pick" data-tour="${id}" aria-pressed="${current}"><strong></strong><span>${summary}</span></button><button type="button" class="tour-delete" data-tour="${id}" data-action="delete" aria-label="Tour löschen">Löschen</button></li>`;
+    }).join('');
+    // Names as text: they come from files.
+    byId('tour-list').querySelectorAll('li').forEach((item, i) => {
+      item.querySelector('strong')!.textContent = list[i].name;
+      item.querySelector('.tour-delete')!.setAttribute('aria-label', `Tour „${list[i].name}“ löschen`);
+    });
+  }
+
+  /** The line on the start page: the active tour, or a message after loading. */
+  private renderLanding(message?: string): void {
+    const note = byId('landing-tour-note');
+    const active = this.active;
+    const text = message ?? (active ? `Aktive Tour: „${active.name}“ · ${tourSummary(this.geometry!)}. Unterwegs zeigt die Karte sie dir.` : '');
+    note.textContent = text;
+    note.hidden = !text;
+  }
+}

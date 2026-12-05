@@ -152,3 +152,5 @@
 @media (max-width:360px){.version{display:none}}
 /* --- 0.10: Darstellung wählbar (Info → Darstellung); public/theme-boot.js setzt html.dark --- */
 :root{color-scheme:light}:root:where(.dark){color-scheme:dark}
+/* --- 0.12: Tourknopf in der Kopfzeile; der Status kürzt sich statt umzubrechen --- */
+.camera-header{gap:8px}.camera-header .icon-button{flex:none}.header-actions{gap:8px}.live-status{min-width:0;flex:0 1 auto;padding:10px 14px}.live-status span{flex:none}.live-status strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

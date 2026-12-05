@@ -17,6 +17,15 @@ export default defineConfig({
         orientation: 'any',
         start_url: '/',
         scope: '/',
+        // Android: GPX files can be shared to the installed app (public/share-target-sw.js takes them).
+        share_target: {
+          action: '/teilen',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            files: [{ name: 'gpx', accept: ['.gpx', 'application/gpx+xml', 'application/xml', 'text/xml', 'application/octet-stream'] }],
+          },
+        },
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -26,6 +35,7 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        importScripts: ['share-target-sw.js'],
         clientsClaim: true,
         skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],

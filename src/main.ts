@@ -7,7 +7,7 @@ import { initAbout } from './app/about';
 import { initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
 import { fileStamp, shareOrDownload } from './app/shareFile';
-import { isIos, isStandalone, unsupportedBrowser } from './app/platform';
+import { isAndroid, isIos, isStandalone, unsupportedBrowser } from './app/platform';
 import { startRearCamera, stopCamera } from './camera/camera';
 import { CameraPower, type CameraPauseReason } from './camera/cameraPower';
 import { ScreenWake } from './app/screenWake';
@@ -41,6 +41,7 @@ import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, t
 import { renderInfo, renderResults, setResultVisibility, type InfoView, type ResultView, type Sight } from './ui/sheets';
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
 import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.worker';
+import { TourUi } from './tour/tourUi';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
@@ -88,6 +89,8 @@ const ownSheet = byId<HTMLElement>('own-sheet');
 const ownNameInput = byId<HTMLInputElement>('own-name');
 const ownAddButton = byId<HTMLButtonElement>('own-add');
 const placeBar = byId<HTMLElement>('place-bar');
+const tourSheet = byId<HTMLElement>('tour-sheet');
+const tourBar = byId<HTMLElement>('tour-bar');
 const mapCanvas = byId<HTMLCanvasElement>('map-canvas');
 const mapToggle = byId<HTMLButtonElement>('map-toggle');
 const cameraHeader = cameraScreen.querySelector<HTMLElement>('.camera-header')!;
@@ -98,6 +101,8 @@ const alignmentStore = new AlignmentStore();
 const autoFilter = new OffsetFilter();
 const poseSmoother = new PoseSmoother();
 const ownStore = new OwnTargetStore();
+// Tours from GPX files: bar, sheet and the line on the map (src/tour).
+const tours = new TourUi({ showToast, showSheet, closeSheets, onLayout: () => undefined }, cameraScreen, isAndroid());
 
 interface State {
   running: boolean;
@@ -722,6 +727,7 @@ function frame(now: number): void {
   };
 
   updateView();
+  tours.update(state.location);
   cameraPower.notePose(now, currentSensorPose());
   syncCamera(now);
   if (state.view === 'map') {
@@ -898,7 +904,7 @@ function currentMapFrame(): MapFrame | null {
     heading,
     mpp: state.mapRadius / (Math.min(width, height) / 2),
     center: { lat: location.lat, lon: location.lon },
-    top: Math.max(below(cameraHeader), below(targetBar), below(banner)) + 4,
+    top: Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner)) + 4,
     bottom: cameraFooter.getBoundingClientRect().top - screenTop - 4,
   };
 }
@@ -1002,6 +1008,7 @@ function drawMapView(): void {
     places: placesForMap(frame),
     target: target && targetGeo ? { name: target.poi.name, lat: target.poi.lat, lon: target.poi.lon, distance: targetGeo.distance } : null,
     accuracy: state.demo ? null : state.location?.accuracy ?? null,
+    tour: tours.mapTour(),
     fontFamily: (mapFont ||= getComputedStyle(cameraScreen).fontFamily),
   });
   if (target && targetGeo) {
@@ -1044,7 +1051,8 @@ async function onMapTap(x: number, y: number): Promise<void> {
     return;
   }
   const id = hitAt(mapHits, x, y);
-  if (id === '__target' && state.target) openInfo(state.target.id);
+  if (id === '__tour') tours.openSheet();
+  else if (id === '__target' && state.target) openInfo(state.target.id);
   else if (id && !id.startsWith('__') && id !== state.draft?.poi.id) openInfo(id);
 }
 
@@ -1083,7 +1091,7 @@ function targetGeometry(target: TargetState): { bearing: number; distance: numbe
 let sheetInHistory = false;
 
 function showSheet(sheet: HTMLElement): void {
-  for (const other of [infoSheet, searchSheet, ownSheet]) other.hidden = other !== sheet;
+  for (const other of [infoSheet, searchSheet, ownSheet, tourSheet]) other.hidden = other !== sheet;
   if (!sheetInHistory) {
     history.pushState({ bergfuchsSheet: true }, '');
     sheetInHistory = true;
@@ -1094,6 +1102,7 @@ function hideSheets(): void {
   infoSheet.hidden = true;
   searchSheet.hidden = true;
   ownSheet.hidden = true;
+  tourSheet.hidden = true;
   searchInput.blur();
   ownNameInput.blur();
   infoId = null;
@@ -1590,6 +1599,7 @@ async function start(demo: DemoSpot | null): Promise<void> {
   startedAt = performance.now();
   landing.hidden = true;
   cameraScreen.hidden = false;
+  tours.update(state.location, true);
   permissionCard.hidden = false;
   permissionCard.classList.remove('error');
   permissionCard.querySelector('h2')!.textContent = 'BergFuchs richtet sich ein';
@@ -1725,6 +1735,7 @@ function close(): void {
   labelLayer.clear();
   cameraScreen.hidden = true;
   landing.hidden = false;
+  tours.update(null, true);
 }
 
 byId('start').addEventListener('click', () => void start(null));
@@ -1756,6 +1767,7 @@ overlay.addEventListener('click', (event) => {
   openInfo(id);
 });
 byId('search-open').addEventListener('click', openSearch);
+byId('tour-open').addEventListener('click', () => tours.openSheet());
 byId('search-close').addEventListener('click', closeSheets);
 byId('info-close').addEventListener('click', closeSheets);
 byId('search-form').addEventListener('submit', (event) => {
@@ -1861,6 +1873,13 @@ window.addEventListener('resize', () => {
     syncAlignmentInputs();
   }
 });
+
+// A GPX file shared to BergFuchs on Android: the service worker parked it (public/share-target-sw.js).
+if (params.has('geteilt')) {
+  const failed = params.get('geteilt') === 'fehler';
+  history.replaceState(null, '', '/');
+  void tours.importShared(failed);
+}
 
 const demoParam = params.get('demo');
 if (demoParam) void start(demoSpot(demoParam));

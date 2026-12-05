@@ -2,6 +2,7 @@ import { toLocal } from '../terrain/reliefMap';
 import type { Place, PlaceKind, PoiKind } from '../types';
 import { formatDistance } from '../ui/describe';
 import { KIND_ICON } from './labels';
+import { drawTour, TOUR_COLOUR, type MapTour, type TourPill } from './tourLayer';
 
 const RAD = Math.PI / 180;
 
@@ -87,6 +88,8 @@ export interface MapScene {
   /** Place names around (all kinds; drawMap picks those that suit the scale). */
   places: Place[];
   target: { name: string; lat: number; lon: number; distance: number } | null;
+  /** The active tour, drawn under the points and labels. */
+  tour?: MapTour | null;
   /** GPS accuracy (m), drawn as a circle; null in the demo. */
   accuracy: number | null;
   fontFamily: string;
@@ -262,6 +265,18 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   }
   ctx.restore();
 
+  // The active tour: under the target line, the points and the labels.
+  let tourPill: TourPill | null = null;
+  const tourHits: MapHit[] = [];
+  if (scene.tour) {
+    const drawn = drawTour(ctx, frame, scene.tour, (text) => {
+      ctx.font = font(800, 12.5);
+      return textWidth(ctx, text);
+    });
+    tourPill = drawn.pill;
+    tourHits.push(...drawn.hits);
+  }
+
   // Line to the guided target.
   let targetEdge: { x: number; y: number } | null = null;
   if (scene.target) {
@@ -322,6 +337,9 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   const labelHits: MapHit[] = [];
   const placed: Box[] = [...reserved, { x0: originX - 14, y0: originY - 14, x1: originX + 14, y1: originY + 14 }];
   if (targetPill) placed.push({ x0: targetPill.x0, y0: targetPill.y0, x1: targetPill.x0 + targetPill.w, y1: targetPill.y0 + 28 });
+  if (tourPill) placed.push({ x0: tourPill.x0, y0: tourPill.y0, x1: tourPill.x0 + tourPill.w, y1: tourPill.y0 + 28 });
+  // Start and finish of the tour can be tapped where no point lies on top.
+  hits.push(...tourHits);
   const onScreen = scene.pois
     .map((poi) => ({ poi, ...mapPoint(frame, poi.lat, poi.lon) }))
     .filter(({ x, y }) => x > -10 && x < width + 10 && y > frame.top - 10 && y < frame.bottom + 10)
@@ -450,6 +468,34 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
     ctx.fill();
     ctx.restore();
     hits.push({ id: '__target', x0, y0, x1: x0 + w, y1: y0 + 28 });
+  }
+
+  // The tour beyond the screen edge: a pill in the tour colour with its distance.
+  if (tourPill) {
+    const { x0, y0, w, text, angle } = tourPill;
+    ctx.font = font(800, 12.5);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    roundRect(ctx, x0, y0, w, 28, 14);
+    ctx.fillStyle = TOUR_COLOUR;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(7,23,20,0.6)';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, x0 + 26, y0 + 14.5);
+    ctx.save();
+    ctx.translate(x0 + 14, y0 + 14);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(7, 0);
+    ctx.lineTo(-5, -5.5);
+    ctx.lineTo(-2, 0);
+    ctx.lineTo(-5, 5.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    hits.push({ id: '__tour', x0, y0, x1: x0 + w, y1: y0 + 28 });
   }
 
   // The user.

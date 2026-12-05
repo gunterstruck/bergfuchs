@@ -2,6 +2,7 @@ import { DEMO_SPOTS } from './demoSpots';
 import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
+import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -17,7 +18,7 @@ export const APP_MARKUP = `
         <div class="demo-spots">
           ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
         </div>
-      </details>
+      </details>${LANDING_TOUR_MARKUP}
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
       <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>
@@ -38,6 +39,7 @@ export const APP_MARKUP = `
       <button class="icon-button" id="close" aria-label="Kamera schließen">←</button>
       <div class="live-status"><span></span><strong id="status">Starte …</strong></div>
       <div class="header-actions">
+        <button class="icon-button" id="tour-open" aria-label="Touren">${TOUR_ICON}</button>
         <button class="icon-button" id="search-open" aria-label="Berg suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
         <button class="icon-button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel" aria-label="Messwerte anzeigen">⚙</button>
       </div>
@@ -46,6 +48,7 @@ export const APP_MARKUP = `
       <button type="button" class="target-chip" id="target-chip"><span class="target-dot" aria-hidden="true"></span><span id="target-text"></span></button>
       <button type="button" class="target-clear" id="target-clear" aria-label="Zielführung beenden">×</button>
     </div>
+    ${TOUR_BAR_MARKUP.trim()}
     <div class="place-bar" id="place-bar" hidden>
       <p id="place-text">Tippe im Bild auf die Kuppe.</p>
       <div class="place-actions"><button type="button" id="place-here">Mein Standort</button><button type="button" id="place-cancel">Abbrechen</button></div>
@@ -126,6 +129,7 @@ export const APP_MARKUP = `
       </form>
       <p class="info-source">Eigene Ziele bleiben auf diesem Gerät, im Speicher des Browsers. Sie werden nirgends hochgeladen.</p>
     </section>
+    ${TOUR_SHEET_MARKUP.trim()}
     <div class="permission-card" id="permission-card">
       <div class="spinner"></div><h2>BergFuchs richtet sich ein</h2><p id="permission-message">Kamera, Standort und Bewegungssensor werden angefragt.</p>
     </div>
@@ -140,4 +144,5 @@ export const APP_MARKUP = `
       <div id="attribution-list"></div>
     </details>
   </main>
+  ${TOUR_FILE_INPUT}
 `;

@@ -20,3 +20,8 @@ export function unsupportedBrowser(): string | null {
   }
   return null;
 }
+
+/** Android: there an installed BergFuchs can receive files through "Teilen". */
+export function isAndroid(): boolean {
+  return /Android/i.test(navigator.userAgent);
+}
