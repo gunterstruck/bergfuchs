@@ -28,6 +28,7 @@ BergFuchs läuft in Safari ab **iOS 16.4**: Kamera, Standort, Kompass, Gyroskop 
 
 - **Keine Vibration:** Safari kennt `navigator.vibrate` nicht. Bei der Zielführung leuchtet das Label, aber das Handy vibriert nicht.
 - **Kamera-Frage:** Als Home-Bildschirm-App fragt iOS je nach Version bei jedem Start erneut nach der Kamera. Dauerhaft erlauben lässt sie sich unter Einstellungen → Safari → Kamera (ab iOS 18: Einstellungen → Apps → Safari → Kamera).
+- **Getrennter Speicher:** BergFuchs vom Home-Bildschirm und BergFuchs in Safari teilen keinen Speicher. Ein QR-Code, den die normale Kamera liest, öffnet sich immer in Safari. Darum hat BergFuchs einen eigenen Scanner (Touren → „QR-Code scannen“, Suche → „Empfangen“), in dem sich auch ein Link aus einer Nachricht einfügen lässt. Öffnet Safari auf dem iPhone einen Tour-Link, weist BergFuchs beim Übernehmen darauf hin. Safari hat keinen `BarcodeDetector`; gelesen wird dort mit jsQR.
 - **Abnahme:** Das Verhalten der Sensoren lässt sich nur auf einem echten iPhone prüfen. Im Messpanel steht dann „ios compass + Gyro“.
 
 ## Apple Watch

@@ -88,6 +88,9 @@
   font-size: .78rem;
   font-weight: 700;
 }
+.tour-load-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.tour-load-row .tour-load { flex: 1 1 150px; width: auto; margin: 0; }
+.tour-load.tour-scan { border-style: solid; border-color: #ffffff40; background: #ffffff12; color: #fff; }
 .tour-load {
   display: block;
   width: 100%;
@@ -104,6 +107,10 @@
 
 /* Start page. */
 .landing-tour { width: min(410px, 100%); margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.landing-tour-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.landing-tour-row[hidden] { display: none; }
+.tour-landing-scan { color: #9d174d; }
+:where(.dark) .tour-landing-scan { color: #ffc2d9; }
 .tour-landing-load {
   display: inline-flex;
   align-items: center;

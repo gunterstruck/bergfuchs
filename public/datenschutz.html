@@ -43,6 +43,7 @@
     <li>Der <b>Standort</b> bestimmt, welche Höhen- und Gipfeldaten geladen werden und wo die Gratlinie liegt. Er wird nicht übertragen und nicht gespeichert.</li>
     <li>Die <b>Startseite</b> fragt nie nach dem Standort. Hast du ihn BergFuchs schon früher erlaubt, berechnet sie damit auf dem Gerät die Zeit für Sonnenauf- oder -untergang und die Farben des Himmels. Ohne Freigabe nimmt sie dafür die Mitte Deutschlands. Auch hier wird nichts gespeichert oder übertragen.</li>
     <li>Die <b>Sensordaten</b> bestimmen die Blickrichtung. Sie bleiben im Arbeitsspeicher und werden nicht übertragen.</li>
+    <li>Der <b>QR-Scanner</b> („QR-Code scannen“, „Empfangen“) nutzt die Kamera nur, solange sein Fenster offen ist. Die Bilder werden auf dem Gerät nach einem QR-Code durchsucht, entweder vom Erkenner des Browsers oder von einem mitgelieferten Programmteil (jsQR). Sie werden weder gespeichert noch übertragen. Wählst du stattdessen ein Bild mit einem Code, wird auch dieses nur auf dem Gerät gelesen.</li>
     <li>Im <b>Fahrradmodus</b> rechnet BergFuchs aus den letzten GPS-Positionen der vergangenen Sekunden Geschwindigkeit und Fahrtrichtung, nur im Arbeitsspeicher. Eine Strecke wird nicht aufgezeichnet.</li>
   </ul>
   <p>Die Freigaben kannst du jederzeit in den Einstellungen des Browsers oder Geräts entziehen. Die Demo „Am Schreibtisch testen“ und der Film brauchen keine dieser Freigaben.</p>
@@ -72,13 +73,14 @@
   <h2>8. Film mit Stimme und Musik</h2>
   <p>Der Film „BergFuchs in zwei Minuten“ spielt vorab erzeugte Sprachaufnahmen und ein Musikstück ab. Beide werden vom eigenen Server geladen, wenn du den Film startest. Es wird kein Sprachdienst aufgerufen und nichts gespeichert.</p>
 
-  <h2>9. Dateien, die du selbst weitergibst oder lädst</h2>
+  <h2>9. Was du selbst weitergibst oder empfängst</h2>
   <ul>
+    <li>„Weitergeben“ zeigt eine Tour oder deine eigenen Ziele als <b>QR-Code</b> und bietet sie als <b>Link</b> an. Der Inhalt (bei einer Tour Name, vereinfachte Strecke und Höhen; bei Zielen Namen, Koordinaten und Höhen) steht im Link selbst, hinter dem „#“. Dieser Teil einer Adresse wird von Browsern nicht an Server übertragen. Öffnet jemand den Link, lädt der Browser BergFuchs vom eigenen Server; der Server sieht dabei nur die Adresse ohne diesen Teil. BergFuchs fragt dann, ob die Tour oder die Ziele übernommen werden sollen, und entfernt den Teil hinter dem „#“ aus der Adresse. Ein Link geht nur dorthin, wohin du ihn schickst; ein QR-Code kann von jedem gelesen werden, dem du ihn zeigst.</li>
     <li>„Tour aus GPX-Datei laden“ liest eine GPX-Datei, die du auswählst, auf dem Gerät und speichert die Strecke wie unter 4 beschrieben. Teilst du unter Android eine Datei an das installierte BergFuchs, nimmt der Service Worker sie auf dem Gerät entgegen; sie wird nicht an den Server geschickt. Während der Tour vergleicht BergFuchs deinen Standort auf dem Gerät mit der Strecke; dabei wird nichts übertragen oder aufgezeichnet.</li>
-    <li>„Exportieren“ erzeugt eine Datei mit deinen eigenen Zielen und übergibt sie an das Teilen-Menü oder lädt sie herunter.</li>
+    <li>„Als Datei“ erzeugt eine GPX-Datei mit der ganzen Tour oder eine Datei mit deinen eigenen Zielen und übergibt sie an das Teilen-Menü oder lädt sie herunter.</li>
     <li>„Messpunkt speichern“ (unter ⚙) erzeugt eine Datei mit Standort, Sensorwerten, Einstellungen und einem Kamerabild, für die Fehlersuche.</li>
   </ul>
-  <p>Diese Dateien gehen nur dorthin, wohin du sie schickst.</p>
+  <p>Diese Links und Dateien gehen nur dorthin, wohin du sie schickst.</p>
 
   <h2>10. Links zu anderen Diensten</h2>
   <p>Im Info-Blatt eines Ziels, in den Quellenangaben und im Info-Fenster gibt es Links, zum Beispiel zu Wikipedia, OpenStreetMap, GitHub oder ende.app. Sie öffnen sich erst, wenn du sie antippst. Ab dann gelten die Datenschutzbestimmungen des jeweiligen Anbieters.</p>

@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.13';
+export const APP_VERSION = 'Prototyp 0.14';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -54,13 +54,15 @@ export const ABOUT_MARKUP = `
         ${faq('Was zeigt die Karte?',
           'Legst du das Handy flach hin, wird aus dem Kamerabild eine Reliefkarte in deiner Blickrichtung: Gelände, Ziele, Ortsnamen, die Linie zu deinem Ziel und deine Tour. Zwei Finger zoomen. Der Knopf unten rechts schaltet auch von Hand um. Straßen und Wege zeigt die Karte nicht.')}
         ${faq('Eine Tour ansehen (GPX)',
-          'Auf der Startseite „Tour aus GPX-Datei laden“ oder unterwegs oben der Knopf mit der Wegelinie. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“. Liegt BergFuchs auf dem Android-Startbildschirm, geht auch „Teilen“ → BergFuchs in der Dateien-App.',
+          'Auf der Startseite „Tour aus GPX-Datei laden“ oder unterwegs oben der Knopf mit der Wegelinie. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“. Liegt BergFuchs auf dem Android-Startbildschirm, geht auch „Teilen“ → BergFuchs in der Dateien-App. Von einem anderen Gerät kommt sie per QR-Code (siehe unten).',
           'Die Reliefkarte zeigt die Tour mit Start und Ziel, das schon gelaufene Stück blasser. Im Kamerabild liegt sie als Linie auf dem Gelände: durchgezogen, wo du sie sehen kannst, gestrichelt, wo ein Hang oder Grat davor liegt. Die Leiste oben sagt, wie viele Kilometer und Höhenmeter noch vor dir liegen; antippen öffnet das Höhenprofil mit „Du bist hier“. BergFuchs plant keine Wege, er zeigt deine Tour in der Landschaft. Die Touren bleiben auf dem Gerät.')}
         ${faq('Mit dem Fahrrad unterwegs',
           'Im Tourblatt „Fahrradmodus“ wählen. Dann bleibt die Karte, auch wenn das Handy am Lenker kippt, die Kamera ist aus und der Bildschirm bleibt an. Unten stehen groß der Rest der Tour, die Höhenmeter und deine Geschwindigkeit.',
           'Sobald du fährst, dreht sich die Karte mit der Fahrtrichtung aus dem GPS; im Stand und beim Schieben nimmt BergFuchs den Kompass. Am Lenker stören Rahmen und Motor den Kompass oft, darum ist die Fahrtrichtung verlässlicher. „Beenden“ führt zurück.')}
-        ${faq('Eigene Ziele aufs andere Handy bringen',
-          'In der Suche unten gibt „Exportieren“ deine eigenen Ziele als kleine Datei weiter, etwa per AirDrop, Nachricht oder Mail. Auf dem anderen Gerät liest „Importieren“ sie ein. Doppelte Ziele werden übersprungen.')}
+        ${faq('Touren und Ziele aufs andere Handy bringen',
+          'Im Tourblatt „Weitergeben · QR-Code“ antippen, für eigene Ziele in der Suche unten „Weitergeben“. Dann erscheint ein QR-Code, den das andere Handy scannt. Plane am Rechner und übertrage so aufs Handy: Tour auf der Startseite laden, „Aufs Handy · QR-Code“. Statt des Codes geht auch ein Link per Nachricht oder eine Datei.',
+          'Für den Code wird die Tour vereinfacht, auf wenige Meter genau. Sehr lange Touren passen nicht in einen Code; sie gehen als Link oder als GPX-Datei mit allen Punkten. Doppelte Ziele werden beim Empfang übersprungen.',
+          'Auf dem iPhone hat BergFuchs vom Home-Bildschirm einen eigenen Speicher. Ein Code, den die normale Kamera liest, öffnet sich dagegen in Safari. Darum dort in BergFuchs scannen: Touren → „QR-Code scannen“, oder in der Suche „Empfangen“. Ein Link aus einer Nachricht lässt sich dort auch einfügen.')}
         ${faq('Ohne Netz unterwegs',
           'Mit Tour: im Tourblatt oder auf der Startseite „Tour offline speichern“ tippen. Dann liegen Höhen, Ziele und Ortsnamen entlang der ganzen Tour auf dem Gerät, mit der vollen Fernsicht von jedem Punkt; für eine Tagestour meist 10 bis 20 MB. Ohne Tour: unter ⚙ „Umgebung offline speichern“ für die Gegend, in der du gerade bist.',
           'BergFuchs bittet den Browser dabei, die Daten nicht von selbst zu löschen, wenn der Speicher knapp wird.',
@@ -78,6 +80,9 @@ export const ABOUT_MARKUP = `
         ${faq('Was verlässt mein Gerät?',
           'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau. Speicherst du eine Tour offline, sieht er ebenso grob, durch welche Gegend sie führt; die Tour selbst bleibt auf dem Gerät.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
+        ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',
+          'Nur die Tour (Name, Linie, Höhen) oder die Namen und Orte deiner eigenen Ziele, und zwar im Link selbst, hinter dem „#“. Diesen Teil schickt kein Browser an einen Server, auch nicht an BergFuchs. Weitergegeben wird er nur, wohin du ihn schickst oder wem du den Code zeigst.',
+          'Der Scanner nutzt die Kamera nur, solange er offen ist. Das Bild wird auf dem Gerät nach dem Code durchsucht und weder gespeichert noch übertragen.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
           'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung und die gewählte Darstellung (hell oder dunkel), im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
@@ -86,7 +91,7 @@ export const ABOUT_MARKUP = `
           'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
         ${faq('Welche Knöpfe führen zu anderen Diensten?',
           'Nur Links, die du selbst antippst: Wikipedia und OpenStreetMap im Info-Blatt eines Ziels, die Quellenangaben, GitHub und E-Mail. Ab dann gelten die Regeln des jeweiligen Anbieters.',
-          '„Exportieren“ und „Messpunkt speichern“ erzeugen Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
+          '„Weitergeben“ und „Messpunkt speichern“ erzeugen QR-Codes, Links und Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
       </section>
 

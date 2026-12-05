@@ -4,8 +4,9 @@
  * - map: the phone has lain flat for a moment, the relief map needs no camera image
  * - background: BergFuchs is not visible (other app, locked screen)
  * - still: the phone has not moved for a long time in the camera view; the last image stays
+ * - scan: the QR scanner of BergFuchs uses the back camera
  */
-export type CameraPauseReason = 'map' | 'background' | 'still';
+export type CameraPauseReason = 'map' | 'background' | 'still' | 'scan';
 
 export interface CameraPowerOptions {
   /** How long the map must be shown before the camera goes off; short tilts do not switch. */

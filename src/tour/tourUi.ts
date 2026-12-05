@@ -13,7 +13,9 @@ import { BIKE_START_MARKUP } from './bike';
 import { drawTourProfile } from './profile';
 import { TourGeometry, type Tour, type TourPosition } from './tour';
 import { TourStore } from './tourStore';
+import type { SharedTour } from '../share/shareLink';
 
+export const SCAN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><path d="M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 13v3"/></svg>';
 export const TOUR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="5.5" r="2.2"/><path d="M7.6 17.6c3.4-.8 3.8-3.1 2.3-4.6s-1.1-3.9 2.3-4.6 4.3-1 4.3-1"/></svg>';
 
 /** The largest GPX file read (a week of 1-second recording is some 10 MB). */
@@ -47,19 +49,25 @@ export const TOUR_SHEET_MARKUP = `
           <button type="button" class="tour-offline-button" id="tour-offline">Tour offline speichern</button>
           <p class="tour-offline-status" id="tour-offline-status" role="status">Höhen, Ziele und Ortsnamen entlang der ganzen Tour, für unterwegs ohne Netz.</p>
         </div>
-        <div class="sheet-actions"><button type="button" id="tour-hide">Tour ausblenden</button></div>
+        <div class="sheet-actions"><button type="button" id="tour-share">Weitergeben · QR-Code</button><button type="button" id="tour-hide">Tour ausblenden</button></div>
       </div>${BIKE_START_MARKUP}
       <h3 class="tour-list-title" id="tour-list-title">Gespeicherte Touren</h3>
       <ol class="tour-list" id="tour-list"></ol>
-      <button type="button" class="tour-load" id="tour-load">＋ GPX-Datei laden</button>
-      <p class="info-source">Touren bleiben auf diesem Gerät, im Speicher des Browsers, und werden nirgends hochgeladen. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“, dann hier laden<span id="tour-share-hint"></span>.</p>
+      <div class="tour-load-row"><button type="button" class="tour-load" id="tour-load">＋ GPX-Datei laden</button><button type="button" class="tour-load tour-scan" id="tour-scan">QR-Code scannen</button></div>
+      <p class="info-source">Touren bleiben auf diesem Gerät, im Speicher des Browsers, und werden nirgends hochgeladen. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“, dann hier laden<span id="tour-share-hint"></span>. Von einem anderen Gerät: dort „Weitergeben“ antippen und den QR-Code hier scannen.</p>
     </section>`;
 
 export const LANDING_TOUR_MARKUP = `
       <div class="landing-tour">
-        <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Tour aus GPX-Datei laden</span></button>
+        <div class="landing-tour-row">
+          <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Tour aus GPX-Datei laden</span></button>
+          <button type="button" class="tour-landing-load tour-landing-scan" id="landing-tour-scan">${SCAN_ICON}<span>QR-Code scannen</span></button>
+        </div>
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
-        <button type="button" class="tour-landing-offline" id="landing-tour-offline" hidden>Für unterwegs offline speichern</button>
+        <div class="landing-tour-row" id="landing-tour-actions" hidden>
+          <button type="button" class="tour-landing-offline" id="landing-tour-offline">Für unterwegs offline speichern</button>
+          <button type="button" class="tour-landing-offline" id="landing-tour-share">Aufs Handy · QR-Code</button>
+        </div>
       </div>`;
 
 /** The file input shared by the start page and the sheet. */
@@ -75,6 +83,10 @@ export interface TourUiHost {
   planOffline(tour: TourGeometry): Promise<OfflinePlan | string>;
   /** Switches the live view to bike mode. */
   startBike(): void;
+  /** Shows the tour as QR code, link and file. */
+  shareTour(tour: Tour): void;
+  /** Opens the scanner for a code from another device. */
+  scanCode(): void;
 }
 
 /** „310 Dateien, 14,2 MB“ */
@@ -150,6 +162,14 @@ export class TourUi {
     byId('tour-offline').addEventListener('click', () => void this.saveOffline('sheet'));
     byId('bike-start').addEventListener('click', () => host.startBike());
     byId('landing-tour-offline').addEventListener('click', () => void this.saveOffline('landing'));
+    const share = () => {
+      const tour = this.active;
+      if (tour) host.shareTour(tour);
+    };
+    byId('tour-share').addEventListener('click', share);
+    byId('landing-tour-share').addEventListener('click', share);
+    byId('tour-scan').addEventListener('click', () => host.scanCode());
+    byId('landing-tour-scan').addEventListener('click', () => host.scanCode());
     this.fileInput.addEventListener('change', () => {
       const file = this.fileInput.files?.[0];
       this.fileInput.value = '';
@@ -230,6 +250,23 @@ export class TourUi {
     const text = messages.join(' ');
     if (from === 'landing') this.renderLanding(text);
     else this.host.showToast(text, 7_000);
+  }
+
+  /** A tour received by link or QR code: stored, made active, and a message saying so. */
+  addShared(shared: SharedTour): string {
+    const result = this.store.add({ name: shared.name, points: shared.points }, '');
+    this.setTour(this.store.active());
+    this.renderSheet();
+    this.renderLanding();
+    let message = `Tour „${result.tour.name}“ übernommen: ${tourSummary(new TourGeometry(result.tour.points))}.`;
+    if (result.dropped) message += ` Für sie ${result.dropped === 1 ? 'musste die älteste Tour' : `mussten die ${result.dropped} ältesten Touren`} weichen.`;
+    if (!result.stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus oder Speicher voll), die Tour gilt nur bis zum Schließen.';
+    return message;
+  }
+
+  /** A message on the start page, in the line of the tour. */
+  note(text: string): void {
+    this.renderLanding(text);
   }
 
   /** Files shared to BergFuchs on Android: the service worker parked them in the cache. */
@@ -422,6 +459,6 @@ export class TourUi {
     const text = message ?? (active ? `Aktive Tour: „${active.name}“ · ${tourSummary(this.geometry!)}. Unterwegs zeigen Kamerabild und Karte sie dir.` : '');
     note.textContent = text;
     note.hidden = !text;
-    byId('landing-tour-offline').hidden = !active;
+    byId('landing-tour-actions').hidden = !active;
   }
 }
