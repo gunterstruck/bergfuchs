@@ -49,7 +49,7 @@ import { TourUi } from './tour/tourUi';
 import { sightSamples, type SightSamples } from './tour/tourSight';
 import { drawTourInCamera } from './render/tourCamera';
 import type { PathSight } from './terrain/pathSight';
-import { bikeLines, directionText, speedText } from './tour/bike';
+import { bikeLines, directionText, speedText, voiceButton } from './tour/bike';
 import { CourseTracker } from './sensors/course';
 import { SkyBar } from './sky/skyBar';
 import { ridgeSummits, SkyModel, type SkySnapshot } from './sky/skyModel';
@@ -125,6 +125,7 @@ const tours = new TourUi({
   shareTour: (tour) => transfer.sendTour(tour),
   scanCode: () => transfer.scan(),
   viewTour: (tour) => openDesk(tour),
+  voiceChanged: (on) => showVoiceButton(on),
   toursChanged: (loaded, message) => {
     desk.refreshTours();
     if (!desk.open) return;
@@ -907,7 +908,8 @@ function frame(now: number): void {
   };
 
   updateView();
-  tours.update(state.location);
+  // In the demo the position is made up: the tour bar follows it, but nothing is said.
+  tours.update(state.location, false, Boolean(state.demo));
   refreshTourSight(now);
   cameraPower.notePose(now, currentSensorPose());
   syncCamera(now);
@@ -953,10 +955,12 @@ function frame(now: number): void {
       drawDetectedSkyline(ctx, intrinsics, pose);
     }
     updateTarget(pose, intrinsics, width, height);
+    tours.pointArrow(pose.heading);
     byId('heading-chip').textContent = `${Math.round(pose.heading)}°`;
   } else {
     labelLayer.clear();
     targetArrow.hidden = true;
+    tours.pointArrow(null);
   }
   const mode = state.horizon ? lineMode(now) : null;
   const chip = byId('mode-chip');
@@ -1063,6 +1067,9 @@ function setBike(on: boolean): void {
   cameraScreen.classList.toggle('bike-mode', on);
   bikePanel.hidden = !on;
   if (on) {
+    // The tap on „Fahrradmodus“ lets the announcements speak later on iOS.
+    tours.voice.unlock();
+    showVoiceButton(tours.voice.settings.voice);
     closeSheets();
     stopPlacing();
     mapHintShown = true;
@@ -1074,9 +1081,29 @@ function setBike(on: boolean): void {
 }
 
 let bikeShown = '';
+let bikeArrowShown = '';
+
+function showVoiceButton(on: boolean): void {
+  const button = byId('bike-voice');
+  const { text, label } = voiceButton(on);
+  button.textContent = text;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', String(on));
+}
 
 function updateBikePanel(): void {
   if (!state.bike) return;
+  // The arrow to the way on, large, relative to the top of the map (the direction of travel while riding).
+  const angle = tours.angle;
+  const arrowKey = angle === null ? '' : String(Math.round(angle / 2) * 2);
+  if (arrowKey !== bikeArrowShown) {
+    bikeArrowShown = arrowKey;
+    const arrow = byId('bike-arrow');
+    arrow.hidden = angle === null;
+    if (angle !== null) arrow.style.transform = `rotate(${arrowKey}deg)`;
+  }
+  const course = tours.courseState;
+  bikePanel.classList.toggle('warn', course === 'off' || course === 'wrong-way');
   const { main, sub } = bikeLines(tours.text || null);
   const speed = speedText(state.demo ? null : courseTracker.speed(Date.now()));
   const direction = directionText(state.bikeHeading !== null);
@@ -1248,6 +1275,7 @@ function drawMapView(): void {
   const scale = mapScale();
   if (scale !== 1) ctx.scale(scale, scale);
   const frame = currentMapFrame();
+  tours.pointArrow(frame?.heading ?? null);
   if (!frame) {
     ctx.fillStyle = '#0e1a17';
     ctx.fillRect(0, 0, width, height);
@@ -1944,6 +1972,8 @@ async function start(demo: DemoSpot | null): Promise<void> {
   // iOS only asks for the motion sensors inside the tap itself, so ask before anything is awaited.
   const orientationPermission = demo || unsupported ? null : requestOrientationPermission().catch(() => false);
   startedAt = performance.now();
+  // In the tap: the announcements on the tour may speak later (iOS lets only a tapped player play).
+  if (!demo && tours.active) tours.voice.unlock();
   landing.hidden = true;
   cameraScreen.hidden = false;
   tours.update(state.location, true);
@@ -2098,6 +2128,7 @@ function close(): void {
   autoFilter.reset();
   state.autoShown = { heading: 0, pitch: 0, roll: 0 };
   labelLayer.clear();
+  tours.voice.stop();
   cameraScreen.hidden = true;
   landing.hidden = false;
   tours.update(null, true);
@@ -2114,10 +2145,15 @@ document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => 
 });
 byId('close').addEventListener('click', close);
 // A tap or key counts as movement for the camera's rest pause.
-cameraScreen.addEventListener('pointerdown', () => cameraPower.noteActivity(performance.now()), { capture: true, passive: true });
+cameraScreen.addEventListener('pointerdown', () => {
+  cameraPower.noteActivity(performance.now());
+  // Any tap also lets the announcements speak, should the start tap not have been enough.
+  if (!state.demo && tours.active) tours.voice.unlock();
+}, { capture: true, passive: true });
 window.addEventListener('keydown', () => { if (state.running) cameraPower.noteActivity(performance.now()); });
 document.addEventListener('visibilitychange', () => {
   if (!state.running) return;
+  if (document.hidden) tours.voice.stop();
   const now = performance.now();
   if (!document.hidden) {
     cameraPower.noteActivity(now);
@@ -2162,6 +2198,7 @@ byId('own-retry').addEventListener('click', () => {
 });
 byId('target-clear').addEventListener('click', clearTarget);
 byId('bike-exit').addEventListener('click', () => setBike(false));
+byId('bike-voice').addEventListener('click', () => tours.setVoice(!tours.voice.settings.voice));
 mapToggle.innerHTML = MAP_ICON;
 mapToggle.addEventListener('click', () => {
   state.viewChoice = state.view === 'map' ? 'camera' : 'map';

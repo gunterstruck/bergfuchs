@@ -259,27 +259,20 @@ export class TourGeometry {
       alongs[i] = this.along[i] + t * Math.sqrt(length2);
       if (offsets[i] < best) best = offsets[i];
     }
-    // Passages: runs of segments close to the position; each counts with its nearest point.
+    // Passages: the places where the line comes nearest (the local minima of the distance), if not much
+    // farther than the nearest one. With a hint the passage nearest to it wins, where a step on counts
+    // half of a step back: at the turning point of an out-and-back tour you go on with the way back.
     let chosen = -1;
     let cost = Infinity;
-    let runBest = -1;
-    const finishRun = () => {
-      if (runBest < 0) return;
-      const c = hint === null ? alongs[runBest] : Math.abs(alongs[runBest] - hint);
+    for (let i = 0; i < offsets.length; i += 1) {
+      if (offsets[i] > best + SAME_WAY) continue;
+      if ((i > 0 && offsets[i - 1] < offsets[i]) || (i < offsets.length - 1 && offsets[i + 1] < offsets[i])) continue;
+      const c = hint === null ? alongs[i] : alongs[i] >= hint ? alongs[i] - hint : 2 * (hint - alongs[i]);
       if (c < cost) {
         cost = c;
-        chosen = runBest;
+        chosen = i;
       }
-      runBest = -1;
-    };
-    for (let i = 0; i < offsets.length; i += 1) {
-      if (offsets[i] > best + SAME_WAY) {
-        finishRun();
-        continue;
-      }
-      if (runBest < 0 || offsets[i] < offsets[runBest]) runBest = i;
     }
-    finishRun();
     const along = alongs[chosen];
     const point = this.at(along);
     return { along, offset: offsets[chosen], lat: point.lat, lon: point.lon };

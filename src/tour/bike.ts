@@ -5,14 +5,18 @@
  */
 import './bike.css';
 import { formatNumber } from '../ui/describe';
+import { COURSE_ARROW } from './courseArrow';
 
 export const BIKE_PANEL_MARKUP = `
     <section class="bike-panel" id="bike-panel" aria-label="Fahrradmodus" hidden>
-      <p class="bike-main" id="bike-main"></p>
-      <p class="bike-sub" id="bike-sub"></p>
+      <div class="bike-head">
+        <span class="bike-arrow" id="bike-arrow" aria-hidden="true" hidden>${COURSE_ARROW}</span>
+        <div><p class="bike-main" id="bike-main"></p><p class="bike-sub" id="bike-sub"></p></div>
+      </div>
       <div class="bike-row">
         <span class="bike-speed" id="bike-speed">– km/h</span>
         <span class="bike-direction" id="bike-direction"></span>
+        <button type="button" class="bike-voice" id="bike-voice" aria-pressed="true" aria-label="Ansagen aus">🔊</button>
         <button type="button" class="bike-exit" id="bike-exit">Beenden</button>
       </div>
     </section>`;
@@ -23,14 +27,22 @@ export const BIKE_START_MARKUP = `
         <p class="tour-bike-note">Für den Lenker: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm an, große Schrift. Beim Fahren dreht sich die Karte mit der Fahrtrichtung aus dem GPS.</p>
       </div>`;
 
-/** Shown in the bike panel: the tour bar text in two lines (what is left, then the climbs). */
+/**
+ * Shown in the bike panel: the tour bar text in two lines: what is left, then the climbs; or the bend
+ * ahead (or the wrong direction), then what is left.
+ */
 export function bikeLines(tourText: string | null): { main: string; sub: string } {
   if (!tourText) return { main: 'Fahrradmodus', sub: 'Ohne aktive Tour: Karte mit Gipfeln und Orten' };
-  if (tourText.startsWith('noch ')) {
+  if (/^(noch |In |Jetzt |Falsche Richtung)/.test(tourText)) {
     const [main, ...rest] = tourText.split(' · ');
     return { main, sub: rest.join(' · ') };
   }
   return { main: tourText, sub: '' };
+}
+
+/** The voice button of the bike panel. */
+export function voiceButton(on: boolean): { text: string; label: string } {
+  return on ? { text: '🔊', label: 'Ansagen aus' } : { text: '🔇', label: 'Ansagen an' };
 }
 
 /** „18 km/h“ from metres per second; „– km/h“ while unknown. */

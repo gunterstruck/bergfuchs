@@ -38,7 +38,8 @@ export default defineConfig({
         importScripts: ['share-target-sw.js'],
         clientsClaim: true,
         skipWaiting: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        // The announcements on the tour (some 150 KB) are kept from the start: on the way there is often no network.
+        globPatterns: ['**/*.{js,css,html,svg,png,json}', 'audio/kurs/*.mp3'],
         // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
         globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**'],
         // The legal pages and the license texts are pages of their own, never the app shell.
