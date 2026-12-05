@@ -4,7 +4,7 @@ import { APP_MARKUP } from './markup';
 
 describe('info window', () => {
   it('carries imprint, contact and links to the legal pages', () => {
-    expect(ABOUT_MARKUP).toContain('§ 5 DDG');
+    expect(ABOUT_MARKUP).toContain('§ 5 DDG und § 18 MStV');
     expect(ABOUT_MARKUP).toContain('Günter Struck');
     expect(ABOUT_MARKUP).toContain(`mailto:${CONTACT_EMAIL}`);
     expect(ABOUT_MARKUP).toContain('href="/datenschutz.html"');

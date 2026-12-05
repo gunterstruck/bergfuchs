@@ -73,7 +73,7 @@ export const ABOUT_MARKUP = `
 
       <section id="about-imprint-section" aria-labelledby="about-imprint">
         <h3 id="about-imprint">Impressum</h3>
-        <p>Angaben gemäß § 5 DDG:<br />Günter Struck · Lönsberg 8 · 45136 Essen<br />E-Mail: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
+        <p>Angaben gemäß § 5 DDG und § 18 MStV:<br />Günter Struck · Lönsberg 8 · 45136 Essen<br />E-Mail: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
       </section>
 
       <section aria-labelledby="about-sources">
