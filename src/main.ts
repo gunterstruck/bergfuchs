@@ -1699,13 +1699,13 @@ async function importOwnTargets(file: File): Promise<void> {
   report(takeOwnTargets(incoming));
 }
 
-/** A file picked in the scanner window: own targets (JSON) or a tour (GPX). */
 /** Own targets come as JSON, tours as GPX (XML). */
 async function isOwnTargetsFile(file: File): Promise<boolean> {
   const head = await file.slice(0, 200).text().catch(() => '');
   return /\.json$/i.test(file.name) || /^\s*[[{]/.test(head);
 }
 
+/** A file picked in the scanner window: own targets (JSON) or a tour (GPX). */
 async function importReceivedFile(file: File): Promise<void> {
   if (await isOwnTargetsFile(file)) await importOwnTargets(file);
   else await tours.importFiles([file], state.running ? 'sheet' : 'landing');
