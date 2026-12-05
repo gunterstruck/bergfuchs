@@ -1,7 +1,8 @@
 /**
  * The sky bar over the camera footer: what sun and moon do next, today's sun over the ridge and in
- * open land, the moon's phase, and a time slider to see where both stand at another hour of the
- * day. Switched on under ⚙ („☀️ Sonne & Mond“); the choice is kept on the device.
+ * open land, the moon's phase, the planets in sight (while stars are shown), and a time slider to
+ * see where everything stands at another hour of the day. Switched on under ⚙ („☀️ Sonne & Mond“);
+ * the choice is kept on the device.
  */
 import './sky.css';
 import type { SkySnapshot } from './skyModel';
@@ -15,6 +16,7 @@ export const SKY_BAR_MARKUP = `
 <section class="sky-bar" id="sky-bar" aria-label="Sonne und Mond" hidden>
   <p class="sky-line"><span class="sky-icon" aria-hidden="true">☀️</span><span class="sky-text"><strong id="sky-sun">–</strong><small id="sky-sun-day"></small></span></p>
   <p class="sky-line"><span class="sky-icon" id="sky-moon-icon" aria-hidden="true">🌙</span><span class="sky-text"><strong id="sky-moon">–</strong><small id="sky-moon-phase"></small></span></p>
+  <p class="sky-line sky-stars" id="sky-star-line" hidden><span class="sky-icon" aria-hidden="true">✨</span><span class="sky-text"><strong id="sky-stars">–</strong><small id="sky-stars-hint"></small></span></p>
   <div class="sky-time">
     <input id="sky-time" type="range" min="0" max="1435" step="5" value="720" aria-label="Uhrzeit für Sonne und Mond" />
     <output id="sky-time-output" for="sky-time">jetzt</output>
@@ -62,6 +64,12 @@ export function chosenTime(now: Date, minutes: number | null): Date {
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** The stars' line in the bar: the planets in sight and a hint. */
+export interface StarLine {
+  text: string;
+  hint: string;
+}
+
 export class SkyBar {
   enabled: boolean;
   /** Minutes since midnight chosen with the slider; null: now. */
@@ -103,14 +111,19 @@ export class SkyBar {
     return this.minutes === null;
   }
 
-  /** Show or hide the bar and fill it; cheap when nothing changed. */
-  render(visible: boolean, sky: SkySnapshot | null): void {
+  /** Show or hide the bar and fill it; cheap when nothing changed. `stars`: the planets line, while stars are shown. */
+  render(visible: boolean, sky: SkySnapshot | null, stars: StarLine | null = null): void {
     this.bar.hidden = !visible || !sky;
     if (this.bar.hidden || !sky) return;
     const time = this.live ? 'jetzt' : clock(sky.time);
-    const key = [sky.sunText, sky.sunDayText, sky.moonText, sky.phaseText, sky.phase.emoji, time, this.live].join('|');
+    const key = [sky.sunText, sky.sunDayText, sky.moonText, sky.phaseText, sky.phase.emoji, time, this.live, stars?.text, stars?.hint].join('|');
     if (key === this.shown) return;
     this.shown = key;
+    byId('sky-star-line').hidden = !stars;
+    if (stars) {
+      byId('sky-stars').textContent = stars.text;
+      byId('sky-stars-hint').textContent = stars.hint;
+    }
     byId('sky-sun').textContent = sky.sunText;
     byId('sky-sun-day').textContent = sky.sunDayText;
     byId('sky-moon').textContent = sky.moonText;

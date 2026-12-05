@@ -23,6 +23,7 @@
 .sky-text strong { font-size: .84rem; font-weight: 750; line-height: 1.3; }
 .sky-text small { color: #fde68a; font-size: .72rem; font-weight: 650; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .sky-line:nth-child(2) .sky-text small { color: #cbd5e1; }
+.sky-stars .sky-text small { color: #bfdbfe; }
 .sky-close {
   flex: none;
   width: 30px;
@@ -58,4 +59,26 @@
   .sky-bar { left: auto; right: 12px; width: min(420px, 48vw); bottom: calc(64px + env(safe-area-inset-bottom)); padding-top: 8px; }
   .sky-line { margin-bottom: 4px; }
   .sky-text strong { font-size: .78rem; }
+}
+
+/* Stars: the switch under ⚙ and the red night light over everything. */
+.debug-panel label.check input { flex: none; width: auto; }
+.debug-panel label.select-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.debug-panel select {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid #ffffff40;
+  background: #0b1b19;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+}
+.night-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: #c00000;
+  mix-blend-mode: multiply;
 }

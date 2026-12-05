@@ -7,6 +7,7 @@ import { BIKE_PANEL_MARKUP } from '../tour/bike';
 import { TRANSFER_MARKUP } from '../share/transferUi';
 import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
 import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
+import { NIGHT_CONTROLS_MARKUP } from '../sky/nightSettings';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -87,6 +88,7 @@ export const APP_MARKUP = `
       <label class="check"><input id="show-detected" type="checkbox" /> Erkannte Bild-Skyline zeigen</label>
       <label class="check"><input id="show-places" type="checkbox" /> Städte als Orientierung zeigen</label>
       ${SKY_TOGGLE_MARKUP}
+      ${NIGHT_CONTROLS_MARKUP.trim()}
       <div class="demo-only" hidden>
         <label>Blickrichtung (Demo) <output id="demo-heading-output">–</output><input id="demo-heading" type="range" min="0" max="360" step="0.5" value="200" /></label>
         <label class="check"><input id="simulate-error" type="checkbox" /> Kompassfehler simulieren (+6° / +1°)</label>
@@ -96,7 +98,7 @@ export const APP_MARKUP = `
         <button type="button" id="save-measurement">Messpunkt speichern</button>
         <button type="button" id="save-offline">Umgebung offline speichern</button>
       </div>
-      <p class="debug-note">Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Anker: Label antippen, „Im Bild ausrichten“ wählen und danach die echte Spitze antippen.</p>
+      <p class="debug-note">Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Anker: Label antippen, „Im Bild ausrichten“ wählen und danach die echte Spitze antippen. Nachts: Mond, Planet oder hellen Stern antippen und danach seine echte Stelle im Bild.</p>
     </aside>
     <section class="sheet info-sheet" id="info-sheet" role="dialog" aria-labelledby="info-title" hidden>
       <header class="sheet-head">

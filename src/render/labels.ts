@@ -98,6 +98,14 @@ export function layoutLabels(candidates: LabelCandidate[], partial: Partial<Labe
   return placed;
 }
 
+/** The screen boxes the labels take, leader lines included: names drawn in the sky keep clear of them. */
+export function labelBoxes(labels: readonly PlacedLabel[], rowHeight = DEFAULT_LABEL_LAYOUT.rowHeight): { left: number; right: number; top: number; bottom: number }[] {
+  return labels.flatMap((label) => [
+    { left: label.boxCenter - label.boxWidth / 2, right: label.boxCenter + label.boxWidth / 2, top: label.boxBottom - rowHeight + 4, bottom: label.boxBottom },
+    { left: label.x - 5, right: label.x + 5, top: label.boxBottom, bottom: label.y + 5 },
+  ]);
+}
+
 export const KIND_ICON: Record<PoiKind, string> = { peak: '▲', hill: '◠', tower: '┃', building: '▮', castle: '♜' };
 
 /** Keeps one DOM element per label id and moves it each frame; labels fade in and out. */

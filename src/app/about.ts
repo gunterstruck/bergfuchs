@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.16';
+export const APP_VERSION = 'Prototyp 0.17';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -62,6 +62,12 @@ export const ABOUT_MARKUP = `
         ${faq('Wann verschwindet die Sonne hinter dem Berg?',
           'Unter ⚙ „☀️ Sonne & Mond“ einschalten. Dann zeigt das Kamerabild Sonne und Mond mit ihrer Bahn über den Tag und den vollen Stunden, auch den Mond in seiner Phase. Die Leiste unten sagt, wann die Sonne hinter welchem Grat verschwindet oder hervorkommt, etwa „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km)“, und wie lange sie heute über dem Grat steht, verglichen mit dem flachen Land.',
           'Mit dem Regler schiebst du die Uhrzeit und siehst, wo Sonne und Mond dann stehen; „Jetzt“ führt zurück. In der Karte liegt die Sonnenbahn als Kreis um dich: am Rand tief, zur Mitte hoch, dazu die Zeiten von Auf- und Untergang. Gerechnet wird mit dem Geländemodell, Bäume und Häuser kennt es nicht. Gipfelnamen liegen immer obenauf.')}
+        ${faq('Welcher Stern ist das?',
+          'Ab der Dämmerung zeigt das Kamerabild die hellen Sterne mit Namen, die Linien der Sternbilder und die Planeten, etwa „Venus“ oder „Jupiter“. Großer Wagen, Sommerdreieck und Wintersechseck sind eigens benannt. Unter ⚙ „✨ Sterne“ wählst du Aus, Ab Dämmerung oder Immer; bei Tag zeigt „Immer“ nur die hellen Sterne mit dunklem Rand.',
+          'Wo steht um 22 Uhr der Große Wagen? Schalte „☀️ Sonne & Mond“ ein und schieb den Regler auf 22 Uhr: Die Sterne drehen mit, die Leiste nennt die Planeten in Sicht. Gipfelnamen gehen auch hier vor, Sternnamen weichen ihnen aus. „🔴 Rotes Nachtlicht“ färbt alles rot und dunkel, damit sich die Augen nicht ans helle Display gewöhnen.')}
+        ${faq('Nachts ausrichten',
+          'Im Dunkeln sieht die Kamera keinen Grat, das Einrasten fällt aus. Dann hilft der Himmel: Tippe auf den Mond, einen Planeten oder einen hellen Stern, so wie BergFuchs ihn zeichnet. Danach tippe dorthin, wo du ihn im Kamerabild wirklich siehst. Ein Anker korrigiert Richtung und Neigung, ein zweiter auch die Schräglage.',
+          'Das geht nur mit dem Regler auf „Jetzt“. Viele Handykameras zeigen nachts nur den Mond und die hellsten Planeten; mit bloßem Auge hinter dem Handy vorbei geht es auch.')}
         ${faq('Mit dem Fahrrad unterwegs',
           'Im Tourblatt „Fahrradmodus“ wählen. Dann bleibt die Karte, auch wenn das Handy am Lenker kippt, die Kamera ist aus und der Bildschirm bleibt an. Unten stehen groß der Rest der Tour, die Höhenmeter und deine Geschwindigkeit.',
           'Sobald du fährst, dreht sich die Karte mit der Fahrtrichtung aus dem GPS; im Stand und beim Schieben nimmt BergFuchs den Kompass. Am Lenker stören Rahmen und Motor den Kompass oft, darum ist die Fahrtrichtung verlässlicher. „Beenden“ führt zurück.')}
@@ -91,7 +97,7 @@ export const ABOUT_MARKUP = `
           'Nur die Tour (Name, Linie, Höhen) oder die Namen und Orte deiner eigenen Ziele, und zwar im Link selbst, hinter dem „#“. Diesen Teil schickt kein Browser an einen Server, auch nicht an BergFuchs. Weitergegeben wird er nur, wohin du ihn schickst oder wem du den Code zeigst.',
           'Der Scanner nutzt die Kamera nur, solange er offen ist. Das Bild wird auf dem Gerät nach dem Code durchsucht und weder gespeichert noch übertragen.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
-          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Darstellung (hell oder dunkel) und ob Sonne und Mond eingeblendet sind, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Darstellung (hell oder dunkel), ob Sonne und Mond eingeblendet sind, die Wahl für Sterne und rotes Nachtlicht, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
           'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
@@ -113,6 +119,7 @@ export const ABOUT_MARKUP = `
           <li>Gipfel, Ziele und Ortsnamen: Wikidata (CC0); Gipfel um Garmisch: ${link('https://www.openstreetmap.org/copyright', '© OpenStreetMap-Mitwirkende')} (ODbL)</li>
           <li>Höhen: ${link('https://mapterhorn.com/attribution', '© Mapterhorn')} und 45 Quellen, darunter die Vermessungsverwaltungen der Länder und Copernicus GLO-30</li>
           <li>Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)</li>
+          <li>Sterne: ${link('https://codeberg.org/astronexus/hyg', 'HYG-Datenbank v4.4')}, David Nash (CC BY-SA 4.0, Auszug); Sternbilder: ${link('https://github.com/ofrohn/d3-celestial', 'd3-celestial')}, © 2015 Olaf Frohn (BSD-3-Clause); Planeten: Bahnelemente von E. M. Standish, JPL</li>
           <li>Film: ${FILM_CREDITS_HTML}</li>
         </ul>
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Datenschutzerklärung</a> · <a href="/lizenz.html" target="_blank">Lizenz und Rechtliches</a> · ${link(SOURCE_URL, 'Quellcode')}</p>
