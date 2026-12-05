@@ -305,7 +305,7 @@ export class TourUi {
     }
     const list = this.store.list();
     byId('tour-list-title').hidden = list.length === 0;
-    byId('tour-list').innerHTML = list.map(({ id, name }) => {
+    byId('tour-list').innerHTML = list.map(({ id }) => {
       const stored = this.store.get(id);
       const summary = stored ? tourSummary(new TourGeometry(stored.points)) : '';
       const current = id === this.tourId;
