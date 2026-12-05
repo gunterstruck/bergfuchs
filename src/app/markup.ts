@@ -6,6 +6,7 @@ import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_
 import { BIKE_PANEL_MARKUP } from '../tour/bike';
 import { TRANSFER_MARKUP } from '../share/transferUi';
 import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
+import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -57,6 +58,7 @@ export const APP_MARKUP = `
       <p id="place-text">Tippe im Bild auf die Kuppe.</p>
       <div class="place-actions"><button type="button" id="place-here">Mein Standort</button><button type="button" id="place-cancel">Abbrechen</button></div>
     </div>
+    ${SKY_BAR_MARKUP.trim()}
     <div class="target-arrow" id="target-arrow" hidden aria-hidden="true"><span class="target-arrow-head">➜</span><span id="target-arrow-text"></span></div>
     <div class="banner" id="banner" hidden></div>
     <div class="toast" id="toast" hidden></div>
@@ -84,6 +86,7 @@ export const APP_MARKUP = `
       <label class="check"><input id="auto-align" type="checkbox" checked /> Automatisch einrasten</label>
       <label class="check"><input id="show-detected" type="checkbox" /> Erkannte Bild-Skyline zeigen</label>
       <label class="check"><input id="show-places" type="checkbox" /> Städte als Orientierung zeigen</label>
+      ${SKY_TOGGLE_MARKUP}
       <div class="demo-only" hidden>
         <label>Blickrichtung (Demo) <output id="demo-heading-output">–</output><input id="demo-heading" type="range" min="0" max="360" step="0.5" value="200" /></label>
         <label class="check"><input id="simulate-error" type="checkbox" /> Kompassfehler simulieren (+6° / +1°)</label>

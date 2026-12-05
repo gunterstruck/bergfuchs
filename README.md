@@ -1,8 +1,8 @@
 # 🦊 BergFuchs
 
-**Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
+**Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet.
 
-> Prototyp 0.14: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.16: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -54,7 +54,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Eine Wanderin mit Fuchs kommt von rechts, hebt das Handy zum Gipfel, die Gratlinie zeichnet sich, dann erscheint „▲ Zugspitze · 2962 m“. Danach wehen nur noch Haare und Schal, Wolken ziehen, der Fuchs wedelt.
 - Eine Vektorgrafik im Code, ohne Bilddateien und ohne fremde Server. Bei „Bewegung reduzieren“ steht gleich das Schlussbild da.
 - Der Himmel folgt dem Sonnenstand: Morgen, Tag, Abend, Nacht mit Sternen, Stirnlampe und dem Mond in seiner echten Phase. Im Winter trägt die Wanderin Mütze und Schal, im Sommer eine Kappe.
-- Oben rechts: Gruß nach Tageszeit, Mondphase und, wenn der Standort schon erlaubt ist, Sonnenauf- oder -untergang. Die Startseite fragt nie nach dem Standort; ohne Freigabe nimmt sie die Mitte Deutschlands. Sonne und Mond rechnet `src/sky/` auf dem Gerät aus (NOAA-Formeln, mittlerer Mondmonat).
+- Oben rechts: Gruß nach Tageszeit, Mondphase und, wenn der Standort schon erlaubt ist, Sonnenauf- oder -untergang. Die Startseite fragt nie nach dem Standort; ohne Freigabe nimmt sie die Mitte Deutschlands. Sonne und Mond rechnet `src/sky/` auf dem Gerät aus (NOAA-Formeln für die Sonne, Meeus für den Mond, siehe unten).
 
 **Touren (GPX):** BergFuchs zeigt eine geplante Tour in der Landschaft; Wege plant er nicht (`src/tour/`).
 - Laden: auf der Startseite „Tour aus GPX-Datei laden“, unterwegs der Knopf mit der Wegelinie oben. Gelesen werden Track oder Route samt Höhen und Namen (Komoot, Outdooractive, Garmin und andere); Wegpunkte bleiben außen vor. Unter Android nimmt das installierte BergFuchs GPX-Dateien auch über „Teilen“ an: Das System schickt sie an `/teilen`, der Service Worker (`public/share-target-sw.js`) legt sie in einen eigenen Cache und öffnet die Startseite, die sie dort abholt. Die Datei erreicht nie den Server.
@@ -86,6 +86,15 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Beschriftung in drei Reihen ohne Überlappung, die wichtigsten zuerst (höchstens 36), Hinweislinien kreuzen keine andere Beschriftung. Ein Klick auf einen Namen markiert den Gipfel auf der Karte. Die Tour liegt rosa im Gelände, gestrichelt wo sie verdeckt ist. Unten Kompassleiste, darunter der 360°-Rundblick mit Norden am linken Rand; ein Klick dort wählt die Richtung. Ziehen dreht, „+“/„−“ und auf breiten Bildschirmen das Mausrad zoomen, Pfeiltasten drehen. Die erste Blickrichtung zeigt dorthin, wo die wichtigsten Gipfel stehen (`bestHeading`).
 - Die Ansicht hat einen eigenen Worker. Er endet beim Verlassen, und mit ihm geben die geladenen Höhen ihren Speicher frei. Bis 900 px Breite stehen Karte, Profil und Panorama untereinander.
 
+**Sonne und Mond** (`src/sky/`, Schalter „☀️ Sonne & Mond“ unter ⚙): Wo Sonne und Mond stehen, wann sie hinter welchem Grat verschwinden oder hervorkommen, und ihre Bahn über den Tag.
+- Rechnung (`sun.ts`, `moon.ts`): Sonne nach den NOAA-Formeln, Mond nach Meeus (Kapitel 47, gekürzt auf die größten Glieder) mit Parallaxe für den Standort (Kapitel 40), beide mit Refraktion nach Sæmundsson. Genau auf wenige Hundertstel Grad; die Mondphase kommt aus dem wahren Winkel zwischen Mond und Sonne. Keine Tabellen, keine Daten vom Server.
+- Hinter dem Grat (`skyEvents.ts`): Verglichen wird der obere Rand von Sonne oder Mond mit der Horizontlinie, die der Worker ohnehin rechnet (mit Erdkrümmung). Abgetastet wird alle 2 Minuten, dann auf 5 Sekunden eingegrenzt. Den Gipfel am Grat sucht `crossingPlace` unter den sichtbaren Gipfeln und Hügeln: höchstens 2° daneben (bei nahen Graten bis 5°) und etwa gleich weit weg; sonst heißt es „im Südwesten (12 km)“. Liegt die Linie unter 0,4° oder die Zeit keine 4 Minuten neben der fürs flache Land, heißt es schlicht „geht auf“ oder „geht unter“.
+- Texte (`skyText.ts`): „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km).“, darunter „Über dem Grat 08:58–15:00 · im Flachland 07:46–16:25“; für den Mond der nächste Auf- oder Untergang und die Phase („Abnehmende Sichel · 11 % beleuchtet“). Zeiten in der Zeitzone des Geräts.
+- Kamerabild (`src/render/skyLayer.ts`): Sonne als heller Kreis mit Schein, mindestens 10 px groß, Mond mit Phase, die helle Seite zur Sonne gedreht. Die Bahnen über den Tag gepunktet, wo der Grat sie verdeckt blasser, auf der Sonnenbahn die vollen Stunden. Verdeckt gezeichnete Sonne und Mond gestrichelt. Gezeichnet wird unter Gratlinie, Tour und Beschriftung: Gipfelnamen gehen vor.
+- Karte: ein Sonnenbahn-Diagramm um den Standort. Der Ring ist der Horizont, die Mitte senkrecht oben, gedreht wie die Karte. Dazu Stunden, „↑ 08:58“ und „↓ 15:00“ am Ring, wo die Sonne über dem Grat erscheint und verschwindet, und eine Linie vom Standort zur Sonne. Mit eingeschalteter Leiste rückt der Standort etwas nach oben.
+- Leiste mit Zeitregler (`skyBar.ts`): heute von 0 bis 24 Uhr in 5-Minuten-Schritten; „Jetzt“ führt zurück, „×“ schaltet aus. Im Fahrradmodus, beim Anlegen eines Ziels und im Film bleibt sie weg. Die Wahl liegt in `localStorage` (`bergfuchs.himmel.v1`).
+- Rechenaufwand (`skyModel.ts`): Positionen alle 5 Sekunden, Texte jede Minute, Bahnen und Tageszeiten einmal am Tag und für jeden neuen Horizont, jeweils wenige Millisekunden.
+
 **Film „BergFuchs in zwei Minuten“:** Der Knopf 🎬 Film oben rechts auf der Startseite startet eine geführte Vorführung. Sie ist keine Videodatei: Ein Geister-Cursor bedient die echte App in der Schreibtisch-Demo Garmisch.
 - Ablauf: Gipfel im Bild, Drehen, Info-Blatt mit Geländeschnitt, Suche (Wank), eigenes Ziel, Zielpfeil, Reliefkarte mit Zoom, Datenschutz.
 - Sprechblasen erklären jeden Schritt. Die Stimme Thorsten liest sie vor (künstlich erzeugt mit Piper, Thorsten-Voice, CC0). Leise Musik läuft darunter und wird beim Sprechen leiser.
@@ -103,7 +112,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: zwölf kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt und am Rechner ansieht, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
+- „So funktioniert’s“: dreizehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt und am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was in einem QR-Code oder Link steht, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.

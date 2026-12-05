@@ -66,6 +66,8 @@ Hinweis zu Komoot: Eigene geplante Touren lassen sich als GPX herunterladen (App
 - **Zeitregler:** auf eine Uhrzeit schieben und sehen, wo Sonne und Mond dann stehen.
 - Schalter „☀️ Sonne & Mond“ unter ⚙. Funktioniert auch in der Schreibtisch-Demo.
 
+**Status:** umgesetzt in Prototyp 0.16: Sonne und Mond (mit Phase) im Kamerabild und als Sonnenbahn-Diagramm in der Karte, Bahnen über den Tag mit vollen Stunden, Auf- und Untergang hinter dem Grat mit Uhrzeit und Gipfelnamen („Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km)“), Vergleich mit dem flachen Land, Zeitregler für den ganzen Tag. Mond jetzt nach Meeus statt mittlerem Mondmonat.
+
 ## Schritt 5: Himmel, Stufe 2: Sterne und Sternbilder (mittel)
 
 - Die hellsten Sterne, Planeten (Venus, Jupiter …), Sternbild-Linien mit Namen.

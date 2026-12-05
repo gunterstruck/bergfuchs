@@ -9,8 +9,8 @@ function julianCentury(date: Date): number {
   return (date.getTime() / DAY_MS + 2_440_587.5 - 2_451_545) / 36_525;
 }
 
-/** Declination (degrees) and equation of time (minutes) of the sun. */
-function solarTerms(t: number): { declination: number; equationOfTime: number } {
+/** Declination (degrees), equation of time (minutes) and apparent ecliptic longitude (degrees) of the sun. */
+function solarTerms(t: number): { declination: number; equationOfTime: number; longitude: number } {
   const meanLongitude = (280.46646 + t * (36_000.76983 + t * 0.0003032)) % 360;
   const meanAnomaly = 357.52911 + t * (35_999.05029 - 0.0001537 * t);
   const eccentricity = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
@@ -30,19 +30,64 @@ function solarTerms(t: number): { declination: number; equationOfTime: number } 
     - 0.5 * y * y * Math.sin(4 * meanLongitude * RAD)
     - 1.25 * eccentricity * eccentricity * Math.sin(2 * meanAnomaly * RAD)
   );
-  return { declination, equationOfTime };
+  return { declination, equationOfTime, longitude: ((apparentLongitude % 360) + 360) % 360 };
 }
 
 /** Elevation of the sun's centre above the horizon in degrees (without refraction). */
 export function sunElevation(date: Date, lat: number, lon: number): number {
+  return sunPosition(date, lat, lon).elevation;
+}
+
+/** Apparent ecliptic longitude of the sun in degrees (for the moon's phase). */
+export function sunLongitude(date: Date): number {
+  return solarTerms(julianCentury(date)).longitude;
+}
+
+/** Direction in the sky: azimuth clockwise from north, elevation above the horizon, both in degrees. */
+export interface SkyPosition {
+  azimuth: number;
+  elevation: number;
+}
+
+/** Azimuth and elevation from hour angle and declination (degrees) at a latitude. */
+export function horizontalFromEquatorial(hourAngle: number, declination: number, lat: number): SkyPosition {
+  const h = hourAngle * RAD;
+  const d = declination * RAD;
+  const phi = lat * RAD;
+  const sinElevation = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(h);
+  const elevation = Math.asin(Math.max(-1, Math.min(1, sinElevation))) / RAD;
+  // From the south, westward; turned to clockwise from north.
+  const azimuth = Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(phi) - Math.tan(d) * Math.cos(phi)) / RAD + 180;
+  return { azimuth: ((azimuth % 360) + 360) % 360, elevation };
+}
+
+/** Position of the sun's centre (geometric, without refraction; the parallax of 9″ is left out). */
+export function sunPosition(date: Date, lat: number, lon: number): SkyPosition {
   const { declination, equationOfTime } = solarTerms(julianCentury(date));
   const minutesUtc = (date.getTime() % DAY_MS + DAY_MS) % DAY_MS / 60_000;
   const trueSolarTime = (minutesUtc + equationOfTime + 4 * lon) % 1440;
   const hourAngle = trueSolarTime / 4 < 0 ? trueSolarTime / 4 + 180 : trueSolarTime / 4 - 180;
-  const cosZenith = Math.sin(lat * RAD) * Math.sin(declination * RAD)
-    + Math.cos(lat * RAD) * Math.cos(declination * RAD) * Math.cos(hourAngle * RAD);
-  return 90 - Math.acos(Math.max(-1, Math.min(1, cosZenith))) / RAD;
+  return horizontalFromEquatorial(hourAngle, declination, lat);
 }
+
+/**
+ * Atmospheric refraction in degrees for a true elevation (Saemundsson, standard air): about 0.57° at the
+ * horizon, 0.16° at 5°. Below −1.9° (seen from a mountain, above a lower horizon) it is kept at that value.
+ */
+export function refraction(elevation: number): number {
+  const h = Math.max(elevation, -1.9);
+  if (h > 89) return 0;
+  return 1.02 / Math.tan((h + 10.3 / (h + 5.11)) * RAD) / 60;
+}
+
+/** The sun as seen: true position lifted by refraction. */
+export function apparentSunPosition(date: Date, lat: number, lon: number): SkyPosition {
+  const position = sunPosition(date, lat, lon);
+  return { azimuth: position.azimuth, elevation: position.elevation + refraction(position.elevation) };
+}
+
+/** Half the sun's apparent diameter in degrees. */
+export const SUN_RADIUS = 0.267;
 
 export interface SunTimes {
   sunrise: Date | null;
