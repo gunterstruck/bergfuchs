@@ -8,6 +8,8 @@ export const MUSIC_VOLUME = 0.18;
 export const MUSIC_DUCKED = 0.35;
 const FADE_MS = 400;
 export const MUSIC_END_FADE_MS = 2000;
+/** Attribution of the music as its licence (CC BY 4.0) asks for: title, author, source, licence. */
+export const MUSIC_CREDIT_HTML = 'Musik: <a href="https://ende.app/en/song/12259-tropical-island-house" target="_blank" rel="noreferrer">Tropical Island House 2024</a> von Sascha Ende – ende.app · Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a> (<a href="https://ende.app/de/standard-license" target="_blank" rel="noreferrer">ende.app/standard-license</a>)';
 
 /** iPhone and iPad (also iPadOS, which reports itself as a Mac): Safari ignores audio.volume there. */
 export function isAppleMobile(nav: Navigator | undefined = globalThis.navigator): boolean {
@@ -52,7 +54,12 @@ export class FilmMusic {
   /** The browser refused to play; only a tap (start, music button) tries again. */
   private blocked = false;
 
-  constructor(private readonly onChange: () => void = () => undefined, private readonly createAudio = () => new Audio()) {}
+  constructor(
+    private readonly onChange: () => void = () => undefined,
+    private readonly createAudio = () => new Audio(),
+    /** Full volume of the music (the film plays it quietly under the voice). */
+    private readonly volume = MUSIC_VOLUME,
+  ) {}
 
   /** In the user's tap: create and start the player. */
   start(): void {
@@ -112,7 +119,7 @@ export class FilmMusic {
   }
 
   private target(): number {
-    return MUSIC_VOLUME * (this.ducked ? MUSIC_DUCKED : 1);
+    return this.volume * (this.ducked ? MUSIC_DUCKED : 1);
   }
 
   private apply(level: number): void {
@@ -190,6 +197,25 @@ export class FilmMusic {
     this.apply(0);
     this.audio?.pause();
     this.playing = false;
+  }
+
+  /** Whether the music is switched on and the browser lets it play. */
+  get audible(): boolean {
+    return this.enabled && !this.error;
+  }
+
+  /** The view closes: silent at once, the file and the audio graph let go. */
+  dispose(): void {
+    this.stopped = true;
+    this.mute();
+    if (this.audio) {
+      this.audio.removeAttribute('src');
+      this.audio.load();
+      this.audio = null;
+    }
+    void this.context?.close().catch(() => undefined);
+    this.context = null;
+    this.gain = null;
   }
 }
 

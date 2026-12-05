@@ -127,8 +127,28 @@
 .hs-paw { fill: #5a3423; }
 .hs-tail { fill: #e6833a; }
 .hs-tail-tip { fill: #fff5ea; }
+/* Second figure: long dark hair, long blue-violet coat, wide light trousers with fine stripes. */
+.hero-scene:not([data-figure="w"]) .hs-w,
+.hero-scene[data-figure="w"] .hs-m { display: none; }
+.hs-coat { fill: url(#hs-coat-grad); }
+.hs-coat-shade { fill: #241e7a; opacity: .45; }
+.hs-coat-fold { fill: none; stroke: #2a2386; stroke-width: .45; stroke-linecap: round; opacity: .65; }
+.hs-collar { fill: #7b74ea; }
+.hs-coat-sleeve { fill: none; stroke: #3d36b0; stroke-width: 5.2; stroke-linecap: round; }
+.hs-coat-cuff { fill: none; stroke: #5d56d6; stroke-width: 5.4; }
+.hs-forearm-skin { fill: none; stroke: #d9a07e; stroke-width: 2.3; stroke-linecap: round; }
+.hs-hair-long { fill: #231d33; }
+.hs-hair-shine { fill: none; stroke: #4a4166; stroke-width: .6; stroke-linecap: round; opacity: .8; }
+.hs-trousers { fill: url(#hs-trouser-stripes); }
+.hs-trouser-fold { fill: none; stroke: #8a82a8; stroke-width: .45; stroke-linecap: round; opacity: .7; }
+.hs-flat { fill: #5b2e2b; }
+.hero-scene[data-figure="w"] .hs-sleeve { stroke: #554dd2; stroke-width: 5.6; }
+.hero-scene[data-figure="w"] .hs-sleeve-light { stroke: #918bf2; }
+.hero-scene[data-figure="w"] .hs-cuff { stroke: #6d66e2; stroke-width: 5.6; }
 .hs-cap { display: none; }
 .hero-scene[data-season="summer"] .hs-cap { display: inline; }
+/* She wears hat and scarf only in winter; otherwise her hair is free. */
+.hero-scene[data-figure="w"]:not([data-season="winter"]) :is(.hs-cap, .hs-beanie, .hs-scarf) { display: none; }
 .hero-scene[data-season="summer"] .hs-beanie,
 .hero-scene[data-season="summer"] .hs-scarf { display: none; }
 .hs-lamp { display: none; }
@@ -141,6 +161,7 @@
 .hs-arm { transform-origin: 290.3px 114px; }
 .hs-forearm { transform-origin: 275.8px 110.4px; }
 .hs-arm-far { transform-origin: 309.2px 115px; }
+.hs-arm-far-w { transform-origin: 309.6px 114.2px; }
 .hs-leg-front { transform-origin: 295.4px 140px; }
 .hs-leg-back { transform-origin: 304.3px 140px; }
 .hs-paw-a, .hs-paw-b { transform-box: fill-box; transform-origin: top center; }
@@ -157,7 +178,8 @@
 .is-playing .hs-leg-front { animation: hs-step-a .56s ease-in-out .3s 3; }
 .is-playing .hs-leg-back { animation: hs-step-b .56s ease-in-out .3s 3; }
 .is-playing .hs-bob { animation: hs-bob .28s ease-in-out .3s 6; }
-.is-playing .hs-arm-far { animation: hs-swing .56s ease-in-out .3s 3; }
+.is-playing .hs-arm-far,
+.is-playing .hs-arm-far-w { animation: hs-swing .56s ease-in-out .3s 3; }
 .is-playing .hs-arm { animation: hs-raise .65s cubic-bezier(.3, .7, .4, 1) 2.1s both; }
 .is-playing .hs-forearm { animation: hs-bend .65s cubic-bezier(.3, .7, .4, 1) 2.1s both; }
 .is-playing .hs-screen { animation: hs-screen .3s ease-out 2.7s both; }

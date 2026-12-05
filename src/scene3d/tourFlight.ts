@@ -6,6 +6,7 @@
  */
 import './tourFlight.css';
 import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer, type Material } from 'three';
+import { FilmMusic, MUSIC_CREDIT_HTML } from '../film/audio';
 import { drapeTour, linePoint, type DrapedLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight, portraitScale, type FlightPlan } from '../flight/flightPath';
 import { CURVATURE, type GeoPoint } from '../flight/localFrame';
@@ -27,10 +28,19 @@ const FAR = 150_000;
 const ARRIVAL_MS = 3_500;
 /** Start and finish closer than this: a round tour, one marker. */
 const SAME_PLACE = 80;
+/** The music plays louder than in the film: no voice over it. */
+const MUSIC_VOLUME = 0.35;
+/** At the finish the music fades out over this long, while the credits show. */
+const MUSIC_OUT_MS = 6_000;
+const CREDITS_MS = 9_000;
+const HEIGHTS_CREDIT_HTML = 'Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.';
+const DEMO_CREDIT_HTML = 'Weg: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a> (ODbL)';
 
 export interface FlightTour {
   name: string;
   points: readonly GeoPoint[];
+  /** Source of the tour itself for the credits (HTML), e.g. for the example tour. */
+  credit?: string;
 }
 
 const MARKUP = `
@@ -39,11 +49,13 @@ const MARKUP = `
   <header class="flight-head">
     <button type="button" class="flight-back" aria-label="Zurück">←</button>
     <div class="flight-title"><p>Tourflug · Vorschau</p><h1>Tour wird geladen</h1></div>
+    <button type="button" class="flight-music" aria-pressed="true" aria-label="Musik ausschalten" title="Musik ausschalten">♫</button>
     <button type="button" class="flight-stats-toggle" aria-pressed="false">Messwerte</button>
   </header>
   <p class="flight-status" role="status">Tour und Landschaft werden geladen …</p>
   <pre class="flight-stats" hidden></pre>
   <footer class="flight-foot">
+    <div class="flight-credits" hidden></div>
     <div class="flight-progress-row" hidden>
       <input type="range" class="flight-progress" min="0" max="1000" step="1" value="0" aria-label="Stelle der Tour" />
       <span class="flight-km"></span>
@@ -71,7 +83,7 @@ async function loadDemoTour(): Promise<FlightTour> {
   const response = await fetch(DEMO_TOUR_URL);
   if (!response.ok) throw new Error('Die Beispieltour fehlt.');
   const parsed = parseGpx(await response.text());
-  return { name: parsed.name ?? 'Beispieltour', points: prepareTrack(parsed.points) };
+  return { name: parsed.name ?? 'Beispieltour', points: prepareTrack(parsed.points), credit: DEMO_CREDIT_HTML };
 }
 
 const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -99,6 +111,16 @@ class TourFlightView implements TourFlightHandle {
   private readonly progressRow: HTMLElement;
   private readonly kmText: HTMLElement;
   private readonly labelBox: HTMLElement;
+  private readonly creditsBox: HTMLElement;
+  private readonly musicButton: HTMLButtonElement;
+  private readonly music = new FilmMusic(() => this.updateMusic(), undefined, MUSIC_VOLUME);
+  /** Name, length and source of the tour for the credits at the finish. */
+  private shown: { name: string; credit?: string } | null = null;
+  private creditsTimer = 0;
+  private readonly onVisibility = () => {
+    if (document.hidden) this.music.mute();
+    else if (this.playing || this.transition) this.music.setPaused(false);
+  };
   private readonly client = new HorizonClient();
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(50, 1, 10, FAR);
@@ -152,6 +174,8 @@ class TourFlightView implements TourFlightHandle {
     this.progressRow = $('.flight-progress-row');
     this.kmText = $('.flight-km');
     this.labelBox = $('.flight-labels');
+    this.creditsBox = $('.flight-credits');
+    this.musicButton = $('.flight-music');
     document.body.append(this.root);
     $('.flight-back').addEventListener('click', () => this.onClose());
     this.statsButton.addEventListener('click', () => this.toggleStats());
@@ -159,6 +183,9 @@ class TourFlightView implements TourFlightHandle {
     this.restartButton.addEventListener('click', () => this.restart());
     this.overviewButton.addEventListener('click', () => this.showOverview());
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
+    // Off, or blocked by the browser: a tap (a user gesture) switches it on.
+    this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
+    document.addEventListener('visibilitychange', this.onVisibility);
     this.listen();
     try {
       this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
@@ -193,6 +220,7 @@ class TourFlightView implements TourFlightHandle {
       if (this.closed) return;
       if (tour.points.length < 2) throw new Error('Die Tour hat zu wenige Punkte.');
       this.root.querySelector('h1')!.textContent = tour.name;
+      this.shown = { name: tour.name, credit: tour.credit };
       this.root.setAttribute('aria-label', `Tourflug in 3D: ${tour.name}`);
       const frame = tourFrame(tour.points);
       this.frame = frame;
@@ -243,6 +271,8 @@ class TourFlightView implements TourFlightHandle {
       this.progressRow.hidden = false;
       for (const button of [this.playButton, this.restartButton, this.overviewButton]) button.disabled = false;
       this.updateControls();
+      // The music comes with the arrival (where the browser allows it without a tap, else ♫ starts it).
+      this.music.start();
       // Arrival over the whole tour, a breath, then down into the flight.
       this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
         if (!this.transition && !this.playing && !this.started) this.restart();
@@ -359,6 +389,9 @@ class TourFlightView implements TourFlightHandle {
       if (this.clock >= this.plan.duration) {
         this.playing = false;
         this.updateControls();
+        // The finish: the music fades out, the credits show.
+        this.music.stop(MUSIC_OUT_MS);
+        this.showCredits();
         // At the finish: up and back to the whole tour.
         this.later(() => {
           if (!this.playing && !this.transition && this.overview && this.plan && this.along >= this.plan.length - 1) this.startTransition(this.overview, 3_500);
@@ -452,17 +485,23 @@ class TourFlightView implements TourFlightHandle {
     this.along = 0;
     this.started = true;
     this.playing = false;
+    this.hideCredits();
+    // From the start of the piece (a tap on Neustart also unblocks it where the browser blocked it).
+    this.music.start();
     this.startTransition(this.flightState(), 2_400, () => this.play(), true);
     this.updateControls();
   }
 
   private resume(): void {
+    this.hideCredits();
+    this.music.setPaused(false);
     this.startTransition(this.flightState(), 1_200, () => this.play(), true);
     this.updateControls();
   }
 
   private play(): void {
     this.playing = true;
+    this.music.setPaused(false);
     this.last = 0;
     this.updateControls();
     this.requestRender();
@@ -471,7 +510,48 @@ class TourFlightView implements TourFlightHandle {
   private pause(): void {
     this.playing = false;
     this.transition = null;
+    this.music.setPaused(true);
     this.updateControls();
+  }
+
+  private updateMusic(): void {
+    const on = this.music.audible;
+    const label = this.music.error ? `Musik einschalten (${this.music.error.replace(/ Tippe auf ♫.*$/, '')})` : on ? 'Musik ausschalten' : 'Musik einschalten';
+    this.musicButton.setAttribute('aria-pressed', String(on));
+    this.musicButton.setAttribute('aria-label', label);
+    this.musicButton.title = label;
+  }
+
+  /** Quietly, at the finish: what the flight showed, and whose music, heights and path it used. */
+  private showCredits(): void {
+    if (!this.shown || !this.plan) return;
+    const title = document.createElement('p');
+    title.className = 'flight-credits-title';
+    title.textContent = `${this.shown.name} · ${km(this.plan.length)} km`;
+    const lines = [
+      `${MUSIC_CREDIT_HTML}, leiser und ein- und ausgeblendet`,
+      [HEIGHTS_CREDIT_HTML, this.shown.credit].filter(Boolean).join(' · '),
+      'Tourflug mit BergFuchs · <a href="/lizenz.html" target="_blank">alle Quellen</a>',
+    ];
+    this.creditsBox.replaceChildren(title);
+    for (const html of lines) {
+      const line = document.createElement('p');
+      line.innerHTML = html;
+      this.creditsBox.append(line);
+    }
+    this.creditsBox.hidden = false;
+    this.creditsBox.classList.remove('flight-credits-out');
+    window.clearTimeout(this.creditsTimer);
+    this.creditsTimer = window.setTimeout(() => {
+      this.creditsBox.classList.add('flight-credits-out');
+      this.creditsTimer = window.setTimeout(() => this.hideCredits(), 1_500);
+    }, CREDITS_MS);
+  }
+
+  private hideCredits(): void {
+    window.clearTimeout(this.creditsTimer);
+    this.creditsBox.hidden = true;
+    this.creditsBox.classList.remove('flight-credits-out');
   }
 
   private showOverview(): void {
@@ -485,6 +565,7 @@ class TourFlightView implements TourFlightHandle {
   private scrub(share: number): void {
     if (!this.plan) return;
     this.pause();
+    this.hideCredits();
     this.started = true;
     this.along = share * this.plan.length;
     this.clock = flightTime(this.plan, this.along);
@@ -620,6 +701,9 @@ class TourFlightView implements TourFlightHandle {
     this.closed = true;
     this.playing = false;
     this.transition = null;
+    this.music.dispose();
+    window.clearTimeout(this.creditsTimer);
+    document.removeEventListener('visibilitychange', this.onVisibility);
     for (const id of this.timers) window.clearTimeout(id);
     this.timers.clear();
     cancelAnimationFrame(this.frameRequest);

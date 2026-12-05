@@ -46,7 +46,21 @@
   font-weight: 750;
 }
 .flight-stats-toggle[aria-pressed="true"] { background: #0d9488; }
-.flight-title p { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #83f1df; }
+.flight-music {
+  pointer-events: auto;
+  flex: none;
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: #071714c7;
+  color: #fff;
+  font-size: 1.05rem;
+}
+.flight-music + .flight-stats-toggle { margin-left: 0; }
+.flight-music[aria-pressed="false"] { color: #ffffff8c; text-decoration: line-through; }
+.flight-title p { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #83f1df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flight-title h1 { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flight-status {
   position: absolute;
@@ -147,4 +161,31 @@
 .flight-note a { color: inherit; font-weight: 750; }
 @media (max-width: 420px) {
   .flight-bar button { padding: 0 12px; font-size: .86rem; }
+  .flight-head { gap: 8px; }
+  .flight-title { padding: 6px 11px 7px; }
+  .flight-stats-toggle { padding: 0 10px; font-size: .74rem; }
+}
+/* The credits at the finish: small and quiet, over the landscape, gone after a few seconds. */
+.flight-credits {
+  max-width: min(560px, 100%);
+  box-sizing: border-box;
+  padding: 8px 14px 9px;
+  border-radius: 14px;
+  background: #0717148c;
+  backdrop-filter: blur(6px);
+  font-size: .7rem;
+  line-height: 1.45;
+  text-align: center;
+  color: #e6f2efd9;
+  animation: flight-credits-in 1.4s ease-out both;
+  transition: opacity 1.4s ease-in;
+}
+.flight-credits[hidden] { display: none; }
+.flight-credits.flight-credits-out { opacity: 0; }
+.flight-credits p { margin: 0; }
+.flight-credits a { color: inherit; }
+.flight-credits .flight-credits-title { margin-bottom: 3px; font-size: .8rem; font-weight: 800; color: #fff; }
+@keyframes flight-credits-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .flight-credits { animation: none; transition: none; }
 }

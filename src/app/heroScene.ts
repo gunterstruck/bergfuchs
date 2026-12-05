@@ -11,6 +11,10 @@ import { sunElevation, sunTimes } from '../sky/sun';
 
 export type ScenePhase = 'dawn' | 'day' | 'dusk' | 'night';
 export type SceneSeason = 'winter' | 'summer' | 'mild';
+/** The figure that walks in with the fox: a man in a teal jacket or a woman in a blue-violet coat. */
+export type SceneFigure = 'm' | 'w';
+
+const FIGURE_KEY = 'bergfuchs.figur.v1';
 
 /** Roughly the middle of Germany, for the sky colours while the location is unknown. */
 const GERMANY_CENTRE = { lat: 51.16, lon: 10.45 };
@@ -27,7 +31,7 @@ const PHONE = { x: 277, y: 92.9 };
 const RIDGE = 'M28 135Q40 125 52 119L78 93Q84 89 88 83L108 55Q114 47 120 41Q126 47 131 55L146 71Q152 75 158 81L186 109Q196 117 206 125L240 153';
 
 export const HERO_SCENE_MARKUP = `
-  <div class="hero-scene" id="hero-scene" data-phase="day" data-season="mild">
+  <div class="hero-scene" id="hero-scene" data-phase="day" data-season="mild" data-figure="m">
     <svg class="hs-svg" viewBox="0 0 400 220" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
@@ -43,6 +47,12 @@ export const HERO_SCENE_MARKUP = `
         <linearGradient id="hs-pants-grad" x1="290" y1="0" x2="309" y2="0" gradientUnits="userSpaceOnUse">
           <stop offset="0" stop-color="#3d4c69" /><stop offset="1" stop-color="#212a3c" />
         </linearGradient>
+        <linearGradient id="hs-coat-grad" x1="287" y1="0" x2="314" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#6c64e2" /><stop offset=".45" stop-color="#4f47cb" /><stop offset="1" stop-color="#2c2590" />
+        </linearGradient>
+        <pattern id="hs-trouser-stripes" width="1.5" height="1.5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+          <rect width="1.5" height="1.5" fill="#d9d3e8" /><rect width=".55" height="1.5" fill="#a59dc0" />
+        </pattern>
         <radialGradient id="hs-lamp-grad"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9" /><stop offset="1" stop-color="#fff3b0" stop-opacity="0" /></radialGradient>
         <radialGradient id="hs-screen-grad"><stop offset="0" stop-color="#e9fffb" stop-opacity=".75" /><stop offset="1" stop-color="#bff6ee" stop-opacity="0" /></radialGradient>
       </defs>
@@ -103,21 +113,36 @@ export const HERO_SCENE_MARKUP = `
             </g>
           </g>
           <g class="hs-leg hs-leg-front">
+            <g class="hs-w">
+              <path class="hs-trousers" d="M290.3 139H300C300.3 151 300 163.5 299.7 175.3H289.2C289.4 163.5 289.8 151 290.3 139Z" />
+              <path class="hs-trouser-fold" d="M294.6 158Q294.2 167 294.4 175" />
+              <path class="hs-flat" d="M290.6 175C290.1 176.1 288.9 176.7 287.9 177.1C287.1 177.5 287.3 178.5 288.2 178.5H298C298.6 178.5 298.8 177.8 298.5 176.8L298.1 175Z" />
+            </g>
+            <g class="hs-m">
             <path class="hs-pants" d="M290.8 139H299.7C299.9 146 299.5 152 298.9 158C298.5 164 298.5 169 298.3 174.6H293.3C292.9 169 292.4 164 292.1 158.4C291.6 151.5 290.6 145 290.8 139Z" />
             <path class="hs-stripe" d="M291.5 141C291.4 146.5 292.3 152 292.7 158.4C293 164 293.4 169 293.8 173" />
             <path class="hs-crease" d="M293 157.5Q295.5 158.8 297.8 157.8M293.6 166.5Q295.6 167.4 297.6 166.6" />
             <path class="hs-pants-cuff" d="M293.3 172.8H298.3V174.8H293.4Z" />
             <path class="hs-shoe" d="M292.9 174.2C292.6 175.3 291.3 176 289.7 176.6C288.5 177 288.6 178.5 289.8 178.5H298.7C299.3 178.5 299.5 177.6 299.2 176.4C299 175.4 298.7 174.6 298.4 174.2Z" />
             <path class="hs-sole" d="M289.1 177.7H299.3V178.6H289.6Z" />
+            </g>
           </g>
           <g class="hs-leg hs-leg-back">
+            <g class="hs-w">
+              <path class="hs-trousers hs-pants-far" d="M299.7 139H309.5C309.8 151 310.3 163.5 310.7 175.3H300.3C300.2 163.5 299.9 151 299.7 139Z" />
+              <path class="hs-trouser-fold" d="M305.4 158Q305.8 167 305.9 175" />
+              <path class="hs-flat" d="M300.9 175C300.4 176.1 299.2 176.7 298.2 177.1C297.4 177.5 297.6 178.5 298.5 178.5H308.3C308.9 178.5 309.1 177.8 308.8 176.8L308.4 175Z" />
+            </g>
+            <g class="hs-m">
             <path class="hs-pants hs-pants-far" d="M300 139H309C309.1 145 308.4 151.5 307.8 158.4C307.3 164 307.1 169 306.7 174.6H301.6C301.5 169 301.2 164 300.8 158C300.3 152 300 146 300 139Z" />
             <path class="hs-stripe" d="M308.3 141C308.2 146.5 307.4 152 307.1 158.4C306.8 164 306.4 169 306.1 173" />
             <path class="hs-crease" d="M301.8 157.8Q304.2 158.9 306.6 157.6" />
             <path class="hs-pants-cuff" d="M301.6 172.8H306.6L306.5 174.8H301.7Z" />
             <path class="hs-shoe" d="M301.6 174.2C301.3 175.3 300 176 298.4 176.6C297.2 177 297.3 178.5 298.5 178.5H307.4C308 178.5 308.2 177.6 307.9 176.4C307.7 175.4 307.4 174.6 307.1 174.2Z" />
             <path class="hs-sole" d="M297.8 177.7H308V178.6H298.3Z" />
+            </g>
           </g>
+          <g class="hs-m">
           <path class="hs-neck" d="M296.8 102.5H302.4L302.8 109.2H296.4Z" />
           <path class="hs-jacket" d="M296.5 108.2C293.5 109.2 290.5 110.4 289.3 113.2C287.9 116.6 288.2 122 288.9 127.5C289.4 131.8 290 136 290 140.4Q290 142.4 290.1 142.8Q299.6 144.5 309.6 142.6Q309.7 141.6 309.7 140.2C309.8 136 310.6 131.5 311.3 126.5C312 121 311.8 115.8 310.1 112.8C308.9 110.3 305.6 109 302.4 108.2Z" />
           <path class="hs-jacket-hem" d="M290 140.6Q299.6 142.3 309.7 140.4L309.6 142.6Q299.6 144.5 290.1 142.8Z" />
@@ -131,6 +156,23 @@ export const HERO_SCENE_MARKUP = `
           <ellipse class="hs-skin" cx="299.2" cy="98.8" rx="5.4" ry="6.1" />
           <path class="hs-hair" d="M295.2 96C295 101 296.4 104.2 299.4 104.9C302.4 104.6 304.5 102.6 304.6 98.8C304.7 95.2 302.6 92.8 299.3 92.7C296.6 92.8 295.3 94 295.2 96Z" />
           <ellipse class="hs-person-ear" cx="295.4" cy="99.9" rx="1.1" ry="1.9" />
+          </g>
+          <g class="hs-w">
+            <path class="hs-coat" d="M296.2 107.9C293.6 108.6 291.2 109.6 289.8 111.6C288.4 113.8 288.4 118 288.5 123C288.6 131 288.2 140 287.6 148.5C287.3 152 287.1 154.6 287 156.6Q293.5 158.9 300.2 159.4C304.4 160.2 309.2 161.6 313.8 163.4C313.2 158.6 312.2 152.6 311.8 146.6C311.4 139.5 311.6 131 311.8 123.4C311.9 118 311.6 114.2 310.2 111.8C308.9 109.6 306 108.5 303.2 107.9Z" />
+            <path class="hs-coat-shade" d="M305.2 112.6C307.6 120 308 131 307.6 141.6C307.3 149.6 308.6 156.4 310.6 162.2C311.8 162.6 312.8 163 313.8 163.4C313.2 158.6 312.2 152.6 311.8 146.6C311.4 139.5 311.6 131 311.8 123.4C311.9 118 311.6 114.2 310.2 111.8Z" />
+            <path class="hs-coat-fold" d="M299.4 126Q300 142 301.4 159.2M293.2 133Q292.6 145 292.2 157.6M309.6 146.4L311.4 162.4M289.2 118.6Q300 121.4 311.4 118.2" />
+            <path class="hs-rim" d="M289.6 112C288.4 114.2 288.5 118.4 288.6 123.2C288.7 131.2 288.3 140.2 287.7 148.6C287.4 152 287.2 154.6 287.1 156.4" />
+            <path class="hs-collar" d="M296 108.1L292.4 110.6L295.3 113Z M303.4 108.1L307 110.6L304.1 113Z" />
+            <g class="hs-arm-far-w">
+              <path class="hs-coat-sleeve" d="M309.6 114.2Q311.2 121.6 311.9 128.2" />
+              <path class="hs-coat-cuff" d="M311.8 127.4L312.1 130.2" />
+              <path class="hs-forearm-skin" d="M312.1 130.4Q312.4 134.6 312.6 137.8" />
+              <ellipse class="hs-skin hs-hand-far" cx="312.7" cy="139.6" rx="1.5" ry="2" />
+            </g>
+            <ellipse class="hs-skin" cx="299.1" cy="99.7" rx="5" ry="5.9" />
+            <path class="hs-hair-long" d="M295.1 96.8C295 93.9 297.2 92.5 299.8 92.5C302.9 92.5 305.1 94.8 305.1 98.4C305.1 101.2 305.9 104 306.7 107C307.5 111 307.1 116.5 306.3 121L305.1 123.4L303.3 121.9L301.5 123.6L299.7 122L297.8 123.2L296.3 121.4C295.8 117 296.1 112 296.5 108.2C296.3 105.2 295.7 102.8 295.6 100.8Z" />
+            <path class="hs-hair-shine" d="M300.6 94.4Q303.6 96.6 303.9 102.4M302.4 108.4Q304.4 114 303.6 120.6" />
+          </g>
           <g class="hs-scarf">
             <path class="hs-scarf-tail" d="M300.6 109.6L303.8 109.8L305.4 121.4L302.1 121.8Z" />
             <path class="hs-scarf-band" d="M294.8 106.6Q299.5 109 304.2 106.6L304.6 109.6Q299.5 112.2 294.4 109.6Z" />
@@ -198,6 +240,30 @@ export function moonInfo(now: Date): string {
   return `${moon.emoji} ${moon.name} · ${Math.round(moon.illumination * 100)} %`;
 }
 
+/**
+ * The figures take turns from visit to visit: the device remembers which one walked in last
+ * (only that letter). Without storage, or on the first visit, chance decides.
+ */
+export function nextFigure(storage: Pick<Storage, 'getItem' | 'setItem'> | null, random: () => number = Math.random): SceneFigure {
+  const byChance: SceneFigure = random() < 0.5 ? 'm' : 'w';
+  try {
+    const last = storage?.getItem(FIGURE_KEY);
+    const next: SceneFigure = last === 'm' ? 'w' : last === 'w' ? 'm' : byChance;
+    storage?.setItem(FIGURE_KEY, next);
+    return next;
+  } catch {
+    return byChance;
+  }
+}
+
+function localStore(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 let knownPlace: { lat: number; lon: number } | null = null;
 
 function render(scene: HTMLElement, now = new Date()): void {
@@ -250,6 +316,7 @@ export function setHeroPlace(place: { lat: number; lon: number } | null): void {
 export function initHeroScene(): void {
   const scene = document.querySelector<HTMLElement>('#hero-scene');
   if (!scene) return;
+  scene.dataset.figure = nextFigure(localStore());
   render(scene);
   // The intro plays once per visit; afterwards only the quiet loops run.
   scene.classList.add('is-playing');
