@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.6: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
+> Prototyp 0.8: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -49,6 +49,14 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Ortsnamen stehen als Schrift auf der Karte, je nach Zoom (Radius auf einem Handy im Hochformat): Großstädte immer, Städte bis etwa 30 km, Dörfer und Ortsteile bis etwa 9 km, Wohnviertel bis etwa 2,5 km, Weiler und Wohnplätze bis etwa 1,5 km. Städte bekommen ihren Platz vor den Zielen, Dörfer danach und nie über einer Zielmarke. Die Namen stammen aus Wikidata und kommen vom eigenen Server: alle Städte aus einer kleinen Datei, Dörfer und Weiler in Kacheln, die erst beim Hineinzoomen geladen werden.
 - Die Richtung kommt aus Kamera-Achse plus Bildschirm-Oberkante. Anders als die Kamerarichtung bleibt sie stabil, wenn das Handy flach liegt. Dieselbe Richtung nutzt jetzt auch die Kopplung von Gyroskop und Kompass.
 - Der Knopf unten rechts schaltet von Hand zwischen Karte und Kamera um, etwa in der Demo am Schreibtisch. Die Wahl gilt, bis man das Handy über die Schwelle kippt.
+
+**Film „BergFuchs in zwei Minuten“:** Der Knopf 🎬 Film oben rechts auf der Startseite startet eine geführte Vorführung. Sie ist keine Videodatei: Ein Geister-Cursor bedient die echte App in der Schreibtisch-Demo Garmisch.
+- Ablauf: Gipfel im Bild, Drehen, Info-Blatt mit Geländeschnitt, Suche (Wank), eigenes Ziel, Zielpfeil, Reliefkarte mit Zoom, Datenschutz.
+- Sprechblasen erklären jeden Schritt. Die Stimme Thorsten liest sie vor (künstlich erzeugt mit Piper, Thorsten-Voice, CC0). Leise Musik läuft darunter und wird beim Sprechen leiser.
+- In der Leiste: 🗣 Thorsten aus/ein, ♫ Musik aus/ein, Pause und Beenden (auch Escape). Die Sprechblasen bleiben immer sichtbar, auch ohne Ton.
+- Ein Tipp ins Bild hält an und fragt: „Selbst ausprobieren“ lässt die Demo offen, „Weiter ansehen“ setzt fort. Ohne Antwort geht es nach 8 Sekunden weiter. Beim Wechsel des Tabs pausiert der Film.
+- Ton und Stimme kommen vom eigenen Server, als feste MP3-Dateien. Es gibt keinen Sprachdienst. Die Dateien gehören nicht zum Offline-Paket der App und werden erst beim Start des Films geladen (Musik 5,3 MB, Stimme 0,5 MB).
+- Drehbuch und Sätze: `src/film/film.ts` und `src/film/lines.ts`.
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
@@ -116,14 +124,22 @@ python3 scripts/build_places.py --area scripts/data/germany.geojson --name de
 
 Die Skripte brauchen Python 3.10+, Pillow, NumPy, Shapely und mapbox-vector-tile. Formate: [`public/data/README.md`](public/data/README.md).
 
+Stimme für den Film (Piper mit dem Modell `de_DE-thorsten-high`, offline; Einrichtung und Prüfsummen in [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)):
+
+```sh
+PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_film_speech.mjs
+```
+
 ## Datenquellen und Lizenzen
 
 - Ziele und Ortsnamen: Wikidata (CC0); Gipfel um Garmisch: © OpenStreetMap-Mitwirkende, ODbL
 - Höhen: © Mapterhorn und 45 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), die Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
 - Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)
 - Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
+- Musik im Film: „Tropical Island House 2024“ von Sascha Ende – ende.app, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) ([ende.app/standard-license](https://ende.app/de/standard-license)). Abgespielt leiser, in Schleife und mit Ein- und Ausblenden; die Datei ist unverändert. Belege: [`docs/licenses/tropical-island-house-2024/`](docs/licenses/tropical-island-house-2024/README.md)
+- Stimme im Film: Thorsten-Voice von Thorsten Müller (CC0 1.0), mit Piper künstlich erzeugt. Herkunft: [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)
 
-In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
+Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite und auf der Abschlusskarte des Films. In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
 
 ## Grenzen
 
@@ -144,4 +160,4 @@ In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeig
 
 ## Lizenz
 
-Code: MIT. Die aus OpenStreetMap abgeleiteten Gipfeldaten bleiben unter ODbL; die Höhendaten unter den oben genannten Lizenzen.
+Code: MIT. Die aus OpenStreetMap abgeleiteten Gipfeldaten bleiben unter ODbL; die Höhendaten unter den oben genannten Lizenzen. Die Filmmusik steht unter CC BY 4.0, nicht unter der MIT-Lizenz.

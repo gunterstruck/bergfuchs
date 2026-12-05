@@ -148,3 +148,5 @@
 .map-toggle{flex:none;width:42px;height:42px;display:grid;place-items:center;padding:0;background:#071714b8;border-color:#ffffff2f}
 .map-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .map-toggle[aria-pressed="true"]{background:#0d9488e6;border-color:#5eead4}
+.version{white-space:nowrap}
+@media (max-width:360px){.version{display:none}}
