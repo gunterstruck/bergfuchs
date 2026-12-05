@@ -86,6 +86,11 @@ export function drawMoonGlyph(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.restore();
 }
 
+interface SkyDirection {
+  azimuth: number;
+  elevation: number;
+}
+
 interface ScreenPoint {
   x: number;
   y: number;
@@ -115,7 +120,7 @@ function strokePath(ctx: CanvasRenderingContext2D, points: ScreenPoint[], path: 
 }
 
 /** Screen angle (radians, 0 = right, clockwise) from the moon towards the sun in the camera image. */
-export function moonToSunAngle(basis: ReturnType<typeof cameraBasis>, intrinsics: Intrinsics, sky: Pick<SkySnapshot, 'sun' | 'moon'>): number {
+export function moonToSunAngle(basis: ReturnType<typeof cameraBasis>, intrinsics: Intrinsics, sky: { sun: SkyDirection; moon: SkyDirection }): number {
   const m = directionVector(sky.moon.azimuth, sky.moon.elevation);
   const s = directionVector(sky.sun.azimuth, sky.sun.elevation);
   const along = m[0] * s[0] + m[1] * s[1] + m[2] * s[2];

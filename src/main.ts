@@ -18,7 +18,7 @@ import { initialBearing } from './geo/bearing';
 import { OffsetFilter, type Offset } from './registration/offsetFilter';
 import type { AlignResult } from './registration/aligner';
 import { solveOffsetFromAnchors, type TimedAnchor } from './render/anchors';
-import { labelPriority, LabelLayer, layoutLabels, type LabelCandidate } from './render/labels';
+import { labelBoxes, labelPriority, LabelLayer, layoutLabels, type LabelCandidate, type PlacedLabel } from './render/labels';
 import { coverRadius, drawMap, hitAt, mapOrigin, PLACE_MAX_MPP, type MapFrame, type MapHit, type MapPoi, type ReliefLayer } from './render/mapView';
 import { coverIntrinsics, focalFromLongSideFov, project, unproject, viewFov, type Intrinsics, type Pose } from './render/projection';
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
@@ -55,6 +55,11 @@ import { SkyBar } from './sky/skyBar';
 import { ridgeSummits, SkyModel, type SkySnapshot } from './sky/skyModel';
 import type { RidgeSummit } from './sky/skyEvents';
 import { drawSkyInCamera } from './render/skyLayer';
+import { loadCatalog, starStyle, type SkyCatalog, type StarStyle } from './sky/stars';
+import { NightSkyModel, planetSentence, skyObject, type NightSky } from './sky/nightSky';
+import { applyNightLight, NightControls } from './sky/nightSettings';
+import { sunElevation } from './sky/sun';
+import { drawStarsInCamera, hitSkyTarget, type ScreenBox, type SkyTarget } from './render/starLayer';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
@@ -159,6 +164,16 @@ const skyBar = new SkyBar();
 const skyModel = new SkyModel();
 let skyShown: SkySnapshot | null = null;
 let skySummits: { pois: HorizonResult['pois']; summits: RidgeSummit[] } | null = null;
+// Stars (switch „✨ Sterne“ under ⚙, „Ab Dämmerung“ unless chosen otherwise) and the red night light.
+const nightControls = new NightControls(byId<HTMLSelectElement>('star-mode'), byId<HTMLInputElement>('night-light'));
+applyNightLight(nightControls.nightLight);
+const nightModel = new NightSkyModel();
+let starCatalog: SkyCatalog | null = null;
+let starCatalogLoading = false;
+let nightShown: { sky: NightSky; style: StarStyle; sunNow: number } | null = null;
+/** What can be tapped in the sky (moon, planets, bright stars), as drawn in the last frame. */
+let skyTargets: SkyTarget[] = [];
+let nightHintShown = false;
 
 interface State {
   running: boolean;
@@ -508,6 +523,12 @@ function renderAttribution(): void {
     items.push({ text, url: text.includes('OpenStreetMap') ? 'https://www.openstreetmap.org/copyright' : undefined });
   }
   for (const entry of state.horizon?.attribution ?? []) items.push(entry);
+  // The night sky ships with the app (public/data/sky.json); details on lizenz.html.
+  items.push(
+    { text: 'Sterne: HYG-Datenbank v4.4, David Nash (CC BY-SA 4.0), Auszug', url: 'https://codeberg.org/astronexus/hyg' },
+    { text: 'Sternbilder: d3-celestial, © 2015 Olaf Frohn (BSD-3-Clause)', url: 'https://github.com/ofrohn/d3-celestial' },
+    { text: 'Planeten: Bahnelemente von E. M. Standish, JPL', url: 'https://ssd.jpl.nasa.gov/planets/approx_pos.html' },
+  );
   list.replaceChildren(...items.map((item) => {
     const p = document.createElement('p');
     if (item.url) {
@@ -758,7 +779,7 @@ function labelSubtitle(ele: number, distance: number, kind: Peak['kind']): strin
   return `${formatNumber(ele)} m · ${formatDistance(distance)}${kind && kind !== 'peak' ? ` · ${KIND_NAME[kind]}` : ''}`;
 }
 
-function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height: number): number {
+function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height: number): PlacedLabel[] {
   const candidates: LabelCandidate[] = [];
   const target = state.target;
   let targetListed = false;
@@ -808,7 +829,7 @@ function updateLabels(pose: Pose, intrinsics: Intrinsics, width: number, height:
   }
   const placed = layoutLabels(candidates, { width, height, previous: labelLayer.rows });
   labelLayer.update(placed, state.selectedLabel, draft && !draft.here ? String(draft.poi.id) : target?.id ?? null);
-  return placed.filter((label) => !label.id.startsWith('place-')).length;
+  return placed;
 }
 
 /** Sun and moon for the place and the chosen time; null while switched off or without a place. */
@@ -822,10 +843,42 @@ function currentSky(): SkySnapshot | null {
   return skyModel.snapshot({ observer: { lat: here.lat, lon: here.lon, height }, profile: state.horizon?.horizon ?? null, summits: skySummits.summits }, skyBar.time());
 }
 
+/** The stars for the place and the chosen time; null while switched off, by day („Ab Dämmerung“) or still loading. */
+function currentNight(): { sky: NightSky; style: StarStyle; sunNow: number } | null {
+  if (nightControls.mode === 'off' || document.body.classList.contains('film-running')) return null;
+  const here = state.location ?? state.horizonAt;
+  if (!here) return null;
+  if (!starCatalog) {
+    if (!starCatalogLoading) {
+      starCatalogLoading = true;
+      loadCatalog().then((catalog) => { starCatalog = catalog; }).catch(() => undefined).finally(() => { starCatalogLoading = false; });
+    }
+    return null;
+  }
+  const height = state.horizon?.horizon.observerHeight ?? state.location?.altitude ?? 0;
+  const sky = nightModel.snapshot(starCatalog, { observer: { lat: here.lat, lon: here.lon, height }, profile: state.horizon?.horizon ?? null }, skyBar.time());
+  // The camera shows the real sky: with the slider at another hour its light decides the drawing.
+  const sunNow = skyBar.live ? sky.sun.elevation : sunElevation(new Date(), here.lat, here.lon);
+  const style = starStyle(nightControls.mode, sky.sun.elevation, sunNow);
+  return style.show ? { sky, style, sunNow } : null;
+}
+
+/** The planets line of the sky bar while stars are shown. */
+function starLine(night: { sky: NightSky; style: StarStyle; sunNow: number } | null): { text: string; hint: string } | null {
+  if (!night) return null;
+  const text = planetSentence(night.sky, night.style.magnitude) ?? 'Kein heller Planet über dem Grat';
+  const hint = !skyBar.live
+    ? 'Sterne und Planeten zur gewählten Uhrzeit'
+    : night.sunNow < -6
+      ? 'Ausrichten: Mond, Planet oder hellen Stern antippen, dann seine echte Stelle im Bild'
+      : 'Bei Tag nur die hellen Sterne, mit dunklem Rand';
+  return { text, hint };
+}
+
 /** Fills the sky bar and keeps room for it (map labels, toast). */
 function renderSkyBar(sky: SkySnapshot | null): void {
   const visible = Boolean(sky) && !state.bike && !state.placing;
-  skyBar.render(visible, sky);
+  skyBar.render(visible, sky, starLine(nightShown));
   cameraScreen.classList.toggle('sky-on', visible);
   const height = `${Math.round(skyBar.height)}px`;
   if (cameraScreen.style.getPropertyValue('--sky-height') !== height) cameraScreen.style.setProperty('--sky-height', height);
@@ -859,6 +912,7 @@ function frame(now: number): void {
   cameraPower.notePose(now, currentSensorPose());
   syncCamera(now);
   skyShown = currentSky();
+  nightShown = currentNight();
   renderSkyBar(skyShown);
   if (state.view === 'map') {
     drawMapView();
@@ -880,16 +934,24 @@ function frame(now: number): void {
 
   const ctx = resizeCanvas(ridgeCanvas, width, height);
   let visible = 0;
+  skyTargets = [];
   if (sensor) {
     const pose = effectivePose(sensor);
-    // Sun and moon first: the ridge line and the tour lie over them, the summit names over all.
+    // The summit names are laid out first: names in the sky keep clear of them.
+    const placed = updateLabels(pose, intrinsics, width, height);
+    visible = placed.filter((label) => !label.id.startsWith('place-')).length;
+    // Stars, then sun and moon: the ridge line and the tour lie over them, the summit names over all.
+    if (nightShown) {
+      const obstacles: ScreenBox[] = labelBoxes(placed);
+      skyTargets = drawStarsInCamera(ctx, nightShown.sky, nightShown.style, pose, intrinsics, width, height, screenFont(), { obstacles, drawMoon: !skyShown });
+      offerNightAnchor();
+    }
     if (skyShown) drawSkyInCamera(ctx, skyShown, pose, intrinsics, width, height, screenFont());
     if (state.horizon) {
       drawRidgeOverlay(ctx, state.horizon.horizon, pose, intrinsics, width, height, lineMode(now), { ...DEFAULT_OVERLAY_STYLE, alpha: Number(alphaInput.value), ridgeAlpha: Number(alphaInput.value) * 0.62 });
       drawCameraTour(ctx, pose, intrinsics, width, height);
       drawDetectedSkyline(ctx, intrinsics, pose);
     }
-    visible = updateLabels(pose, intrinsics, width, height);
     updateTarget(pose, intrinsics, width, height);
     byId('heading-chip').textContent = `${Math.round(pose.heading)}°`;
   } else {
@@ -1811,19 +1873,47 @@ function onTap(x: number, y: number): void {
     void placeAtTap(x, y);
     return;
   }
-  if (!state.selectedLabel) return;
-  const poi = state.horizon?.pois.find((p) => String(p.id) === state.selectedLabel);
-  const sensor = currentSensorPose();
-  state.selectedLabel = null;
-  if (!poi || !sensor) return;
   const rect = cameraScreen.getBoundingClientRect();
+  if (!state.selectedLabel) {
+    // At night: the moon, a planet or a bright star as the anchor, chosen by tapping it.
+    const hit = hitSkyTarget(skyTargets, x - rect.left, y - rect.top);
+    const object = hit && nightShown ? skyObject(nightShown.sky, hit.id) : null;
+    if (!object) return;
+    if (!skyBar.live) {
+      showToast('Zum Ausrichten den Zeitregler zuerst auf „Jetzt“ stellen.', 5_000);
+      return;
+    }
+    state.selectedLabel = `sky:${object.id}`;
+    showToast(`Tippe jetzt dorthin, wo du ${object.label} im Kamerabild wirklich siehst.`, 7_000);
+    return;
+  }
+  const sensor = currentSensorPose();
+  const selected = state.selectedLabel;
+  state.selectedLabel = null;
+  let anchor: { name: string; azimuth: number; elevation: number } | null = null;
+  if (selected.startsWith('sky:')) {
+    // Where it stands right now (the sky moves on while one aims).
+    const object = nightShown && skyBar.live ? skyObject(nightShown.sky, selected.slice(4)) : null;
+    if (object) anchor = { name: object.label === 'den Mond' ? 'Mond' : object.label, azimuth: object.azimuth, elevation: object.elevation };
+  } else {
+    const poi = state.horizon?.pois.find((p) => String(p.id) === selected);
+    if (poi) anchor = { name: poi.name, azimuth: poi.bearing, elevation: poi.elevation };
+  }
+  if (!anchor || !sensor) return;
   const base = applyOffset(sensor, state.autoShown);
-  state.anchors = [...state.anchors, { azimuth: poi.bearing, elevation: poi.elevation, x: x - rect.left, y: y - rect.top, base, intrinsics: viewIntrinsics() }].slice(-2);
+  state.anchors = [...state.anchors, { azimuth: anchor.azimuth, elevation: anchor.elevation, x: x - rect.left, y: y - rect.top, base, intrinsics: viewIntrinsics() }].slice(-2);
   const solved = solveOffsetFromAnchors({ heading: state.alignment.heading, pitch: state.alignment.pitch, roll: state.alignment.roll }, state.anchors);
   state.alignment = { ...state.alignment, heading: solved.heading, pitch: solved.pitch, roll: state.anchors.length >= 2 ? solved.roll : state.alignment.roll };
   state.manualConfirmed = true;
   saveAlignment();
-  showToast(state.anchors.length >= 2 ? `Anker ${poi.name} gesetzt · Richtung, Neigung und Rollwinkel korrigiert` : `Anker ${poi.name} gesetzt · Richtung und Neigung korrigiert`);
+  showToast(state.anchors.length >= 2 ? `Anker ${anchor.name} gesetzt · Richtung, Neigung und Rollwinkel korrigiert` : `Anker ${anchor.name} gesetzt · Richtung und Neigung korrigiert`);
+}
+
+/** Once per visit, when it is dark and something bright is in view: how to align without the ridge. */
+function offerNightAnchor(): void {
+  if (nightHintShown || !nightShown || nightShown.sunNow > -6 || !skyBar.live || state.selectedLabel || skyTargets.length === 0 || !toast.hidden) return;
+  nightHintShown = true;
+  showToast('Im Dunkeln: Tippe auf Mond, Planet oder hellen Stern und danach auf seine echte Stelle im Bild. So richtet sich BergFuchs aus.', 8_000);
 }
 
 function attachInteraction(): void {

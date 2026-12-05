@@ -1,6 +1,6 @@
 # 🦊 BergFuchs
 
-**Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet.
+**Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
 > Prototyp 0.16: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
@@ -95,6 +95,16 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Leiste mit Zeitregler (`skyBar.ts`): heute von 0 bis 24 Uhr in 5-Minuten-Schritten; „Jetzt“ führt zurück, „×“ schaltet aus. Im Fahrradmodus, beim Anlegen eines Ziels und im Film bleibt sie weg. Die Wahl liegt in `localStorage` (`bergfuchs.himmel.v1`).
 - Rechenaufwand (`skyModel.ts`): Positionen alle 5 Sekunden, Texte jede Minute, Bahnen und Tageszeiten einmal am Tag und für jeden neuen Horizont, jeweils wenige Millisekunden.
 
+**Sterne und Sternbilder** (Schalter „✨ Sterne“ unter ⚙: Aus, Ab Dämmerung, Immer): die hellen Sterne mit ihren Namen, die Linien der Sternbilder, die fünf hellen Planeten und Großer Wagen, Sommerdreieck und Wintersechseck.
+- Daten (`public/data/sky.json`, 50 KB, gzip 19 KB, liegt im Offline-Paket): 1346 Sterne bis 5,0 mag nördlich von −45° aus der HYG-Datenbank, 56 Eigennamen in deutscher Schreibweise, die Linien von 70 Sternbildern aus d3-celestial. Gebaut mit `scripts/build_stars.py`, geladen erst, wenn Sterne zu zeigen sind.
+- Rechnung (`stars.ts`, `planets.ts`, `nightSky.ts`): Positionen J2000, Präzession zum Datum (IAU 1976), mit der Sternzeit in den Horizont gedreht, Refraktion wie bei der Sonne. Planeten aus den JPL-Bahnelementen (Standish) mit Lichtlaufzeit, Helligkeit aus Abstand und Phasenwinkel, beim Saturn mit den Ringen. Ohne Nutation und Aberration; das bleibt unter einem Zehntelgrad. Alle 2 Sekunden neu, hinter dem Grat Verdecktes wird nicht gezeichnet.
+- Wann (`starStyle`): „Ab Dämmerung“ blendet die Sterne mit dem Sonnenstand ein: ab 1° unter dem Horizont erst Venus und Jupiter, bei −6° die Sterne bis 2 mag, ab −12° alle bis 5 mag. „Immer“ zeigt bei Tag die Sterne bis 3,5 mag. Ist das Kamerabild hell (Sonne über −4°), bekommen Sterne, Linien und Namen einen dunklen Rand.
+- Zeitregler: Die Sterne folgen der Uhrzeit der Himmelsleiste („Wo steht um 22 Uhr der Große Wagen?“). Die Leiste nennt dann die Planeten in Sicht: „Saturn im Südwesten, 39° hoch“.
+- Kamerabild (`src/render/starLayer.ts`): Sterne in sieben Farbstufen nach dem B−V-Index, Planeten mit Ring und Namen. Gezeichnet ganz unten: Sonne, Mond, Gratlinie, Tour und Gipfelnamen liegen darüber. Die Gipfelnamen werden zuerst gesetzt; Namen am Himmel weichen ihnen aus, sonst bleiben sie weg. Reihenfolge der Namen: Planeten, Figuren, helle Sterne, Sternbilder.
+- Nachts ausrichten: Im Dunkeln findet die Kamera den Grat nicht. Ein Tipp auf Mond, Planet oder einen hellen Stern (bis 1,5 mag) wählt ihn als Anker, der nächste Tipp auf seine echte Stelle im Bild korrigiert Richtung und Neigung; ein zweiter Anker auch den Rollwinkel. Das geht nur mit dem Zeitregler auf „Jetzt“. Beim ersten dunklen Himmel kommt dazu einmal ein Hinweis.
+- 🔴 Rotes Nachtlicht: Eine rote Ebene über allem (`mix-blend-mode: multiply`) lässt nur Rot durch und dunkelt ab, damit sich die Augen nicht ans helle Display gewöhnen.
+- Die Wahl liegt in `localStorage` (`bergfuchs.sterne.v1`, `bergfuchs.nachtlicht.v1`).
+
 **Film „BergFuchs in zwei Minuten“:** Der Knopf 🎬 Film oben rechts auf der Startseite startet eine geführte Vorführung. Sie ist keine Videodatei: Ein Geister-Cursor bedient die echte App in der Schreibtisch-Demo Garmisch.
 - Ablauf: Gipfel im Bild, Drehen, Info-Blatt mit Geländeschnitt, Suche (Wank), eigenes Ziel, Zielpfeil, Reliefkarte mit Zoom, Datenschutz.
 - Sprechblasen erklären jeden Schritt. Die Stimme Thorsten liest sie vor (künstlich erzeugt mit Piper, Thorsten-Voice, CC0). Leise Musik läuft darunter und wird beim Sprechen leiser.
@@ -112,7 +122,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: dreizehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt und am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
+- „So funktioniert’s“: fünfzehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt und am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, wo welche Sterne stehen, wie man nachts ausrichtet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was in einem QR-Code oder Link steht, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
@@ -182,6 +192,12 @@ Ortsnamen für die Karte (Wikidata; Cache in `.cache/wikidata-places`, gut eine 
 python3 scripts/build_places.py --area scripts/data/germany.geojson --name de
 ```
 
+Sterne und Sternbilder (aus einmal von Hand geladenen Dateien: `hyg_v44.csv.gz` von codeberg.org/astronexus/hyg, `constellations.lines.json` und `constellations.json` aus d3-celestial; nur Python-Standardbibliothek):
+
+```bash
+python3 scripts/build_stars.py --src /pfad/zu/den/downloads
+```
+
 Die Skripte brauchen Python 3.10+, Pillow, NumPy, Shapely und mapbox-vector-tile. Formate: [`public/data/README.md`](public/data/README.md).
 
 Stimme für den Film (Piper mit dem Modell `de_DE-thorsten-high`, offline; Einrichtung und Prüfsummen in [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)):
@@ -195,6 +211,9 @@ PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_film
 - Ziele und Ortsnamen: Wikidata (CC0); Gipfel um Garmisch: © OpenStreetMap-Mitwirkende, ODbL
 - Höhen: © Mapterhorn und 45 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), die Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
 - Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)
+- Sterne: HYG-Datenbank v4.4, David Nash (astronexus), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de). Der Auszug `public/data/sky.json` steht ebenfalls unter CC BY-SA 4.0.
+- Sternbilder (Linien und deutsche Namen): [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD-3-Clause; Lizenztext auf `/lizenz.html`
+- Planeten: Bahnelemente von E. M. Standish, JPL Solar System Dynamics
 - Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
 - Musik im Film: „Tropical Island House 2024“ von Sascha Ende – ende.app, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) ([ende.app/standard-license](https://ende.app/de/standard-license)). Abgespielt leiser, in Schleife und mit Ein- und Ausblenden; die Datei ist unverändert. Belege: [`docs/licenses/tropical-island-house-2024/`](docs/licenses/tropical-island-house-2024/README.md)
 - Stimme im Film: Thorsten-Voice von Thorsten Müller (CC0 1.0), mit Piper künstlich erzeugt. Herkunft: [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)
@@ -209,6 +228,7 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 - Das WMM2025 gilt bis Ende 2029.
 - Die Genauigkeit von Kompass, Pitch/Roll und FOV auf echten Geräten ist noch nicht gemessen; dafür ist der Messmodus da.
 - Wolken, Nebel und Gegenlicht verhindern das Einrasten. Die Linie bleibt dann gestrichelt.
+- Sterne und Planeten stimmen auf wenige Bogenminuten. Wie gut sie im Bild sitzen, hängt aber an der Ausrichtung: Nachts hilft nur ein Anker am Mond, an einem Planeten oder einem hellen Stern. Viele Handykameras zeigen nachts nur Mond, Venus und Jupiter.
 - Die Karte zeigt Gelände, Ziele und Ortsnamen, aber keine Straßen oder Wege. Zum Navigieren taugt sie nicht. Wo Wikidata einen Ortsteil nicht kennt, fehlt sein Name.
 
 ## Dokumentation

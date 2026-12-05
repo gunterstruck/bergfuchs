@@ -77,6 +77,8 @@ Hinweis zu Komoot: Eigene geplante Touren lassen sich als GPX herunterladen (App
 - **Roter Nachtmodus,** damit sich die Augen nicht ans helle Display gewöhnen.
 - Vorher wird die Lizenz der Sterndaten geprüft (Sternkatalog und Sternbild-Linien).
 
+**Status:** umgesetzt in Prototyp 0.17: 1346 Sterne bis 5,0 mag mit deutschen Namen, Linien und Namen von 70 Sternbildern, Großer Wagen, Sommerdreieck und Wintersechseck, die fünf hellen Planeten mit Helligkeit. Schalter „✨ Sterne“ (Aus, Ab Dämmerung, Immer), bei hellem Kamerabild mit dunklem Rand, Zeitregler gilt mit. Nachts ausrichten an Mond, Planet oder hellem Stern (zwei Tipps), rotes Nachtlicht. Lizenzen geprüft: Sterne aus der HYG-Datenbank (CC BY-SA 4.0, der Auszug ebenso), Sternbild-Linien aus d3-celestial (BSD-3-Clause, Lizenztext auf der Lizenzseite), Planeten aus den JPL-Bahnelementen. Die Linien aus Stellarium wurden nicht genommen: dort steht keine ausdrückliche Datenlizenz, das Programm selbst ist GPL.
+
 ## Schritt 6: GPX-Touren, auf Kurs bleiben (mittel)
 
 - Pfeil zum Weiterweg, Warnung beim Verlassen der Tour („40 m neben der Tour“), Hinweise bei deutlichen Richtungswechseln und bei der Ankunft.

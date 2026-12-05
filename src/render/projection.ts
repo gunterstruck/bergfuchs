@@ -65,7 +65,11 @@ export interface ProjectedPoint {
 }
 
 export function projectWithBasis(basis: CameraBasis, intrinsics: Intrinsics, azimuth: number, elevation: number): ProjectedPoint {
-  const v = directionVector(azimuth, elevation);
+  return projectVector(basis, intrinsics, directionVector(azimuth, elevation));
+}
+
+/** Like projectWithBasis, for a direction already given as an East-North-Up unit vector. */
+export function projectVector(basis: CameraBasis, intrinsics: Intrinsics, v: Vec3): ProjectedPoint {
   const z = dot(v, basis.forward);
   const safeZ = z > 1e-6 ? z : 1e-6;
   return {

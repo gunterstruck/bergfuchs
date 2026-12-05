@@ -95,6 +95,23 @@ Umfang: 99 813 Orte, davon 106 Großstädte, 2 823 Städte, 81 296 Dörfer und O
 
 Welche Arten die Karte beschriftet, hängt vom Maßstab ab (`PLACE_MAX_MPP` in `src/render/mapView.ts`). „Offline speichern“ legt `major.json` und die Dorfkacheln im Umkreis von 30 km in den Cache.
 
+## `sky.json`
+
+Sterne, Sternbilder und Sternfiguren für den Himmel im Kamerabild. Erzeugt mit `scripts/build_stars.py` aus einmal von Hand geladenen Dateien. Die App lädt die Datei erst, wenn Sterne zu zeigen sind; sie liegt im Offline-Paket. 50 KB, gzip 19 KB.
+
+- `format`: `bergfuchs-sky-v1`, `epoch`: `J2000`, `magLimit` 5.0, `decLimit` −45
+- `attribution`: die beiden Quellenangaben (deutsch)
+- `stars`: vier gleich lange Listen `ra`, `dec` (Grad, J2000, 3 Stellen), `mag` (scheinbare Helligkeit), `bv` (Farbindex B−V; fehlt er, 0,6). Sortiert nach Helligkeit, Index 0 ist Sirius.
+- `names`: `[Index, Name]` für die hellen Sterne bis 2,1 mag und einige bekannte schwächere (Polarstern, Mizar, Alkor, Megrez, Phekda, Algol, Albireo, Thuban …), in deutscher Schreibweise (Wega, Atair, Beteigeuze, Arktur, Kapella, Prokyon, Kastor)
+- `constellations`: je Sternbild `id` (IAU-Kürzel), `name` (deutsch), `label` (`[ra, dec]` für den Namen) und `lines` (Linienzüge als flache Liste `[ra, dec, ra, dec, …]`)
+- `asterisms`: Großer Wagen, Sommerdreieck, Wintersechseck als Ketten von Sternindizes; `lines` sagt, ob BergFuchs sie gestrichelt nachzieht (beim Großen Wagen nicht, das tun die Linien des Großen Bären)
+
+Herkunft und Aufbereitung:
+
+1. Sterne: HYG-Datenbank v4.4 (David Nash, astronexus, https://codeberg.org/astronexus/hyg), Lizenz CC BY-SA 4.0. Behalten werden die Sterne bis 5,0 mag nördlich von −45° Deklination; noch weiter südlich geht von Deutschland aus nichts auf. Dieser Auszug steht ebenfalls unter CC BY-SA 4.0.
+2. Sternbild-Linien und deutsche Namen: d3-celestial (© 2015 Olaf Frohn, https://github.com/ofrohn/d3-celestial), Lizenz BSD-3-Clause; die Linien folgen den Sternbildkarten der IAU und von Sky & Telescope. Übernommen werden die Linienzüge, die wenigstens teilweise nördlich von −45° verlaufen. Die Schlange (Serpens) hat zwei Teile mit je eigenem Namen.
+3. Die Planeten stehen nicht in der Datei; `src/sky/planets.ts` rechnet sie aus den Bahnelementen von E. M. Standish (JPL).
+
 ## `test-places.json`
 
 Zehn OSM-Stadtmittelpunkte im Ruhrgebiet als Orientierungsziele (© OpenStreetMap-Mitwirkende, ODbL). Sie lassen sich im Debug-Panel einblenden.
