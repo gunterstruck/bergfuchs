@@ -88,7 +88,8 @@ export function parseOwnTargets(text: string): OwnTarget[] {
 /** Two entries for the same place: the same name (ignoring case) within this distance (m). */
 const SAME_PLACE = 50;
 
-function randomId(): string {
+/** A new id for an own target (also for one received from another device). */
+export function newOwnTargetId(): string {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
   return `own:${Date.now().toString(36)}${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
@@ -141,7 +142,7 @@ export class OwnTargetStore {
     const name = cleanName(input.name);
     if (!name) throw new Error('Bitte gib dem Ziel einen Namen.');
     const target: OwnTarget = {
-      id: randomId(),
+      id: newOwnTargetId(),
       name,
       lat: Math.round(input.lat * 1e6) / 1e6,
       lon: Math.round(input.lon * 1e6) / 1e6,

@@ -1,0 +1,96 @@
+/* Passing on and receiving: one window for the QR code, the scanner and the question before taking over. */
+
+body:has(dialog.transfer[open]) { overflow: hidden; }
+.transfer {
+  width: min(460px, calc(100% - 20px));
+  max-width: none;
+  max-height: min(900px, calc(100dvh - 20px));
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 24px 80px #0007;
+  overflow: hidden;
+}
+.transfer[open] { display: flex; flex-direction: column; }
+.transfer::backdrop { background: #071714b3; backdrop-filter: blur(3px); }
+
+.transfer-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 14px 12px 20px;
+  border-bottom: 1px solid #dfe7ea;
+}
+.transfer-head div { flex: 1; min-width: 0; }
+.transfer-kind { margin: 0 0 3px; color: #be185d; font-size: .74rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.transfer-head h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
+.transfer-close {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d6e0e3;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.transfer-body { overflow: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); }
+.transfer-body section { display: flex; flex-direction: column; gap: 12px; }
+
+/* The code stays black on white in either theme, with its quiet zone, and as large as the window allows. */
+.transfer-qr { align-self: center; width: min(100%, 360px, 48dvh); padding: 0; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #dfe7ea; overflow: hidden; }
+.transfer-qr canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+
+.transfer-lead { margin: 0; font-size: .95rem; line-height: 1.5; }
+.transfer-detail { margin: -4px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.transfer-detail:empty, .transfer-status:empty, .transfer-privacy:empty { display: none; }
+.transfer-status { margin: 0; padding: 10px 12px; border-radius: 12px; background: #effcf9; color: #0f4f49; font-size: .86rem; line-height: 1.45; }
+.transfer-privacy { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.45; }
+.transfer-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff7e6; color: #5c3d00; font-size: .84rem; line-height: 1.45; }
+
+.transfer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.transfer-actions button {
+  flex: 1 1 140px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid #d6e0e3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: .92rem;
+}
+.transfer-actions .transfer-primary { border-color: transparent; background: linear-gradient(135deg, #ff4d8d, #be185d); color: #fff; }
+.transfer-link-text { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #d6e0e3; border-radius: 10px; font-size: .8rem; }
+
+/* Scanner: the live picture with a frame to aim, kept small enough for the buttons below. */
+.transfer-video { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 46dvh; border-radius: 16px; overflow: hidden; background: #071714; }
+.transfer-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.transfer-aim { position: absolute; left: 50%; top: 50%; width: min(64%, 34dvh); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid #ffffffd9; border-radius: 18px; box-shadow: 0 0 0 999px #07171459; }
+.transfer-paste { display: flex; flex-direction: column; gap: 6px; }
+.transfer-paste label { font-size: .84rem; font-weight: 800; }
+.transfer-paste div { display: flex; gap: 8px; }
+.transfer-paste input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #d6e0e3; border-radius: 12px; background: #fff; color: var(--ink); font-size: .9rem; }
+.transfer-paste button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #d6e0e3; border-radius: 12px; background: #f1f5f7; color: var(--ink); font-weight: 800; }
+
+.transfer-profile { display: block; width: 100%; height: 96px; border-radius: 12px; background: linear-gradient(#123346, #163f39); }
+.transfer-profile[hidden] { display: none; }
+.transfer-targets { margin: 0; padding-left: 1.2em; font-size: .9rem; line-height: 1.55; }
+
+:where(.dark) .transfer { background: #0f1e25; }
+:where(.dark) .transfer-head { border-color: #273840; }
+:where(.dark) .transfer-kind { color: #ff8fb8; }
+:where(.dark) .transfer-close,
+:where(.dark) .transfer-actions button,
+:where(.dark) .transfer-paste input,
+:where(.dark) .transfer-link-text { background: #15262e; border-color: #2e4249; color: #f3f7f7; }
+:where(.dark) .transfer-paste button { background: #1b2f38; border-color: #2e4249; color: #f3f7f7; }
+:where(.dark) .transfer-actions .transfer-primary { border-color: transparent; background: linear-gradient(135deg, #ff4d8d, #be185d); color: #fff; }
+:where(.dark) .transfer-status { background: #102d2c; color: #c9f5ec; }
+:where(.dark) .transfer-note { background: #3a2a06; color: #ffe2a8; }
+:where(.dark) .transfer-qr { box-shadow: none; }

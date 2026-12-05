@@ -6,7 +6,6 @@ import { Film } from './film/film';
 import { initAbout } from './app/about';
 import { initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
-import { fileStamp, shareOrDownload } from './app/shareFile';
 import { isAndroid, isIos, isStandalone, unsupportedBrowser } from './app/platform';
 import { startRearCamera, stopCamera } from './camera/camera';
 import { CameraPower, type CameraPauseReason } from './camera/cameraPower';
@@ -35,7 +34,9 @@ import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
 import { poiTilesAround } from './peaks/loadPeaks';
 import { fetchForOffline, keepStorage, offlinePlan, spotsAlong, TOUR_SPOT_SPACING, type OfflinePlan } from './app/offline';
 import type { TourGeometry } from './tour/tour';
-import { cleanName, OwnTargetStore, ownTargetToPeak, parseOwnTargets, serializeOwnTargets, type OwnTarget } from './peaks/ownTargets';
+import { cleanName, newOwnTargetId, OwnTargetStore, ownTargetToPeak, parseOwnTargets, type OwnTarget } from './peaks/ownTargets';
+import { hasShared, type SharedTarget } from './share/shareLink';
+import { TransferUi } from './share/transferUi';
 import { nameFromQuery, searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, Place, ReferencePlace } from './types';
 import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
@@ -108,7 +109,21 @@ const autoFilter = new OffsetFilter();
 const poseSmoother = new PoseSmoother();
 const ownStore = new OwnTargetStore();
 // Tours from GPX files: bar, sheet and the line on the map (src/tour).
-const tours = new TourUi({ showToast, showSheet, closeSheets, onLayout: () => undefined, planOffline: planTourOffline, startBike: () => setBike(true) }, cameraScreen, isAndroid());
+const tours = new TourUi({
+  showToast, showSheet, closeSheets, onLayout: () => undefined, planOffline: planTourOffline, startBike: () => setBike(true),
+  shareTour: (tour) => transfer.sendTour(tour),
+  scanCode: () => transfer.scan(),
+}, cameraScreen, isAndroid());
+// Passing tours and own targets on by QR code, link or file, and the scanner (src/share).
+const transfer = new TransferUi({
+  holdCamera,
+  takeTour: (tour) => tours.addShared(tour),
+  takeTargets: takeSharedTargets,
+  importFile: (file) => void importReceivedFile(file),
+  report,
+});
+/** The QR scanner has the camera; the live view waits. */
+let scanHold = false;
 const bikePanel = byId<HTMLElement>('bike-panel');
 // Bike mode: speed and direction of travel from GPS.
 const courseTracker = new CourseTracker();
@@ -291,13 +306,26 @@ function sourceSize(): { width: number; height: number } {
 /** Switches the camera off in the map, in the background and after a long rest, and on again. */
 function syncCamera(now: number): void {
   if (state.demo || !cameraReady || !state.running) return;
-  const reason = cameraPower.pauseReason(now, state.view, document.hidden, state.bike);
+  const power = cameraPower.pauseReason(now, state.view, document.hidden, state.bike);
+  const reason = scanHold ? 'scan' : power;
   if (reason) {
     if (cameraStream) pauseCamera(reason);
     else if (cameraPaused) cameraPaused = reason;
     return;
   }
   if (!cameraStream && !cameraStarting && now >= cameraRetryAt) void resumeCamera();
+}
+
+/** The QR scanner needs the back camera: the live view lets go of it at once, and takes it back after. */
+function holdCamera(hold: boolean): void {
+  scanHold = hold;
+  if (hold && cameraStream) pauseCamera('scan');
+}
+
+/** A message where the user is: a hint in the live view, the tour line on the start page. */
+function report(text: string): void {
+  if (state.running) showToast(text, 7_000);
+  else tours.note(text);
 }
 
 function pauseCamera(reason: CameraPauseReason): void {
@@ -320,7 +348,7 @@ async function resumeCamera(): Promise<void> {
   cameraStarting = true;
   try {
     const stream = await startRearCamera(video);
-    if (!state.running || !cameraReady) {
+    if (!state.running || !cameraReady || scanHold) {
       stopCamera(stream);
       return;
     }
@@ -343,7 +371,7 @@ function cameraLabel(): string {
   if (state.demo) return 'Demo';
   if (cameraStream) return 'an';
   if (cameraStarting) return 'startet';
-  return cameraPaused ? `aus (${{ map: 'Karte', background: 'Hintergrund', still: 'Ruhe' }[cameraPaused]})` : '–';
+  return cameraPaused ? `aus (${{ map: 'Karte', background: 'Hintergrund', still: 'Ruhe', scan: 'Scanner' }[cameraPaused]})` : '–';
 }
 
 function viewIntrinsics(): Intrinsics {
@@ -1585,17 +1613,14 @@ function countTargets(n: number): string {
   return n === 1 ? '1 Ziel' : `${n} Ziele`;
 }
 
-/** All own targets as a small file, handed to the share sheet (AirDrop, messages, mail) or downloaded. */
-async function exportOwnTargets(): Promise<void> {
+/** All own targets as QR code, link or file. */
+function shareOwnTargets(): void {
   const targets = ownStore.list();
   if (!targets.length) {
     showToast('Du hast noch keine eigenen Ziele.');
     return;
   }
-  const file = new File([serializeOwnTargets(targets)], `bergfuchs-ziele-${fileStamp()}.json`, { type: 'application/json' });
-  const result = await shareOrDownload(file, 'BergFuchs: eigene Ziele');
-  if (result === 'cancelled') return;
-  showToast(`${countTargets(targets.length)} ${result === 'shared' ? 'übergeben' : `als Datei „${file.name}“ gespeichert`}. Auf dem anderen Gerät: Suche öffnen, „Importieren“ antippen und die Datei wählen.`, 7_000);
+  transfer.sendTargets(targets);
 }
 
 /** Puts own targets into the running session: search pool, and labels for those visible from here. */
@@ -1616,28 +1641,54 @@ function addOwnToSession(targets: OwnTarget[]): void {
   }).catch(() => undefined);
 }
 
+/** Takes over own targets from a file or a link; the message says what came in. */
+function takeOwnTargets(incoming: OwnTarget[]): string {
+  const { added, skipped, stored } = ownStore.merge(incoming);
+  addOwnToSession(added);
+  const known = skipped ? `${skipped === 1 ? '1 war' : `${skipped} waren`} schon da` : '';
+  let message = added.length ? `${countTargets(added.length)} übernommen${known ? `, ${known}` : ''}.` : incoming.length ? `Nichts Neues: ${known}.` : 'Darin stehen keine Ziele.';
+  const location = state.location ?? state.horizonAt;
+  const far = location ? added.filter((target) => haversineDistance(location, target) > 100_000).length : 0;
+  if (far) message += ` ${far === 1 ? 'Eins liegt' : `${far} liegen`} mehr als 100 km entfernt und ${far === 1 ? 'erscheint' : 'erscheinen'} erst in der Nähe.`;
+  if (!stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus?).';
+  if (!searchSheet.hidden) renderSearch(searchInput.value);
+  return message;
+}
+
+/** Targets from a link or QR code: they get an id and a date on this device. */
+function takeSharedTargets(targets: SharedTarget[]): string {
+  const created = new Date().toISOString();
+  return takeOwnTargets(targets.map((target) => ({ ...target, id: newOwnTargetId(), created })));
+}
+
 async function importOwnTargets(file: File): Promise<void> {
   if (file.size > 2_000_000) {
-    showToast('Die Datei ist zu groß für eine Zieldatei von BergFuchs.');
+    report('Die Datei ist zu groß für eine Zieldatei von BergFuchs.');
     return;
   }
   let incoming: OwnTarget[];
   try {
     incoming = parseOwnTargets(await file.text());
   } catch (error) {
-    showToast(error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.', 5_000);
+    report(error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.');
     return;
   }
-  const { added, skipped, stored } = ownStore.merge(incoming);
-  addOwnToSession(added);
-  const known = skipped ? `${skipped === 1 ? '1 war' : `${skipped} waren`} schon da` : '';
-  let message = added.length ? `${countTargets(added.length)} übernommen${known ? `, ${known}` : ''}.` : incoming.length ? `Nichts Neues: ${known}.` : 'In der Datei stehen keine Ziele.';
-  const location = state.location ?? state.horizonAt;
-  const far = location ? added.filter((target) => haversineDistance(location, target) > 100_000).length : 0;
-  if (far) message += ` ${far === 1 ? 'Eins liegt' : `${far} liegen`} mehr als 100 km entfernt und ${far === 1 ? 'erscheint' : 'erscheinen'} erst in der Nähe.`;
-  if (!stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus?).';
-  showToast(message, 6_000);
-  if (!searchSheet.hidden) renderSearch(searchInput.value);
+  report(takeOwnTargets(incoming));
+}
+
+/** A file picked in the scanner window: own targets (JSON) or a tour (GPX). */
+async function importReceivedFile(file: File): Promise<void> {
+  const head = await file.slice(0, 200).text().catch(() => '');
+  if (/\.json$/i.test(file.name) || /^\s*[[{]/.test(head)) await importOwnTargets(file);
+  else await tours.importFiles([file], state.running ? 'sheet' : 'landing');
+}
+
+/** A link with a tour or own targets behind the „#“: asks before taking it over, then clears the address. */
+function receiveFromAddress(): void {
+  if (!hasShared(window.location.hash)) return;
+  const href = window.location.href;
+  history.replaceState(history.state, '', window.location.pathname + window.location.search);
+  if (!transfer.offer(href, true)) report('Der Link enthält keine lesbare Tour und keine lesbaren Ziele. Vielleicht wurde er beim Kopieren abgeschnitten.');
 }
 
 // ---------- interaction ----------
@@ -1924,20 +1975,17 @@ cameraScreen.addEventListener('wheel', (event) => {
   event.preventDefault();
   setMapRadius(state.mapRadius * Math.exp(event.deltaY * 0.0015));
 }, { passive: false });
-byId('own-export').addEventListener('click', () => void exportOwnTargets());
-const importInput = byId<HTMLInputElement>('own-import-file');
-byId('own-import').addEventListener('click', () => importInput.click());
-importInput.addEventListener('change', () => {
-  const file = importInput.files?.[0];
-  importInput.value = '';
-  if (file) void importOwnTargets(file);
-});
+byId('own-export').addEventListener('click', shareOwnTargets);
+byId('own-import').addEventListener('click', () => transfer.scan());
+window.addEventListener('hashchange', receiveFromAddress);
 window.addEventListener('popstate', () => {
   if (!sheetInHistory) return;
   sheetInHistory = false;
   hideSheets();
 });
 window.addEventListener('keydown', (event) => {
+  // Keys in a dialog (info, passing on) are the dialog's.
+  if (event.target instanceof Element && event.target.closest('dialog')) return;
   if (event.key === 'Escape' && (!infoSheet.hidden || !searchSheet.hidden || !ownSheet.hidden)) closeSheets();
   else if (event.key === 'Escape' && state.placing) stopPlacing();
 });
@@ -1998,6 +2046,9 @@ if (params.has('geteilt')) {
   history.replaceState(null, '', '/');
   void tours.importShared(failed);
 }
+
+// A link with a tour or own targets (#tour=…, #ziele=…), opened from a QR code or a message.
+receiveFromAddress();
 
 const demoParam = params.get('demo');
 if (demoParam) void start(demoSpot(demoParam));

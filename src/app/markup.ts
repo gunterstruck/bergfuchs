@@ -4,6 +4,7 @@ import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
 import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
 import { BIKE_PANEL_MARKUP } from '../tour/bike';
+import { TRANSFER_MARKUP } from '../share/transferUi';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -115,7 +116,7 @@ export const APP_MARKUP = `
       <p class="search-hint" id="search-hint"></p>
       <ol class="search-results" id="search-results"></ol>
       <button type="button" class="own-add" id="own-add">＋ Eigenes Ziel anlegen</button>
-      <div class="own-transfer"><span>Eigene Ziele</span><button type="button" id="own-export">Exportieren</button><button type="button" id="own-import">Importieren</button><input id="own-import-file" type="file" hidden /></div>
+      <div class="own-transfer"><span>Eigene Ziele</span><button type="button" id="own-export">Weitergeben</button><button type="button" id="own-import">Empfangen</button></div>
     </section>
     <section class="sheet own-sheet" id="own-sheet" role="dialog" aria-labelledby="own-title" hidden>
       <header class="sheet-head">
@@ -147,4 +148,5 @@ export const APP_MARKUP = `
     </details>
   </main>
   ${TOUR_FILE_INPUT}
+  ${TRANSFER_MARKUP.trim()}
 `;

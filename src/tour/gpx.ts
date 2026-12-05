@@ -94,3 +94,31 @@ export function parseGpx(text: string): ParsedGpx {
   const name = (trackStart ? firstName(trackStart) : null) ?? (metadata ? firstName(metadata) : null);
   return { name, points };
 }
+
+function escapeXml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** A GPX 1.1 file with one track, for passing a tour on as a file (Komoot, Garmin and BergFuchs read it). */
+export function writeGpx(name: string, points: readonly TrackPoint[]): string {
+  const safe = escapeXml(name);
+  const lines = points.map((point) => {
+    const position = `lat="${point.lat.toFixed(6)}" lon="${point.lon.toFixed(6)}"`;
+    return point.ele === null ? `<trkpt ${position}/>` : `<trkpt ${position}><ele>${point.ele.toFixed(1)}</ele></trkpt>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="BergFuchs" xmlns="http://www.topografix.com/GPX/1/1">
+ <metadata><name>${safe}</name></metadata>
+ <trk><name>${safe}</name><trkseg>
+${lines.join('\n')}
+ </trkseg></trk>
+</gpx>
+`;
+}
+
+/** A file name from a tour name: letters, digits, dashes; „tour“ if nothing is left. */
+export function gpxFileName(name: string): string {
+  const umlauts: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+  const base = name.replace(/[äöüÄÖÜß]/g, (char) => umlauts[char]).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  return `${base || 'tour'}.gpx`;
+}

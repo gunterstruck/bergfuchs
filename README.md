@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.13: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.14: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -39,7 +39,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Ein Tipp ins Bild auf die Kuppe genügt. BergFuchs verfolgt die Sichtlinie durchs Höhenmodell bis zum Gelände, folgt der Silhouette zur höchsten Stelle und rastet dort ein. Liegt der Tipp knapp über dem Hügel, wird er bis zu 1° abgesenkt; ein höherer Berg weit dahinter wird nicht genommen.
 - Alternativ „Mein Standort“, wenn man oben steht.
 - Eigene Ziele haben einen Stern, bekommen bis 100 km ein Label und lassen sich suchen, umbenennen und löschen. Sie liegen nur im Speicher des Browsers auf diesem Gerät.
-- **Übertragen:** Unten in der Suche gibt „Exportieren“ alle eigenen Ziele als kleine Datei ans Teilen-Menü (AirDrop, Nachrichten, Mail, Dateien) oder lädt sie herunter. Auf dem anderen Gerät liest „Importieren“ sie ein. Ziele, die schon da sind (gleiche Kennung, oder gleicher Name auf höchstens 50 m), werden übersprungen. Die Datei geht nur dorthin, wohin man sie selbst schickt.
+- **Übertragen:** Unten in der Suche zeigt „Weitergeben“ alle eigenen Ziele als QR-Code und bietet sie als Link oder als kleine Datei an (siehe „Weitergeben“ unten). Auf dem anderen Gerät öffnet „Empfangen“ den Scanner, der auch Dateien annimmt. Ziele, die schon da sind (gleiche Kennung, oder gleicher Name auf höchstens 50 m), werden übersprungen.
 
 **Karte, wenn das Handy flach liegt:** Neigt man das Handy mehr als etwa 45° nach vorn (Kamera zeigt zu Boden), zeigt BergFuchs statt des Kamerabilds eine Reliefkarte. Hebt man es wieder an, kommt die Kamera zurück. Die Schwelle hat eine Hysterese: Karte ab 50°, Kamera ab 40°, damit es an der Grenze nicht flackert.
 - Die Karte ist in Blickrichtung gedreht (oben ist, wohin die Oberkante des Handys zeigt) und zeigt den Standort, Entfernungsringe, einen Nordpfeil und die Ziele der Umgebung. Von hier sichtbare Ziele sind weiß gefüllt, verdeckte nur umrandet. Eigene Ziele haben einen Stern.
@@ -66,7 +66,17 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Kamerabild: Die Tour liegt als Linie auf dem Gelände, vorn breiter, hinten schmaler. Durchgezogen, wo sie von hier zu sehen ist, gestrichelt, wo ein Hang oder Grat davor liegt; das gelaufene Stück blass. Dafür wählt `src/tour/tourSight.ts` Punkte bis 30 km Entfernung, nah alle 8 m, fern im Abstand von 1,2 % der Entfernung (höchstens 2 500). Der Horizont-Worker legt jeden auf die Geländehöhe und prüft per Sichtstrahl, ob eine 2 m große Person dort zu sehen wäre (`src/terrain/pathSight.ts`, etwa 10 ms). Gerechnet wird von deinem aktuellen Standort aus, neu nach 15 m Weg, damit die Linie an deinen Füßen beginnt. Gezeichnet wird in `src/render/tourCamera.ts`.
 - Offline: „Tour offline speichern“ im Tourblatt oder auf der Startseite legt alle 1 km einen Punkt auf die Tour und speichert für jeden, was der Horizont dort braucht: Höhenkacheln mit 150 km Fernsicht (feinste Stufe bis 30 km, mit 1 km Rand), Gipfel bis 100 km, Ortsnamen bis 30 km, jede Datei nur einmal (`src/app/offline.ts`). Eine Tagestour sind etwa 250–400 Dateien und 10–20 MB, 500 km durch Deutschland gut 1 200 Höhenkacheln. Passt eine Tour nicht unter 2 000 Höhenkacheln (der Cache hält 2 500), reicht die Fernsicht nur 60 km; passt auch das nicht, schlägt BergFuchs Etappen vor. Beim Öffnen des Tourblatts zählt es, wie viele Dateien schon im Cache liegen. Vorher bittet es den Browser um dauerhaften Speicher (`navigator.storage.persist`).
 - Fahrradmodus (Knopf im Tourblatt, `src/tour/bike.ts`): Die Karte bleibt unabhängig von der Neigung, die Kamera geht sofort aus, der Bildschirm bleibt an. Karte und Schrift sind um 30 % größer, unten steht groß „noch 12,4 km“, darunter die Höhenmeter, die Geschwindigkeit und „Beenden“. Ab 2,5 m/s (9 km/h) dreht sich die Karte mit der Fahrtrichtung aus dem GPS, sonst mit dem Kompass (`src/sensors/course.ts`). Kurs und Tempo kommen vom Gerät oder aus den Positionen der letzten 12 s; Fixes ungenauer als 50 m zählen nicht.
+- Weitergeben: siehe nächster Abschnitt.
 - GPS-Aussetzer (Tunnel, Wald) nach dem ersten Fix zeigen nur einen Hinweis; die Standortsuche läuft weiter. Vorher blieb die Fehlerkarte stehen, bis man neu startete.
+
+**Weitergeben per QR-Code, Link oder Datei** (`src/share/`): Eine Tour oder die eigenen Ziele gehen so aufs andere Handy, und eine am Rechner geladene Tour aufs eigene.
+- Wo: im Tourblatt „Weitergeben · QR-Code“, auf der Startseite bei geladener Tour „Aufs Handy · QR-Code“, in der Suche „Weitergeben“ für eigene Ziele. Empfangen: „QR-Code scannen“ im Tourblatt und auf der Startseite, „Empfangen“ in der Suche.
+- Format (`src/share/shareLink.ts`): Der Inhalt steckt im Link hinter dem `#` (`#tour=…`, `#ziele=…`), den Browser nie an einen Server schicken. Ein kleiner Binärsatz (Version, Name, Punktzahl, Differenzen benachbarter Punkte als Varints mit Zickzack) wird in Base32 mit Ziffern und Großbuchstaben geschrieben. Ein QR-Code speichert diese im dichten Alphanumerik-Modus, die Adresse davor im Byte-Modus. Touren in Einheiten von 2·10⁻⁵° (etwa 2 m) und ganzen Metern Höhe, eigene Ziele auf 10⁻⁵°. Abgeschnittene oder veränderte Links werden erkannt und abgelehnt.
+- Vereinfachung: Für den QR-Code so viel, wie in QR-Version 20 mit Fehlerkorrektur L passt (`qrBytes`, aus der Länge der Adresse genau berechnet, hinter `bergfuchs.vercel.app` etwa 750 Bytes), für den Link 4 000 Bytes. BergFuchs nimmt die feinste Stufe, die passt: 3, 4, 6, 8, 11, 15 oder 20 m. Eine Tagestour mit 15–30 km passt in den Code, im Link bleibt sie meist auf 3 m genau. Was auch mit 20 m nicht passt, geht als GPX-Datei mit allen Punkten (`writeGpx` in `src/tour/gpx.ts`); eigene Ziele als JSON-Datei wie bisher.
+- QR-Code: erzeugt mit `qrcode` (MIT), gezeichnet in ganzen Pixeln je Modul, schwarz auf weiß mit Ruhezone, auch im dunklen Design (`src/share/qr.ts`).
+- Scanner: eigene Kamera mit hoher Auflösung und Dauer-Autofokus. Gelesen wird mit dem `BarcodeDetector` des Browsers, wo es ihn gibt (Chrome auf Android), sonst mit `jsQR` (Apache 2.0), abwechselnd auf dem ganzen Bild und der Mitte. Ein Bildschirmfoto des Codes oder ein eingefügter Link gehen auch. Die Live-Kamera gibt die Kamera sofort ab und nimmt sie danach zurück. Beide Bibliotheken werden erst bei Bedarf geladen, vom eigenen Server.
+- Warum ein Scanner in der App: Auf dem iPhone hat BergFuchs vom Home-Bildschirm einen eigenen Speicher. Ein Code, den die normale Kamera liest, öffnet sich in Safari, und die Tour landete dort. Wird ein Link in Safari auf dem iPhone geöffnet, sagt BergFuchs das beim Übernehmen.
+- Empfang: BergFuchs zeigt Name, Länge, Höhenmeter und Profil (bei Zielen die Namen) und fragt, ob übernommen werden soll. Danach entfernt es den Teil hinter dem `#` aus der Adresse.
 
 **Film „BergFuchs in zwei Minuten“:** Der Knopf 🎬 Film oben rechts auf der Startseite startet eine geführte Vorführung. Sie ist keine Videodatei: Ein Geister-Cursor bedient die echte App in der Schreibtisch-Demo Garmisch.
 - Ablauf: Gipfel im Bild, Drehen, Info-Blatt mit Geländeschnitt, Suche (Wank), eigenes Ziel, Zielpfeil, Reliefkarte mit Zoom, Datenschutz.
@@ -85,9 +95,9 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: elf kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt, mit dem Fahrrad fährt, eigene Ziele weitergibt, offline unterwegs ist und Akku spart.
+- „So funktioniert’s“: elf kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
-- „Datenschutz – häufige Fragen“: was das Gerät verlässt, was gespeichert wird, Diktat, Links zu anderen Diensten.
+- „Datenschutz – häufige Fragen“: was das Gerät verlässt, was in einem QR-Code oder Link steht, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
 - Die beiden Rechtsseiten sind eigenständige HTML-Seiten, nur mit dem kleinen Skript für Hell und Dunkel. Der Service Worker liefert sie offline aus und biegt sie nicht auf die App um.
 
@@ -171,6 +181,7 @@ PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_film
 - Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
 - Musik im Film: „Tropical Island House 2024“ von Sascha Ende – ende.app, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) ([ende.app/standard-license](https://ende.app/de/standard-license)). Abgespielt leiser, in Schleife und mit Ein- und Ausblenden; die Datei ist unverändert. Belege: [`docs/licenses/tropical-island-house-2024/`](docs/licenses/tropical-island-house-2024/README.md)
 - Stimme im Film: Thorsten-Voice von Thorsten Müller (CC0 1.0), mit Piper künstlich erzeugt. Herkunft: [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)
+- Software im Bundle: Workbox (MIT, Google), vite-plugin-pwa (MIT, Anthony Fu), qrcode (MIT, Ryan Day) mit dijkstrajs (MIT, Wyatt Baldwin), jsQR (Apache 2.0, Cosmo Wolfe, Jefff Nelson und Mitwirkende). Die vollständigen Lizenztexte liefert die App unter [`/lizenzen-software.txt`](public/lizenzen-software.txt) mit.
 
 Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite und auf der Abschlusskarte des Films. In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
 
