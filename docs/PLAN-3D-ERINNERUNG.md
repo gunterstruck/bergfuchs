@@ -1,0 +1,718 @@
+# Plan: Tourflug in 3D und persönliche Erinnerungen (Entscheidungsvorlage)
+
+Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
+
+**Status: Entscheidungsvorlage. Davon ist noch nichts umgesetzt.** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen. Im Repository wurde dafür nichts verändert, außer dieser Datei.
+
+**Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
+„Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
+
+## Kurzfassung
+
+- **Ziel und Reihenfolge:** Die langfristige Vision bleibt vollständig (Abschnitt 1). Geändert werden nur die Reihenfolge und der Umfang der Schritte. Es gibt vier Phasen, jede mit einem eigenen, überprüfbaren Erfolg:
+  1. Tourflug
+  2. Videoexport-Spike
+  3. Erster Erinnerungsmoment
+  4. Automatisierung
+- **Grundlage ist vorhanden:**
+  - Das Höhenpaket, der Lader `TerrainPack` mit `loadArea`/`loadPoints`, der Sampler, der Rechen-Worker und die Tourgeometrie tragen eine echte 3D-Landschaft ohne zweites Höhenmodell.
+  - Die Farbwelten von Reliefkarte und Panorama lassen sich direkt übernehmen.
+- **Empfehlung für die 3D-Technik:** Three.js (r187, MIT).
+  - Es wird nur bei Bedarf geladen, mit eigenen Shadern für den BergFuchs-Look.
+  - Gemessen: 137 KB gzip für eine Minimal-Szene. MapLibre GL JS braucht rund 450 KB gzip.
+  - Alles, was Gelände, Tour und Kamerafahrt berechnet, liegt in reinen, testbaren Modulen ohne Three.js. Damit bleibt ein späterer Wechsel des Renderers möglich.
+- **Eine Grundlage für beides:** Tourflug und späterer Film nutzen dieselbe Szene und dieselbe Kamerafunktion `cameraAt(t)`. Interaktiv läuft die Uhr in Echtzeit, beim Export Bild für Bild (t = i/30).
+- **Datenschutz beim Export ist verbindlich:**
+  - Kopien enthalten keine Metadaten.
+  - Die Originale bleiben unberührt.
+  - Vor dem Teilen gibt es immer eine Vorschau.
+  - Privatzonen sind im Aufbau von Anfang an vorgesehen (Abschnitt 10).
+- **Vor Phase 1 zu entscheiden:** neun Punkte, jeweils mit Empfehlung (Abschnitt 14). Der wichtigste betrifft die **Beispieltour**: Im Repository gibt es noch keine GPX-Datei für die Demo.
+
+---
+
+## 1. Die Vision (unverändert)
+
+BergFuchs wird vom Werkzeug zur Landschaftserkennung zum Begleiter für Wanderungen, Radtouren und persönliche Abenteuer, mit drei verbundenen Erlebniswelten.
+
+| Welt | Wann | Was |
+|---|---|---|
+| **Entdecken** | vor der Tour | geplante Touren ansehen, Landschaften virtuell erkunden, die Aussicht künftiger Gipfel erleben, Höhenprofile verstehen, Vorfreude |
+| **Erleben** | während der Tour | Gipfel erkennen, Gratlinie einrasten, den eigenen Weg in der Landschaft sehen, Kamera ↔ Reliefkarte, Sonne, Mond, Sterne und Planeten, offline unabhängig |
+| **Erinnern** | nach der Tour | die Tour erneut erleben, in 3D durch die Landschaft fliegen, eigene Fotos mit der Tour verbinden, einen eigenen 30-Sekunden-Film erzeugen, speichern und teilen |
+
+Der Schwerpunkt der nächsten Entwicklungsstufe ist **Erinnern**.
+
+**Typischer Ablauf, ohne Konkurrenz zu Komoot:**
+1. Tour planen, etwa mit Komoot, und unterwegs aufzeichnen.
+2. Fotos machen.
+3. Die GPX-Datei exportieren und in BergFuchs laden.
+4. Fotos hinzufügen.
+5. BergFuchs erzeugt den 3D-Film, der Nutzer speichert oder teilt ihn.
+
+BergFuchs bleibt anbieterunabhängig und braucht keine Komoot-API. Es gibt keine eigene Tourenplanung, keine Aktivitätsaufzeichnung und kein soziales Netzwerk.
+
+**Die zehn Wow-Momente:**
+1. Die Landschaft bekommt Namen.
+2. Die Gratlinie rastet ein.
+3. Eine Handbewegung macht aus der Kamera die Reliefkarte.
+4. Der eigene Weg erscheint in der Landschaft.
+5. Die Aussicht des nächsten Gipfels zu Hause erleben.
+6. Die GPX-Tour wird zur 3D-Landschaftsreise.
+7. Die virtuelle Landschaft geht ins eigene Foto über.
+8. Aus der Tour entsteht automatisch ein Film.
+9. Freunde und Familie erleben das Abenteuer mit.
+10. Die Erinnerungen bleiben dauerhaft beim Menschen.
+
+Die Momente 1–4 gibt es schon. Phase 1 bringt Moment 6 und den Grundstein für 5. Phase 3 bringt Moment 7, Phase 4 die Momente 8–10.
+
+**Später:** fünf offizielle Produkttrailer von je etwa 30 Sekunden:
+- „Welcher Berg ist das?“
+- „Dein Weg wird sichtbar“
+- „Zwei Welten. Eine Bewegung.“
+- „Morgen bin ich dort“
+- „Stunden voller Abenteuer. 30 Sekunden voller Erinnerungen.“
+
+Dazu kommt eine gemeinsame FuchsWelt-Erlebnisplattform. Beides gehört nicht zu den Phasen 1–4.
+
+Eine Tour. 30 Sekunden. Deine Geschichte. · 🦊 FuchsWelt – Die Welt mit anderen Augen sehen.
+
+## 2. Grundsätze
+
+**Übergeordnet:**
+- Kostenlos, quelloffen, ohne Registrierung, Konto, Abo oder Bezahlschranke.
+- Keine Grenze bei der Zahl der Filme.
+- Local first, ohne Cloud-Verarbeitung.
+- Keine generative KI, keine kostenpflichtigen APIs, keine Tracking-Dienste.
+- Vorhandene Komponenten wiederverwenden, alle bestehenden Funktionen erhalten.
+- Neue Module nur bei Bedarf laden.
+- Technische Grenzen ehrlich dokumentieren.
+- Keine ungefragte Änderung am Produktionsdeployment.
+
+**Die Grundregeln aus [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md) gelten weiter:**
+- **Strom sparen:** Der Tourflug zeichnet nur, solange er läuft oder bedient wird. Im Stillstand gibt es keine Bildschleife.
+- **Alles bleibt lokal.**
+- **Gipfelnamen haben Vorrang.**
+- **Neue Daten** nur mit geprüfter Lizenz.
+- **Jeder Schritt** bekommt Tests, eine Prüfung im Browser, README, Antworten im Info-Fenster und einen eigenen PR. Gemergt wird erst nach Freigabe.
+
+**Ehrliche Genauigkeit:** Das feinste Raster des Höhenpakets misst etwa 26 m. Bäume, Häuser, schmale Wege und Felsdetails kann die 3D-Landschaft nicht zeigen. Sie wirkt gezielt stilisiert, nicht fotorealistisch, und sagt das auch (Abschnitt 6.3).
+
+**Hosting:**
+- Der Tourflug lädt dieselben Höhenkacheln wie Karte und Panorama, über den vorhandenen Service-Worker-Cache.
+- Es gibt keine neuen Daten auf dem Server und keine Kosten pro Film.
+
+## 3. Namensgebung (Vorschlag, endgültig später)
+
+| Was | heute | Vorschlag |
+|---|---|---|
+| Produktdemonstration (`src/film/`, Knopf „Film“ in der Kopfzeile, Titel „BergFuchs in zwei Minuten“) | „Film“ | **„BergFuchs kennenlernen“** |
+| Interaktive 3D-Ansicht einer Tour | – | **„Tourflug“** (Knopf: „🦊 Tourflug“) |
+| Persönlicher 30-Sekunden-Film | – | **„Mein Abenteuerfilm“** |
+| Lokale Sammlung | – | **„Meine Erinnerungen“** |
+
+- **Umbenennung der Demonstration:** Empfohlen ist die Umbenennung in der Oberfläche, sobald es „Mein Abenteuerfilm“ gibt (Phase 4). Vorher kollidiert „Tourflug“ mit nichts.
+- **Namen im Code:** Der Code bleibt englisch, wie bisher (`tour`, `desk`, `sky`). `src/film/` bleibt die Produktdemonstration. Neue Ordner heißen nicht „film“ (Abschnitt 6).
+
+## 4. Was schon da ist (Bestandsaufnahme)
+
+### 4.1 Geprüfter Zustand
+
+| Prüfung | Ergebnis |
+|---|---|
+| Vitest | 45 Dateien, **373 Tests grün** |
+| `tsc -b` und `pnpm build` | ohne Fehler |
+| Hauptbundle | 303 KB, **109 KB gzip** |
+| Service Worker | precacht 50 Dateien, **858 KiB** |
+
+Der Service Worker precacht auch nachgeladene Teile, etwa den QR-Leser jsQR (130 KB, 47 KB gzip), weil `globPatterns` alle `.js` erfasst.
+
+### 4.2 Bausteine und ihr Nutzen
+
+| Baustein | Datei | Was er kann | Nutzen |
+|---|---|---|---|
+| Höhenpaket | `public/data/terrain/de/` | siehe unten | Gelände für den Tourflug, ohne neue Daten |
+| Paket-Lader | `src/terrain/tileSource.ts` (`TerrainPack`) | siehe unten | Nah- und Fernbereich des Tourflugs (Phase 1) |
+| Sampler | `src/terrain/demSampler.ts` | bilinear, mehrstufig, wählt die Stufe nach Entfernung (0,4 %); `heightAtWorld` für Gitter | Höhengitter für das 3D-Netz |
+| Rechen-Worker | `src/terrain/horizon.worker.ts`, `horizonClient.ts` | Anfragen `compute`, `inspect`, `locate`, `relief`, `path`, `area`, `heights` | neue Anfrage `grid` im selben Worker. Die Tour-Ansicht nutzt eine eigene Instanz und beendet sie beim Schließen. Dasselbe Muster gilt für den Tourflug. |
+| Relief-Farben | `src/terrain/reliefMap.ts` | Farbverlauf Tiefland-Grün → Oliv → Sand → heller Fels, Schummerung, Höhenlinien, `toLocal`/`fromLocal` | Palette des Gelände-Shaders, Höhenlinien als Stilmittel |
+| Panorama-Farben | `src/desk/panorama.ts` | siehe unten | Luftperspektive und Himmel im 3D-Bild |
+| Tourlinie | `src/render/tourLayer.ts`, `tourCamera.ts` | Farbe `#ff4d8d`, Start (grüner Punkt mit weißem Rand), Ziel (Zielflagge); im Kamerabild durchgezogen, wo sichtbar, gestrichelt, wo verdeckt | dieselbe Bildsprache in 3D |
+| Tourgeometrie | `src/tour/tour.ts` | `fillHeights`, Vereinfachung (Douglas-Peucker 2 m/6 m), höchstens 6 000 Punkte, `TourGeometry` mit `along`, `at()`, `locate()`, `rest()`, Auf- und Abstieg | Linie aufs Gelände legen, Kamerapfad |
+| GPX | `src/tour/gpx.ts` | lat/lon/ele, **keine Zeitstempel**; `writeGpx` | Phase 4: Zeitstempel |
+| Tourspeicher | `src/tour/tourStore.ts` | `localStorage` `bergfuchs.touren.v1`, delta-kodiert, höchstens 30 Touren mit je 30–80 kB | Tourflug für gespeicherte Touren; Phase 4 rückwärtskompatibel erweitern |
+| Sicht auf die Tour | `src/tour/tourSight.ts`, `src/terrain/pathSight.ts` | welche Tourpunkte von einem Ort sichtbar sind | Aussichtspunkte für den späteren Regisseur |
+| Tour-Ansicht („Karte, Profil, Panorama“) | `src/desk/deskView.ts` | Karte, Profil, Panorama, Hash-Route `#ansicht`, Zurück-Taste, Gesten, eigener Worker | Vorlage für Aufbau und Lebenszyklus der Tourflug-Ansicht |
+| Offline | `src/app/offline.ts` | plant und lädt Kacheln entlang einer Tour (Fernsicht 150 km), `keepStorage()` bittet um dauerhaften Speicher | Tourflug funktioniert offline, wenn die Tour offline gespeichert ist |
+| Teilen | `src/app/shareFile.ts` (`shareOrDownload`) | Web Share mit Dateien, sonst Download | Phase 2: Video teilen (siehe 13.2, WebKit-Eigenheit) |
+| Produktfilm | `src/film/` | Uhr mit Pause und Abbruch (`FilmPlayback`), Musik, Thorsten | Muster für Wiedergabesteuerung; Musikrechte für Nutzerfilme neu prüfen (Abschnitt 11) |
+| Himmel | `src/sky/` | Sonnen- und Mondstand lokal | später: Licht wie am Tag der Tour |
+| Sicherheitsregeln | `vercel.json` (CSP) | `media-src 'self' blob:`, `worker-src 'self' blob:`, `img-src 'self' data:`, `connect-src 'self'` | Videovorschau als `blob:` ist erlaubt; Fotovorschauen als `<img src="blob:…">` bräuchten `img-src blob:` (Abschnitt 9) |
+
+**Höhenpaket im Detail:**
+- Format `bergfuchs-dem-v2`, 13 316 Kacheln, laut Manifest ≈ 222 MB.
+- Stufen z12/z10/z8 mit ≈ 26/100/400 m, Puffer 20/100/180 km um Deutschland.
+- Je Kachel 256 × 256 Höhen. Dekodiert belegt eine Kachel 128 KB, eine z12-Kachel ist bei 47,5° N etwa 6,6 km breit.
+
+**Paket-Lader im Detail:**
+- `loadAround` liefert den Umkreis mit passender Stufe je Entfernung.
+- `loadArea` lädt einen Ausschnitt mit Stufe nach Pixelgröße, höchstens 160 Kacheln plus die gröbste Stufe.
+- `loadPoints` lädt Kacheln entlang eines Pfads.
+- Dazu kommt ein Cache mit Obergrenze.
+
+**Panorama-Farben im Detail:**
+- `distanceShade` arbeitet logarithmisch von 1 bis 150 km.
+- Die Schichtfarben reichen von nahem Dunkelgrün über Blaugrau bis Hellblau.
+- Der Himmelsverlauf geht von `#5f97d0` über `#a9cbe9` nach `#e3eef6`.
+- Die Erdkrümmung wird mit `REFRACTION_K` aus `geodesy.ts` berechnet.
+
+### 4.3 Was fehlt
+
+- eine 3D-Bibliothek
+- IndexedDB, bisher ungenutzt
+- Zeitstempel aus GPX
+- EXIF-Auswertung
+- Videokodierung und Muxer
+- eine **Beispieltour (GPX)** für die Demo
+
+Die bisherigen Demos („Am Schreibtisch testen“) sind Standorte ohne Tour. Echte Wegdaten konnten hier nicht automatisch geholt werden: Der Overpass-Dienst von OpenStreetMap war aus der Arbeitsumgebung nicht erreichbar.
+
+### 4.4 Schwesterprojekte (nur gelesen)
+
+- **SoundFuchs** (MIT):
+  - Lokale Geräuschanalyse, keine Musikerzeugung.
+  - Gutes Vorbild für Phase 4: IndexedDB über die kleine Bibliothek `idb` mit Schema-Migrationen und Tests (`src/data/db.ts`, `dbMigration.test.ts`).
+  - Teilen von Dateien als gewöhnliche Formate, „damit der Empfänger weder SoundFuchs noch ein Spezialformat braucht“.
+  - Dort dokumentiert: Manche WebKit-Versionen werfen bei `navigator.canShare({ files })` einen Fehler, statt `false` zu liefern. BergFuchs' `shareOrDownload` fängt das bisher nicht ab (Abschnitt 13.2).
+- **TourFuchs** (MIT): Thorsten-Stimme und Sprechblasen-Demos, dasselbe Muster wie der BergFuchs-Produktfilm.
+- **SoundPointer:** AR-Richtungsreferenz aus Geräteorientierung (Quaternion). BergFuchs hat dafür eigene, ausgereiftere Sensorik. Für den Tourflug gibt es nichts zu übernehmen.
+
+## 5. 3D-Technik: Vergleich und Empfehlung
+
+### 5.1 Größen
+
+Gemessen in diesem Repository, minifiziert und mit gzip -9:
+
+| Technik | Lizenz | Größe | Bemerkung |
+|---|---|---|---|
+| **Three.js 0.187.0** | MIT, keine Abhängigkeiten | **619 KB / 137 KB gzip** | Minimal-Szene: `WebGLRenderer`, `Scene`, `PerspectiveCamera`, `BufferGeometry`, `ShaderMaterial`, `Mesh`; Vite-Build mit Tree-Shaking |
+| MapLibre GL JS 6.21.0 | BSD-3-Clause | 1 125 KB / 302 KB gzip + Worker 524 KB / 150 KB gzip | dist-Dateien des npm-Pakets |
+| Eigener WebGL2-Renderer | MIT (eigen) | geschätzt 15–30 KB | nicht gemessen |
+| Babylon.js, CesiumJS | Apache-2.0 | deutlich größer | nicht weiter verfolgt: Cesium ist auf den Globus und eigene Datendienste ausgelegt, Babylon bringt für unseren Zweck zu viel mit |
+
+### 5.2 Bewertung
+
+| Kriterium | Three.js | MapLibre GL JS | eigenes WebGL2 |
+|---|---|---|---|
+| Freie Kamera (Drohne, Kino, Umkreisen) | frei | kartenzentriert: Neigung ≤ 85°, Bewegung um einen Kartenmittelpunkt | frei |
+| Vorhandenes Höhenmodell nutzen | direkt: eigene Typed Arrays als `BufferGeometry` | erwartet Terrarium-/Mapbox-RGB-PNG-Kacheln; unser Format bräuchte eine Umwandlung über `addProtocol` | direkt |
+| Eigene Ästhetik (Höhenfarben, Dunst, Höhenlinien, gestrichelte verdeckte Linie) | eigene Shader | über Style-Spezifikation, begrenzt | eigene Shader |
+| Linie auf dem Gelände | selbst bauen (Abschnitt 6.4) | sehr gut, eingebaut | selbst bauen |
+| Detailstufen und Kachelverwaltung | selbst bauen (Phase 1 einfach, später Quadtree) | eingebaut | selbst bauen |
+| Fotoübergänge, Render-Targets, Videoexport | gut: Render-Targets, Texturen, gleicher Canvas | eingeschränkt | möglich, viel Eigenarbeit |
+| Smartphones | WebGL2, breit erprobt | gut | WebGL2, Eigenrisiko (Kontextverlust, Treiber) |
+| Größe (Abschnitt 5.1) | mittel | groß | sehr klein |
+| Wartung | große Gemeinschaft, häufige Versionen | gut | alles selbst |
+
+### 5.3 Empfehlung
+
+**Three.js**, aus folgenden Gründen:
+- Es passt am besten zu freier Kameraführung, eigener Bildsprache, Fotoübergängen (Phase 3) und Videoexport (Phase 2).
+- Es übernimmt unsere Höhendaten ohne Umweg.
+
+**So wird es eingebunden:**
+- Nur die Kernklassen und eigene Shader.
+- Geladen per `import()`, wenn der Tourflug geöffnet wird.
+- Die 137 KB gzip fallen nur für Nutzer an, die den Tourflug öffnen (Abschnitt 6.6).
+
+**Absicherung gegen eine Sackgasse:** Netzaufbau, Linie, Kamerafahrt und später Regisseur und Zeitleiste sind reine Module ohne Three.js. Ein Wechsel zu einem eigenen WebGL2-Renderer bliebe möglich, ohne die Planung neu zu schreiben.
+
+**WebGPU:** Für den Prototyp nicht nötig. Three.js hat einen `WebGPURenderer`, den man später prüfen kann. Phase 1 setzt auf WebGL2.
+
+## 6. Vorgeschlagene Architektur
+
+### 6.1 Module
+
+```
+src/terrain/      vorhanden: TerrainPack, DemSampler, horizon.worker
+  terrainGrid.ts    neu, rein: Höhengitter für einen Ausschnitt (Worker-Anfrage „grid“)
+src/flight/       neu, rein, ohne Three.js, mit Vitest getestet
+  localFrame.ts     Ortskoordinaten in Metern um die Tourmitte, Erdkrümmung
+  terrainMesh.ts    Höhengitter → Positionen, Normalen, Indizes (Typed Arrays), Randschürzen
+  drape.ts          Tour aufs Gelände legen (verdichten, Höhe aus demselben Gitter, Versatz)
+  flightPath.ts     Kamerafahrt als Funktion der Zeit: cameraAt(t) → Position, Blickziel
+  (Phase 4: director.ts – Regisseur, timeline.ts – Zeitleiste des Films)
+src/scene3d/      neu, Three.js, nur bei Bedarf geladen
+  tourFlight.ts     die Ansicht: Laden, Steuerung, Lebenszyklus, Aufräumen
+  landscape.ts      Gelände-Material (Shader), Himmel, Dunst
+  tourLine.ts       pinke Linie (sichtbar durchgezogen, verdeckt gestrichelt), Start, Ziel
+src/video/        Phase 2: capabilities.ts, mp4.ts (Muxer), encoder.ts (WebCodecs), recorder.ts (MediaRecorder)
+src/memories/     Phase 3/4: photos.ts (Import, verkleinerte Kopien ohne Metadaten), store.ts (IndexedDB)
+```
+
+**Trennung:**
+- Datenzugriff in `terrain/`.
+- Geometrie und Kameraführung in `flight/`.
+- Darstellung in `scene3d/`.
+- Kodierung und Export in `video/`.
+- Fotos und Speicher in `memories/`.
+- Oberfläche in `scene3d/tourFlight.ts` und den vorhandenen UI-Modulen.
+
+Szenenplanung und Zeitleiste kennen nur `cameraAt(t)` und Datenobjekte, keinen Renderer.
+
+### 6.2 Datenfluss im Tourflug
+
+```
+Tour (TourGeometry)
+  → Begrenzungsrahmen + Rand
+  → Worker „grid“ (TerrainPack.loadArea + DemSampler)
+      → Höhengitter nah (fein) und fern (grob)
+  → terrainMesh: Positionen/Normalen/Indizes (Typed Arrays, im Worker, übertragen ohne Kopie)
+  → Three.js BufferGeometry + Gelände-Shader
+Tour → drape (Höhen aus demselben Gitter) → Linie, Start, Ziel
+Tour + Gelände → flightPath → cameraAt(t) → Kamera
+```
+
+### 6.3 Koordinaten, Netz und Detailstufen (Phase 1)
+
+**Koordinaten:**
+- Ortssystem in Metern um die Tourmitte: x nach Osten, y nach oben, z nach Süden (Three.js-Konvention).
+- Float32 reicht: Auf 100 km liegt die Auflösung unter einem Zentimeter.
+- Die Erdkrümmung wird beim Netzbau eingerechnet (Absenkung d²/2R · (1 − k), mit `REFRACTION_K` wie im Panorama). Ferne Gipfel sinken dadurch so ab, wie man sie sieht.
+
+**Zwei feste Ringe statt sichtabhängiger Detailstufen** (einfach und robust für den ersten Tourflug):
+- **Nahbereich:**
+  - Rahmen der Tour plus 3 km.
+  - Rasterweite = max(26 m, Ausdehnung / 384), höchstens etwa 150 000 Punkte.
+  - Für die Wank-Demo (etwa 10 × 10 km) ergibt das das volle 26-m-Raster.
+  - In Kacheln von 64 × 64 Zellen geteilt, damit Three.js Unsichtbares wegschneiden kann (Frustum Culling).
+- **Fernring:**
+  - bis etwa ±50 km, Rasterweite etwa 250 m (z10/z8), mit Loch über dem Nahbereich.
+  - Randschürzen (kurze senkrechte Wände nach unten) verdecken Ritzen an der Naht.
+  - Der Dunst blendet den Rand aus.
+- **Lange Touren** (etwa 60 km Radtour) bekommen im Nahbereich ein gröberes Raster, um 120 m. Das ist eine ehrlich dokumentierte Grenze von Phase 1.
+- **Sichtabhängige Detailstufen** (Quadtree-Kacheln mit Schürzen, CDLOD) folgen später.
+
+**Geschätzter Speicher für die Demo:**
+- Nahbereich ≈ 150 000 Punkte, Fernring ≈ 150 000 Punkte.
+- Positionen und Normalen 24 Byte je Punkt, dazu Indizes. Das sind zusammen **≈ 15 MB Grafikspeicher**.
+- Im Worker liegen kurzzeitig etwa 40 dekodierte Kacheln (≈ 5 MB). Sie werden nach dem Netzbau freigegeben.
+
+Das sind Schätzungen. Gemessen wird in Phase 1 (Abschnitt 7).
+
+**Ehrlicher Hinweis in der Ansicht:** „Gelände aus dem Höhenmodell, etwa 26 m Raster. Bäume, Häuser und Wege sind nicht dargestellt.“
+
+### 6.4 Die BergFuchs-Landschaft
+
+**Gelände-Shader:**
+- Höhenfarben nach der Relief-Palette (Tiefland-Grün → Oliv → Sand → heller Fels).
+- In den Alpen über etwa 2 300 m und an flachen Stellen ein zarter Schnee-Ton, an steilen Flanken Fels.
+- Weiche Schattierung: Licht von links oben, wie bei der Reliefkarte, plus Himmelslicht. Später auch der echte Sonnenstand des Tourtags aus `src/sky/`.
+
+**Luftperspektive und Himmel:**
+- Mit der Entfernung zur Kamera verblassen die Farben zu den Schichtfarben des Panoramas (Grün → Blaugrau → Hellblau). So entstehen gestaffelte Gebirgszüge.
+- Der Himmel nimmt den Verlauf des Panoramas.
+- In der Ferne liegt dezenter Dunst.
+
+**Weitere Stilmittel:**
+- Feine Höhenlinien als zurückhaltendes Stilmittel, abschaltbar.
+- Keine Satellitenbilder, kein graues Drahtgitter.
+
+**Hell und Dunkel:** Die Landschaft bleibt bei Tageslicht, wie das Panorama. Bedienleiste und Rahmen folgen der gewählten Darstellung.
+
+### 6.5 Tourlinie auf dem Gelände
+
+- **Höhe:**
+  - Die Tour wird alle 10–20 m verdichtet.
+  - Ihre Höhe kommt aus **demselben Gitter**, aus dem das Netz gebaut ist, plus 3 m Versatz. So verschwindet die Linie nicht im Gelände und schwebt nicht darüber.
+  - GPX-Höhen bestimmen nicht die Lage (nur das Höhenprofil). Fehlende oder unplausible GPX-Höhen spielen deshalb keine Rolle.
+- **Darstellung:**
+  - Ein Band mit gleichbleibender Breite auf dem Bildschirm, etwa 4 px Pink mit dunklem Saum.
+  - Leichter Tiefenversatz gegen Flimmern.
+- **Verdeckte Teile:** Ein zweiter Durchgang zeichnet sie blass und gestrichelt. Das ist dieselbe Sprache wie im Kamerabild und im Panorama.
+- **Start und Ziel:** Start als grüner Punkt mit weißem Rand, Ziel als Zielflagge, beide als Billboards. Ein bereits gelaufener Abschnitt kann blasser werden.
+
+### 6.6 Der Tourflug (Drohnenmodus) und die Steuerung
+
+**Kamerafahrt:**
+- **Aufbereitung:** Die Tour wird nach Weglänge neu abgetastet und für die Kamera stärker geglättet als für die Linie (Fenster proportional zur Tourlänge).
+- **Kameraposition:**
+  - Die Kamera folgt einem Blickpunkt, der auf der Tour vorausläuft.
+  - Sie steht ein Stück dahinter und darüber.
+  - Ihre Höhe richtet sich nach dem höchsten Gelände unter ihr und auf der Sichtlinie zum Blickpunkt, plus Sicherheitsabstand. So fliegt sie nie durchs Gelände.
+- **Glättung:** Die Höhe steigt zügig und sinkt langsam. Die Drehgeschwindigkeit ist begrenzt, Anfahrt und Ende sind sanft.
+- **Ablauf:**
+  - **Auftakt** etwa 4 s: Übersicht → Anflug auf den Start.
+  - **Reise:** Dauer nach Tourlänge, etwa 25–60 s.
+  - **Finale** etwa 6 s: Aufsteigen bis zur ganzen Tour, langsames Umkreisen.
+- **Deterministisch:** `cameraAt(t)` hängt nur von der Zeit ab. Die Fahrt wird einmal vorausberechnet und als Funktion der Zeit ausgewertet. Derselbe Code dient später dem Videoexport.
+- **Bedienung:**
+  - ▶/⏸ (Start und Pause) und ↺ (Neustart).
+  - Ziehen dreht den Blick um den aktuellen Punkt der Fahrt, auch während des Flugs. Zwei Finger oder das Mausrad zoomen.
+  - In der Pause ist freies Erkunden möglich. „Weiter“ kehrt weich zur Fahrt zurück.
+  - Im Stillstand wird nur bei Bedienung neu gezeichnet.
+
+### 6.7 Laden, Lebenszyklus und Einstieg
+
+**Laden:**
+- Three.js und `src/scene3d/` kommen in einen eigenen Teil des Bundles, geladen per `import()` beim Öffnen.
+- Ohne Anpassung würde der Service Worker diesen Teil beim Installieren für alle vorab laden (+137 KB gzip, Abschnitt 4.1).
+- **Empfehlung:** Den Teil aus dem Vorab-Cache nehmen (`globIgnores`) und beim ersten Öffnen mit `CacheFirst` speichern. Danach geht er auch offline.
+
+**Schließen:**
+- Animationen stoppen.
+- Geometrien, Materialien und Texturen freigeben.
+- `renderer.dispose()` und `forceContextLoss()` aufrufen, den Canvas entfernen.
+- Den Worker beenden und die Arrays loslassen.
+- Prüfung: Fünfmal öffnen und schließen darf den Speicher nicht wachsen lassen (`renderer.info`).
+
+**Kontextverlust:** iOS kann den WebGL-Kontext im Hintergrund verwerfen. Dann zeigt die Ansicht „Neu laden“, statt schwarz zu bleiben.
+
+**Einstieg:**
+- „🦊 Tourflug“ im Tourblatt neben „Weitergeben · QR-Code“.
+- Auf der Startseite bei den Touraktionen neben „Ansehen: Karte, Profil, Panorama“.
+- In der Tour-Ansicht.
+- Eigene Hash-Route `#tourflug`, Zurück-Taste wie bei `#ansicht`.
+
+**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2).
+
+### 6.8 Leistung messen
+
+**In der Arbeitsumgebung:**
+- Headless-Chromium zeichnet WebGL in Software (SwiftShader). Bildraten von dort sagen nichts über Handys.
+- Belastbar messbar sind dort:
+  - Bundle-Größen
+  - Ladezeit der Höhendaten
+  - Zahl der Punkte und Dreiecke
+  - Speicher der Arrays
+  - `renderer.info`
+  - Freigabe beim Schließen
+
+**Auf echten Handys** (Nutzertest, Abschnitt 7) mit einer kleinen Anzeige im Messmodus (⚙):
+- Bilder pro Sekunde
+- Zeit bis zum ersten Bild
+- Netzgröße
+
+**Ziele für Phase 1:**
+- ≥ 30 Bilder/s auf einem drei bis vier Jahre alten Mittelklasse-Android.
+- Erstes Bild nach < 3 s, wenn die Kacheln schon im Cache liegen.
+- Grafikspeicher < 40 MB.
+
+## 7. Phase 1 – Der erste BergFuchs-Tourflug
+
+**Wow-Moment:** Die eigene Tour wird zur dreidimensionalen Landschaftsreise.
+
+**Umfang:**
+- Echte 3D-Landschaft aus dem vorhandenen Höhenpaket, zunächst für die Demo-Region Garmisch/Wank und für gespeicherte Touren in der Nähe.
+- Pinke Tourlinie mit Start und Ziel.
+- Natürliche Farben, Licht und Fernsicht wie in Abschnitt 6.4.
+- Weiche Drohnenfahrt, manuelle Betrachtung, Start, Pause und Neustart.
+- Leistungsmessung auf Smartphones.
+- Keine Beeinträchtigung bestehender Funktionen.
+
+**Nicht in Phase 1:**
+- Erlebnis-, Kino- und Entdeckermodus als eigene Modi.
+- Beschriftungen in 3D (Gipfelnamen kommen in einer Folgestufe, mit Vorrang wie überall).
+- Fotos, Export und Musik.
+- Sichtabhängige Detailstufen für sehr lange Touren.
+
+**Vorschlag für zwei PRs:**
+- **1a „Landschaft“:**
+  - Worker-Anfrage `grid`, `terrainMesh`.
+  - Shader mit Farben, Licht und Dunst.
+  - Freies Drehen und Zoomen.
+  - Demo-Region, Laden bei Bedarf, Aufräumen.
+- **1b „Tourflug“:**
+  - `drape` und Linie mit Start und Ziel.
+  - `flightPath` mit Tests.
+  - Steuerleiste, Einstieg im Tourblatt, auf der Startseite und in der Tour-Ansicht, Beispieltour.
+  - README und Antwort im Info-Fenster.
+
+**Abnahme:**
+- [ ] Wank-Demo öffnet ohne Kamera- und Standortfreigabe.
+- [ ] Eine gespeicherte Tour lässt sich im Tourflug öffnen.
+- [ ] Die Linie liegt sichtbar auf dem Gelände, ohne Versinken oder Schweben (Browserprüfung mit Screenshots aus mehreren Blickwinkeln).
+- [ ] Die Kamera fliegt nie durchs Gelände (Test mit `flightPath` über einem künstlichen Gebirge).
+- [ ] Start, Pause und Neustart funktionieren; Drehen und Zoomen gehen während und nach dem Flug.
+- [ ] Das Hauptbundle wächst um höchstens wenige KB, Three.js steckt nur im nachgeladenen Teil.
+- [ ] Schließen gibt die Grafik-Ressourcen frei.
+- [ ] Alle bisherigen Tests grün, Build ok, die bisherigen Browserprüfungen ohne Rückschritt.
+- [ ] Leistung auf mindestens einem Android und einem iPhone gemessen (vom Nutzer, mit der Messanzeige). Ungemessenes wird als offen ausgewiesen.
+
+## 8. Phase 2 – Videoexport-Spike
+
+Ein kleiner technischer Versuch, bevor die Filmerstellung Aufwand bekommt. **Ziel:** eine fünfsekündige Animation, vollständig lokal, als echte Videodatei.
+
+### 8.1 Zwei Wege
+
+| | A: WebCodecs + MP4-Muxer | B: MediaRecorder + `canvas.captureStream()` |
+|---|---|---|
+| Zeit | Bild für Bild, deterministisch (t = i/30), unabhängig von der Rechenleistung | Echtzeit, ruckelt bei Last |
+| Video | H.264, z. B. `avc1.42E01F` (Constrained Baseline, Level 3.1, ohne B-Frames). 720 × 1280 bei 30 Bildern/s liegt genau an der Grenze von Level 3.1. Geprüft werden auch Main/High Level 4.0 (`avc1.4D4028`, `avc1.640028`). | was der Browser kann: MP4, wenn `isTypeSupported('video/mp4;codecs=avc1…')` es erlaubt, sonst WebM |
+| Ton | AAC `mp4a.40.2` über `AudioEncoder`, falls vorhanden; Ersatz Opus | im selben Recorder |
+| Datei | MP4 aus eigenem Muxer | genau das Format, das der Recorder liefert |
+| Grenze | `VideoEncoder`/`AudioEncoder` gibt es nicht überall, H.264-Encoder hängen von Plattform und Build ab | Format und Qualität bestimmt der Browser |
+
+**Regel:** Die Dateiendung folgt dem tatsächlichen Container. Eine WebM-Datei wird nie als `.mp4` gespeichert. Ein Test prüft das.
+
+### 8.2 Muxer
+
+Größen gemessen in diesem Repository:
+
+| Option | Lizenz | Größe | Bemerkung |
+|---|---|---|---|
+| Mediabunny 1.66.5 | MPL-2.0 | 294 KB / 68 KB gzip | Ausgabe als MP4 mit H.264 und AAC; gepflegt, kann viel |
+| mp4-muxer 5.2.2 | MIT | – | vom Autor als abgelöst markiert (Nachfolger: Mediabunny) |
+| eigener Minimal-Muxer | MIT (eigen) | geschätzt wenige KB | eine Videospur (avcC) und eine Tonspur (esds), `moov` vorn |
+
+**Empfehlung für den Spike:** der eigene Minimal-Muxer.
+- Er ist klein, ohne neue Lizenz, und reicht für genau eine Video- und eine Tonspur.
+- Geprüft wird er mit `ffprobe` in den Tests und auf echten Geräten.
+- Zeigen Geräte Probleme, wird auf Mediabunny gewechselt. Das ist der dokumentierte Plan B.
+
+### 8.3 Speicher und Qualität
+
+- **Speicher:**
+  - 5 s bei 4–6 Mbit/s sind ≈ 2,5–4 MB.
+  - 30 s sind ≈ 15–23 MB plus ≈ 0,5 MB Ton.
+  - Bilder werden sofort kodiert, es gibt keinen Bildpuffer.
+- **Qualität:**
+  - Gerendert wird genau in 720 × 1280 mit Pixelverhältnis 1 und Kantenglättung.
+  - Die Bitrate wird im Versuch abgestimmt und mit eigenen Augen auf dem Handy beurteilt.
+
+### 8.4 Testoberfläche für echte Geräte
+
+Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gibt es das „Videolabor“, erreichbar über `/?labor=video` und nicht im normalen Menü. Mit ihm kann der Nutzer die Versuche selbst machen.
+
+**Was das Videolabor zeigt und kann:**
+- Fähigkeiten des Geräts:
+  - `VideoEncoder.isConfigSupported` für die H.264-Varianten
+  - `AudioEncoder` (AAC, Opus)
+  - `MediaRecorder.isTypeSupported` für MP4/WebM
+  - `navigator.canShare({ files })` für eine Videodatei
+- „Video erzeugen (5 s)“ über Weg A, falls möglich, sonst B.
+  - Danach: Vorschau im `<video>`, Größe, Dauer, Format, Bitrate, Renderzeit, Speicherspitze (soweit messbar).
+- „Speichern“ (Download) und „Teilen“ (Systemblatt).
+- „Bericht kopieren“: Text mit Browser, Version und Ergebnissen, **ohne Standort und ohne persönliche Daten**. Der Nutzer entscheidet selbst, ob er ihn weitergibt.
+
+**Prüfmatrix** (Status heute: alles offen):
+
+| Gerät / Umgebung | Weg A | Weg B | Teilen | WhatsApp-Status |
+|---|---|---|---|---|
+| Android Chrome, Browser | offen | offen | offen | offen |
+| Android, installierte PWA | offen | offen | offen | offen |
+| iPhone Safari, Browser | offen | offen | offen | offen |
+| iPhone, Home-Bildschirm-App | offen | offen | offen | offen |
+| Desktop Chrome / Firefox / Safari | offen | offen | – | – |
+| Headless-Chromium der Arbeitsumgebung (automatisiert) | wird im Spike gemessen | wird im Spike gemessen | – | – |
+
+**Hinweise zur Prüfmatrix:**
+- Die automatisierte Prüfung zeigt nur, ob die APIs da sind und ob eine gültige Datei entsteht (`ffprobe`). Das Playwright-Chromium hat womöglich keine H.264-/AAC-Encoder. Ein Fehlschlag dort sagt also nichts über Handys.
+- Ob WhatsApp ein geteiltes Video direkt als Status anbietet, hängt von Plattform und App-Version ab. Das lässt sich nur auf Geräten prüfen. Der normale Dateiexport bleibt immer verfügbar.
+
+## 9. Phase 3 – Der erste persönliche Erinnerungsmoment
+
+**Wow-Moment:**
+- Die Kamera nähert sich dem Gipfel, die pinke Linie führt hin.
+- Am Aufnahmeort erscheint das echte Gipfelfoto.
+- Die berechnete Landschaft wird für einen Moment zur persönlichen Erinnerung, dann fliegt die Kamera weiter.
+
+### 9.1 Fotos importieren und zuordnen
+
+- **Import:**
+  - Über `<input type="file" accept="image/*" multiple>`, zwei bis drei Fotos. Es gibt keine Berechtigungsabfrage.
+  - Die Originale werden nur gelesen, nie verändert.
+- **Kopien:**
+  - `createImageBitmap` → Canvas → JPEG-Kopie mit höchstens 1 600 px Kantenlänge (≈ 0,3–0,6 MB).
+  - Durch das Neukodieren fallen **alle Metadaten weg** (EXIF, GPS, XMP).
+- **HEIC:**
+  - Safari dekodiert HEIC.
+  - Chrome auf Android und Desktop meist nicht. Dann kommt ein klarer Hinweis: „Dieses Format kann der Browser nicht öffnen – bitte als JPEG exportieren.“
+  - Das Verhalten der iPhone-Fotoauswahl (gibt sie JPEG oder HEIC weiter?) wird auf dem Gerät geprüft.
+- **Zuordnung:**
+  - Manuell: Punkt im Höhenprofil oder auf der Linie antippen. Gespeichert wird die Position entlang der Tour (`along`).
+  - Die Fotos erscheinen als kleine Marker an der Linie.
+
+### 9.2 Der Übergang
+
+Zwei Varianten werden kurz gebaut und nebeneinander angesehen:
+- **„Ins Bild fliegen“:**
+  - Am Aufnahmeort steht das Foto als Karte in der Landschaft, in Blickrichtung der Fahrt.
+  - Die Kamera fliegt hinein, bis das Foto den Bildschirm füllt.
+  - Das Foto bleibt etwa 2,5 s mit langsamem Zoom stehen und öffnet sich dann wieder zur Landschaft.
+- **„Überblenden“:**
+  - Die Fahrt wird langsamer, die Landschaft wird weich.
+  - Das Foto blendet mit leichter Vignette ein, hält und blendet aus, die Fahrt geht weiter.
+
+**Darstellung:**
+- Fotos werden als Textur aus einem `ImageBitmap` gezeichnet. Das braucht keine CSP-Änderung.
+- Vorschaubildchen werden in einen Canvas gezeichnet statt als `<img src="blob:…">`. So muss `img-src` nicht erweitert werden.
+
+### 9.3 Speichern in Phase 3
+
+- **Empfehlung:** Fotos und Zuordnung nur für die laufende Sitzung. Nach dem Schließen bleibt nichts gespeichert.
+- Dauerhaft wird erst mit „Meine Erinnerungen“ gespeichert (Phase 4).
+- Das hält den Versuch klein und datensparsam (Entscheidung E7).
+
+## 10. Phase 4 – Intelligente Automatisierung
+
+Schritt für Schritt, jeweils als eigener PR.
+
+**GPX-Zeitstempel, rückwärtskompatibel:**
+- `TrackPoint.time?` in Millisekunden UTC aus `<time>`.
+- Beim Vereinfachen bleiben die Zeiten der behaltenen Punkte.
+- Dazu kommt ein eigenes **Zeitprofil**: Weglänge → Zeit, getrennt vereinfacht.
+  - Der Grund: Douglas-Peucker entfernt Punkte, an denen man stillstand. Das Zeitprofil erhält Pausen (Gipfelrast, Fotostopp), auf die es bei der Fotozuordnung ankommt.
+- `StoredTour` bekommt ein optionales Feld `t` (Sekunden, delta-kodiert).
+  - Alte Touren bleiben lesbar. Tests mit gespeicherten Beispieldaten des alten Formats sichern das ab.
+- Die Original-GPX einer Erinnerung kommt als Blob in IndexedDB, nicht in `localStorage`.
+
+**EXIF:**
+- Gelesen werden Aufnahmezeit (`DateTimeOriginal`, `OffsetTimeOriginal`) und GPS.
+- Kandidat ist `exifr` 7.1.3 (MIT): lite (JPEG + HEIC) 45 KB / 15 KB gzip, mini (nur JPEG) 29 KB / 9 KB gzip, gemessen.
+- Alternative: ein eigener Leser für genau diese Felder.
+
+**Automatische Zuordnung:**
+- **Zeit:**
+  - GPX-Zeit ist UTC. EXIF-Zeit ist oft Ortszeit ohne Zone.
+  - Dann gilt die Zone des Tourgebiets am Tourtag (über `Intl`).
+  - Eine Abweichung der Kamerauhr wird aus Fotos mit GPS geschätzt, sonst von Hand verschoben.
+- **Ort:** Er bestätigt die Zeit. Bei mehrfach besuchten Stellen (Rundtour, Hin und zurück) entscheidet die Zeit über den Durchgang.
+- **Sicherheit:** Jede Zuordnung bekommt „sicher“, „unsicher“ oder „keine“. Unsicheres wird markiert, bestätigt oder korrigiert.
+
+**Regelbasierter Regisseur:**
+- Er erkennt aus Tour und Gelände:
+  - Start und Ziel, Länge, Höhenmeter, höchsten Punkt
+  - steile Abschnitte und deutliche Richtungswechsel
+  - Aussichtspunkte (aus `pathSight`/Horizont), markante Gipfel (Zieldaten), Fotoorte
+- Daraus entstehen Szenen:
+  - Kamerapfade mit Splines, sanftem Beschleunigen und Abbremsen.
+  - Automatische Flughöhe und Kollisionsschutz.
+- Er passt sich an:
+  - Rundtour oder Streckentour.
+  - Kurze oder lange Tour: Bei langen gibt es ausgewählte Szenen statt durchgehendem Tiefflug.
+  - Flachland, Mittelgebirge oder Alpen: Eine flache Radtour wirkt nicht wie eine Gipfelbesteigung.
+
+**Zeitleiste:**
+- Reine Daten: Szenen, Kamera, Einblendungen, Musikmarken.
+- Genau 900 Bilder bei 30 Bildern/s, also 30 s.
+- Dramaturgie als Vorlage:
+  - Auftakt 0–4 s
+  - Reise 4–12 s
+  - Höhepunkt 12–20 s
+  - Finale 20–26 s
+  - Abspann 26–30 s mit Tourname, km, Höhenmetern, höchstem Punkt, Logo und Quellen
+
+**Musik:** wenige Stile, nur korrekt lizenzierte, lokal ausgelieferte Stücke. Die Rechte werden vorher geprüft (Abschnitt 11).
+
+**Zuverlässiger Export und Teilen:** nach den Ergebnissen von Phase 2.
+
+**„Meine Erinnerungen“:**
+- IndexedDB mit `idb` (Muster SoundFuchs) für Tourdaten, Fotos (Blobs), Film (Blob), Vorschaubild und Notiz.
+- `navigator.storage.persist()` (vorhanden als `keepStorage()`) und `estimate()` für die Speicheranzeige.
+- **Sicherung außerhalb der App:** Export einer Erinnerung als Datei (etwa ZIP mit GPX, Fotos, Film und Notiz) und wieder einlesbar.
+- Kein Cloud-Album.
+
+**Privatzonen:** Bereiche um Start und Ziel (Radius) oder Abschnitte (`along` von–bis) werden ausgeblendet:
+- Die Linie wird gekürzt.
+- Die Kamera meidet die Zonen.
+- Ortsnamen in der Nähe entfallen, Fotos dort werden ausgeschlossen.
+- Die reinen Module (`drape`, `flightPath`, später Regisseur) bekommen dafür von Anfang an einen Masken-Parameter.
+
+## 11. Datenschutz beim Export (verbindlich)
+
+1. **Originale bleiben unverändert.** BergFuchs liest Fotos und GPX nur. Bearbeitet und geteilt werden Kopien.
+2. **Keine Metadaten in exportierten Fotos.**
+   - Kopien entstehen durch Neukodieren im Canvas, also ohne EXIF, GPS und XMP.
+   - Ein Test prüft, dass die exportierten Bytes keinen EXIF-/GPS-Block enthalten.
+3. **Keine Metadaten im Video.**
+   - Der eigene Muxer schreibt keine Orts- oder Gerätedaten (kein `udta`/`©xyz`).
+   - Die Erstellungszeit ist neutral. Ein Test prüft das.
+4. **Neutrale Dateinamen**, ohne Koordinaten; der Tourname nur, wenn gewünscht.
+5. **Sichtbarer Inhalt kann trotzdem verraten:**
+   - die Tourlinie, Ortsnamen, Start und Ziel (oft die Haustür)
+   - Fotos (Gesichter, Hausnummern, Kennzeichen)
+
+   Deshalb gilt:
+   - Vor dem Teilen ist die **Vorschau Pflicht**.
+   - Der Teilen-Dialog enthält einen kurzen Hinweis darauf.
+   - Privatzonen (Abschnitt 10) sind im Aufbau vorgesehen.
+6. **Nichts wird hochgeladen.** Geteilt wird nur über das Systemblatt oder als Download.
+
+## 12. Rechte an Inhalten in geteilten Filmen (zu prüfen)
+
+**Musik:**
+- Das vorhandene Stück ist „Tropical Island House 2024“ von Sascha Ende (ende.app), CC BY 4.0 plus ende.app-Standardlizenz.
+- Laut den bisherigen Angaben in `lizenz.html` ist der Urheber in keiner Verwertungsgesellschaft.
+- CC BY 4.0 erlaubt Weitergabe und Bearbeitung mit Namensnennung (Titel, Urheber, Quelle, Lizenz, Hinweis auf Änderungen).
+- **Offen:**
+  - Gelten die ende.app-Bedingungen für nutzererzeugte Videos, die privat geteilt oder veröffentlicht werden (WhatsApp-Status, YouTube mit Content-ID)?
+  - Reicht die Namensnennung im Abspann?
+
+  Das wird vor Phase 4 am aktuellen Text der Lizenzseite geprüft. **Die Rechte werden nicht vorausgesetzt.**
+- Wird Musik später lokal erzeugt, entfällt die Frage. Das ist eine mögliche Alternative.
+
+**Höhendaten:**
+- Mapterhorn-Zusammenstellung aus 45 Quellen: 16 Landesvermessungen, BEV, swissALTI3D, IGN, Copernicus GLO-30 und weitere.
+- Viele verlangen Namensnennung, Copernicus einen festen Hinweis.
+- **Offen:** Reicht im Abspann eine kurze Zeile mit Verweis auf eine Quellenseite, etwa „Höhendaten: © Mapterhorn u. a. – Quellen: bergfuchs.vercel.app/lizenz.html“? CC BY 4.0 erlaubt eine Namensnennung über einen Verweis. Für Lizenzen wie dl-de/by-2-0 ist das einzeln zu prüfen.
+
+**Namen:** Wikidata ist CC0. Die OpenStreetMap-Gipfel um Garmisch stehen unter ODbL. Erscheinen sie im Film, gehört „© OpenStreetMap-Mitwirkende“ in den Abspann.
+
+**Sterne:** Der Sternauszug (HYG v4.4) steht unter CC BY-SA 4.0. Zeigt ein Film später Sterne, gehört die Quelle in den Abspann. Ob die Weitergabepflicht unter gleichen Bedingungen dann den ganzen Film erfasst, ist vorher zu prüfen. In den Phasen 1–4 sind keine Sterne vorgesehen.
+
+**Stimme:** Thorsten ist CC0, es gibt nichts zu beachten.
+
+## 13. Risiken
+
+### 13.1 Übersicht
+
+| Risiko | Wirkung | Gegenmaßnahme |
+|---|---|---|
+| Grafikleistung schwacher Handys | Ruckeln, Hitze, Akku | Punktbudget, zwei Ringe, Culling; Zeichnen nur bei Bewegung; Messanzeige; geringere Auflösung als Rückfall |
+| WebGL-Kontextverlust und Speichergrenzen (vor allem iOS) | schwarzer Bildschirm, Tab-Neustart | Speicher begrenzen (< 40 MB Ziel), Kontextverlust abfangen, sauber aufräumen |
+| Bundle und Vorab-Cache | langsamere Installation für alle | eigener Teil des Bundles, aus dem Vorab-Cache genommen, beim ersten Öffnen gecacht |
+| 26-m-Raster | Gelände wirkt in Bodennähe weich | stilisierte Bildsprache, Flughöhe, ehrlicher Hinweis |
+| Sehr lange Touren | gröberes Gelände in Phase 1 | Raster nach Tourlänge, später sichtabhängige Detailstufen |
+| Linie versinkt oder schwebt | wirkt falsch | Höhe aus demselben Gitter wie das Netz, Versatz, Tiefenversatz, verdeckte Teile gestrichelt |
+| Kamera im Gelände | stört den Eindruck | Kollisionsprüfung entlang der Sichtlinie, Höhenglättung, Tests über künstlichem Gebirge |
+| H.264-/AAC-Encoder fehlen | kein MP4 auf manchen Geräten | Weg B (MediaRecorder), ehrliches Format, Prüfmatrix |
+| Teilen aus der installierten PWA | Systemblatt fehlt oder wirft Fehler | `canShare` mit `try/catch` (Abschnitt 13.2), Download immer als Ersatz |
+| HEIC | Foto lässt sich nicht öffnen | Hinweis, Geräteprüfung |
+| Browser löscht Daten | Erinnerungen weg | `persist()`, Speicheranzeige, Export als Sicherungsdatei |
+| Lizenzen in geteilten Filmen | Rechtsverstoß | Prüfung vor Phase 4, Abspann mit Quellen |
+| Fehlende Beispieltour | keine eindrucksvolle Demo | Entscheidung E2 |
+
+### 13.2 Bekannter Fehler unabhängig von 3D
+
+Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })` ohne Fehlerbehandlung auf. Laut den Erfahrungen in SoundFuchs werfen manche WebKit-Versionen dabei einen Fehler. Das betrifft heute schon das Teilen von GPX-Dateien. Die Absicherung ist eine Zeile und kann mit Phase 1 oder 2 kommen.
+
+## 14. Offene Fragen und Entscheidungen
+
+| Nr. | Frage | Empfehlung |
+|---|---|---|
+| E1 | Three.js als 3D-Grundlage (MIT, 137 KB gzip, nur bei Bedarf geladen)? | **Ja** |
+| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(a)**, sonst (b) |
+| E3 | Name „Tourflug“ und Einstiege (Tourblatt, Startseite, Tour-Ansicht, Demo)? | **Ja**, Namen endgültig später |
+| E4 | 3D-Teil aus dem Vorab-Cache nehmen und erst beim ersten Öffnen speichern? | **Ja** |
+| E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** |
+| E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |
+| E7 | Fotos in Phase 3 nur für die Sitzung, dauerhaft erst mit „Meine Erinnerungen“? | **Ja** |
+| E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Angabe vom Nutzer |
+| E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden |
+
+## 15. Reihenfolge auf einen Blick
+
+| Phase | Ergebnis | Voraussetzung |
+|---|---|---|
+| 1a | 3D-Landschaft der Demo-Region, frei drehbar | E1, E4, E5 |
+| 1b | Tourflug mit pinker Linie, Drohnenfahrt, Steuerung, Einstiege | E2, E3 |
+| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt | E6, E8 |
+| 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ | E7, überzeugendes 1b |
+| 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
+| später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |
+
+Lieber mehrere kleine, überzeugende Erfolge als eine große Baustelle.
+
+**BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.**
+Stunden voller Abenteuer. 30 Sekunden voller Erinnerungen.
