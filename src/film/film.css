@@ -204,7 +204,5 @@
   .film-card, .film-resume.counting::before { animation: none; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .film-button { background: #102d2c; border-color: #24524d; color: #8ff0de; }
-  .film-button:hover { background: #143a38; }
-}
+:where(.dark) .film-button { background: #102d2c; border-color: #24524d; color: #8ff0de; }
+:where(.dark) .film-button:hover { background: #143a38; }

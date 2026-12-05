@@ -1,0 +1,72 @@
+# Plan: Weiterentwicklung nach 0.9
+
+Stand: 5. Dezember 2026 · Rolle: Product Owner · Vorgänger: [`PLAN-RUHE-INFO-SUCHE.md`](PLAN-RUHE-INFO-SUCHE.md)
+
+**Leitidee:** BergFuchs erklärt dir, was du draußen siehst: Berge, Himmel und deine Tour. Ein zweites Komoot soll es nicht werden. „Komoot plant, BergFuchs zeigt dir die Tour in der Landschaft.“
+
+## Grundregeln für alle Schritte
+
+- **Strom sparen:** Die Kamera läuft nur, wenn ihr Bild gebraucht wird. In der Reliefkarte ist sie aus, ebenso wenn BergFuchs im Hintergrund liegt. Akku und Wärme des Handys gehen vor.
+- **Bildschirm:** Er bleibt in Kamera- und Kartenansicht an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus.
+- **Alles bleibt lokal:** keine fremden Server zur Laufzeit. Links zu anderen Diensten öffnen sich nur auf Tipp.
+- **Vorrang:** Gipfelnamen gehen vor allen anderen Einblendungen (Sonne, Mond, Sterne, Tour).
+- **Neue Daten** nur mit geprüfter Lizenz und Nachweis, wie bei Musik und Stimme.
+- **Jeder Schritt** bekommt Tests, eine Prüfung im Browser, README, Antworten im Info-Fenster und einen eigenen PR. Gemergt wird erst nach Freigabe.
+
+## Schritt 1: Hell/Dunkel und Strom sparen (klein)
+
+**Status:** umgesetzt in Prototyp 0.10.
+
+- **Darstellung:** Automatisch, ☀️ Hell oder 🌙 Dunkel, wählbar im Info-Fenster wie bei TourFuchs. Kein Aufflackern beim Start. Die Rechtsseiten folgen der Wahl.
+- **Kamera aus in der Reliefkarte:** Nach etwa 2,5 Sekunden flach schaltet BergFuchs die Kamera ab, die Kamera-Anzeige des Handys erlischt. Die Verzögerung verhindert, dass kurzes Kippen ständig schaltet. Beim Aufrichten startet sie wieder; bis das Bild da ist, bleibt das letzte Bild stehen. Die Bildauswertung zum Einrasten pausiert mit.
+- **Kamera aus im Hintergrund:** Wechselt man in eine andere App, geht die Kamera aus und kommt beim Zurückkehren wieder.
+- **Standbild-Pause:** Liegt das Handy im Kamerabild etwa zwei Minuten völlig still, friert BergFuchs das Bild ein und schaltet die Kamera ab. Die Beschriftung bleibt. Eine Bewegung oder ein Tipp weckt die Kamera wieder.
+- **Bildschirm wach halten** in Kamera und Karte (Screen Wake Lock). Verweigert das Handy es, etwa im Energiesparmodus, gibt es einen kurzen Hinweis.
+
+## Schritt 2: GPX-Touren ansehen (mittel bis groß)
+
+- **Import:** per Datei, auf Android auch über „Teilen → BergFuchs“ (z. B. aus Komoot). Mehrere Touren speichern, eine ist aktiv.
+- **Reliefkarte:** Tourlinie mit Start und Ziel, eigener Standort, der zurückgelegte Teil in anderer Farbe.
+- **Kamerabild:** Die Tour liegt auf dem Gelände, verdeckte Stücke sind gestrichelt.
+- **Höhenprofil** mit „Du bist hier“, restlichen Kilometern und Höhenmetern.
+- **Offline:** Höhen und Ziele entlang der Tour speichern.
+- **Fahrradmodus:** Die Karte bleibt fest, egal wie das Handy am Lenker kippt. Kamera aus, Bildschirm an, große Schrift.
+- **Wortwahl:** In den Hinweistexten heißt BergFuchs künftig „Orientierungshilfe“, nicht mehr „kein Navigationswerkzeug“.
+
+Hinweis zu Komoot: Eigene geplante Touren lassen sich als GPX herunterladen (App: Profil → Geplant → ⋯ → „GPX-Datei herunterladen“; Web: „Für GPS-Gerät herunterladen“), allerdings nur in freigeschalteten Regionen. Eine direkte Anbindung gibt es nicht und ist nicht geplant.
+
+## Schritt 3: Am Rechner vorbereiten, per QR aufs Handy (mittel)
+
+- **Ansicht am Rechner:** GPX hineinziehen, große Karte, Höhenprofil und eine **Panorama-Vorschau von jedem Punkt der Tour** („Was sehe ich vom Gipfel?“). Die Schreibtisch-Demo kann das technisch schon für jeden Ort.
+- **QR-Übergabe wie bei TourFuchs:** Die Tour wird vereinfacht (einige hundert Punkte, wenige Meter genau) und steckt im Link hinter dem `#`. Dieser Teil geht nie an einen Server. Eigene Ziele lassen sich genauso übertragen.
+- **QR-Scanner in BergFuchs selbst:** Auf dem iPhone hat die App vom Home-Bildschirm einen eigenen Speicher. Ein QR über die normale Kamera landet sonst in Safari statt in der App.
+- **Sehr lange Touren** gehen als Datei weiter, wie heute beim Export der eigenen Ziele.
+
+## Schritt 4: Himmel, Stufe 1: Sonne und Mond (mittel)
+
+- Sonne und Mond im Kamerabild und in der Karte, mit Tagesbahn und Mondphase.
+- **Auf- und Untergang hinter dem echten Grat** mit Uhrzeit, z. B. „Sonne verschwindet um 16:42 hinter dem Kramer“.
+- **Zeitregler:** auf eine Uhrzeit schieben und sehen, wo Sonne und Mond dann stehen.
+- Schalter „☀️ Sonne & Mond“ unter ⚙. Funktioniert auch in der Schreibtisch-Demo.
+
+## Schritt 5: Himmel, Stufe 2: Sterne und Sternbilder (mittel)
+
+- Die hellsten Sterne, Planeten (Venus, Jupiter …), Sternbild-Linien mit Namen.
+- **Schalter „✨ Sterne“:** Aus, Ab Dämmerung (Standard) oder Immer, also auch bei Tag. Tagsüber zurückhaltend gezeichnet, mit dunklem Rand.
+- Der Zeitregler gilt auch hier: „Wo steht um 22 Uhr der Große Wagen?“
+- **Nachts ausrichten:** Mond oder ein heller Planet dient als Anker, weil die Kamera den Grat im Dunkeln nicht mehr erkennt.
+- **Roter Nachtmodus,** damit sich die Augen nicht ans helle Display gewöhnen.
+- Vorher wird die Lizenz der Sterndaten geprüft (Sternkatalog und Sternbild-Linien).
+
+## Schritt 6: GPX-Touren, auf Kurs bleiben (mittel)
+
+- Pfeil zum Weiterweg, Warnung beim Verlassen der Tour („40 m neben der Tour“), Hinweise bei deutlichen Richtungswechseln und bei der Ankunft.
+- **Ansagen von Thorsten,** vorab aufgenommen und abschaltbar, dazu Vibration.
+- **Ehrliche Grenzen:** Echte Abbiegehinweise wie im Auto gehen nicht, weil eine GPX-Datei nur die Linie enthält und keine Kreuzungen kennt. Eine Web-App bekommt bei gesperrtem Bildschirm kein GPS, Führung klappt also nur mit eingeschaltetem Bildschirm (siehe Schritt 1).
+- Auf dem Rad gehört das Handy in eine Halterung; in der Hand halten ist auch auf dem Fahrrad verboten.
+
+## Später, oder nur als Link
+
+- **„Route in Komoot planen“** im Info-Blatt eines Ziels, nur auf Tipp.
+- **Eigene Routenberechnung:** nicht geplant. Das Wegenetz für ganz Deutschland ist offline im Browser zu groß, ein eigener Routing-Server ist teuer und wartungsintensiv, ein fremder Dienst würde den Standort erfahren.
+- **Optional:** Pumptracks und Bikeparks als Ziele (stehen in OpenStreetMap).

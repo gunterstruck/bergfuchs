@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Lizenz und Rechtliches – BergFuchs</title>
   <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" />
+  <script src="/theme-boot.js"></script>
   <style>
-    :root { --teal: #0d9488; color-scheme: light dark; }
+    :root { --teal: #0d9488; color-scheme: light; }
+    :root:where(.dark) { color-scheme: dark; }
     body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; max-width: 760px; margin: auto; padding: 24px; color: #162033; background: #f8fafc; }
     h1 { color: #08756d; line-height: 1.2; }
     h2 { margin-top: 1.7em; font-size: 1.15rem; }
@@ -18,13 +20,12 @@
     th { color: #607084; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
     ul { padding-left: 1.2em; }
     .back { display: inline-block; margin-top: 2em; font-weight: 700; }
-    @media (prefers-color-scheme: dark) {
-      body { color: #f3f7f7; background: #0b151c; }
-      h1, a { color: #63e6d2; }
-      .muted, th { color: #adbec3; }
-      .note { background: #102d2c; }
-      th, td { border-color: #273840; }
-    }
+    /* Dark: the choice in BergFuchs (Info → Darstellung), else the device setting. */
+    :where(.dark) body { color: #f3f7f7; background: #0b151c; }
+    :where(.dark) h1, :where(.dark) a { color: #63e6d2; }
+    :where(.dark) .muted, :where(.dark) th { color: #adbec3; }
+    :where(.dark) .note { background: #102d2c; }
+    :where(.dark) th, :where(.dark) td { border-color: #273840; }
   </style>
 </head>
 <body>

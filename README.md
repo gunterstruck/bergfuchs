@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.9: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
+> Prototyp 0.10: ein Werkzeug zum Erkunden, kein Navigations- oder Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -58,9 +58,17 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Ton und Stimme kommen vom eigenen Server, als feste MP3-Dateien. Es gibt keinen Sprachdienst. Die Dateien gehören nicht zum Offline-Paket der App und werden erst beim Start des Films geladen (Musik 5,3 MB, Stimme 0,5 MB).
 - Drehbuch und Sätze: `src/film/film.ts` und `src/film/lines.ts`.
 
+**Strom sparen (Kamera und Bildschirm):** Die Kamera läuft nur, wenn ihr Bild gebraucht wird (`src/camera/cameraPower.ts`).
+- Reliefkarte: Nach 2,5 s flach geht die Kamera aus. Kurzes Kippen schaltet so nicht hin und her. Beim Aufrichten startet sie neu.
+- Hintergrund: Wechselt man die App, geht die Kamera aus; bis sie zurück ist, bleibt das letzte Bild stehen.
+- Ruhe: Zwei Minuten ohne Drehung über 1,5° und ohne Tipp frieren das Bild ein und schalten die Kamera ab. Eine Bewegung oder ein Tipp weckt sie.
+- Die Bildauswertung zum Einrasten pausiert mit. Die Beschriftung bleibt, weil die Geometrie des letzten Kamerabilds gilt.
+- Bildschirm: In Kamera und Karte hält BergFuchs ihn an (Screen Wake Lock, `src/app/screenWake.ts`), etwa am Fahrradlenker mit Ladekabel. Nach einem App-Wechsel fordert es die Sperre neu an. Verweigert das Handy sie (Energiesparmodus), kommt einmal ein Hinweis. Das Messpanel (⚙) zeigt unter „Kamera“ den Zustand.
+
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: acht kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eigene Ziele weitergibt und offline unterwegs ist.
+- „So funktioniert’s“: neun kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eigene Ziele weitergibt, offline unterwegs ist und Akku spart.
+- „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
 - Die beiden Rechtsseiten sind eigenständige HTML-Seiten ohne Skript. Der Service Worker liefert sie offline aus und biegt sie nicht auf die App um.
@@ -159,6 +167,7 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 
 ## Dokumentation
 
+- [`docs/PLAN-WEITERENTWICKLUNG.md`](docs/PLAN-WEITERENTWICKLUNG.md): Plan nach 0.9 (Hell/Dunkel, Strom sparen, GPX-Touren, QR-Übergabe, Sonne, Mond und Sterne)
 - [`docs/IOS.md`](docs/IOS.md): Prüfung auf iPhone und iPad, Einschätzung zur Apple Watch
 - [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md): ruhige Anzeige, Info-Blatt, Suche und Zielführung (0.4)
 - [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md): Ausbau auf ganz Deutschland, Hosting-Entscheidung
