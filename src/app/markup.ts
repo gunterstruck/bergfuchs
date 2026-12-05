@@ -1,12 +1,13 @@
 import { DEMO_SPOTS } from './demoSpots';
 import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
+import { HERO_SCENE_MARKUP } from './heroScene';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
     <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
-      <div class="hero-mark" aria-hidden="true">⌁</div>
+      ${HERO_SCENE_MARKUP}
       <p class="eyebrow">LOCAL-FIRST · OHNE KONTO</p>
       <h1>Welcher Berg ist das?</h1>
       <p class="lead">Richte dein Smartphone auf die Landschaft. BergFuchs zeichnet die Gratlinie aus dem Höhenmodell und beschriftet sichtbare Gipfel, Hügel und Türme.</p>
