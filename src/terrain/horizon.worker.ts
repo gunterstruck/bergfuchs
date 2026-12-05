@@ -1,7 +1,8 @@
 import type { Peak } from '../types';
 import { DemSampler } from './demSampler';
-import { computeHorizon, type HorizonOptions, type HorizonProfile } from './horizonProfile';
+import { computeHorizon, DEFAULT_HORIZON_OPTIONS, type HorizonOptions, type HorizonProfile } from './horizonProfile';
 import { locatePosition, locateTappedSummit, type LocatedPoint } from './locate';
+import { pathSight, type PathSight } from './pathSight';
 import { renderRelief, type ReliefImage, type ReliefRequest } from './reliefMap';
 import { visiblePois, type VisiblePoi } from './poiVisibility';
 import { terrainSection, type TerrainSection } from './terrainProfile';
@@ -22,13 +23,16 @@ export type HorizonRequest =
   /** A new own target: the summit at a tapped direction, or a known position (where the user stands). */
   | { type: 'locate'; id: number; tap?: { azimuth: number; elevation: number }; position?: { lat: number; lon: number; snap?: number } }
   /** Shaded relief map around a point, from the terrain loaded for the last horizon. */
-  | ({ type: 'relief'; id: number } & ReliefRequest);
+  | ({ type: 'relief'; id: number } & ReliefRequest)
+  /** A path on the ground (the tour) seen from a point near the last horizon, in its terrain. */
+  | { type: 'path'; id: number; observer: { lat: number; lon: number }; lat: Float64Array; lon: Float64Array };
 
 export type HorizonResponse =
   | { type: 'result'; id: number; horizon: HorizonProfile; pois: VisiblePoi[]; attribution: { text: string; url: string }[]; timings: { load: number; horizon: number; pois: number } }
   | { type: 'inspection'; id: number; visibility: (TargetVisibility & { id: string })[]; section: TerrainSection | null }
   | { type: 'located'; id: number; point: LocatedPoint | null; visibility: TargetVisibility | null }
   | { type: 'relief'; id: number; image: ReliefImage; ms: number }
+  | { type: 'path'; id: number; sight: PathSight; ms: number }
   | { type: 'error'; id: number; message: string };
 
 const packs = new Map<string, Promise<TerrainPack>>();
@@ -53,6 +57,20 @@ scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
     const { center, halfSide, size, lightAzimuth } = request;
     const image = renderRelief(current.sampler, { center, halfSide, size, lightAzimuth });
     scope.postMessage({ type: 'relief', id: request.id, image, ms: performance.now() - t0 } satisfies HorizonResponse, [image.pixels.buffer]);
+    return;
+  }
+  if (request.type === 'path') {
+    if (!current) {
+      scope.postMessage({ type: 'error', id: request.id, message: 'Noch kein Horizont berechnet.' } satisfies HorizonResponse);
+      return;
+    }
+    const t0 = performance.now();
+    // Where you stand now; the terrain loaded for the last horizon reaches far enough around it.
+    const ground = current.sampler.heightAt(request.observer.lat, request.observer.lon, 0);
+    const observerHeight = Number.isNaN(ground) ? current.observerHeight : ground + DEFAULT_HORIZON_OPTIONS.eyeHeight;
+    const sight = pathSight(current.sampler, request.observer, observerHeight, request.lat, request.lon);
+    const response: HorizonResponse = { type: 'path', id: request.id, sight, ms: performance.now() - t0 };
+    scope.postMessage(response, [sight.bearing.buffer, sight.elevation.buffer, sight.distance.buffer, sight.visible.buffer]);
     return;
   }
   if (request.type === 'locate') {

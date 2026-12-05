@@ -42,6 +42,21 @@
 .tour-profile-you { fill: #5eead4; stroke: #071714; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .tour-profile-you-line { stroke: #5eead4; stroke-width: 1.2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .tour-where { margin: 8px 0 0; font-size: .9rem; line-height: 1.45; color: #d8e6e3; }
+.tour-offline { margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; border: 1px solid #ffffff1f; background: #ffffff0a; }
+.tour-offline-button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #5eead499;
+  background: #5eead41f;
+  color: #ccfbf1;
+  font-weight: 750;
+  font-size: .9rem;
+}
+.tour-offline-button:disabled { opacity: .55; }
+.tour-offline-status { margin: 8px 0 0; font-size: .8rem; line-height: 1.45; color: #a9bbb8; font-variant-numeric: tabular-nums; }
 
 .tour-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .tour-list li { display: flex; gap: 8px; align-items: stretch; }
@@ -112,5 +127,16 @@
   font-size: .86rem;
   line-height: 1.45;
 }
+.tour-landing-offline {
+  padding: 6px 14px;
+  border: 1px solid #f9a8c9;
+  border-radius: 999px;
+  background: #fff;
+  color: #9d174d;
+  font-weight: 700;
+  font-size: .84rem;
+}
+.tour-landing-offline:disabled { opacity: .55; }
 :where(.dark) .tour-landing-load { color: #5eead4; }
+:where(.dark) .tour-landing-offline { background: transparent; border-color: #7a2149; color: #ffc2d9; }
 :where(.dark) .landing-tour-note { background: #3a0d22; border-color: #7a2149; color: #ffe4ee; }

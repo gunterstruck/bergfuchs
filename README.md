@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein.
 
-> Prototyp 0.12: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.13: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -14,7 +14,7 @@ BergFuchs funktioniert in ganz Deutschland und bis 20 km hinter der Grenze. Die 
 | Beschriftete Ziele | Gipfel, Hügel, Aussichtstürme, Sender, Hochhäuser und Burgen aus Wikidata, um Garmisch zusätzlich aus OpenStreetMap. In 1°-Kacheln, die App lädt nur die Umgebung |
 | Missweisung | Weltmagnetfeldmodell WMM2025, für den aktuellen Standort berechnet |
 
-Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache. „Umgebung offline speichern“ im Messpanel lädt alles für 150 km Fernsicht vorab. Außerhalb der Abdeckung erscheint ein Hinweis. Warum die Daten im Repository liegen, steht in [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md).
+Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache. „Umgebung offline speichern“ im Messpanel lädt alles für 150 km Fernsicht vorab, „Tour offline speichern“ dasselbe entlang einer ganzen Tour. Außerhalb der Abdeckung erscheint ein Hinweis. Warum die Daten im Repository liegen, steht in [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md).
 
 ## So funktioniert es
 
@@ -63,7 +63,10 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Leiste oben: auf der Tour (bis 75 m daneben) „noch 4,2 km · ↑ 320 m · ↓ 610 m“, sonst „350 m neben der Tour“ oder ab 2 km „Tourstart 12 km · SW“. Wo eine Tour dieselbe Stelle zweimal berührt (hin und zurück, Achten), gilt der Durchgang, der zur letzten Position passt.
 - Tourblatt (Leiste oder Knopf antippen): Länge, bergauf, bergab, höchster Punkt, Höhenprofil mit „Du bist hier“, die Liste der gespeicherten Touren zum Wechseln und Löschen, „Tour ausblenden“.
 - Höhenmeter zählen mit 3 m Hysterese, damit GPS-Rauschen nicht mitzählt; die Werte können darum um wenige Prozent von Komoot abweichen.
-- Noch nicht (Schritt 2b): Tour im Kamerabild, Höhen und Ziele entlang der Tour offline speichern, Fahrradmodus.
+- Kamerabild: Die Tour liegt als Linie auf dem Gelände, vorn breiter, hinten schmaler. Durchgezogen, wo sie von hier zu sehen ist, gestrichelt, wo ein Hang oder Grat davor liegt; das gelaufene Stück blass. Dafür wählt `src/tour/tourSight.ts` Punkte bis 30 km Entfernung, nah alle 8 m, fern im Abstand von 1,2 % der Entfernung (höchstens 2 500). Der Horizont-Worker legt jeden auf die Geländehöhe und prüft per Sichtstrahl, ob eine 2 m große Person dort zu sehen wäre (`src/terrain/pathSight.ts`, etwa 10 ms). Gerechnet wird von deinem aktuellen Standort aus, neu nach 15 m Weg, damit die Linie an deinen Füßen beginnt. Gezeichnet wird in `src/render/tourCamera.ts`.
+- Offline: „Tour offline speichern“ im Tourblatt oder auf der Startseite legt alle 1 km einen Punkt auf die Tour und speichert für jeden, was der Horizont dort braucht: Höhenkacheln mit 150 km Fernsicht (feinste Stufe bis 30 km, mit 1 km Rand), Gipfel bis 100 km, Ortsnamen bis 30 km, jede Datei nur einmal (`src/app/offline.ts`). Eine Tagestour sind etwa 250–400 Dateien und 10–20 MB, 500 km durch Deutschland gut 1 200 Höhenkacheln. Passt eine Tour nicht unter 2 000 Höhenkacheln (der Cache hält 2 500), reicht die Fernsicht nur 60 km; passt auch das nicht, schlägt BergFuchs Etappen vor. Beim Öffnen des Tourblatts zählt es, wie viele Dateien schon im Cache liegen. Vorher bittet es den Browser um dauerhaften Speicher (`navigator.storage.persist`).
+- Fahrradmodus (Knopf im Tourblatt, `src/tour/bike.ts`): Die Karte bleibt unabhängig von der Neigung, die Kamera geht sofort aus, der Bildschirm bleibt an. Karte und Schrift sind um 30 % größer, unten steht groß „noch 12,4 km“, darunter die Höhenmeter, die Geschwindigkeit und „Beenden“. Ab 2,5 m/s (9 km/h) dreht sich die Karte mit der Fahrtrichtung aus dem GPS, sonst mit dem Kompass (`src/sensors/course.ts`). Kurs und Tempo kommen vom Gerät oder aus den Positionen der letzten 12 s; Fixes ungenauer als 50 m zählen nicht.
+- GPS-Aussetzer (Tunnel, Wald) nach dem ersten Fix zeigen nur einen Hinweis; die Standortsuche läuft weiter. Vorher blieb die Fehlerkarte stehen, bis man neu startete.
 
 **Film „BergFuchs in zwei Minuten“:** Der Knopf 🎬 Film oben rechts auf der Startseite startet eine geführte Vorführung. Sie ist keine Videodatei: Ein Geister-Cursor bedient die echte App in der Schreibtisch-Demo Garmisch.
 - Ablauf: Gipfel im Bild, Drehen, Info-Blatt mit Geländeschnitt, Suche (Wank), eigenes Ziel, Zielpfeil, Reliefkarte mit Zoom, Datenschutz.
@@ -82,7 +85,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: zehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt, eigene Ziele weitergibt, offline unterwegs ist und Akku spart.
+- „So funktioniert’s“: elf kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt, mit dem Fahrrad fährt, eigene Ziele weitergibt, offline unterwegs ist und Akku spart.
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.

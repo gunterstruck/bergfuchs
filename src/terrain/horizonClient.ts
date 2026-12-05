@@ -6,13 +6,14 @@ export type HorizonResult = Extract<HorizonResponse, { type: 'result' }>;
 export type Inspection = Extract<HorizonResponse, { type: 'inspection' }>;
 export type Located = Extract<HorizonResponse, { type: 'located' }>;
 export type Relief = Extract<HorizonResponse, { type: 'relief' }>;
+export type PathSightResult = Extract<HorizonResponse, { type: 'path' }>;
 export type InspectTarget = Extract<HorizonRequest, { type: 'inspect' }>['targets'][number];
 
 /** Runs horizon computations in a Web Worker. */
 export class HorizonClient {
   private readonly worker = new Worker(new URL('./horizon.worker.ts', import.meta.url), { type: 'module' });
   private nextId = 1;
-  private readonly waiting = new Map<number, { resolve: (value: HorizonResult | Inspection | Located | Relief) => void; reject: (error: Error) => void }>();
+  private readonly waiting = new Map<number, { resolve: (value: HorizonResult | Inspection | Located | Relief | PathSightResult) => void; reject: (error: Error) => void }>();
 
   constructor() {
     this.worker.onmessage = (event: MessageEvent<HorizonResponse>) => {
@@ -25,9 +26,9 @@ export class HorizonClient {
     };
   }
 
-  private send<T extends HorizonResult | Inspection | Located | Relief>(request: HorizonRequest): Promise<T> {
+  private send<T extends HorizonResult | Inspection | Located | Relief | PathSightResult>(request: HorizonRequest): Promise<T> {
     return new Promise((resolve, reject) => {
-      this.waiting.set(request.id, { resolve: resolve as (value: HorizonResult | Inspection | Located | Relief) => void, reject });
+      this.waiting.set(request.id, { resolve: resolve as (value: HorizonResult | Inspection | Located | Relief | PathSightResult) => void, reject });
       this.worker.postMessage(request);
     });
   }
@@ -54,6 +55,11 @@ export class HorizonClient {
   /** Shaded relief map around a point (terrain of the last horizon). */
   relief(request: ReliefRequest): Promise<Relief> {
     return this.send({ type: 'relief', id: this.nextId++, ...request });
+  }
+
+  /** A path on the ground (the tour) seen from a point near the last horizon (where you stand now). */
+  pathSight(observer: { lat: number; lon: number }, lat: Float64Array, lon: Float64Array): Promise<PathSightResult> {
+    return this.send({ type: 'path', id: this.nextId++, observer, lat, lon });
   }
 
   terminate(): void {
