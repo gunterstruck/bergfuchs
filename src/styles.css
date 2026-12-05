@@ -37,6 +37,8 @@
 .demo-picker summary::-webkit-details-marker{display:none}
 .demo-spots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .demo-spots button{padding:11px 10px;border:1px solid #cdeae5;border-radius:14px;background:#effcf9;color:var(--ink);font-weight:700;font-size:.85rem}
+.demo-spots .demo-3d{grid-column:1/-1;background:#0d9488;border-color:#0d9488;color:#fff}
+.demo-3d small{font-weight:600;opacity:.85}
 .regions{margin:22px 0 0;color:var(--muted);font-size:.85rem;line-height:1.5}
 :where(.dark) .demo-spots button{background:#102d2c;border-color:#24524d;color:#f3f7f7}
 

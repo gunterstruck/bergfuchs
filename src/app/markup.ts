@@ -23,6 +23,7 @@ export const APP_MARKUP = `
         <summary class="secondary">Am Schreibtisch testen</summary>
         <div class="demo-spots">
           ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
+          <button type="button" class="demo-3d" id="flight-demo">🏔 3D-Landschaft Garmisch <small>Vorschau</small></button>
         </div>
       </details>${LANDING_TOUR_MARKUP}
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>

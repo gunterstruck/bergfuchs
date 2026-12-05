@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.20';
+export const APP_VERSION = 'Prototyp 0.21';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -91,6 +91,10 @@ export const ABOUT_MARKUP = `
           'In Kamera und Karte bleibt der Bildschirm an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus. Im Energiesparmodus kann das Handy das Wachhalten verweigern, dann sagt BergFuchs Bescheid.')}
         ${faq('Ausprobieren ohne Berge',
           '„Am Schreibtisch testen“ auf der Startseite zeigt acht Orte, von Garmisch bis zum Brocken, ohne Kamera und Sensoren. Den Rundgang mit Erklärungen zeigt der Film.')}
+        ${faq('Die 3D-Landschaft (Vorschau)',
+          'Unter „Am Schreibtisch testen“ öffnet „3D-Landschaft Garmisch“ das Wettersteingebirge mit Zugspitze, Alpspitze und Wank als Landschaft, die du drehen und zoomen kannst: ziehen dreht, zwei Finger (oder Mausrad, rechte Maustaste) zoomen und verschieben. „Rundflug“ dreht langsam um den Blickpunkt, „Startansicht“ fliegt zurück.',
+          'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell, etwa 26 m Raster in der Mitte, nach außen gröber bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht, die Farben folgen nur Höhe und Steilheit. Der 3D-Teil (rund 140 KB) wird erst beim Öffnen geladen und danach gespeichert; ohne Netz geht er, wenn er einmal geöffnet war.',
+          'Es ist der erste Schritt zum Tourflug über deine eigene Tour. „Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
       </section>
 
       <section aria-labelledby="about-privacy">

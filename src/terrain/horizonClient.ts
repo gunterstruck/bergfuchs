@@ -1,6 +1,7 @@
 import type { Peak } from '../types';
 import type { HorizonRequest, HorizonResponse } from './horizon.worker';
 import type { ReliefRequest } from './reliefMap';
+import type { GridLayout } from '../flight/terrainMesh';
 
 export type HorizonResult = Extract<HorizonResponse, { type: 'result' }>;
 export type Inspection = Extract<HorizonResponse, { type: 'inspection' }>;
@@ -8,7 +9,8 @@ export type Located = Extract<HorizonResponse, { type: 'located' }>;
 export type Relief = Extract<HorizonResponse, { type: 'relief' }>;
 export type PathSightResult = Extract<HorizonResponse, { type: 'path' }>;
 export type Heights = Extract<HorizonResponse, { type: 'heights' }>;
-type Answer = HorizonResult | Inspection | Located | Relief | PathSightResult | Heights;
+export type Landscape = Extract<HorizonResponse, { type: 'grid' }>;
+type Answer = HorizonResult | Inspection | Located | Relief | PathSightResult | Heights | Landscape;
 export type InspectTarget = Extract<HorizonRequest, { type: 'inspect' }>['targets'][number];
 
 /** Runs horizon computations in a Web Worker. */
@@ -72,6 +74,11 @@ export class HorizonClient {
   /** Terrain heights under the points (NaN where the pack has none). */
   heights(terrainUrl: string, lat: Float64Array, lon: Float64Array): Promise<Heights> {
     return this.send({ type: 'heights', id: this.nextId++, terrainUrl, lat, lon });
+  }
+
+  /** The landscape of the tour flight around a centre: height grid and mesh (the worker loads the terrain). */
+  landscape(terrainUrl: string, center: { lat: number; lon: number }, layout: GridLayout): Promise<Landscape> {
+    return this.send({ type: 'grid', id: this.nextId++, terrainUrl, center, layout });
   }
 
   /** Ends the worker; requests still waiting fail, so nobody waits for an answer that never comes. */

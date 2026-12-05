@@ -6,6 +6,8 @@ import { pathSight, type PathSight } from './pathSight';
 import { renderRelief, type ReliefImage, type ReliefRequest } from './reliefMap';
 import { visiblePois, type VisiblePoi } from './poiVisibility';
 import { terrainSection, type TerrainSection } from './terrainProfile';
+import { gridForLayout, loadGridTerrain, sampleHeightGrid, type HeightGrid } from './terrainGrid';
+import { buildTerrainMesh, type GridLayout, type TerrainMesh } from '../flight/terrainMesh';
 import { httpFetcher, TerrainPack } from './tileSource';
 import { targetVisibility, type TargetVisibility } from './visibility';
 
@@ -29,7 +31,9 @@ export type HorizonRequest =
   /** Shaded relief of any area (the map on the computer): loads the terrain it needs itself. */
   | ({ type: 'area'; id: number; terrainUrl: string } & ReliefRequest)
   /** Terrain heights under the points of a path (a tour from a file without heights). */
-  | { type: 'heights'; id: number; terrainUrl: string; lat: Float64Array; lon: Float64Array };
+  | { type: 'heights'; id: number; terrainUrl: string; lat: Float64Array; lon: Float64Array }
+  /** The landscape of the tour flight: height grid and mesh around a centre; loads the terrain it needs itself. */
+  | { type: 'grid'; id: number; terrainUrl: string; center: { lat: number; lon: number }; layout: GridLayout };
 
 export type HorizonResponse =
   | { type: 'result'; id: number; horizon: HorizonProfile; pois: VisiblePoi[]; attribution: { text: string; url: string }[]; timings: { load: number; horizon: number; pois: number } }
@@ -38,6 +42,7 @@ export type HorizonResponse =
   | { type: 'relief'; id: number; image: ReliefImage; ms: number }
   | { type: 'path'; id: number; sight: PathSight; ms: number }
   | { type: 'heights'; id: number; heights: Float32Array; ms: number }
+  | { type: 'grid'; id: number; grid: HeightGrid; mesh: TerrainMesh; tiles: number; timings: { load: number; build: number } }
   | { type: 'error'; id: number; message: string };
 
 const packs = new Map<string, Promise<TerrainPack>>();
@@ -72,6 +77,22 @@ scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
       await pack.loadArea(center.lat, center.lon, halfSide, (2 * halfSide) / size, currentTiles);
       const image = renderRelief(new DemSampler(pack.tiles, pack.levels, center.lat), { center, halfSide, size, lightAzimuth });
       scope.postMessage({ type: 'relief', id: request.id, image, ms: performance.now() - t0 } satisfies HorizonResponse, [image.pixels.buffer]);
+    } catch (error) {
+      fail(request.id, error);
+    }
+    return;
+  }
+  if (request.type === 'grid') {
+    try {
+      const t0 = performance.now();
+      const pack = await openPack(request.terrainUrl);
+      const tiles = await loadGridTerrain(pack, request.center, request.layout);
+      const t1 = performance.now();
+      const { east, north } = gridForLayout(request.layout);
+      const grid = sampleHeightGrid(new DemSampler(pack.tiles, pack.levels, request.center.lat), request.center, east, north);
+      const mesh = buildTerrainMesh(grid.east, grid.north, grid.heights);
+      const response: HorizonResponse = { type: 'grid', id: request.id, grid, mesh, tiles, timings: { load: t1 - t0, build: performance.now() - t1 } };
+      scope.postMessage(response, [grid.east.buffer, grid.north.buffer, grid.heights.buffer, mesh.positions.buffer, mesh.normals.buffer, mesh.indices.buffer]);
     } catch (error) {
       fail(request.id, error);
     }
