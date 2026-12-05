@@ -5,43 +5,24 @@
  * Partnachklamm at Garmisch.
  */
 import './tourFlight.css';
-import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer, type Material } from 'three';
+import { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import { FilmMusic, MUSIC_CREDIT_HTML } from '../film/audio';
-import { drapeTour, linePoint, type DrapedLine } from '../flight/drape';
+import type { DrapedLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight, portraitScale, type FlightPlan } from '../flight/flightPath';
-import { CURVATURE, type GeoPoint } from '../flight/localFrame';
-import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, safeCameraPosition, zoom, type OrbitState } from '../flight/orbit';
-import { groundHeight } from '../flight/terrainMesh';
-import { mountainHeading, overviewState, tourFrame, type TourFrame } from '../flight/tourFrame';
+import { CURVATURE } from '../flight/localFrame';
+import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
+import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
-import type { HeightGrid } from '../terrain/terrainGrid';
-import { parseGpx } from '../tour/gpx';
-import { prepareTrack } from '../tour/tour';
-import { skyDome, terrainMaterial } from './landscape';
-import { markers, tourLine, type Markers, type TourLine } from './tourLine';
+import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
 
-/** The one terrain pack (public/data/regions.json). */
-const TERRAIN_URL = '/data/terrain/de/';
-/** The example tour (a planned hike, cleaned of times and metadata; public/data/README.md). */
-export const DEMO_TOUR_URL = '/data/demo/partnachklamm-graseck.gpx';
-const FAR = 150_000;
+export type { FlightTour } from './flightWorld';
+
 const ARRIVAL_MS = 3_500;
-/** Start and finish closer than this: a round tour, one marker. */
-const SAME_PLACE = 80;
 /** The music plays louder than in the film: no voice over it. */
 const MUSIC_VOLUME = 0.35;
 /** At the finish the music fades out over this long, while the credits show. */
 const MUSIC_OUT_MS = 6_000;
 const CREDITS_MS = 9_000;
-const HEIGHTS_CREDIT_HTML = 'Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.';
-const DEMO_CREDIT_HTML = 'Weg: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a> (ODbL)';
-
-export interface FlightTour {
-  name: string;
-  points: readonly GeoPoint[];
-  /** Source of the tour itself for the credits (HTML), e.g. for the example tour. */
-  credit?: string;
-}
 
 const MARKUP = `
   <canvas class="flight-canvas" aria-label="Tourflug in 3D. Ziehen dreht, zwei Finger oder Mausrad zoomen, Pfeiltasten drehen, Plus und Minus zoomen, Leertaste hält an." tabindex="0"></canvas>
@@ -76,14 +57,6 @@ export interface TourFlightHandle {
 /** Opens the tour flight for a tour, or for the example tour without one. */
 export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null }): TourFlightHandle {
   return new TourFlightView(options.tour ?? null, options.onClose);
-}
-
-/** The example tour, read like any GPX file. */
-async function loadDemoTour(): Promise<FlightTour> {
-  const response = await fetch(DEMO_TOUR_URL);
-  if (!response.ok) throw new Error('Die Beispieltour fehlt.');
-  const parsed = parseGpx(await response.text());
-  return { name: parsed.name ?? 'Beispieltour', points: prepareTrack(parsed.points), credit: DEMO_CREDIT_HTML };
 }
 
 const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -122,18 +95,13 @@ class TourFlightView implements TourFlightHandle {
     else if (this.playing || this.transition) this.music.setPaused(false);
   };
   private readonly client = new HorizonClient();
-  private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(50, 1, 10, FAR);
   private readonly resize = new ResizeObserver(() => this.fit());
   private renderer: WebGLRenderer | null = null;
-  private sky: Mesh | null = null;
-  private grid: HeightGrid | null = null;
+  private world: FlightWorld | null = null;
   private frame: TourFrame | null = null;
   private line: DrapedLine | null = null;
   private plan: FlightPlan | null = null;
-  private lineObjects: TourLine | null = null;
-  private ends: Markers | null = null;
-  private here: Markers | null = null;
   private labels: { element: HTMLElement; x: number; y: number; z: number }[] = [];
   private state: OrbitState | null = null;
   private overview: OrbitState | null = null;
@@ -222,48 +190,23 @@ class TourFlightView implements TourFlightHandle {
       this.root.querySelector('h1')!.textContent = tour.name;
       this.shown = { name: tour.name, credit: tour.credit };
       this.root.setAttribute('aria-label', `Tourflug in 3D: ${tour.name}`);
-      const frame = tourFrame(tour.points);
+      const world = await buildFlightWorld(tour, this.client, () => this.closed);
+      if (!world || this.closed) {
+        world?.dispose();
+        return;
+      }
+      this.world = world;
+      const frame = world.frame;
       this.frame = frame;
       // Long tours get a coarser grid: the note says which.
       this.root.querySelector('.flight-grid')!.textContent = String(frame.layout.spacing);
-      const { grid, mesh, tiles, timings } = await this.client.landscape(TERRAIN_URL, frame.center, frame.layout);
-      if (this.closed) return;
-      this.grid = grid;
-      const t1 = performance.now();
-      const material = terrainMaterial();
-      const position = new BufferAttribute(mesh.positions, 3);
-      const normal = new BufferAttribute(mesh.normals, 3);
-      for (const chunk of mesh.chunks) {
-        const geometry = new BufferGeometry();
-        geometry.setAttribute('position', position);
-        geometry.setAttribute('normal', normal);
-        geometry.setIndex(new BufferAttribute(mesh.indices.subarray(chunk.start, chunk.start + chunk.count), 1));
-        // The shader lowers far ground for the earth's curvature: room for that in the bounds.
-        geometry.boundingSphere = new Sphere(new Vector3(...chunk.center), chunk.radius + 400);
-        this.scene.add(new Mesh(geometry, material));
-      }
-      this.sky = skyDome(FAR * 0.8);
-      this.scene.add(this.sky);
-      // The tour on the drawn ground, the flight along it, the markers.
-      const line = drapeTour(tour.points, frame.center, frame.layout.spacing / 4, (x, n) => groundHeight(grid.east, grid.north, grid.heights, x, n));
-      this.line = line;
+      // The flight along the tour and the labels of start and finish.
+      this.line = world.line;
       this.plannedAspect = this.aspect();
-      this.plan = planFlight(line, this.ground, this.plannedAspect);
-      this.lineObjects = tourLine(line);
-      for (const object of this.lineObjects.meshes) this.scene.add(object);
-      this.addEnds(line);
-      this.here = markers(['#ff4d8d'], 17, true);
-      this.here.points.visible = false;
-      this.scene.add(this.here.points);
+      this.plan = planFlight(world.line, this.ground, this.plannedAspect);
+      this.addLabels(world);
       this.fit();
-      this.info = {
-        vertices: mesh.positions.length / 3,
-        triangles: mesh.indices.length / 3,
-        tiles,
-        load: timings.load,
-        build: timings.build + (performance.now() - t1),
-        linePoints: line.along.length,
-      };
+      this.info = world.info;
       this.overviewHeading = mountainHeading(this.ground);
       this.overview = overviewState(frame, this.ground, this.overviewHeading, this.plannedAspect);
       this.state = { ...this.overview, heading: this.overview.heading - 35, pitch: 60, distance: Math.min(ORBIT_LIMITS.maxDistance, this.overview.distance * 4) };
@@ -282,19 +225,9 @@ class TourFlightView implements TourFlightHandle {
     }
   }
 
-  private addEnds(line: DrapedLine): void {
-    const p = line.positions;
-    const n = line.along.length - 1;
-    const start = { x: p[0], y: p[1], z: p[2] };
-    const finish = { x: p[n * 3], y: p[n * 3 + 1], z: p[n * 3 + 2] };
-    const round = Math.hypot(start.x - finish.x, start.z - finish.z) < SAME_PLACE;
-    const ends = round ? [start] : [start, finish];
-    const endMarkers = markers(round ? ['#16a34a'] : ['#16a34a', '#b91c1c'], 13, false);
-    ends.forEach((point, i) => endMarkers.set(i, point.x, point.y, point.z));
-    this.ends = endMarkers;
-    this.scene.add(endMarkers.points);
-    const names = round ? ['Start und Ziel'] : ['Start', 'Ziel'];
-    this.labels = ends.map((point, i) => {
+  private addLabels(world: FlightWorld): void {
+    const names = world.round ? ['Start und Ziel'] : ['Start', 'Ziel'];
+    this.labels = world.endPoints.map((point, i) => {
       const element = document.createElement('span');
       element.className = `flight-label${i === 1 ? ' flight-label-finish' : ''}`;
       element.textContent = names[i];
@@ -304,7 +237,7 @@ class TourFlightView implements TourFlightHandle {
     });
   }
 
-  private readonly ground = (x: number, z: number): number => (this.grid ? groundHeight(this.grid.east, this.grid.north, this.grid.heights, x, -z) : 0);
+  private readonly ground = (x: number, z: number): number => (this.world ? this.world.ground(x, z) : 0);
 
   private showStatus(text: string): void {
     this.status.textContent = text;
@@ -318,8 +251,8 @@ class TourFlightView implements TourFlightHandle {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.ends?.resize(this.renderer.getPixelRatio());
-    this.here?.resize(this.renderer.getPixelRatio());
+    this.world?.ends.resize(this.renderer.getPixelRatio());
+    this.world?.here.resize(this.renderer.getPixelRatio());
     this.replan();
     this.requestRender();
   }
@@ -409,23 +342,7 @@ class TourFlightView implements TourFlightHandle {
 
   private draw(): void {
     const renderer = this.renderer!;
-    const state = this.state!;
-    const position = safeCameraPosition(state, this.ground);
-    const camera = this.camera;
-    camera.position.set(position.x, position.y, position.z);
-    camera.lookAt(state.target.x, state.target.y, state.target.z);
-    // Near plane by the height above the ground: sharp depth far out, no clipping close by.
-    const above = Math.max(1, position.y - this.ground(position.x, position.z));
-    camera.near = Math.max(3, Math.min(300, above * 0.3));
-    camera.updateProjectionMatrix();
-    this.sky?.position.copy(camera.position);
-    this.lineObjects?.update(this.canvas.width, this.canvas.height, renderer.getPixelRatio(), state.distance);
-    if (this.here && this.line && this.started) {
-      const point = linePoint(this.line, this.along);
-      this.here.set(0, point.x, point.y, point.z);
-      this.here.points.visible = true;
-    }
-    renderer.render(this.scene, camera);
+    this.world?.render(renderer, this.camera, this.state!, this.started ? this.along : null, renderer.getPixelRatio());
     this.placeLabels();
   }
 
@@ -710,20 +627,8 @@ class TourFlightView implements TourFlightHandle {
     this.frameRequest = 0;
     this.resize.disconnect();
     this.client.terminate();
-    const materials = new Set<Material>();
-    this.scene.traverse((object) => {
-      if (object instanceof Mesh) {
-        object.geometry.dispose();
-        materials.add(object.material as Material);
-      }
-    });
-    for (const material of materials) material.dispose();
-    this.lineObjects?.dispose();
-    this.ends?.dispose();
-    this.here?.dispose();
-    this.scene.clear();
-    this.sky = null;
-    this.grid = null;
+    this.world?.dispose();
+    this.world = null;
     this.line = null;
     this.plan = null;
     this.renderer?.dispose();
