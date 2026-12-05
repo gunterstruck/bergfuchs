@@ -126,7 +126,8 @@ describe('Skyline-Abgleich (synthetisch)', () => {
       if (result.ok) worst = Math.max(worst, Math.abs(((result.pose.heading - truth.heading + 540) % 360) - 180));
     }
     expect(worst).toBeLessThan(1);
-  });
+    // Zwanzig volle Abgleiche: lokal knapp 3 s, auf dem CI-Rechner neben den anderen Dateien bis gut 5 s.
+  }, 20_000);
 
   it('meldet bei 100 % Verdeckung keine Konfidenz', () => {
     const truth = { heading: 120, pitch: 0, roll: 0 };
