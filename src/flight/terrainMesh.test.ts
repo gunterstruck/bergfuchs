@@ -106,4 +106,17 @@ describe('terrain mesh', () => {
     // Outside: the edge of the grid.
     expect(groundHeight(east, north, heights, 500, 0)).toBeCloseTo(60, 6);
   });
+
+  it('follows the two triangles of each cell, as drawn', () => {
+    // One cell with a raised north-east corner: the triangle south-west of the diagonal stays flat.
+    const e = Float64Array.from([0, 30]);
+    const n = Float64Array.from([0, 30]);
+    const h = Float32Array.from([100, 100, 100, 160]);
+    expect(groundHeight(e, n, h, 10, 10)).toBeCloseTo(100, 9);
+    expect(groundHeight(e, n, h, 15, 15)).toBeCloseTo(100, 9);
+    expect(groundHeight(e, n, h, 30, 30)).toBeCloseTo(160, 9);
+    expect(groundHeight(e, n, h, 20, 25)).toBeCloseTo(100 + 60 * (20 / 30 + 25 / 30 - 1), 9);
+    // Bilinear would give 100 + 60 · (2/3 · 5/6) here, the mesh does not.
+    expect(groundHeight(e, n, h, 20, 25)).not.toBeCloseTo(100 + 60 * (20 / 30) * (25 / 30), 3);
+  });
 });

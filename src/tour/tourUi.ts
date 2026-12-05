@@ -71,6 +71,7 @@ export const LANDING_TOUR_MARKUP = `
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
         <div class="landing-tour-row" id="landing-tour-actions" hidden>
           <button type="button" class="tour-landing-offline tour-landing-view" id="landing-tour-view">Ansehen: Karte, Profil, Panorama</button>
+          <button type="button" class="tour-landing-offline tour-landing-flight" id="landing-tour-flight">🏔 Tourflug in 3D</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-offline">Für unterwegs offline speichern</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-share">Aufs Handy · QR-Code</button>
         </div>
@@ -95,6 +96,8 @@ export interface TourUiHost {
   scanCode(): void;
   /** Opens the tour with map, profile and panorama (the view on the computer). */
   viewTour(tour: Tour): void;
+  /** Opens the tour flight in 3D. */
+  flyTour(tour: Tour): void;
   /** The saved tours changed; after loading a file, with the tour loaded (or null) and the message. */
   toursChanged(loaded: Tour | null, message: string): void;
   /** The announcements were switched on or off (the bike panel has a button for it). */
@@ -205,6 +208,10 @@ export class TourUi {
     byId('landing-tour-view').addEventListener('click', () => {
       const tour = this.active;
       if (tour) host.viewTour(tour);
+    });
+    byId('landing-tour-flight').addEventListener('click', () => {
+      const tour = this.active;
+      if (tour) host.flyTour(tour);
     });
     byId('landing-tour-scan').addEventListener('click', () => host.scanCode());
     this.fileInput.addEventListener('change', () => {

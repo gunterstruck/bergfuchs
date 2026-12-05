@@ -112,6 +112,10 @@ Herkunft und Aufbereitung:
 2. Sternbild-Linien und deutsche Namen: d3-celestial (© 2015 Olaf Frohn, https://github.com/ofrohn/d3-celestial), Lizenz BSD-3-Clause; die Linien folgen den Sternbildkarten der IAU und von Sky & Telescope. Übernommen werden die Linienzüge, die wenigstens teilweise nördlich von −45° verlaufen. Die Schlange (Serpens) hat zwei Teile mit je eigenem Namen.
 3. Die Planeten stehen nicht in der Datei; `src/sky/planets.ts` rechnet sie aus den Bahnelementen von E. M. Standish (JPL).
 
+## `demo/partnachklamm-graseck.gpx`
+
+Die Beispieltour für den Tourflug in 3D: „Rundwanderung Partnachklamm und Graseck“ bei Garmisch-Partenkirchen, 6,4 km, 250 Punkte. Der Autor von BergFuchs hat sie als GPX aus Komoot exportiert und für BergFuchs bereitgestellt. Komoot plant Wege auf Grundlage von OpenStreetMap, daher © OpenStreetMap-Mitwirkende, ODbL. Für BergFuchs wurde die Datei bereinigt: ohne Zeitstempel, Metadaten und Wegpunkte, nur Name und Linie, Höhen auf 0,1 m gerundet. Der Tourflug nutzt die Höhen aus der Datei nicht, sondern legt die Linie auf das Höhenmodell. Die App lädt sie erst beim Öffnen der Demo, nicht bei der Installation.
+
 ## `test-places.json`
 
 Zehn OSM-Stadtmittelpunkte im Ruhrgebiet als Orientierungsziele (© OpenStreetMap-Mitwirkende, ODbL). Sie lassen sich im Debug-Panel einblenden.
