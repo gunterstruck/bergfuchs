@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromLocal } from '../terrain/reliefMap';
 import type { Place } from '../types';
-import { coverRadius, drawMap, hitAt, mapOrigin, mapPoint, niceStep, placeCandidates, placeScore, ringLabel, type MapFrame, type MapPoi } from './mapView';
+import { coverRadius, drawMap, hitAt, mapOrigin, mapPoint, niceStep, placeCandidates, placeScore, ringLabel, scaleBar, type MapFrame, type MapPoi } from './mapView';
 
 const center = { lat: 51.39, lon: 7.03 };
 
@@ -132,5 +132,18 @@ describe('place names', () => {
     const name = texts.find((t) => t.text === 'Dorf')!;
     // 12.5 px text: the box reaches 8.25 px from its middle, the marker 6 px from its point.
     expect(Math.abs(name.y - 0.5 - markerY)).toBeGreaterThanOrEqual(8.25 + 6);
+  });
+});
+
+describe('scale bar of the map on the computer', () => {
+  it('shows a round length of a sensible width', () => {
+    for (const mpp of [1.7, 9, 25, 61, 140, 800]) {
+      const bar = scaleBar(mpp);
+      expect(bar.px).toBeGreaterThanOrEqual(60);
+      expect(bar.px).toBeLessThanOrEqual(200);
+      expect(String(bar.meters)).toMatch(/^[125]0*$/);
+    }
+    expect(scaleBar(25)).toMatchObject({ meters: 5_000, label: '5 km' });
+    expect(scaleBar(1.7).label).toBe('200 m');
   });
 });

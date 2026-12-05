@@ -63,8 +63,10 @@ export const LANDING_TOUR_MARKUP = `
           <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Tour aus GPX-Datei laden</span></button>
           <button type="button" class="tour-landing-load tour-landing-scan" id="landing-tour-scan">${SCAN_ICON}<span>QR-Code scannen</span></button>
         </div>
+        <p class="landing-drop-hint">Am Rechner: GPX-Datei einfach auf diese Seite ziehen.</p>
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
         <div class="landing-tour-row" id="landing-tour-actions" hidden>
+          <button type="button" class="tour-landing-offline tour-landing-view" id="landing-tour-view">Ansehen: Karte, Profil, Panorama</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-offline">Für unterwegs offline speichern</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-share">Aufs Handy · QR-Code</button>
         </div>
@@ -87,6 +89,10 @@ export interface TourUiHost {
   shareTour(tour: Tour): void;
   /** Opens the scanner for a code from another device. */
   scanCode(): void;
+  /** Opens the tour with map, profile and panorama (the view on the computer). */
+  viewTour(tour: Tour): void;
+  /** The saved tours changed; after loading a file, with the tour loaded (or null) and the message. */
+  toursChanged(loaded: Tour | null, message: string): void;
 }
 
 /** „310 Dateien, 14,2 MB“ */
@@ -169,6 +175,10 @@ export class TourUi {
     byId('tour-share').addEventListener('click', share);
     byId('landing-tour-share').addEventListener('click', share);
     byId('tour-scan').addEventListener('click', () => host.scanCode());
+    byId('landing-tour-view').addEventListener('click', () => {
+      const tour = this.active;
+      if (tour) host.viewTour(tour);
+    });
     byId('landing-tour-scan').addEventListener('click', () => host.scanCode());
     this.fileInput.addEventListener('change', () => {
       const file = this.fileInput.files?.[0];
@@ -206,11 +216,17 @@ export class TourUi {
     return this.tourId ? this.store.get(this.tourId) : null;
   }
 
+  /** Makes a saved tour the active one (null: none). */
+  select(id: string | null): void {
+    this.activate(id);
+  }
+
   private activate(id: string | null): void {
     this.store.setActive(id);
     this.setTour(this.store.active());
     this.renderSheet();
     this.renderLanding();
+    this.host.toursChanged(null, '');
   }
 
   private remove(id: string): void {
@@ -220,10 +236,11 @@ export class TourUi {
     if (this.tourId === id) this.setTour(null);
     this.renderSheet();
     this.renderLanding();
+    this.host.toursChanged(null, '');
   }
 
-  /** Reads GPX files (from the picker or shared on Android) and makes the last one active. */
-  async importFiles(files: File[], from: 'landing' | 'sheet'): Promise<void> {
+  /** Reads GPX files (from the picker, dragged in, or shared on Android) and makes the last one active. */
+  async importFiles(files: File[], from: 'landing' | 'sheet'): Promise<Tour | null> {
     const messages: string[] = [];
     let loaded: Tour | null = null;
     for (const file of files) {
@@ -250,6 +267,8 @@ export class TourUi {
     const text = messages.join(' ');
     if (from === 'landing') this.renderLanding(text);
     else this.host.showToast(text, 7_000);
+    this.host.toursChanged(loaded, text);
+    return loaded;
   }
 
   /** A tour received by link or QR code: stored, made active, and a message saying so. */
@@ -258,6 +277,7 @@ export class TourUi {
     this.setTour(this.store.active());
     this.renderSheet();
     this.renderLanding();
+    this.host.toursChanged(null, '');
     let message = `Tour „${result.tour.name}“ übernommen: ${tourSummary(new TourGeometry(result.tour.points))}.`;
     if (result.dropped) message += ` Für sie ${result.dropped === 1 ? 'musste die älteste Tour' : `mussten die ${result.dropped} ältesten Touren`} weichen.`;
     if (!result.stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus oder Speicher voll), die Tour gilt nur bis zum Schließen.';

@@ -25,7 +25,11 @@ export type HorizonRequest =
   /** Shaded relief map around a point, from the terrain loaded for the last horizon. */
   | ({ type: 'relief'; id: number } & ReliefRequest)
   /** A path on the ground (the tour) seen from a point near the last horizon, in its terrain. */
-  | { type: 'path'; id: number; observer: { lat: number; lon: number }; lat: Float64Array; lon: Float64Array };
+  | { type: 'path'; id: number; observer: { lat: number; lon: number }; lat: Float64Array; lon: Float64Array }
+  /** Shaded relief of any area (the map on the computer): loads the terrain it needs itself. */
+  | ({ type: 'area'; id: number; terrainUrl: string } & ReliefRequest)
+  /** Terrain heights under the points of a path (a tour from a file without heights). */
+  | { type: 'heights'; id: number; terrainUrl: string; lat: Float64Array; lon: Float64Array };
 
 export type HorizonResponse =
   | { type: 'result'; id: number; horizon: HorizonProfile; pois: VisiblePoi[]; attribution: { text: string; url: string }[]; timings: { load: number; horizon: number; pois: number } }
@@ -33,6 +37,7 @@ export type HorizonResponse =
   | { type: 'located'; id: number; point: LocatedPoint | null; visibility: TargetVisibility | null }
   | { type: 'relief'; id: number; image: ReliefImage; ms: number }
   | { type: 'path'; id: number; sight: PathSight; ms: number }
+  | { type: 'heights'; id: number; heights: Float32Array; ms: number }
   | { type: 'error'; id: number; message: string };
 
 const packs = new Map<string, Promise<TerrainPack>>();
@@ -45,9 +50,46 @@ const scope = self as unknown as WorkerScope;
 
 /** Terrain of the last computed location, kept for inspect requests. */
 let current: { sampler: DemSampler; observer: { lat: number; lon: number }; observerHeight: number; maxDistance: number } | null = null;
+/** Tiles of the last horizon: maps and profiles loaded later must not drop them. */
+let currentTiles: ReadonlySet<number> = new Set();
+
+function openPack(url: string): Promise<TerrainPack> {
+  if (!packs.has(url)) packs.set(url, TerrainPack.open(httpFetcher(url)));
+  return packs.get(url)!;
+}
+
+function fail(id: number, error: unknown): void {
+  scope.postMessage({ type: 'error', id, message: error instanceof Error ? error.message : String(error) } satisfies HorizonResponse);
+}
 
 scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
   const request = event.data;
+  if (request.type === 'area') {
+    try {
+      const t0 = performance.now();
+      const { center, halfSide, size, lightAzimuth } = request;
+      const pack = await openPack(request.terrainUrl);
+      await pack.loadArea(center.lat, center.lon, halfSide, (2 * halfSide) / size, currentTiles);
+      const image = renderRelief(new DemSampler(pack.tiles, pack.levels, center.lat), { center, halfSide, size, lightAzimuth });
+      scope.postMessage({ type: 'relief', id: request.id, image, ms: performance.now() - t0 } satisfies HorizonResponse, [image.pixels.buffer]);
+    } catch (error) {
+      fail(request.id, error);
+    }
+    return;
+  }
+  if (request.type === 'heights') {
+    try {
+      const t0 = performance.now();
+      const pack = await openPack(request.terrainUrl);
+      await pack.loadPoints(request.lat, request.lon, currentTiles);
+      const sampler = new DemSampler(pack.tiles, pack.levels, request.lat[0] ?? 50);
+      const heights = Float32Array.from(request.lat, (lat, i) => sampler.heightAt(lat, request.lon[i], 0));
+      scope.postMessage({ type: 'heights', id: request.id, heights, ms: performance.now() - t0 } satisfies HorizonResponse, [heights.buffer]);
+    } catch (error) {
+      fail(request.id, error);
+    }
+    return;
+  }
   if (request.type === 'relief') {
     if (!current) {
       scope.postMessage({ type: 'error', id: request.id, message: 'Noch keine Höhendaten geladen.' } satisfies HorizonResponse);
@@ -104,11 +146,11 @@ scope.onmessage = async (event: MessageEvent<HorizonRequest>) => {
   }
   try {
     const t0 = performance.now();
-    if (!packs.has(request.terrainUrl)) packs.set(request.terrainUrl, TerrainPack.open(httpFetcher(request.terrainUrl)));
-    const pack = await packs.get(request.terrainUrl)!;
+    const pack = await openPack(request.terrainUrl);
     const { lat, lon } = request.observer;
     const maxDistance = Math.min(request.options?.maxDistance ?? 150_000, pack.coverageRadius(lat, lon));
     await pack.loadAround(lat, lon, maxDistance);
+    currentTiles = new Set(pack.tilesAround(lat, lon, maxDistance).map((tile) => tile.key));
     const sampler = new DemSampler(pack.tiles, pack.levels, lat);
     const t1 = performance.now();
     const horizon = computeHorizon(sampler, request.observer, {
