@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.22';
+export const APP_VERSION = 'Prototyp 0.23';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -95,6 +95,7 @@ export const ABOUT_MARKUP = `
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Am Schreibtisch testen“ eine Beispieltour bei Garmisch.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht; die Farben folgen nur Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
+          'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys. Ein Video des Flugs gibt es noch nicht.')}
       </section>
 
@@ -109,7 +110,7 @@ export const ABOUT_MARKUP = `
           'Nur die Tour (Name, Linie, Höhen) oder die Namen und Orte deiner eigenen Ziele, und zwar im Link selbst, hinter dem „#“. Diesen Teil schickt kein Browser an einen Server, auch nicht an BergFuchs. Weitergegeben wird er nur, wohin du ihn schickst oder wem du den Code zeigst.',
           'Der Scanner nutzt die Kamera nur, solange er offen ist. Das Bild wird auf dem Gerät nach dem Code durchsucht und weder gespeichert noch übertragen.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
-          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Darstellung (hell oder dunkel), ob Sonne und Mond eingeblendet sind, die Wahl für Sterne und rotes Nachtlicht, ob Ansagen und Vibration auf der Tour an sind, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Darstellung (hell oder dunkel), ob Sonne und Mond eingeblendet sind, die Wahl für Sterne und rotes Nachtlicht, ob Ansagen und Vibration auf der Tour an sind und welche Figur zuletzt in der Startszene lief, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
           'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',

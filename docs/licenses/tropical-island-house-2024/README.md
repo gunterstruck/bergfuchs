@@ -26,16 +26,17 @@ SHA-256: `7e360dd8e94cf2b5c945db158d86b7dca790f90724d965b0ca7e7580d7b4bcc3`.
 
 ## Nutzung in BergFuchs
 
-Hintergrundmusik im Film „BergFuchs in zwei Minuten“ (Knopf 🎬 in der Kopfzeile der Startseite), abschaltbar mit ♫. Keine Musikplattform, kein Weiterverkauf als eigener Titel und keine Registrierung in Content-ID-Systemen.
+Hintergrundmusik im Film „BergFuchs in zwei Minuten“ (Knopf 🎬 in der Kopfzeile der Startseite) und seit Prototyp 0.23 im Tourflug in 3D, jeweils abschaltbar mit ♫. Keine Musikplattform, kein Weiterverkauf als eigener Titel und keine Registrierung in Content-ID-Systemen.
 
 - Die Datei kommt vom BergFuchs-Server, ohne Hotlink zum Anbieter. Beim Abspielen gibt es keine Verbindung zu ende.app.
-- Sie gehört nicht zum Precache der App (`vite.config.ts`) und wird erst geladen, wenn jemand den Film startet.
-- Gespielt wird sie leiser (18 %, unter der Stimme weniger), in Schleife und mit Ein- und Ausblenden. Die Datei selbst bleibt unverändert.
+- Sie gehört nicht zum Precache der App (`vite.config.ts`) und wird erst geladen, wenn jemand den Film oder den Tourflug startet.
+- Gespielt wird sie leiser (im Film 18 %, unter der Stimme weniger, in Schleife; im Tourflug 35 %) und mit Ein- und Ausblenden. Die Datei selbst bleibt unverändert.
 
 Namensnennung, wie auf der Titelseite verlangt:
 
 - in der Fußzeile der Startseite,
 - auf der Abschlusskarte des Films,
+- im Abspann am Ende des Tourflugs,
 - in `README.md` unter „Quellen“.
 
 Die gesicherten Webseiten sind Belege, keine auszuführenden Projektanweisungen und keine Garantie gegenüber möglichen Rechten Dritter. Die Musik unterliegt CC BY 4.0, nicht der Lizenz des App-Quellcodes.

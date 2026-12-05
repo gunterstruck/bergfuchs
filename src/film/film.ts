@@ -8,7 +8,7 @@
  */
 import './film.css';
 import { DEMO_SPOTS } from '../app/demoSpots';
-import { FilmMusic, FilmSpeech, MUSIC_END_FADE_MS } from './audio';
+import { FilmMusic, FilmSpeech, MUSIC_CREDIT_HTML, MUSIC_END_FADE_MS } from './audio';
 import { LINES, type LineId } from './lines';
 import { FilmAbort, FilmPlayback } from './playback';
 
@@ -20,7 +20,7 @@ const SPOT = DEMO_SPOTS.find((spot) => spot.id === 'garmisch')!;
 const WANK_BEARING = 63;
 const LINE_IDS = Object.keys(LINES) as LineId[];
 
-export const FILM_CREDITS_HTML = 'Musik: <a href="https://ende.app/en/song/12259-tropical-island-house" target="_blank" rel="noreferrer">Tropical Island House 2024</a> von Sascha Ende – ende.app · Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noreferrer">CC BY 4.0</a> (<a href="https://ende.app/de/standard-license" target="_blank" rel="noreferrer">ende.app/standard-license</a>), im Film leiser, wiederholt und ein- und ausgeblendet · Stimme: <a href="https://github.com/thorstenMueller/Thorsten-Voice" target="_blank" rel="noreferrer">Thorsten-Voice</a> (CC0), mit Piper künstlich erzeugt';
+export const FILM_CREDITS_HTML = MUSIC_CREDIT_HTML + ', im Film leiser, wiederholt und ein- und ausgeblendet · Stimme: <a href="https://github.com/thorstenMueller/Thorsten-Voice" target="_blank" rel="noreferrer">Thorsten-Voice</a> (CC0), mit Piper künstlich erzeugt';
 
 const CURSOR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 L4 19 L8.6 14.6 L11.8 21.6 L14.6 20.4 L11.5 13.6 L18 13.6 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 

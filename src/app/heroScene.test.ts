@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sunTimes } from '../sky/sun';
-import { HERO_SCENE_MARKUP, greeting, lookUpPlaceIfAllowed, moonInfo, sceneSeason, scenePhase, sunInfo } from './heroScene';
+import { HERO_SCENE_MARKUP, greeting, lookUpPlaceIfAllowed, moonInfo, nextFigure, sceneSeason, scenePhase, sunInfo } from './heroScene';
 import { APP_MARKUP } from './markup';
 
 /** Middle of Germany, what the scene uses while the location is unknown. */
@@ -29,6 +29,33 @@ describe('start scene', () => {
 
   it('has clothes for every season and a head lamp for the night', () => {
     for (const part of ['hs-cap', 'hs-beanie', 'hs-scarf', 'hs-lamp', 'hs-fox']) expect(HERO_SCENE_MARKUP).toContain(`class="${part}"`);
+  });
+
+  it('has two figures that walk in alike: the man in the jacket and the woman in the long coat', () => {
+    // Both draw their legs inside the groups that step during the walk-in.
+    const between = (from: string, to: string) => HERO_SCENE_MARKUP.slice(HERO_SCENE_MARKUP.indexOf(from), HERO_SCENE_MARKUP.indexOf(to));
+    const legs = [between('class="hs-leg hs-leg-front"', 'class="hs-leg hs-leg-back"'), between('class="hs-leg hs-leg-back"', 'class="hs-neck"')];
+    for (const leg of legs) {
+      expect(leg).toContain('<g class="hs-w">');
+      expect(leg).toContain('<g class="hs-m">');
+    }
+    for (const part of ['hs-coat', 'hs-hair-long', 'hs-trousers', 'hs-arm-far-w']) expect(HERO_SCENE_MARKUP).toContain(`class="${part}`);
+    expect(HERO_SCENE_MARKUP).toContain('data-figure="m"');
+  });
+
+  it('lets the figures take turns from visit to visit, remembering only the last one', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) };
+    const first = nextFigure(storage, () => 0.2);
+    expect(first).toBe('m');
+    expect(nextFigure(storage, () => 0.2)).toBe('w');
+    expect(nextFigure(storage, () => 0.2)).toBe('m');
+    expect(nextFigure(storage, () => 0.9)).toBe('w');
+    expect([...store.entries()]).toEqual([['bergfuchs.figur.v1', 'w']]);
+    // Without storage (or if it throws) chance decides.
+    expect(nextFigure(null, () => 0.7)).toBe('w');
+    const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => undefined };
+    expect(nextFigure(broken, () => 0.1)).toBe('m');
   });
 
   it('picks the sky by the height of the sun', () => {

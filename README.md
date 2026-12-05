@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.22: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.23: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -53,9 +53,10 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Startszene:** Oben auf der Startseite erzählt eine kleine Szene in vier Sekunden, was BergFuchs macht (`src/app/heroScene.ts`, `src/app/heroScene.css`).
 - Eine Wanderfigur mit Fuchs kommt von rechts und hebt das Handy zum Gipfel, das Display leuchtet auf. Die Gratlinie zeichnet sich, dann erscheint „▲ Zugspitze · 2962 m“. Danach weht nur noch der Schal, Wolken ziehen, der Fuchs wedelt.
+- Zwei Figuren wechseln sich von Besuch zu Besuch ab: ein Mann in Kapuzenjacke und eine Frau mit langen dunklen Haaren, langem blauviolettem Mantel und weiter, heller Hose mit feinen Streifen. Sie laufen und zeigen gleich. Damit es abwechselt, merkt sich der Browser in `localStorage` (`bergfuchs.figur.v1`) nur, welche zuletzt kam; beim ersten Besuch entscheidet der Zufall.
 - Die Figur steht in Rückansicht, als schaue man ihr über die Schulter. Sie hat natürliche Proportionen, Licht von links oben und Schatten (Verläufe, helle Lichtkante, Schatten am Boden), eine Kapuzenjacke und eine Hose mit Seitenstreifen. Der Arm hebt sich in zwei Gelenken, Schulter und Ellbogen. Landschaft und Fuchs bleiben flach gezeichnet.
 - Eine Vektorgrafik im Code, ohne Bilddateien und ohne fremde Server. Bei „Bewegung reduzieren“ steht gleich das Schlussbild da.
-- Der Himmel folgt dem Sonnenstand: Morgen, Tag, Abend, Nacht mit Sternen, Stirnlampe, hell leuchtendem Handy und dem Mond in seiner echten Phase. Im Winter und in der Übergangszeit trägt die Figur Mütze und Schal, im Sommer eine Kappe.
+- Der Himmel folgt dem Sonnenstand: Morgen, Tag, Abend, Nacht mit Sternen, Stirnlampe, hell leuchtendem Handy und dem Mond in seiner echten Phase. Im Winter und in der Übergangszeit trägt der Mann Mütze und Schal, im Sommer eine Kappe; die Frau trägt Mütze und Schal nur im Winter.
 - Oben rechts: Gruß nach Tageszeit, Mondphase und, wenn der Standort schon erlaubt ist, Sonnenauf- oder -untergang. Die Startseite fragt nie nach dem Standort; ohne Freigabe nimmt sie die Mitte Deutschlands. Sonne und Mond rechnet `src/sky/` auf dem Gerät aus (NOAA-Formeln für die Sonne, Meeus für den Mond, siehe unten).
 
 **Touren (GPX):** BergFuchs zeigt eine geplante Tour in der Landschaft; Wege plant er nicht (`src/tour/`).
@@ -129,6 +130,8 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Gelände (`src/flight/tourFrame.ts`, `src/flight/terrainMesh.ts`): ein Gitter um die Tour, im Kern mindestens 13 × 13 km mit 30 m Maschenweite, nach außen stufenlos gröber bis mindestens 45 km. Lange Touren bekommen einen größeren Kern mit gröberen Maschen (eine 47-km-Fahrt: 90 m), damit das Gitter unter 600.000 Punkten bleibt. Der Hinweis unten im Bild nennt die Maschenweite. Die Übersicht schaut zu den Bergen hin. Farben nur aus Höhe und Steilheit, Licht von Westsüdwest, Dunst und Erdkrümmung wie im Panorama. Keine Luftbilder, keine Bäume, Häuser oder Wege.
 - Beispieltour: 23 Kacheln, rund 514.000 Punkte und 1,03 Millionen Dreiecke, Linie mit 950 Punkten.
 - Laden: three.js (MIT) und die Ansicht stecken in einem eigenen Teil (`tourFlight-*.js`, 558 KB, gepackt 141 KB). Er wird erst beim Öffnen geladen, nicht bei der Installation, und danach im Service Worker gespeichert (`bergfuchs-3d-v1`), die Höhen ebenso, die Beispieltour unter `bergfuchs-demo-v1`. Ohne Netz geht ein Tourflug, der einmal mit Netz geöffnet war; sonst kommt ein Hinweis. Gezeichnet wird nur, solange sich etwas bewegt. Beim Schließen gibt die Ansicht Grafikspeicher, Worker und Zeitgeber frei.
+- Musik: Mit dem Anflug läuft „Tropical Island House 2024“ von Sascha Ende (CC BY 4.0), dieselbe Datei wie im Film, aber lauter (35 %), weil keine Stimme darüber liegt. Sie hält mit dem Flug an und läuft mit „Weiter“ weiter; ♫ oben schaltet sie aus und ein. Öffnet man den Flug ohne Tippen (etwa über eine Adresse), kann der Browser die Musik blockieren; dann ist ♫ durchgestrichen, und ein Tipp darauf startet sie. Die Datei (5,3 MB) kommt vom eigenen Server und erst beim Öffnen; ohne Netz bleibt der Flug still.
+- Abspann: Am Ziel blendet die Musik über 6 s aus, und für etwa 10 s erscheint über den Knöpfen ein kleiner Abspann: Tourname und Länge, die Musik mit Lizenz, „Höhen: © Mapterhorn u. a.“, bei der Beispieltour der Weg (© OpenStreetMap-Mitwirkende, ODbL), „Tourflug mit BergFuchs“ und ein Link auf alle Quellen.
 - „Messwerte“ zeigt Bilder pro Sekunde, Auflösung, Punkte und Dreiecke (gezeichnet), Lade- und Rechenzeit, Tourlänge, Flugdauer, Maschenweite, Linienpunkte und die WebGL-Version, für Tests auf echten Handys. Ohne WebGL 2 oder wenn das System die Grafik beendet, erklärt ein Hinweis, was passiert ist.
 - Nicht im Tourblatt der Live-Ansicht: Dort laufen schon Kamera und Sensoren, zusammen mit 3D wäre das zu viel für Akku und Speicher. Von unterwegs geht es über die Startseite.
 - Noch nicht dabei: Fotos, Videoexport, Erinnerungsfilme. Das sind die nächsten Phasen in [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md).
@@ -235,11 +238,11 @@ PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_spee
 - Sternbilder (Linien und deutsche Namen): [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD-3-Clause; Lizenztext auf `/lizenz.html`
 - Planeten: Bahnelemente von E. M. Standish, JPL Solar System Dynamics
 - Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
-- Musik im Film: „Tropical Island House 2024“ von Sascha Ende – ende.app, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) ([ende.app/standard-license](https://ende.app/de/standard-license)). Abgespielt leiser, in Schleife und mit Ein- und Ausblenden; die Datei ist unverändert. Belege: [`docs/licenses/tropical-island-house-2024/`](docs/licenses/tropical-island-house-2024/README.md)
+- Musik im Film und im Tourflug: „Tropical Island House 2024“ von Sascha Ende – ende.app, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) ([ende.app/standard-license](https://ende.app/de/standard-license)). Abgespielt leiser und mit Ein- und Ausblenden, im Film in Schleife; die Datei ist unverändert. Belege: [`docs/licenses/tropical-island-house-2024/`](docs/licenses/tropical-island-house-2024/README.md)
 - Stimme im Film und bei den Ansagen auf der Tour: Thorsten-Voice von Thorsten Müller (CC0 1.0), mit Piper künstlich erzeugt. Herkunft: [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)
 - Software im Bundle: Workbox (MIT, Google), vite-plugin-pwa (MIT, Anthony Fu), qrcode (MIT, Ryan Day) mit dijkstrajs (MIT, Wyatt Baldwin), jsQR (Apache 2.0, Cosmo Wolfe, Jefff Nelson und Mitwirkende), three.js (MIT, three.js authors; nur in der 3D-Landschaft). Die vollständigen Lizenztexte liefert die App unter [`/lizenzen-software.txt`](public/lizenzen-software.txt) mit.
 
-Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite und auf der Abschlusskarte des Films. In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
+Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite und auf der Abschlusskarte des Films, die für die Musik auch im Abspann des Tourflugs. In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
 
 ## Grenzen
 
