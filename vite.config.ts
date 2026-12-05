@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // three.js for the 3D landscape is one lazy chunk of some 540 KB (136 KB packed), loaded only when it is opened.
+  build: { chunkSizeWarningLimit: 600 },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
@@ -41,7 +43,8 @@ export default defineConfig({
         // The announcements on the tour (some 150 KB) are kept from the start: on the way there is often no network.
         globPatterns: ['**/*.{js,css,html,svg,png,json}', 'audio/kurs/*.mp3'],
         // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
-        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**'],
+        // The 3D landscape (three.js, some hundred KB) only for those who open it: cached then, not at install.
+        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**', 'assets/tourFlight-*'],
         // The legal pages and the license texts are pages of their own, never the app shell.
         navigateFallbackDenylist: [/^\/(datenschutz|lizenz)(\.html)?$/, /^\/lizenzen-software\.txt$/],
         runtimeCaching: [
@@ -58,6 +61,11 @@ export default defineConfig({
               cacheName: 'bergfuchs-terrain-v2',
               expiration: { maxEntries: 2500, maxAgeSeconds: 180 * 24 * 3600 },
             },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/tourFlight-'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'bergfuchs-3d-v1', expiration: { maxEntries: 6, maxAgeSeconds: 180 * 24 * 3600 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/data/pois/'),

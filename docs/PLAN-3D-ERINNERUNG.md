@@ -2,7 +2,21 @@
 
 Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage. Davon ist noch nichts umgesetzt.** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen. Im Repository wurde dafür nichts verändert, außer dieser Datei.
+**Status: Entscheidungsvorlage, Phase 1a umgesetzt (Prototyp 0.21).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+
+**Stand der Umsetzung (0.21):**
+- **Umgesetzt, Phase 1a „Landschaft“:** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank. Sie ist unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar.
+  - Gelände aus dem vorhandenen Höhenpaket im Horizont-Worker (Anfrage `grid`): in der Mitte 30-m-Gitter auf 13 × 14 km, außen gröber bis 45 km.
+  - Shader mit Farben nach Höhe und Steilheit, Licht, Dunst und Himmel wie im Panorama, Erdkrümmung.
+  - Freies Drehen, Zoomen und Verschieben, Ankunftsflug, Rundflug, Startansicht, Messanzeige.
+  - three.js nur im nachgeladenen Teil, nicht im Vorab-Cache, Aufräumen beim Schließen.
+- **Gemessen in der Arbeitsumgebung (Software-Grafik, Bildraten nicht aussagekräftig):**
+  - Nachlade-Teil 540 KB (136 KB gzip). Das Hauptbundle wächst um 1,4 KB, der Worker um 3 KB.
+  - 27 Kacheln, rund 538.000 Punkte und 1,07 Mio. Dreiecke, etwa 26 MB Puffer.
+  - Daten und Netz in unter 0,5 s bei Kacheln im Cache.
+  - Nach fünfmal Öffnen und Schließen bleibt kein Canvas zurück, und der JS-Speicher bleibt gleich.
+- **Offen:** Messung auf echten Handys (zuerst Samsung Galaxy S24, iPhone noch nicht benannt) und Phase 1b (Tourlinie, Drohnenfahrt, Einstiege, Beispieltour).
+- **Nicht umgesetzt:** Phasen 2 bis 4.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -691,14 +705,14 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
-| E1 | Three.js als 3D-Grundlage (MIT, 137 KB gzip, nur bei Bedarf geladen)? | **Ja** |
+| E1 | Three.js als 3D-Grundlage (MIT, 137 KB gzip, nur bei Bedarf geladen)? | **Ja** (umgesetzt in 1a: 136 KB gzip mit Ansicht) |
 | E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(a)**, sonst (b) |
 | E3 | Name „Tourflug“ und Einstiege (Tourblatt, Startseite, Tour-Ansicht, Demo)? | **Ja**, Namen endgültig später |
-| E4 | 3D-Teil aus dem Vorab-Cache nehmen und erst beim ersten Öffnen speichern? | **Ja** |
-| E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** |
+| E4 | 3D-Teil aus dem Vorab-Cache nehmen und erst beim ersten Öffnen speichern? | **Ja** (umgesetzt in 1a) |
+| E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** (1a ist der erste) |
 | E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |
 | E7 | Fotos in Phase 3 nur für die Sitzung, dauerhaft erst mit „Meine Erinnerungen“? | **Ja** |
-| E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Angabe vom Nutzer |
+| E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Android: **Samsung Galaxy S24** (Oberklasse, Messungen dort fallen eher günstig aus). iPhone: noch offen |
 | E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden |
 
 ## 15. Reihenfolge auf einen Blick

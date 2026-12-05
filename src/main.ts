@@ -1868,6 +1868,44 @@ function leaveDesk(): void {
   else closeDesk();
 }
 
+// ---------- the 3D landscape (first stage of the tour flight) ----------
+
+const FLIGHT_HASH = '#tourflug';
+let flight: { close(): void } | null = null;
+let flightOpening = false;
+
+/** Opens the 3D landscape; three.js and the view are loaded only now. */
+async function openFlight(push = true): Promise<void> {
+  if (flight || flightOpening || state.running || desk.open) return;
+  flightOpening = true;
+  if (push && window.location.hash !== FLIGHT_HASH) history.pushState({ flight: true }, '', FLIGHT_HASH);
+  try {
+    const { openTourFlight } = await import('./scene3d/tourFlight');
+    // Gone back while loading: do not open after all.
+    if (window.location.hash !== FLIGHT_HASH) return;
+    landing.hidden = true;
+    flight = openTourFlight({ onClose: leaveFlight });
+  } catch {
+    showToast('Die 3D-Landschaft ließ sich nicht laden. Ohne Netz geht sie erst, wenn sie einmal geöffnet war.', 7_000);
+    if (window.location.hash === FLIGHT_HASH) history.replaceState(null, '', window.location.pathname + window.location.search);
+  } finally {
+    flightOpening = false;
+  }
+}
+
+function closeFlight(): void {
+  flight?.close();
+  flight = null;
+  landing.hidden = false;
+  if (window.location.hash === FLIGHT_HASH) history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+/** The back arrow: like the browser's back button where the view was opened on this page. */
+function leaveFlight(): void {
+  if ((history.state as { flight?: boolean } | null)?.flight) history.back();
+  else closeFlight();
+}
+
 /** GPX files dragged onto the page: loaded and shown with map, profile and panorama; own targets taken over. */
 async function dropFiles(files: File[]): Promise<void> {
   const gpx: File[] = [];
@@ -2216,6 +2254,8 @@ window.addEventListener('popstate', () => {
   // Back and forward between the start page and the view on the computer.
   if (desk.open && window.location.hash !== DESK_HASH) closeDesk();
   else if (!desk.open && !state.running && window.location.hash === DESK_HASH && tours.active) openDesk(tours.active);
+  if (flight && window.location.hash !== FLIGHT_HASH) closeFlight();
+  else if (!flight && window.location.hash === FLIGHT_HASH) void openFlight(false);
   if (!sheetInHistory) return;
   sheetInHistory = false;
   hideSheets();
@@ -2322,6 +2362,13 @@ if (window.location.hash === DESK_HASH) {
     openDesk(active);
   } else history.replaceState(null, '', window.location.pathname + window.location.search);
 }
+
+// Reloaded in the 3D landscape: open it again.
+if (window.location.hash === FLIGHT_HASH) {
+  history.replaceState({ flight: true }, '', FLIGHT_HASH);
+  void openFlight(false);
+}
+byId('flight-demo').addEventListener('click', () => void openFlight());
 
 const demoParam = params.get('demo');
 if (demoParam) void start(demoSpot(demoParam));

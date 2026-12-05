@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.20: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.21: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -121,6 +121,14 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Ton und Stimme kommen vom eigenen Server, als feste MP3-Dateien. Es gibt keinen Sprachdienst. Die Dateien gehören nicht zum Offline-Paket der App und werden erst beim Start des Films geladen (Musik 5,3 MB, Stimme 0,5 MB).
 - Drehbuch und Sätze: `src/film/film.ts` und `src/film/lines.ts`.
 
+**3D-Landschaft (Vorschau, erster Schritt zum Tourflug):** Unter „Am Schreibtisch testen“ öffnet „🏔 3D-Landschaft Garmisch“ das Wettersteingebirge mit Zugspitze, Alpspitze und Wank als Landschaft zum Drehen und Zoomen. Direkt erreichbar über `#tourflug`; „Zurück“ im Browser schließt sie wieder.
+- Bedienung: Ziehen dreht und neigt, zwei Finger oder Mausrad zoomen, zwei Finger oder rechte Maustaste (Shift + Ziehen) verschieben, Pfeiltasten und +/− gehen auch. Beim Öffnen fliegt die Kamera in 4,5 s aus der Übersicht in die Startansicht. „▶ Rundflug“ dreht langsam um den Blickpunkt (7°/s), jede Berührung übernimmt. „⤢ Startansicht“ fliegt zurück. Die Kamera bleibt mindestens 60 m über dem Gelände.
+- Gelände (`src/terrain/terrainGrid.ts`, `src/flight/terrainMesh.ts`): ein Gitter, in der Mitte (13 × 14 km) alle 30 m, nach außen stufenlos gröber bis 45 km. Jeder Gitterpunkt nimmt die Höhenstufe des Höhenpakets, die zu seiner Maschenweite passt (26, 103 oder 413 m). Das Rechnen läuft im vorhandenen Horizont-Worker: 27 Kacheln, rund 540.000 Punkte und 1,07 Millionen Dreiecke, in Teilstücken von 64 × 64 Zellen, damit nur Sichtbares gezeichnet wird.
+- Aussehen (`src/scene3d/landscape.ts`): Farben nur aus Höhe und Steilheit (Wiese, Wald unter etwa 1600 m, Fels an steilen Hängen und oben, Schnee auf flachen Lagen über 2300 m), Licht von Westsüdwest, Dunst und Himmel in den Farben des Panoramas, Erdkrümmung mit Refraktion wie in der Kameraansicht. Keine Luftbilder, keine Bäume, Häuser oder Wege.
+- Laden: three.js (MIT) und die Ansicht stecken in einem eigenen Teil (`tourFlight-*.js`, 540 KB, gepackt 136 KB). Er wird erst beim Öffnen geladen, nicht bei der Installation, und danach im Service Worker gespeichert (`bergfuchs-3d-v1`). Ohne Netz geht die Ansicht, wenn sie einmal geöffnet war; sonst kommt ein Hinweis. Gezeichnet wird nur, solange sich etwas bewegt. Beim Schließen gibt die Ansicht Grafikspeicher und Worker frei.
+- „Messwerte“ zeigt Bilder pro Sekunde, Auflösung, Punkte und Dreiecke (gezeichnet), Lade- und Rechenzeit und die WebGL-Version, für Tests auf echten Handys. Ohne WebGL 2 oder wenn das System die Grafik beendet, erklärt ein Hinweis, was passiert ist.
+- Noch nicht dabei: die eigene Tour als Linie, ein Flug entlang der Tour, Fotos, Videoexport. Das sind die nächsten Phasen in [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md).
+
 **Strom sparen (Kamera und Bildschirm):** Die Kamera läuft nur, wenn ihr Bild gebraucht wird (`src/camera/cameraPower.ts`).
 - Reliefkarte: Nach 2,5 s flach geht die Kamera aus. Kurzes Kippen schaltet so nicht hin und her. Beim Aufrichten startet sie neu.
 - Hintergrund: Wechselt man die App, geht die Kamera aus; bis sie zurück ist, bleibt das letzte Bild stehen.
@@ -130,7 +138,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: siebzehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, ob man heute die Alpen sieht, wie man sucht, eine Tour lädt, auf ihr bleibt und sie am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, wo welche Sterne stehen, wie man nachts ausrichtet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
+- „So funktioniert’s“: achtzehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, ob man heute die Alpen sieht, wie man sucht, eine Tour lädt, auf ihr bleibt und sie am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, wo welche Sterne stehen, wie man nachts ausrichtet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist, Akku spart und was die 3D-Landschaft zeigt.
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was in einem QR-Code oder Link steht, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
@@ -225,7 +233,7 @@ PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_spee
 - Landesgrenze für den Kachelzuschnitt: Natural Earth (gemeinfrei)
 - Musik im Film: „Tropical Island House 2024“ von Sascha Ende – ende.app, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) ([ende.app/standard-license](https://ende.app/de/standard-license)). Abgespielt leiser, in Schleife und mit Ein- und Ausblenden; die Datei ist unverändert. Belege: [`docs/licenses/tropical-island-house-2024/`](docs/licenses/tropical-island-house-2024/README.md)
 - Stimme im Film und bei den Ansagen auf der Tour: Thorsten-Voice von Thorsten Müller (CC0 1.0), mit Piper künstlich erzeugt. Herkunft: [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)
-- Software im Bundle: Workbox (MIT, Google), vite-plugin-pwa (MIT, Anthony Fu), qrcode (MIT, Ryan Day) mit dijkstrajs (MIT, Wyatt Baldwin), jsQR (Apache 2.0, Cosmo Wolfe, Jefff Nelson und Mitwirkende). Die vollständigen Lizenztexte liefert die App unter [`/lizenzen-software.txt`](public/lizenzen-software.txt) mit.
+- Software im Bundle: Workbox (MIT, Google), vite-plugin-pwa (MIT, Anthony Fu), qrcode (MIT, Ryan Day) mit dijkstrajs (MIT, Wyatt Baldwin), jsQR (Apache 2.0, Cosmo Wolfe, Jefff Nelson und Mitwirkende), three.js (MIT, three.js authors; nur in der 3D-Landschaft). Die vollständigen Lizenztexte liefert die App unter [`/lizenzen-software.txt`](public/lizenzen-software.txt) mit.
 
 Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite und auf der Abschlusskarte des Films. In der Kameraansicht steht die Attribution dauerhaft unten. Ein Tipp darauf zeigt die vollständigen Quellangaben der Kacheln, die für den Standort geladen sind. Die Liste im Manifest entsteht beim Bau automatisch aus der Abdeckungskarte von Mapterhorn. Details: [`public/data/README.md`](public/data/README.md).
 
@@ -238,10 +246,11 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 - Wolken, Nebel und Gegenlicht verhindern das Einrasten. Die Linie bleibt dann gestrichelt.
 - Sterne und Planeten stimmen auf wenige Bogenminuten. Wie gut sie im Bild sitzen, hängt aber an der Ausrichtung: Nachts hilft nur ein Anker am Mond, an einem Planeten oder einem hellen Stern. Viele Handykameras zeigen nachts nur Mond, Venus und Jupiter.
 - Die Karte zeigt Gelände, Ziele und Ortsnamen, aber keine Straßen oder Wege. Zum Navigieren taugt sie nicht. Wo Wikidata einen Ortsteil nicht kennt, fehlt sein Name.
+- Die 3D-Landschaft ist eine Vorschau für Garmisch. Wie flüssig sie auf Handys läuft, ist noch nicht gemessen: Erstes Testgerät ist ein Samsung Galaxy S24, schwächere Android-Handys und das iPhone sind noch offen. Ihre Farben sind aus Höhe und Steilheit geraten, nicht aus Luftbildern: Wo Wald und Wiese wirklich liegen, zeigt sie nicht.
 
 ## Dokumentation
 
-- [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md): Entscheidungsvorlage für Tourflug in 3D, Videoexport und persönliche Erinnerungsfilme (noch nicht umgesetzt)
+- [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md): Entscheidungsvorlage für Tourflug in 3D, Videoexport und persönliche Erinnerungsfilme; umgesetzt ist Phase 1a (3D-Landschaft Garmisch als Vorschau)
 - [`docs/PLAN-WEITERENTWICKLUNG.md`](docs/PLAN-WEITERENTWICKLUNG.md): Plan nach 0.9 (Hell/Dunkel, Strom sparen, GPX-Touren, QR-Übergabe, Sonne, Mond und Sterne)
 - [`docs/IOS.md`](docs/IOS.md): Prüfung auf iPhone und iPad, Einschätzung zur Apple Watch
 - [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md): ruhige Anzeige, Info-Blatt, Suche und Zielführung (0.4)
