@@ -1,9 +1,10 @@
 import { DEMO_SPOTS } from './demoSpots';
 import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
+import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">Prototyp 0.8</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button></header>
+    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
       <div class="hero-mark" aria-hidden="true">⌁</div>
       <p class="eyebrow">LOCAL-FIRST · OHNE KONTO</p>
@@ -21,7 +22,8 @@ export const APP_MARKUP = `
       <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>
       <p class="dedication">Für meinen lieben Freund<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>
     </section>
-    <footer>Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
+    <footer><span class="landing-legal"><button type="button" class="link-button" data-about="about-imprint-section">Impressum</button> · <a href="/datenschutz.html" target="_blank">Datenschutz</a> · <a href="/lizenz.html" target="_blank">Lizenz</a></span><br />Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
+    ${ABOUT_MARKUP}
   </main>
   <main class="camera-screen" id="camera-screen" hidden>
     <video id="camera" autoplay muted playsinline></video>

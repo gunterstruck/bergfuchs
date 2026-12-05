@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { Film } from './film/film';
+import { initAbout } from './app/about';
 import { exportMeasurement } from './app/measurement';
 import { fileStamp, shareOrDownload } from './app/shareFile';
 import { isIos, isStandalone, unsupportedBrowser } from './app/platform';
@@ -1628,6 +1629,7 @@ function close(): void {
 byId('start').addEventListener('click', () => void start(null));
 const film = new Film();
 byId('film-start').addEventListener('click', () => film.start());
+initAbout(() => film.start());
 // iOS: Safari clears the storage of websites after seven days without a visit, home screen apps keep it.
 byId('ios-install').hidden = !(isIos() && !isStandalone());
 document.querySelectorAll<HTMLButtonElement>('[data-demo]').forEach((button) => {

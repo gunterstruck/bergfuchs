@@ -31,6 +31,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
         // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
         globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**'],
+        // The legal pages are pages of their own, never the app shell.
+        navigateFallbackDenylist: [/^\/(datenschutz|lizenz)(\.html)?$/],
         runtimeCaching: [
           {
             // Manifest and label index: fresh when online, cached for offline use.

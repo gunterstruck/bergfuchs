@@ -1,0 +1,122 @@
+import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
+import './about.css';
+
+export const APP_VERSION = 'Prototyp 0.9';
+export const CONTACT_EMAIL = 'tourfuchs@online.de';
+const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
+const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
+
+/** ⓘ drawn instead of the character, which is thin and small on many systems. */
+export const INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.4" r="0.6" fill="currentColor"/></svg>';
+
+const link = (href: string, text: string): string => `<a href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
+
+const faq = (question: string, ...answers: string[]): string =>
+  `<details><summary>${question}</summary>${answers.map((answer) => `<p>${answer}</p>`).join('')}</details>`;
+
+/** The info window: what BergFuchs is, how it works, privacy questions, imprint, sources. */
+export const ABOUT_MARKUP = `
+  <dialog class="about" id="about" aria-labelledby="about-title">
+    <header class="about-head">
+      <img src="/icons/bergfuchs.svg" alt="" />
+      <div><h2 id="about-title">BergFuchs</h2><p>${APP_VERSION} · Welcher Berg ist das?</p></div>
+      <button type="button" class="about-close" id="about-close">Schließen</button>
+    </header>
+    <div class="about-body">
+      <button type="button" class="primary about-film" id="about-film" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span> Film ansehen · 2 Minuten</button>
+      <p>BergFuchs legt eine Gratlinie aus dem Höhenmodell über das Kamerabild und beschriftet die Gipfel, Türme und Burgen, die du von deinem Standort aus wirklich sehen kannst. Für ganz Deutschland, ohne Konto und ohne Werbung.</p>
+      <p class="about-note"><b>Privates, nicht-kommerzielles Projekt.</b> Nutzung auf eigene Gefahr, ohne Gewähr und ohne Haftung. BergFuchs ist <b>kein Navigations- oder Sicherheitswerkzeug</b>: Plane Touren mit Karte und Wetterbericht und verlass dich im Gelände nicht auf die App.</p>
+      <p><b>💬 Feedback und Ideen:</b> Fehler gefunden oder einen Wunsch? ${link(ISSUES_URL, 'Auf GitHub melden')} · <a href="mailto:${CONTACT_EMAIL}?subject=BergFuchs%20Feedback">E-Mail schreiben</a></p>
+
+      <section aria-labelledby="about-how">
+        <h3 id="about-how">🧭 So funktioniert’s</h3>
+        ${faq('Wie erkennt BergFuchs die Berge?',
+          'Ohne Bilderkennung im Internet. BergFuchs rechnet aus deinem Standort und einem Höhenmodell, welche Gratlinie du sehen musst, mit Erdkrümmung und Lichtbrechung. Kompass und Bewegungssensor sagen, wohin das Handy zeigt. Beschriftet wird nur, was nicht hinter einem näheren Hang verschwindet.',
+          'Hältst du das Handy ruhig, vergleicht BergFuchs die berechnete Linie mit der Silhouette im Kamerabild und rastet ein. Dann ist die Linie durchgezogen, vorher gestrichelt („ungefähr“). Das Bild wird dafür nur auf dem Gerät ausgewertet.')}
+        ${faq('Die Linie liegt daneben. Was tun?',
+          'Kompasse irren gern um einige Grad, besonders neben Autos, Geländern oder Hochspannungsleitungen. Schwenke das Handy einmal in einer liegenden Acht, das kalibriert den Kompass.',
+          'Von Hand: Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Am genauesten ist ein Anker: Namen antippen, „Im Bild ausrichten“ wählen und dann die echte Spitze im Bild antippen. BergFuchs merkt sich die Korrektur für dein Gerät. Unter ⚙ setzt „Ausrichtung zurücksetzen“ sie zurück.')}
+        ${faq('Ein Gipfel fehlt oder hat keinen Namen.',
+          'BergFuchs zeigt nur, was von deinem Standort aus sichtbar ist. Im Flachland verdecken oft Bäume und Häuser, die das Höhenmodell nicht kennt. Die Namen stammen aus Wikidata, um Garmisch zusätzlich aus OpenStreetMap; kleine Kuppen fehlen dort manchmal.',
+          'Fehlt dir etwas, leg es selbst an: Lupe, Namen eingeben, „selbst anlegen“ und die Kuppe im Bild antippen. Eigene Ziele haben einen Stern.')}
+        ${faq('Einen Berg suchen und hinfinden',
+          'Die Lupe durchsucht alle Ziele im Umkreis von 100 km. Du kannst auch über das Mikrofon deiner Tastatur sprechen, ganze Sätze und ungefähre Aussprache sind kein Problem.',
+          'Tippst du einen Treffer an, zeigt ein Pfeil am Bildrand, wohin du dich drehen musst. Unter Android vibriert das Handy, sobald das Ziel im Bild ist.')}
+        ${faq('Was zeigt die Karte?',
+          'Legst du das Handy flach hin, wird aus dem Kamerabild eine Reliefkarte in deiner Blickrichtung: Gelände, Ziele, Ortsnamen und die Linie zu deinem Ziel. Zwei Finger zoomen. Der Knopf unten rechts schaltet auch von Hand um. Straßen und Wege zeigt die Karte nicht.')}
+        ${faq('Eigene Ziele aufs andere Handy bringen',
+          'In der Suche unten gibt „Exportieren“ deine eigenen Ziele als kleine Datei weiter, etwa per AirDrop, Nachricht oder Mail. Auf dem anderen Gerät liest „Importieren“ sie ein. Doppelte Ziele werden übersprungen.')}
+        ${faq('Ohne Netz unterwegs',
+          'Vor der Tour unter ⚙ „Umgebung offline speichern“ tippen. Dann liegen Höhen, Ziele und Ortsnamen der Gegend auf dem Gerät.',
+          'Auf dem iPhone BergFuchs über „Teilen“ → „Zum Home-Bildschirm“ hinzufügen. Sonst löscht Safari gespeicherte Daten nach sieben Tagen ohne Besuch.')}
+        ${faq('Ausprobieren ohne Berge',
+          '„Am Schreibtisch testen“ auf der Startseite zeigt acht Orte, von Garmisch bis zum Brocken, ohne Kamera und Sensoren. Den Rundgang mit Erklärungen zeigt der Film.')}
+      </section>
+
+      <section aria-labelledby="about-privacy">
+        <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
+        <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
+        ${faq('Was verlässt mein Gerät?',
+          'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau.',
+          'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
+        ${faq('Was speichert BergFuchs auf meinem Gerät?',
+          'Deine eigenen Ziele und die Korrektur der Ausrichtung, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+        ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
+          'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
+        ${faq('Hört BergFuchs mit, wenn ich diktiere?',
+          'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
+        ${faq('Welche Knöpfe führen zu anderen Diensten?',
+          'Nur Links, die du selbst antippst: Wikipedia und OpenStreetMap im Info-Blatt eines Ziels, die Quellenangaben, GitHub und E-Mail. Ab dann gelten die Regeln des jeweiligen Anbieters.',
+          '„Exportieren“ und „Messpunkt speichern“ erzeugen Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
+        <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
+      </section>
+
+      <section id="about-imprint-section" aria-labelledby="about-imprint">
+        <h3 id="about-imprint">Impressum</h3>
+        <p>Angaben gemäß § 5 DDG:<br />Günter Struck · Lönsberg 8 · 45136 Essen<br />E-Mail: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
+      </section>
+
+      <section aria-labelledby="about-sources">
+        <h3 id="about-sources">Daten und Lizenzen</h3>
+        <ul>
+          <li>Gipfel, Ziele und Ortsnamen: Wikidata (CC0); Gipfel um Garmisch: ${link('https://www.openstreetmap.org/copyright', '© OpenStreetMap-Mitwirkende')} (ODbL)</li>
+          <li>Höhen: ${link('https://mapterhorn.com/attribution', '© Mapterhorn')} und 45 Quellen, darunter die Vermessungsverwaltungen der Länder und Copernicus GLO-30</li>
+          <li>Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)</li>
+          <li>Film: ${FILM_CREDITS_HTML}</li>
+        </ul>
+        <p class="about-more"><a href="/datenschutz.html" target="_blank">Datenschutzerklärung</a> · <a href="/lizenz.html" target="_blank">Lizenz und Rechtliches</a> · ${link(SOURCE_URL, 'Quellcode')}</p>
+      </section>
+    </div>
+  </dialog>
+`;
+
+/** Opens and closes the info window; „Film ansehen“ starts the film in the same tap. */
+export function initAbout(startFilm: () => void): void {
+  const dialog = document.querySelector<HTMLDialogElement>('#about');
+  if (!dialog) return;
+  const body = dialog.querySelector<HTMLElement>('.about-body');
+  const close = (): void => {
+    if (dialog.open) dialog.close();
+  };
+  // #info-open opens at the top, [data-about] buttons (Impressum in the footer) open at their section.
+  const openAt = (sectionId?: string): void => {
+    if (!dialog.open) dialog.showModal();
+    if (!body) return;
+    body.scrollTop = 0;
+    const section = sectionId ? dialog.querySelector<HTMLElement>(`#${sectionId}`) : null;
+    if (section) body.scrollTop = section.getBoundingClientRect().top - body.getBoundingClientRect().top - 12;
+  };
+  document.querySelector('#info-open')?.addEventListener('click', () => openAt());
+  for (const button of document.querySelectorAll<HTMLElement>('[data-about]')) {
+    button.addEventListener('click', () => openAt(button.dataset.about));
+  }
+  dialog.querySelector('#about-close')?.addEventListener('click', close);
+  // A tap on the dimmed backdrop closes, a tap inside does not.
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) close();
+  });
+  dialog.querySelector('#about-film')?.addEventListener('click', () => {
+    close();
+    startFilm();
+  });
+}
