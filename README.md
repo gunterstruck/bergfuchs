@@ -240,6 +240,7 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 
 ## Dokumentation
 
+- [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md): Entscheidungsvorlage für Tourflug in 3D, Videoexport und persönliche Erinnerungsfilme (noch nicht umgesetzt)
 - [`docs/PLAN-WEITERENTWICKLUNG.md`](docs/PLAN-WEITERENTWICKLUNG.md): Plan nach 0.9 (Hell/Dunkel, Strom sparen, GPX-Touren, QR-Übergabe, Sonne, Mond und Sterne)
 - [`docs/IOS.md`](docs/IOS.md): Prüfung auf iPhone und iPad, Einschätzung zur Apple Watch
 - [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md): ruhige Anzeige, Info-Blatt, Suche und Zielführung (0.4)
