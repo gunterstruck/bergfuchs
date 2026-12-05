@@ -1,0 +1,116 @@
+/* Tours: bar under the header, sheet with profile and list, line on the start page. */
+
+.tour-bar {
+  position: absolute;
+  z-index: 6;
+  top: calc(70px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  max-width: calc(100% - 32px);
+}
+.has-target .tour-bar { top: calc(118px + env(safe-area-inset-top)); }
+.has-tour .banner { top: calc(122px + env(safe-area-inset-top)); }
+.has-target.has-tour .banner { top: calc(170px + env(safe-area-inset-top)); }
+.placing .tour-bar { display: none; }
+.tour-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #ff4d8d80;
+  border-radius: 999px;
+  background: #3a0d22e0;
+  color: #fff;
+  font-weight: 750;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(10px);
+}
+.tour-chip #tour-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-dot { flex: none; width: 12px; height: 4px; border-radius: 2px; background: #ff4d8d; box-shadow: 0 0 0 2px #07171499; }
+
+.tour-sheet h3 { margin: 18px 0 8px; font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9fb4b0; }
+.tour-profile { margin: 10px 0 4px; }
+.tour-profile svg { display: block; width: 100%; height: 110px; border-radius: 12px; background: linear-gradient(#123346, #163f39); }
+.tour-profile figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: .7rem; color: #a9bbb8; }
+.tour-profile-ahead { fill: #ff4d8d59; stroke: #ff4d8d; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.tour-profile-done { fill: #e2e8f02e; stroke: #cbd5e1; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.tour-profile-top { fill: #fff; }
+.tour-profile-you { fill: #5eead4; stroke: #071714; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tour-profile-you-line { stroke: #5eead4; stroke-width: 1.2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.tour-where { margin: 8px 0 0; font-size: .9rem; line-height: 1.45; color: #d8e6e3; }
+
+.tour-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tour-list li { display: flex; gap: 8px; align-items: stretch; }
+.tour-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid #ffffff26;
+  background: #ffffff0d;
+  color: #fff;
+  text-align: left;
+}
+.tour-pick strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+.tour-pick span { font-size: .76rem; color: #a9bbb8; font-variant-numeric: tabular-nums; }
+.tour-list li.current .tour-pick { border-color: #ff4d8d; background: #ff4d8d24; }
+.tour-list li.current .tour-pick strong::before { content: "● "; color: #ff4d8d; }
+.tour-delete {
+  flex: none;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1px solid #ffffff1f;
+  background: transparent;
+  color: #fca5a5;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.tour-load {
+  display: block;
+  width: 100%;
+  margin: 14px 0 0;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px dashed #ff4d8d99;
+  background: #ff4d8d1f;
+  color: #ffe4ee;
+  font-weight: 750;
+  font-size: .9rem;
+}
+
+/* Start page. */
+.landing-tour { width: min(410px, 100%); margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.tour-landing-load {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--teal-dark);
+  font-weight: 750;
+  font-size: .92rem;
+}
+.tour-landing-load svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.landing-tour-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid #f9a8c9;
+  background: #fff1f6;
+  color: #5b1630;
+  font-size: .86rem;
+  line-height: 1.45;
+}
+:where(.dark) .tour-landing-load { color: #5eead4; }
+:where(.dark) .landing-tour-note { background: #3a0d22; border-color: #7a2149; color: #ffe4ee; }

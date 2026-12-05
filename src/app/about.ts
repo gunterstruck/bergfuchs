@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.11';
+export const APP_VERSION = 'Prototyp 0.12';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -26,7 +26,7 @@ export const ABOUT_MARKUP = `
     <div class="about-body">
       <button type="button" class="primary about-film" id="about-film" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span> Film ansehen · 2 Minuten</button>
       <p>BergFuchs legt eine Gratlinie aus dem Höhenmodell über das Kamerabild und beschriftet die Gipfel, Türme und Burgen, die du von deinem Standort aus wirklich sehen kannst. Für ganz Deutschland, ohne Konto und ohne Werbung.</p>
-      <p class="about-note"><b>Privates, nicht-kommerzielles Projekt.</b> Nutzung auf eigene Gefahr, ohne Gewähr und ohne Haftung. BergFuchs ist <b>kein Navigations- oder Sicherheitswerkzeug</b>: Plane Touren mit Karte und Wetterbericht und verlass dich im Gelände nicht auf die App.</p>
+      <p class="about-note"><b>Privates, nicht-kommerzielles Projekt.</b> Nutzung auf eigene Gefahr, ohne Gewähr und ohne Haftung. BergFuchs ist eine <b>Orientierungshilfe, kein Sicherheitswerkzeug</b>: Plane Touren mit Karte und Wetterbericht und verlass dich im Gelände nicht allein auf die App.</p>
       <div class="about-setting" role="group" aria-labelledby="about-theme">
         <p><b id="about-theme">🎨 Darstellung</b><br /><span>Automatisch folgt dem Hell- oder Dunkelmodus deines Handys. Die Kameraansicht bleibt immer dunkel.</span></p>
         <div class="segmented">
@@ -52,7 +52,10 @@ export const ABOUT_MARKUP = `
           'Die Lupe durchsucht alle Ziele im Umkreis von 100 km. Du kannst auch über das Mikrofon deiner Tastatur sprechen, ganze Sätze und ungefähre Aussprache sind kein Problem.',
           'Tippst du einen Treffer an, zeigt ein Pfeil am Bildrand, wohin du dich drehen musst. Unter Android vibriert das Handy, sobald das Ziel im Bild ist.')}
         ${faq('Was zeigt die Karte?',
-          'Legst du das Handy flach hin, wird aus dem Kamerabild eine Reliefkarte in deiner Blickrichtung: Gelände, Ziele, Ortsnamen und die Linie zu deinem Ziel. Zwei Finger zoomen. Der Knopf unten rechts schaltet auch von Hand um. Straßen und Wege zeigt die Karte nicht.')}
+          'Legst du das Handy flach hin, wird aus dem Kamerabild eine Reliefkarte in deiner Blickrichtung: Gelände, Ziele, Ortsnamen, die Linie zu deinem Ziel und deine Tour. Zwei Finger zoomen. Der Knopf unten rechts schaltet auch von Hand um. Straßen und Wege zeigt die Karte nicht.')}
+        ${faq('Eine Tour ansehen (GPX)',
+          'Auf der Startseite „Tour aus GPX-Datei laden“ oder unterwegs oben der Knopf mit der Wegelinie. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“. Liegt BergFuchs auf dem Android-Startbildschirm, geht auch „Teilen“ → BergFuchs in der Dateien-App.',
+          'Die Reliefkarte zeigt die Tour mit Start und Ziel, das schon gelaufene Stück blasser. Die Leiste oben sagt, wie viele Kilometer und Höhenmeter noch vor dir liegen; antippen öffnet das Höhenprofil mit „Du bist hier“. BergFuchs plant keine Wege, er zeigt deine Tour in der Landschaft. Die Touren bleiben auf dem Gerät.')}
         ${faq('Eigene Ziele aufs andere Handy bringen',
           'In der Suche unten gibt „Exportieren“ deine eigenen Ziele als kleine Datei weiter, etwa per AirDrop, Nachricht oder Mail. Auf dem anderen Gerät liest „Importieren“ sie ein. Doppelte Ziele werden übersprungen.')}
         ${faq('Ohne Netz unterwegs',
@@ -72,7 +75,7 @@ export const ABOUT_MARKUP = `
           'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
-          'Deine eigenen Ziele, die Korrektur der Ausrichtung und die gewählte Darstellung (hell oder dunkel), im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung und die gewählte Darstellung (hell oder dunkel), im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
           'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',

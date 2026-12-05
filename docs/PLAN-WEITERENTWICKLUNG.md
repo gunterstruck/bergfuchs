@@ -38,6 +38,8 @@ Angeregt von der Wetter-App auf dem Samsung-Handy: Statt des statischen Symbols 
 
 ## Schritt 2: GPX-Touren ansehen (mittel bis groß)
 
+**Status:** Teil 2a umgesetzt in Prototyp 0.12: Import per Datei und Android-Teilen, mehrere Touren mit einer aktiven, Tourlinie auf der Reliefkarte mit gelaufenem Teil, Tourleiste, Höhenprofil mit „Du bist hier“, neue Wortwahl. Teil 2b folgt: Tour im Kamerabild, offline entlang der Tour, Fahrradmodus.
+
 - **Import:** per Datei, auf Android auch über „Teilen → BergFuchs“ (z. B. aus Komoot). Mehrere Touren speichern, eine ist aktiv.
 - **Reliefkarte:** Tourlinie mit Start und Ziel, eigener Standort, der zurückgelegte Teil in anderer Farbe.
 - **Kamerabild:** Die Tour liegt auf dem Gelände, verdeckte Stücke sind gestrichelt.
