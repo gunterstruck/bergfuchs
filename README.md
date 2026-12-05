@@ -62,7 +62,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
 - „So funktioniert’s“: acht kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eigene Ziele weitergibt und offline unterwegs ist.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was gespeichert wird, Diktat, Links zu anderen Diensten.
-- Impressum (§ 5 DDG), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
+- Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
 - Die beiden Rechtsseiten sind eigenständige HTML-Seiten ohne Skript. Der Service Worker liefert sie offline aus und biegt sie nicht auf die App um.
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
