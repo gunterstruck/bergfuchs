@@ -59,6 +59,13 @@ export function wikipediaUrl(title: string): string {
   return `https://de.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 }
 
+/**
+ * Weather the terrain model cannot know (haze, fog, clouds): the German weather service's page with
+ * forecast, satellite image and weather cameras. Only a link, opened by a tap, without location.
+ */
+export const WEATHER_URL = 'https://www.dwd.de/DE/wetter/wetter_node.html';
+export const WEATHER_LINK = 'Sicht und Wolken beim DWD';
+
 export function mapUrl(lat: number, lon: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lon.toFixed(5)}#map=14/${lat.toFixed(5)}/${lon.toFixed(5)}`;
 }

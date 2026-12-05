@@ -97,6 +97,10 @@ Die Wetterangabe, die für BergFuchs wirklich zählt: „Heute bis etwa 40 km Si
 - **Anzeige:** in der Startszene (Dunst oder klare Sicht im Bild) und in der Kameraansicht, z. B. ferne Gipfel blasser, wenn die Sicht nicht reicht.
 - **Entscheidung vorher:** Das ist die erste Abfrage, die BergFuchs zur Laufzeit an einen Dienst stellt, der Daten mit dem Standort berechnet. Datenschutzerklärung und Grundregeln werden dafür angepasst. Ohne Netz oder ohne Standort entfällt die Angabe einfach.
 
+**Entscheidung:** nur als Link. BergFuchs fragt kein Wetter ab, die Grundregel „Alles bleibt lokal“ bleibt, wie sie ist.
+
+**Status:** umgesetzt in Prototyp 0.19, als Link: Im Info-Blatt jedes Ziels steht unter der Sichtprüfung „Dunst, Nebel und Wolken kennt das Höhenmodell nicht“ und der Link „Sicht und Wolken beim DWD“. Er führt immer auf dieselbe Seite des Deutschen Wetterdienstes (Vorhersage, Satellitenbild, Wetterkameras), öffnet sich nur auf Tipp und nimmt weder Standort noch Ziel mit. Dazu eine Antwort im Info-Fenster („Sieht man heute die Alpen?“) und die Datenschutzerklärung. Eine Wetterangabe in der App, Dunst in der Startszene und blassere ferne Gipfel entfallen damit.
+
 ## Später, oder nur als Link
 
 - **„Route in Komoot planen“** im Info-Blatt eines Ziels, nur auf Tipp.

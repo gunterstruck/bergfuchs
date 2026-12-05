@@ -69,6 +69,8 @@
 .sight.clear{background:#0d948838;color:#ccfbf1}
 .sight.marginal{background:#5d491770;color:#ffe08a}
 .sight.blocked{background:#7f1d1d66;color:#fecaca}
+.info-weather{margin:4px 2px 8px;font-size:.78rem;line-height:1.4;color:#a9bbb8}
+.info-weather a{display:inline-block;padding:10px 0;margin:-7px 0;color:#83f1df;font-weight:750;white-space:nowrap}
 .section-figure{margin:10px 0 4px}
 .section-figure svg{display:block;width:100%;height:110px;border-radius:12px;background:linear-gradient(#123346,#163f39)}
 .section-ground{fill:#58806a;stroke:#b6d3bf;stroke-width:1;vector-effect:non-scaling-stroke}

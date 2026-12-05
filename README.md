@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.18: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.19: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -30,6 +30,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Höhe, Entfernung, Richtung und den Höhenunterschied zu dir
 - ob das Ziel frei, knapp oder gar nicht sichtbar ist, dazu einen Geländeschnitt mit der Sichtlinie
 - Links zu Wikipedia (deutscher Artikel, falls vorhanden) und OpenStreetMap
+- „Sicht und Wolken beim DWD“: Dunst, Nebel und Wolken kennt das Höhenmodell nicht. Der Link führt zur Wetterseite des Deutschen Wetterdienstes (Vorhersage, Satellitenbild, Wetterkameras). Er öffnet sich nur auf Tipp, immer dieselbe Seite, ohne Standort und ohne Ziel. BergFuchs fragt selbst kein Wetter ab.
 
 **Suche und Zielführung:** Die Lupe durchsucht alle Ziele im Umkreis von 100 km.
 - Diktieren geht über die Mikrofontaste der Tastatur. Ganze Sätze („Ich möchte gerne die Zugspitze sehen“), Klangähnlichkeit (Kölner Phonetik) und Tippfehler sind kein Problem.
@@ -128,7 +129,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Info, Datenschutz und Impressum:** Der Knopf ⓘ neben dem Film öffnet ein Info-Fenster (`src/app/about.ts`).
 - Oben: Film ansehen, kurze Beschreibung, Hinweis auf das private Projekt ohne Gewähr, Feedback über GitHub oder E-Mail.
-- „So funktioniert’s“: sechzehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, wie man sucht, eine Tour lädt, auf ihr bleibt und sie am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, wo welche Sterne stehen, wie man nachts ausrichtet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
+- „So funktioniert’s“: siebzehn kurze Antworten, etwa wie BergFuchs die Berge erkennt, was bei einer schiefen Linie hilft, ob man heute die Alpen sieht, wie man sucht, eine Tour lädt, auf ihr bleibt und sie am Rechner ansieht, wann die Sonne hinter dem Berg verschwindet, wo welche Sterne stehen, wie man nachts ausrichtet, mit dem Fahrrad fährt, Touren und Ziele per QR-Code weitergibt, offline unterwegs ist und Akku spart.
 - „🎨 Darstellung“: Automatisch (folgt dem Handy), ☀️ Hell oder 🌙 Dunkel. `public/theme-boot.js` setzt die Wahl vor dem ersten Bild, auch auf den Rechtsseiten; `src/app/theme.ts` speichert sie.
 - „Datenschutz – häufige Fragen“: was das Gerät verlässt, was in einem QR-Code oder Link steht, was gespeichert wird, Diktat, Links zu anderen Diensten.
 - Impressum (§ 5 DDG und § 18 MStV), Daten und Lizenzen, Links auf `/datenschutz.html` und `/lizenz.html`. Die Fußzeile der Startseite verlinkt Impressum, Datenschutz und Lizenz ebenfalls.
