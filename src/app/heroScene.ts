@@ -21,6 +21,9 @@ const STARS: Array<[number, number, number]> = [
   [292, 30, 0.9], [318, 82, 0.8], [338, 20, 1.3], [372, 52, 1], [392, 14, 0.8], [12, 92, 0.9], [226, 96, 0.8], [384, 98, 1.1],
 ];
 
+/** Middle of the phone screen in the final pose: the beam towards the peak starts here. */
+const PHONE = { x: 277, y: 92.9 };
+
 const RIDGE = 'M28 135Q40 125 52 119L78 93Q84 89 88 83L108 55Q114 47 120 41Q126 47 131 55L146 71Q152 75 158 81L186 109Q196 117 206 125L240 153';
 
 export const HERO_SCENE_MARKUP = `
@@ -30,10 +33,18 @@ export const HERO_SCENE_MARKUP = `
         <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="hs-sky-a" /><stop offset=".62" class="hs-sky-b" /><stop offset="1" class="hs-sky-c" />
         </linearGradient>
-        <linearGradient id="hs-beam-grad" x1="271" y1="103" x2="130" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient id="hs-beam-grad" x1="${PHONE.x}" y1="${PHONE.y}" x2="130" y2="50" gradientUnits="userSpaceOnUse">
           <stop offset="0" stop-color="#fff6c9" stop-opacity=".9" /><stop offset="1" stop-color="#fff6c9" stop-opacity="0" />
         </linearGradient>
         <radialGradient id="hs-glow"><stop offset="0" class="hs-glow-a" /><stop offset="1" class="hs-glow-b" /></radialGradient>
+        <linearGradient id="hs-jacket-grad" x1="288" y1="0" x2="312" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#2ea396" /><stop offset=".5" stop-color="#1d847b" /><stop offset="1" stop-color="#135d57" />
+        </linearGradient>
+        <linearGradient id="hs-pants-grad" x1="290" y1="0" x2="309" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#3d4c69" /><stop offset="1" stop-color="#212a3c" />
+        </linearGradient>
+        <radialGradient id="hs-lamp-grad"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9" /><stop offset="1" stop-color="#fff3b0" stop-opacity="0" /></radialGradient>
+        <radialGradient id="hs-screen-grad"><stop offset="0" stop-color="#e9fffb" stop-opacity=".75" /><stop offset="1" stop-color="#bff6ee" stop-opacity="0" /></radialGradient>
       </defs>
       <rect width="400" height="220" fill="url(#hs-sky)" />
       <g class="hs-stars">${STARS.map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:${(i * 0.37) % 3}s" />`).join('')}</g>
@@ -47,7 +58,7 @@ export const HERO_SCENE_MARKUP = `
       <path class="hs-main" d="M-20 190L28 138Q40 128 52 122L78 96Q84 92 88 86L108 58Q114 50 120 44Q126 50 131 58L146 74Q152 78 158 84L186 112Q196 120 206 128L240 156L280 190Z" />
       <path class="hs-shade" d="M120 44Q126 50 131 58L146 74Q152 78 158 84L186 112Q196 120 206 128L240 156L280 190H150L132 120L124 80Z" />
       <path class="hs-snow" d="M120 44Q126 50 131 58L137 64L131 63L126 70L121 62L115 69L110 63L104 66L108 58Q114 50 120 44Z" />
-      <polygon class="hs-beam" points="271,103 140,30 128,80" fill="url(#hs-beam-grad)" />
+      <polygon class="hs-beam" points="${PHONE.x},${PHONE.y} 140,30 128,80" fill="url(#hs-beam-grad)" />
       <path class="hs-ridge" d="${RIDGE}" pathLength="1" />
       <g class="hs-label">
         <circle class="hs-pulse" cx="120" cy="41" r="4" />
@@ -76,28 +87,69 @@ export const HERO_SCENE_MARKUP = `
         <circle class="hs-dark" cx="324.6" cy="162.4" r="1.2" /><circle class="hs-dark" cx="334.6" cy="159" r="1" />
       </g>
       <g class="hs-walker">
+        <ellipse class="hs-shadow" cx="299.5" cy="178.4" rx="14" ry="1.7" />
         <g class="hs-bob">
-          <g class="hs-leg hs-leg-back"><rect x="299" y="148" width="7" height="28" rx="3.5" class="hs-pants" /><ellipse cx="300.5" cy="176.5" rx="5.2" ry="2.7" class="hs-shoe" /></g>
-          <g class="hs-leg hs-leg-front"><rect x="292.5" y="148" width="7" height="28" rx="3.5" class="hs-pants" /><ellipse cx="294" cy="176.5" rx="5.2" ry="2.7" class="hs-shoe" /></g>
-          <rect x="305" y="118" width="13" height="28" rx="5" class="hs-pack" />
-          <path class="hs-hair" d="M300 94Q312 96 312 108Q312 118 318 124Q308 124 304 116Q300 110 300 104Z" />
-          <path class="hs-jacket" d="M288 151Q286 128 292 118Q298 112 304 114Q312 118 312 132V151Q300 155 288 151Z" />
-          <path class="hs-strap" d="M304.5 117Q302 130 303 146" />
-          <path class="hs-scarf-tail" d="M304 113Q312 117 316.5 127L311.5 128.5Q308.5 121 301 117Z" />
-          <ellipse class="hs-scarf" cx="299" cy="113.5" rx="8.4" ry="3.8" />
-          <circle class="hs-skin" cx="298" cy="103" r="10" />
-          <circle class="hs-skin" cx="288.6" cy="104" r="2.1" />
-          <circle class="hs-cheek" cx="294" cy="106.5" r="2.1" />
-          <circle class="hs-dark" cx="292.2" cy="101" r="1.2" />
-          <path class="hs-fringe" d="M289 99Q291 92 300 93V98Q294 97 289 101Z" />
-          <g class="hs-beanie"><path d="M287.5 98Q287 86 298 85Q309 86 309.5 98Z" class="hs-hat" /><rect x="287" y="95" width="23" height="4" rx="2" class="hs-hat-band" /><circle cx="298" cy="84" r="3.2" class="hs-pompom" /></g>
-          <g class="hs-cap"><path d="M288 97Q289 88 299 88Q308 89 309 97Z" class="hs-hat" /><path d="M288.5 96L279 98.5Q283.5 94 290 94Z" class="hs-hat-band" /></g>
-          <g class="hs-lamp"><circle cx="289.5" cy="94" r="5" class="hs-lamp-glow" /><circle cx="289.5" cy="94" r="1.8" class="hs-lamp-dot" /></g>
           <g class="hs-arm">
-            <rect x="291" y="119" width="6.4" height="26" rx="3.2" class="hs-sleeve" />
-            <circle cx="294.2" cy="146" r="3.2" class="hs-skin" />
-            <rect x="290.6" y="144.5" width="7.4" height="11.5" rx="1.6" class="hs-phone" />
-            <rect x="291.8" y="145.8" width="5" height="8.8" rx=".8" class="hs-screen" />
+            <path class="hs-sleeve" d="M290.3 114L275.8 110.4" />
+            <path class="hs-sleeve-light" d="M289.6 112.2L276.4 108.9" />
+            <g class="hs-forearm">
+              <path class="hs-sleeve" d="M275.8 110.4L276.9 99.6" />
+              <path class="hs-cuff" d="M276.7 101.6L276.9 99.8" />
+              <circle class="hs-screen-glow" cx="${PHONE.x}" cy="${PHONE.y}" r="9" />
+              <rect class="hs-phone" x="274.65" y="88.6" width="4.7" height="8.6" rx=".9" />
+              <rect class="hs-screen" x="275.15" y="89.2" width="3.7" height="7.4" rx=".5" />
+              <ellipse class="hs-skin" cx="277" cy="98.2" rx="1.9" ry="2.2" />
+              <ellipse class="hs-skin" cx="279.1" cy="95.6" rx=".8" ry="1.3" />
+            </g>
+          </g>
+          <g class="hs-leg hs-leg-front">
+            <path class="hs-pants" d="M290.8 139H299.7C299.9 146 299.5 152 298.9 158C298.5 164 298.5 169 298.3 174.6H293.3C292.9 169 292.4 164 292.1 158.4C291.6 151.5 290.6 145 290.8 139Z" />
+            <path class="hs-stripe" d="M291.5 141C291.4 146.5 292.3 152 292.7 158.4C293 164 293.4 169 293.8 173" />
+            <path class="hs-crease" d="M293 157.5Q295.5 158.8 297.8 157.8M293.6 166.5Q295.6 167.4 297.6 166.6" />
+            <path class="hs-pants-cuff" d="M293.3 172.8H298.3V174.8H293.4Z" />
+            <path class="hs-shoe" d="M292.9 174.2C292.6 175.3 291.3 176 289.7 176.6C288.5 177 288.6 178.5 289.8 178.5H298.7C299.3 178.5 299.5 177.6 299.2 176.4C299 175.4 298.7 174.6 298.4 174.2Z" />
+            <path class="hs-sole" d="M289.1 177.7H299.3V178.6H289.6Z" />
+          </g>
+          <g class="hs-leg hs-leg-back">
+            <path class="hs-pants hs-pants-far" d="M300 139H309C309.1 145 308.4 151.5 307.8 158.4C307.3 164 307.1 169 306.7 174.6H301.6C301.5 169 301.2 164 300.8 158C300.3 152 300 146 300 139Z" />
+            <path class="hs-stripe" d="M308.3 141C308.2 146.5 307.4 152 307.1 158.4C306.8 164 306.4 169 306.1 173" />
+            <path class="hs-crease" d="M301.8 157.8Q304.2 158.9 306.6 157.6" />
+            <path class="hs-pants-cuff" d="M301.6 172.8H306.6L306.5 174.8H301.7Z" />
+            <path class="hs-shoe" d="M301.6 174.2C301.3 175.3 300 176 298.4 176.6C297.2 177 297.3 178.5 298.5 178.5H307.4C308 178.5 308.2 177.6 307.9 176.4C307.7 175.4 307.4 174.6 307.1 174.2Z" />
+            <path class="hs-sole" d="M297.8 177.7H308V178.6H298.3Z" />
+          </g>
+          <path class="hs-neck" d="M296.8 102.5H302.4L302.8 109.2H296.4Z" />
+          <path class="hs-jacket" d="M296.5 108.2C293.5 109.2 290.5 110.4 289.3 113.2C287.9 116.6 288.2 122 288.9 127.5C289.4 131.8 290 136 290 140.4Q290 142.4 290.1 142.8Q299.6 144.5 309.6 142.6Q309.7 141.6 309.7 140.2C309.8 136 310.6 131.5 311.3 126.5C312 121 311.8 115.8 310.1 112.8C308.9 110.3 305.6 109 302.4 108.2Z" />
+          <path class="hs-jacket-hem" d="M290 140.6Q299.6 142.3 309.7 140.4L309.6 142.6Q299.6 144.5 290.1 142.8Z" />
+          <path class="hs-seam" d="M289.6 119Q300 122 311.2 118.6M292 133.5Q295 135.4 298 134.8M303.5 135.6Q306.5 136.2 309.4 134.4" />
+          <path class="hs-rim" d="M289.6 113C288.1 116.6 288.3 122 289 127.5C289.5 131.8 290.1 136 290.1 140.4" />
+          <path class="hs-hood" d="M293.9 108.2C293.4 112.6 296.1 117.4 299.8 118.3C303.5 117.4 306.1 112.6 305.6 108.2C302 106.6 297.5 106.6 293.9 108.2Z" />
+          <path class="hs-hood-inner" d="M295.4 108.5Q299.8 111.8 304.1 108.5Q299.8 107.2 295.4 108.5Z" />
+          <path class="hs-seam" d="M299.8 112.4V117.8" />
+          <path class="hs-arm-far" d="M309.2 115Q311.2 126.5 311.9 138.4" />
+          <ellipse class="hs-skin hs-hand-far" cx="311.9" cy="140.4" rx="1.6" ry="2" />
+          <ellipse class="hs-skin" cx="299.2" cy="98.8" rx="5.4" ry="6.1" />
+          <path class="hs-hair" d="M295.2 96C295 101 296.4 104.2 299.4 104.9C302.4 104.6 304.5 102.6 304.6 98.8C304.7 95.2 302.6 92.8 299.3 92.7C296.6 92.8 295.3 94 295.2 96Z" />
+          <ellipse class="hs-person-ear" cx="295.4" cy="99.9" rx="1.1" ry="1.9" />
+          <g class="hs-scarf">
+            <path class="hs-scarf-tail" d="M300.6 109.6L303.8 109.8L305.4 121.4L302.1 121.8Z" />
+            <path class="hs-scarf-band" d="M294.8 106.6Q299.5 109 304.2 106.6L304.6 109.6Q299.5 112.2 294.4 109.6Z" />
+          </g>
+          <g class="hs-beanie">
+            <path class="hs-hat" d="M293.4 98C293 92 296 89.6 299.3 89.6C302.8 89.6 305.6 92 305.2 98Z" />
+            <path class="hs-hat-band" d="M293.2 96.2Q299.3 95 305.4 96.2L305.3 98.9Q299.3 97.8 293.3 98.9Z" />
+            <circle class="hs-pompom" cx="299.5" cy="89.4" r="2.4" />
+          </g>
+          <g class="hs-cap">
+            <path class="hs-hat" d="M293.6 97.3C293.2 92.5 296.2 90.6 299.4 90.6C303 90.6 305.4 92.8 305 97.4C301.5 96.4 297.2 96.3 293.6 97.3Z" />
+            <path class="hs-cap-gap" d="M298.3 97Q299.7 94.8 301.1 97Z" />
+            <path class="hs-cap-seam" d="M299.4 90.8Q298.7 93.5 299.1 95.6" />
+            <path class="hs-hat-band" d="M294.2 96.4C291.5 96 289 96.6 287.6 97.8C290 98.4 292.6 98.2 294.6 97.6Z" />
+          </g>
+          <g class="hs-lamp">
+            <path class="hs-lamp-strap" d="M293.4 95.4Q299.3 93.2 305.2 95.6" />
+            <circle cx="293" cy="95.6" r="3.4" class="hs-lamp-glow" />
+            <circle cx="293" cy="95.6" r="1.3" class="hs-lamp-dot" />
           </g>
         </g>
       </g>

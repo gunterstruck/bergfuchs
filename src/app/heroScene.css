@@ -1,4 +1,4 @@
-/* The start scene: naive, flat illustration; intro once, then quiet loops. */
+/* The start scene: flat landscape, a hiker drawn with light and shade; intro once, then quiet loops. */
 
 .hero { padding-top: 18px; }
 .hero-scene {
@@ -14,24 +14,24 @@
   --sky-a: #9fd6ea; --sky-b: #cfeef0; --sky-c: #f3fbf6;
   --far: #b9dbd9; --mid: #8fbcb8; --main: #5f9690; --shade: #4d807b; --snow: #f7fbfa;
   --ground-base: #8cc79b; --ground-b-base: #6fb083; --cloud: #ffffff; --sun: #ffe08a; --glow: #fff3c4;
-  --info: #17324d; --info-shadow: #ffffffb3; --figure-filter: none;
+  --info: #17324d; --info-shadow: #ffffffb3; --figure-filter: none; --rim: #ffffffa6;
 }
 .hero-scene[data-phase="dawn"] {
   --sky-a: #8ea6d8; --sky-b: #e7b7c8; --sky-c: #fbd9c0;
   --far: #b9b2cf; --mid: #9a97bf; --main: #6e7aa6; --shade: #5c6893; --snow: #fbe7ea;
-  --ground-base: #94b99a; --ground-b-base: #7aa287; --sun: #ffc58a; --glow: #ffd9b0; --info: #2c3555;
+  --ground-base: #94b99a; --ground-b-base: #7aa287; --sun: #ffc58a; --glow: #ffd9b0; --info: #2c3555; --rim: #ffe1cf;
 }
 .hero-scene[data-phase="dusk"] {
   --sky-a: #5f6aa6; --sky-b: #e98f7a; --sky-c: #f8c98d;
   --far: #a487a6; --mid: #85709b; --main: #5d5a8a; --shade: #4b4877; --snow: #f8d9cf;
   --ground-base: #7e9f88; --ground-b-base: #6a8b78; --cloud: #ffd9c9; --sun: #ffb36b; --glow: #ffcf8f;
-  --info: #ffffff; --info-shadow: #3a2c5c99; --figure-filter: saturate(.9) brightness(.92);
+  --info: #ffffff; --info-shadow: #3a2c5c99; --figure-filter: saturate(.9) brightness(.92); --rim: #ffd0a8;
 }
 .hero-scene[data-phase="night"] {
   --sky-a: #0b1d33; --sky-b: #173653; --sky-c: #2a4f6a;
   --far: #2a4760; --mid: #22405a; --main: #1c3550; --shade: #162b42; --snow: #c7d6e4;
   --ground-base: #24453f; --ground-b-base: #1b3833; --cloud: #8197ad;
-  --info: #e8f1f6; --info-shadow: #00000080; --figure-filter: brightness(.72) saturate(.75);
+  --info: #e8f1f6; --info-shadow: #00000080; --figure-filter: brightness(.72) saturate(.75); --rim: #c9fbff;
 }
 .hero-scene { --ground: var(--ground-base); --ground-b: var(--ground-b-base); }
 /* Winter: frosty meadow. */
@@ -81,24 +81,46 @@
 .hs-peak-dot { fill: #fff; }
 .hs-pulse { fill: none; stroke: #fff; stroke-width: 1.2; transform-origin: 120px 41px; animation: hs-pulse 2.4s ease-out 4s infinite; opacity: 0; }
 
-/* Figures: colours, night dimming. */
+/* Figures: colours, night dimming. The hiker is seen from behind, lit from the upper left. */
 .hs-walker, .hs-fox { filter: var(--figure-filter); }
-.hs-pants { fill: #2f3e4f; }
-.hs-shoe { fill: #1f2933; }
-.hs-pack { fill: #e58a3a; }
-.hs-jacket { fill: #0f8f83; }
-.hs-sleeve { fill: #0c7d72; }
-.hs-strap { fill: none; stroke: #c46f27; stroke-width: 2.4; stroke-linecap: round; }
-.hs-scarf, .hs-scarf-tail { fill: #d65a4a; }
-.hs-skin { fill: #f2c4a2; }
-.hs-cheek { fill: #ef9b86; opacity: .55; }
-.hs-dark { fill: #2b2b2b; }
-.hs-hair, .hs-fringe { fill: #6b4636; }
+.hs-shadow { fill: #0b2a28; opacity: .2; }
+.hs-jacket { fill: url(#hs-jacket-grad); }
+.hs-jacket-hem { fill: #12544f; }
+.hs-seam { fill: none; stroke: #0f4c47; stroke-width: .45; stroke-linecap: round; opacity: .7; }
+.hs-rim { fill: none; stroke: var(--rim); stroke-width: .7; stroke-linecap: round; }
+.hs-hood { fill: #23968b; }
+.hs-hood-inner { fill: #0f4c47; }
+.hs-sleeve { fill: none; stroke: #1f897f; stroke-width: 5.2; stroke-linecap: round; }
+.hs-sleeve-light { fill: none; stroke: #5cc4b7; stroke-width: 1; stroke-linecap: round; opacity: .55; }
+.hs-cuff { fill: none; stroke: #12544f; stroke-width: 4.8; }
+.hs-arm-far { fill: none; stroke: #155e58; stroke-width: 4.8; stroke-linecap: round; }
+.hs-pants { fill: url(#hs-pants-grad); }
+.hs-pants-far { filter: brightness(.88); }
+.hs-stripe { fill: none; stroke: #e4ecf2; stroke-width: .75; stroke-linecap: round; opacity: .9; }
+.hs-pants-cuff { fill: #1b2233; }
+.hs-crease { fill: none; stroke: #151c2a; stroke-width: .4; stroke-linecap: round; opacity: .6; }
+.hs-shoe { fill: #4a3b33; }
+.hs-sole { fill: #d9d0c2; }
+.hs-neck { fill: #d9a07e; }
+.hs-skin { fill: #ecbd9b; }
+.hs-hand-far { fill: #d9a07e; }
+.hs-person-ear { fill: #e2a989; }
+.hs-hair { fill: #4a3326; }
+.hs-scarf-band, .hs-scarf-tail { fill: #c9503f; }
+.hs-scarf-tail { opacity: .95; }
 .hs-hat { fill: #e3b23c; }
 .hs-hat-band { fill: #c9952a; }
 .hs-pompom { fill: #f5e6c4; }
-.hs-phone { fill: #1f2933; }
-.hs-screen { fill: #7ff0dd; }
+.hs-cap .hs-hat { fill: #2c3747; }
+.hs-cap .hs-hat-band { fill: #222b38; }
+.hs-cap-gap { fill: #4a3326; }
+.hs-cap-seam { fill: none; stroke: #4b5a6e; stroke-width: .45; }
+.hs-phone { fill: #1b2129; }
+.hs-screen { fill: #e9fffb; }
+.hs-screen-glow { fill: url(#hs-screen-grad); opacity: .55; }
+.hero-scene[data-phase="dusk"] .hs-screen-glow { opacity: .8; }
+.hero-scene[data-phase="night"] .hs-screen-glow { opacity: 1; transform: scale(1.7); transform-box: fill-box; transform-origin: center; }
+.hs-dark { fill: #2b2b2b; }
 .hs-fur { fill: #e6833a; }
 .hs-white { fill: #fff5ea; }
 .hs-ear { fill: #c9692b; }
@@ -108,22 +130,23 @@
 .hs-cap { display: none; }
 .hero-scene[data-season="summer"] .hs-cap { display: inline; }
 .hero-scene[data-season="summer"] .hs-beanie,
-.hero-scene[data-season="summer"] .hs-scarf,
-.hero-scene[data-season="summer"] .hs-scarf-tail { display: none; }
+.hero-scene[data-season="summer"] .hs-scarf { display: none; }
 .hs-lamp { display: none; }
 .hero-scene[data-phase="night"] .hs-lamp { display: inline; }
 .hs-lamp-dot { fill: #fff3b0; }
-.hs-lamp-glow { fill: #fff3b0; opacity: .3; }
+.hs-lamp-strap { fill: none; stroke: #1b2129; stroke-width: .8; }
+.hs-lamp-glow { fill: url(#hs-lamp-grad); }
 
 /* Final pose (also the picture with reduced motion): arm raised towards the peak. */
-.hs-arm { transform-origin: 294px 120px; transform: rotate(125deg); }
-.hs-leg-front { transform-origin: 296px 149px; }
-.hs-leg-back { transform-origin: 302.5px 149px; }
+.hs-arm { transform-origin: 290.3px 114px; }
+.hs-forearm { transform-origin: 275.8px 110.4px; }
+.hs-arm-far { transform-origin: 309.2px 115px; }
+.hs-leg-front { transform-origin: 295.4px 140px; }
+.hs-leg-back { transform-origin: 304.3px 140px; }
 .hs-paw-a, .hs-paw-b { transform-box: fill-box; transform-origin: top center; }
 
 /* Quiet loops. */
-.hs-hair { transform-origin: 302px 96px; animation: hs-sway 2.8s ease-in-out infinite; }
-.hs-scarf-tail { transform-origin: 304px 114px; animation: hs-sway 2.2s ease-in-out infinite; }
+.hs-scarf-tail { transform-origin: 302.2px 110px; animation: hs-sway 2.2s ease-in-out infinite; }
 .hs-tail { transform-origin: 361px 168px; animation: hs-wag 1.4s ease-in-out infinite; }
 .hs-tail-tip { transform-origin: 361px 168px; animation: hs-wag 1.4s ease-in-out infinite; }
 .hs-cloud-1 { animation: hs-drift 70s linear -28s infinite; }
@@ -134,8 +157,11 @@
 .is-playing .hs-leg-front { animation: hs-step-a .56s ease-in-out .3s 3; }
 .is-playing .hs-leg-back { animation: hs-step-b .56s ease-in-out .3s 3; }
 .is-playing .hs-bob { animation: hs-bob .28s ease-in-out .3s 6; }
-.is-playing .hs-arm { animation: hs-raise .6s cubic-bezier(.3, .7, .4, 1) 2.15s both; }
+.is-playing .hs-arm-far { animation: hs-swing .56s ease-in-out .3s 3; }
+.is-playing .hs-arm { animation: hs-raise .65s cubic-bezier(.3, .7, .4, 1) 2.1s both; }
+.is-playing .hs-forearm { animation: hs-bend .65s cubic-bezier(.3, .7, .4, 1) 2.1s both; }
 .is-playing .hs-screen { animation: hs-screen .3s ease-out 2.7s both; }
+.is-playing .hs-screen-glow { animation: hs-glow-on .5s ease-out 2.7s backwards; }
 .is-playing .hs-beam { animation: hs-beam 1.2s ease-out 2.8s both; }
 .is-playing .hs-ridge { animation: hs-draw .8s ease-in-out 2.9s both; }
 .is-playing .hs-label { animation: hs-pop .45s cubic-bezier(.3, 1.6, .5, 1) 3.55s both; }
@@ -149,8 +175,11 @@
 @keyframes hs-step-a { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(15deg); } 75% { transform: rotate(-15deg); } }
 @keyframes hs-step-b { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
 @keyframes hs-bob { 50% { transform: translateY(-1.4px); } }
-@keyframes hs-raise { from { transform: rotate(0); } to { transform: rotate(125deg); } }
-@keyframes hs-screen { from { fill: #2b3a44; } to { fill: #7ff0dd; } }
+@keyframes hs-raise { from { transform: rotate(-107deg); } to { transform: none; } }
+@keyframes hs-bend { from { transform: rotate(-82deg); } to { transform: none; } }
+@keyframes hs-swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes hs-screen { from { fill: #2b3a44; } to { fill: #e9fffb; } }
+@keyframes hs-glow-on { from { opacity: 0; } }
 @keyframes hs-beam { 0% { opacity: 0; } 33% { opacity: .55; } 100% { opacity: .22; } }
 @keyframes hs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes hs-pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: none; } }

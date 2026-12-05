@@ -17,6 +17,20 @@ describe('start scene', () => {
     expect(HERO_SCENE_MARKUP).toContain('id="hero-info"');
   });
 
+  it('lets the beam towards the peak start at the glowing phone', () => {
+    const number = (pattern: RegExp) => (HERO_SCENE_MARKUP.match(pattern) ?? []).slice(1).map(Number);
+    const [beamX, beamY] = number(/class="hs-beam" points="([\d.]+),([\d.]+) /);
+    const [glowX, glowY] = number(/class="hs-screen-glow" cx="([\d.]+)" cy="([\d.]+)"/);
+    const [x, y, width, height] = number(/class="hs-screen" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
+    expect([glowX, glowY]).toEqual([beamX, beamY]);
+    expect(x + width / 2).toBeCloseTo(beamX, 1);
+    expect(y + height / 2).toBeCloseTo(beamY, 1);
+  });
+
+  it('has clothes for every season and a head lamp for the night', () => {
+    for (const part of ['hs-cap', 'hs-beanie', 'hs-scarf', 'hs-lamp', 'hs-fox']) expect(HERO_SCENE_MARKUP).toContain(`class="${part}"`);
+  });
+
   it('picks the sky by the height of the sun', () => {
     // 5 December 2026: sunrise about 08:10 and sunset about 16:20 local time in the middle of Germany.
     expect(scenePhase(new Date('2026-12-05T11:30:00Z'), centre.lat, centre.lon)).toBe('day');
