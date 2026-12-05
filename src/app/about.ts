@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.21';
+export const APP_VERSION = 'Prototyp 0.22';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -91,17 +91,18 @@ export const ABOUT_MARKUP = `
           'In Kamera und Karte bleibt der Bildschirm an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus. Im Energiesparmodus kann das Handy das Wachhalten verweigern, dann sagt BergFuchs Bescheid.')}
         ${faq('Ausprobieren ohne Berge',
           '„Am Schreibtisch testen“ auf der Startseite zeigt acht Orte, von Garmisch bis zum Brocken, ohne Kamera und Sensoren. Den Rundgang mit Erklärungen zeigt der Film.')}
-        ${faq('Die 3D-Landschaft (Vorschau)',
-          'Unter „Am Schreibtisch testen“ öffnet „3D-Landschaft Garmisch“ das Wettersteingebirge mit Zugspitze, Alpspitze und Wank als Landschaft, die du drehen und zoomen kannst: ziehen dreht, zwei Finger (oder Mausrad, rechte Maustaste) zoomen und verschieben. „Rundflug“ dreht langsam um den Blickpunkt, „Startansicht“ fliegt zurück.',
-          'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell, etwa 26 m Raster in der Mitte, nach außen gröber bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht, die Farben folgen nur Höhe und Steilheit. Der 3D-Teil (rund 140 KB) wird erst beim Öffnen geladen und danach gespeichert; ohne Netz geht er, wenn er einmal geöffnet war.',
-          'Es ist der erste Schritt zum Tourflug über deine eigene Tour. „Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
+        ${faq('Der Tourflug in 3D (Vorschau)',
+          'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
+          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Am Schreibtisch testen“ eine Beispieltour bei Garmisch.',
+          'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht; die Farben folgen nur Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
+          '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys. Ein Video des Flugs gibt es noch nicht.')}
       </section>
 
       <section aria-labelledby="about-privacy">
         <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
-          'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau. Speicherst du eine Tour offline oder siehst du sie dir am Rechner an, sieht er ebenso grob, durch welche Gegend sie führt; die Tour selbst bleibt auf dem Gerät.',
+          'Kamerabild, Standort und Sensordaten: nichts davon. BergFuchs lädt seine Daten (Höhen, Gipfel, Ortsnamen) stückweise für deine Umgebung, und zwar nur vom eigenen Server. Wie jeder Webserver sieht dieser dabei deine IP-Adresse und welche Stücke du abrufst, also ungefähr die Gegend, in der du bist, auf einige Kilometer genau. Speicherst du eine Tour offline, siehst du sie dir am Rechner an oder öffnest du den Tourflug, sieht er ebenso grob, durch welche Gegend sie führt; die Tour selbst bleibt auf dem Gerät.',
           'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',

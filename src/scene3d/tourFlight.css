@@ -31,7 +31,21 @@
   font-size: 1.25rem;
   box-shadow: 0 4px 14px #0003;
 }
-.flight-title { min-width: 0; padding: 6px 14px 7px; border-radius: 14px; background: #071714a6; backdrop-filter: blur(6px); }
+.flight-title { min-width: 0; flex: 0 1 auto; padding: 6px 14px 7px; border-radius: 14px; background: #071714a6; backdrop-filter: blur(6px); }
+.flight-stats-toggle {
+  pointer-events: auto;
+  flex: none;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 0;
+  background: #071714c7;
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 750;
+}
+.flight-stats-toggle[aria-pressed="true"] { background: #0d9488; }
 .flight-title p { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #83f1df; }
 .flight-title h1 { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flight-status {
@@ -61,6 +75,38 @@
 }
 .flight-foot > * { pointer-events: auto; }
 .flight-bar { display: flex; gap: 8px; }
+.flight-bar button:disabled { opacity: .55; }
+.flight-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 520px);
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: #071714a6;
+  backdrop-filter: blur(6px);
+}
+.flight-progress-row[hidden] { display: none; }
+.flight-progress { flex: 1; min-width: 0; margin: 0; accent-color: #ff4d8d; height: 28px; }
+.flight-km { flex: none; font: 700 .78rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.flight-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.flight-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -34px 0 0;
+  translate: -50% 0;
+  padding: 3px 9px 4px;
+  border-radius: 10px;
+  background: #15803d;
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #0004;
+}
+.flight-label-finish { background: #b91c1c; }
 .flight-bar button {
   min-height: 44px;
   padding: 0 16px;

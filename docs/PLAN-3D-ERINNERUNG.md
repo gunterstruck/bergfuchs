@@ -2,10 +2,10 @@
 
 Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1a umgesetzt (Prototyp 0.21).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
-**Stand der Umsetzung (0.21):**
-- **Umgesetzt, Phase 1a „Landschaft“:** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank. Sie ist unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar.
+**Stand der Umsetzung (0.22):**
+- **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
   - Gelände aus dem vorhandenen Höhenpaket im Horizont-Worker (Anfrage `grid`): in der Mitte 30-m-Gitter auf 13 × 14 km, außen gröber bis 45 km.
   - Shader mit Farben nach Höhe und Steilheit, Licht, Dunst und Himmel wie im Panorama, Erdkrümmung.
   - Freies Drehen, Zoomen und Verschieben, Ankunftsflug, Rundflug, Startansicht, Messanzeige.
@@ -15,7 +15,20 @@ Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - 27 Kacheln, rund 538.000 Punkte und 1,07 Mio. Dreiecke, etwa 26 MB Puffer.
   - Daten und Netz in unter 0,5 s bei Kacheln im Cache.
   - Nach fünfmal Öffnen und Schließen bleibt kein Canvas zurück, und der JS-Speicher bleibt gleich.
-- **Offen:** Messung auf echten Handys (zuerst Samsung Galaxy S24, iPhone noch nicht benannt) und Phase 1b (Tourlinie, Drohnenfahrt, Einstiege, Beispieltour).
+- **Umgesetzt, Phase 1b „Tourflug“ (0.22):** Die 3D-Landschaft liegt jetzt um die jeweilige Tour; die Garmisch-Landschaft aus 1a ist in der Beispieltour aufgegangen.
+  - `tourFrame`: Gitter um die Tour, Kern mindestens 13 × 13 km mit 30 m, für lange Touren größer und gröber (Grenze 600.000 Punkte), Übersicht mit Blick zu den Bergen, im Hochformat weiter weg.
+  - `drape` und `tourLine`: Linie auf der gezeichneten Oberfläche (dreiecksgenau), Band fester Bildschirmbreite, verdeckt gestrichelt, Start- und Zielmarken mit Schild.
+  - `flightPath` mit Tests: Drohnenfahrt von hinten und oben, geglättete Richtung, Neigung vor Bergen, freie Sicht, sanftes Anfahren und Bremsen, Dauer 25 bis 80 s.
+  - Steuerung: Pause/Weiter, Neustart, Übersicht, Schieber mit Kilometern; Drehen und Zoomen während und nach dem Flug.
+  - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Am Schreibtisch testen“, Adressen `#tourflug` und `#tourflug=<Tour>`.
+  - Beispieltour Partnachklamm und Graseck (6,4 km, Komoot-Export des Autors, ohne Zeitstempel und Metadaten).
+- **Gemessen für 1b in der Arbeitsumgebung (Software-Grafik):**
+  - Nachlade-Teil 558 KB (141 KB gzip). Das Hauptbundle wächst gegenüber 0.21 um 1,7 KB (0,6 KB gzip).
+  - Beispieltour: 23 Kacheln, 514.000 Punkte, 1,03 Mio. Dreiecke, Linie 950 Punkte, Flug 34 s. Eine künstliche 47-km-Fahrt: 65 Kacheln, 342.000 Punkte, Gitter 90 m, Flug 80 s.
+  - Nach fünfmal Öffnen und Schließen bleibt kein 3D-Fenster zurück, und der JS-Speicher bleibt gleich (41–42 MB).
+  - Ohne Netz geht der Tourflug für die Beispieltour und für eine eigene Tour, wenn er einmal mit Netz geöffnet war.
+- **Abweichung vom Plan:** kein Knopf im Tourblatt der Live-Ansicht. Dort laufen Kamera und Sensoren; 3D zusätzlich wäre zu viel für Akku und Speicher. Unterwegs geht es über die Startseite.
+- **Offen:** Messung auf echten Handys (zuerst Samsung Galaxy S24, iPhone noch nicht benannt).
 - **Nicht umgesetzt:** Phasen 2 bis 4.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
@@ -383,12 +396,12 @@ Das sind Schätzungen. Gemessen wird in Phase 1 (Abschnitt 7).
 **Kontextverlust:** iOS kann den WebGL-Kontext im Hintergrund verwerfen. Dann zeigt die Ansicht „Neu laden“, statt schwarz zu bleiben.
 
 **Einstieg:**
-- „🦊 Tourflug“ im Tourblatt neben „Weitergeben · QR-Code“.
-- Auf der Startseite bei den Touraktionen neben „Ansehen: Karte, Profil, Panorama“.
-- In der Tour-Ansicht.
-- Eigene Hash-Route `#tourflug`, Zurück-Taste wie bei `#ansicht`.
+- „🦊 Tourflug“ im Tourblatt neben „Weitergeben · QR-Code“. *(Umgesetzt anders: nicht im Tourblatt, siehe Stand der Umsetzung.)*
+- Auf der Startseite bei den Touraktionen neben „Ansehen: Karte, Profil, Panorama“. *(Umgesetzt als „🏔 Tourflug in 3D“.)*
+- In der Tour-Ansicht. *(Umgesetzt in der Ansicht am Rechner.)*
+- Eigene Hash-Route `#tourflug`, Zurück-Taste wie bei `#ansicht`. *(Umgesetzt, mit `#tourflug=<Tour>` für eigene Touren.)*
 
-**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2).
+**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2). *(Umgesetzt als „🏔 Tourflug Partnachklamm“ mit einer echten Tour des Autors.)*
 
 ### 6.8 Leistung messen
 
@@ -442,16 +455,16 @@ Das sind Schätzungen. Gemessen wird in Phase 1 (Abschnitt 7).
   - Steuerleiste, Einstieg im Tourblatt, auf der Startseite und in der Tour-Ansicht, Beispieltour.
   - README und Antwort im Info-Fenster.
 
-**Abnahme:**
-- [ ] Wank-Demo öffnet ohne Kamera- und Standortfreigabe.
-- [ ] Eine gespeicherte Tour lässt sich im Tourflug öffnen.
-- [ ] Die Linie liegt sichtbar auf dem Gelände, ohne Versinken oder Schweben (Browserprüfung mit Screenshots aus mehreren Blickwinkeln).
-- [ ] Die Kamera fliegt nie durchs Gelände (Test mit `flightPath` über einem künstlichen Gebirge).
-- [ ] Start, Pause und Neustart funktionieren; Drehen und Zoomen gehen während und nach dem Flug.
-- [ ] Das Hauptbundle wächst um höchstens wenige KB, Three.js steckt nur im nachgeladenen Teil.
-- [ ] Schließen gibt die Grafik-Ressourcen frei.
-- [ ] Alle bisherigen Tests grün, Build ok, die bisherigen Browserprüfungen ohne Rückschritt.
-- [ ] Leistung auf mindestens einem Android und einem iPhone gemessen (vom Nutzer, mit der Messanzeige). Ungemessenes wird als offen ausgewiesen.
+**Abnahme** (Stand 0.22; geprüft in der Arbeitsumgebung mit Software-Grafik):
+- [x] Die Demo öffnet ohne Kamera- und Standortfreigabe (Beispieltour Partnachklamm statt Wank).
+- [x] Eine gespeicherte Tour lässt sich im Tourflug öffnen (Startseite und Ansicht am Rechner).
+- [x] Die Linie liegt sichtbar auf dem Gelände, ohne Versinken oder Schweben (Screenshots aus mehreren Blickwinkeln, quer und hoch).
+- [x] Die Kamera fliegt nie durchs Gelände (Test mit `flightPath` über einem künstlichen Gebirge; zusätzlich hält die Ansicht 60 m Abstand).
+- [x] Start, Pause und Neustart funktionieren; Drehen und Zoomen gehen während und nach dem Flug.
+- [x] Das Hauptbundle wächst um höchstens wenige KB (1,7 KB), Three.js steckt nur im nachgeladenen Teil.
+- [x] Schließen gibt die Grafik-Ressourcen frei (fünfmal öffnen und schließen, Speicher gleich).
+- [x] Alle bisherigen Tests grün, Build ok, die bisherigen Browserprüfungen ohne Rückschritt.
+- [ ] Leistung auf mindestens einem Android und einem iPhone gemessen (vom Nutzer, mit der Messanzeige). **Offen:** Samsung Galaxy S24 und iPhone.
 
 ## 8. Phase 2 – Videoexport-Spike
 
@@ -695,7 +708,7 @@ Schritt für Schritt, jeweils als eigener PR.
 | HEIC | Foto lässt sich nicht öffnen | Hinweis, Geräteprüfung |
 | Browser löscht Daten | Erinnerungen weg | `persist()`, Speicheranzeige, Export als Sicherungsdatei |
 | Lizenzen in geteilten Filmen | Rechtsverstoß | Prüfung vor Phase 4, Abspann mit Quellen |
-| Fehlende Beispieltour | keine eindrucksvolle Demo | Entscheidung E2 |
+| Fehlende Beispieltour | keine eindrucksvolle Demo | Entscheidung E2 (erledigt: Partnachklamm) |
 
 ### 13.2 Bekannter Fehler unabhängig von 3D
 
@@ -706,8 +719,8 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | Nr. | Frage | Empfehlung |
 |---|---|---|
 | E1 | Three.js als 3D-Grundlage (MIT, 137 KB gzip, nur bei Bedarf geladen)? | **Ja** (umgesetzt in 1a: 136 KB gzip mit Ansicht) |
-| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(a)**, sonst (b) |
-| E3 | Name „Tourflug“ und Einstiege (Tourblatt, Startseite, Tour-Ansicht, Demo)? | **Ja**, Namen endgültig später |
+| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(a)**: Rundwanderung Partnachklamm und Graseck (umgesetzt in 1b) |
+| E3 | Name „Tourflug“ und Einstiege (Tourblatt, Startseite, Tour-Ansicht, Demo)? | **Ja**, Namen endgültig später (umgesetzt in 1b ohne Tourblatt) |
 | E4 | 3D-Teil aus dem Vorab-Cache nehmen und erst beim ersten Öffnen speichern? | **Ja** (umgesetzt in 1a) |
 | E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** (1a ist der erste) |
 | E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |

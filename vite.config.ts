@@ -68,6 +68,12 @@ export default defineConfig({
             options: { cacheName: 'bergfuchs-3d-v1', expiration: { maxEntries: 6, maxAgeSeconds: 180 * 24 * 3600 } },
           },
           {
+            // The example tour of the tour flight: kept once opened.
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/demo/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bergfuchs-demo-v1', expiration: { maxEntries: 10 } },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.startsWith('/data/pois/'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'bergfuchs-pois-v1', expiration: { maxEntries: 300 } },

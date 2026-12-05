@@ -38,6 +38,7 @@ export const DESK_MARKUP = `
       <div class="desk-actions">
         <label class="desk-pick"><span>Gespeicherte Touren</span><select id="desk-tours"></select></label>
         <button type="button" class="desk-button" id="desk-load">＋ GPX-Datei</button>
+        <button type="button" class="desk-button" id="desk-flight">🏔 Tourflug in 3D</button>
         <button type="button" class="desk-button desk-primary" id="desk-share">Aufs Handy · QR-Code</button>
       </div>
     </header>
@@ -100,6 +101,8 @@ export interface DeskHost {
   /** Opens the file picker for a GPX file. */
   loadFile(): void;
   share(tour: Tour): void;
+  /** Opens the tour flight in 3D. */
+  fly(tour: Tour): void;
   /** Back to the start page. */
   leave(): void;
 }
@@ -207,6 +210,7 @@ export class DeskView {
     byId('desk-load').addEventListener('click', () => host.loadFile());
     if (TOUCH) byId('desk-pano-click').textContent = 'Tippen';
     byId('desk-share').addEventListener('click', () => { if (this.tour) host.share(this.tour); });
+    byId('desk-flight').addEventListener('click', () => { if (this.tour) host.fly(this.tour); });
     byId<HTMLSelectElement>('desk-tours').addEventListener('change', (event) => {
       const id = (event.target as HTMLSelectElement).value;
       const tour = host.tour(id);

@@ -159,7 +159,11 @@ function cellIndex(lines: Float64Array, value: number): number {
   return lo;
 }
 
-/** Ground height under a point of the scene (bilinear in the grid cell), for keeping the camera above it. */
+/**
+ * Ground height under a point of the scene, on the drawn surface itself: each cell is split into the
+ * same two triangles as in the mesh (south-west and north-east of its diagonal), so a line laid on
+ * this height lies exactly on the landscape, neither sunk in nor floating.
+ */
 export function groundHeight(east: Float64Array, north: Float64Array, heights: Float32Array, x: number, n: number): number {
   const nx = east.length;
   const i = cellIndex(east, x);
@@ -170,5 +174,6 @@ export function groundHeight(east: Float64Array, north: Float64Array, heights: F
   const b = heights[j * nx + i + 1];
   const c = heights[(j + 1) * nx + i];
   const d = heights[(j + 1) * nx + i + 1];
-  return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+  // Triangles (a, b, c) and (b, d, c): the diagonal runs from b (south-east) to c (north-west).
+  return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
 }

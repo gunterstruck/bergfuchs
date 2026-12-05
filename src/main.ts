@@ -33,7 +33,7 @@ import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
 import { poiTilesAround } from './peaks/loadPeaks';
 import { fetchForOffline, keepStorage, offlinePlan, spotsAlong, TOUR_SPOT_SPACING, type OfflinePlan } from './app/offline';
-import type { TourGeometry } from './tour/tour';
+import { TourGeometry } from './tour/tour';
 import { cleanName, newOwnTargetId, OwnTargetStore, ownTargetToPeak, parseOwnTargets, type OwnTarget } from './peaks/ownTargets';
 import { hasShared, type SharedTarget } from './share/shareLink';
 import { TransferUi } from './share/transferUi';
@@ -125,6 +125,7 @@ const tours = new TourUi({
   shareTour: (tour) => transfer.sendTour(tour),
   scanCode: () => transfer.scan(),
   viewTour: (tour) => openDesk(tour),
+  flyTour: (tour) => void openFlight(true, tour.id),
   voiceChanged: (on) => showVoiceButton(on),
   toursChanged: (loaded, message) => {
     desk.refreshTours();
@@ -145,6 +146,7 @@ const desk = new DeskView({
   select: (id) => tours.select(id),
   loadFile: () => byId<HTMLInputElement>('tour-file').click(),
   share: (tour) => transfer.sendTour(tour),
+  fly: (tour) => void openFlight(true, tour.id),
   leave: leaveDesk,
 });
 // Passing tours and own targets on by QR code, link or file, and the scanner (src/share).
@@ -1868,26 +1870,63 @@ function leaveDesk(): void {
   else closeDesk();
 }
 
-// ---------- the 3D landscape (first stage of the tour flight) ----------
+// ---------- the tour flight in 3D ----------
 
+/** „#tourflug“ is the example tour, „#tourflug=<id>“ a saved tour. */
 const FLIGHT_HASH = '#tourflug';
 let flight: { close(): void } | null = null;
 let flightOpening = false;
 
-/** Opens the 3D landscape; three.js and the view are loaded only now. */
-async function openFlight(push = true): Promise<void> {
-  if (flight || flightOpening || state.running || desk.open) return;
-  flightOpening = true;
-  if (push && window.location.hash !== FLIGHT_HASH) history.pushState({ flight: true }, '', FLIGHT_HASH);
+function flightHash(id: string | null): string {
+  return id ? `${FLIGHT_HASH}=${encodeURIComponent(id)}` : FLIGHT_HASH;
+}
+
+/** The tour id of a flight address (null: the example tour), undefined if it is none. */
+function flightFromHash(hash: string): string | null | undefined {
+  if (hash === FLIGHT_HASH) return null;
+  if (!hash.startsWith(`${FLIGHT_HASH}=`)) return undefined;
   try {
+    return decodeURIComponent(hash.slice(FLIGHT_HASH.length + 1)) || null;
+  } catch {
+    return undefined;
+  }
+}
+
+function clearFlightHash(): void {
+  if (flightFromHash(window.location.hash) !== undefined) history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+/** Opens the tour flight (a saved tour or the example tour); three.js and the view are loaded only now. */
+async function openFlight(push = true, id: string | null = null): Promise<void> {
+  if (flight || flightOpening || state.running) return;
+  const tour = id ? tours.store.get(id) : null;
+  if (id && !tour) {
+    showToast('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.', 5_000);
+    clearFlightHash();
+    return;
+  }
+  flightOpening = true;
+  const hash = flightHash(id);
+  if (push && window.location.hash !== hash) history.pushState({ flight: true }, '', hash);
+  try {
+    if (tour) {
+      await loadStaticData();
+      const geometry = new TourGeometry(tour.points);
+      const step = Math.max(1, Math.floor(geometry.points.length / 200));
+      if (!geometry.points.some((point, i) => i % step === 0 && regionFor(state.regions, point))) {
+        showToast('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.', 7_000);
+        clearFlightHash();
+        return;
+      }
+    }
     const { openTourFlight } = await import('./scene3d/tourFlight');
     // Gone back while loading: do not open after all.
-    if (window.location.hash !== FLIGHT_HASH) return;
+    if (window.location.hash !== hash) return;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight });
+    flight = openTourFlight({ onClose: leaveFlight, tour: tour ? { name: tour.name, points: tour.points } : null });
   } catch {
-    showToast('Die 3D-Landschaft ließ sich nicht laden. Ohne Netz geht sie erst, wenn sie einmal geöffnet war.', 7_000);
-    if (window.location.hash === FLIGHT_HASH) history.replaceState(null, '', window.location.pathname + window.location.search);
+    showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
+    clearFlightHash();
   } finally {
     flightOpening = false;
   }
@@ -1896,8 +1935,9 @@ async function openFlight(push = true): Promise<void> {
 function closeFlight(): void {
   flight?.close();
   flight = null;
-  landing.hidden = false;
-  if (window.location.hash === FLIGHT_HASH) history.replaceState(null, '', window.location.pathname + window.location.search);
+  // Opened from the view on the computer: back to it, else to the start page.
+  if (!desk.open) landing.hidden = false;
+  clearFlightHash();
 }
 
 /** The back arrow: like the browser's back button where the view was opened on this page. */
@@ -2252,10 +2292,11 @@ byId('own-import').addEventListener('click', () => transfer.scan());
 window.addEventListener('hashchange', receiveFromAddress);
 window.addEventListener('popstate', () => {
   // Back and forward between the start page and the view on the computer.
-  if (desk.open && window.location.hash !== DESK_HASH) closeDesk();
+  const flightTour = flightFromHash(window.location.hash);
+  if (desk.open && window.location.hash !== DESK_HASH && flightTour === undefined) closeDesk();
   else if (!desk.open && !state.running && window.location.hash === DESK_HASH && tours.active) openDesk(tours.active);
-  if (flight && window.location.hash !== FLIGHT_HASH) closeFlight();
-  else if (!flight && window.location.hash === FLIGHT_HASH) void openFlight(false);
+  if (flight && flightTour === undefined) closeFlight();
+  else if (!flight && flightTour !== undefined) void openFlight(false, flightTour);
   if (!sheetInHistory) return;
   sheetInHistory = false;
   hideSheets();
@@ -2363,10 +2404,11 @@ if (window.location.hash === DESK_HASH) {
   } else history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
-// Reloaded in the 3D landscape: open it again.
-if (window.location.hash === FLIGHT_HASH) {
-  history.replaceState({ flight: true }, '', FLIGHT_HASH);
-  void openFlight(false);
+// Reloaded in the tour flight: open it again.
+const reloadedFlight = flightFromHash(window.location.hash);
+if (reloadedFlight !== undefined) {
+  history.replaceState({ flight: true }, '', window.location.hash);
+  void openFlight(false, reloadedFlight);
 }
 byId('flight-demo').addEventListener('click', () => void openFlight());
 

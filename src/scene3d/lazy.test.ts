@@ -31,8 +31,8 @@ describe('3D landscape stays out of the app until it is opened', () => {
     expect(main.text).toContain("import('./scene3d/tourFlight')");
   });
 
-  it('is offered under the desk demo and explained in the info window', () => {
+  it('is offered under the desk demo, for loaded tours, and explained in the info window', () => {
     expect(APP_MARKUP).toContain('id="flight-demo"');
-    expect(ABOUT_MARKUP).toContain('Die 3D-Landschaft (Vorschau)');
+    expect(ABOUT_MARKUP).toContain('Der Tourflug in 3D (Vorschau)');
   });
 });
