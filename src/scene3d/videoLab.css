@@ -1,0 +1,64 @@
+/* The video lab: a plain page over the app, scrolls on its own. */
+.vlab {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow-y: auto;
+  background: #f3f7f8;
+  color: var(--ink);
+  -webkit-overflow-scrolling: touch;
+}
+.vlab-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+  background: #ffffffe6;
+  border-bottom: 1px solid #dfe7ea;
+  backdrop-filter: blur(12px);
+}
+.vlab-head p { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--teal-dark); }
+.vlab-head h1 { margin: 0; font-size: 1.2rem; }
+.vlab-back { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #d6e0e3; background: #fff; color: var(--ink); font-size: 1.2rem; }
+.vlab-body { width: min(640px, 100%); margin: 0 auto; padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.vlab-intro { margin: 4px 2px 14px; color: var(--muted); line-height: 1.5; }
+.vlab-card { margin-bottom: 14px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid #dfe7ea; box-shadow: 0 4px 16px #0f2b2a0d; }
+.vlab-card h2 { margin: 0 0 10px; font-size: 1.02rem; }
+.vlab-caps, .vlab-result dl { display: grid; gap: 6px; margin: 0; }
+.vlab-caps div, .vlab-result dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 10px; background: #f3f7f8; font-size: .85rem; }
+.vlab-caps dt, .vlab-result dt { color: var(--muted); }
+.vlab-caps dd, .vlab-result dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.vlab-length { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; border: 0; }
+.vlab-length legend { width: 100%; margin-bottom: 4px; font-size: .78rem; font-weight: 800; color: var(--muted); }
+.vlab-length label, .vlab-check { display: flex; align-items: center; gap: 7px; font-size: .92rem; }
+.vlab-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.vlab-actions button, .vlab-cancel {
+  flex: 1 1 180px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 23px;
+  border: 0;
+  background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+  color: #fff;
+  font-weight: 800;
+}
+.vlab-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.vlab-hint, .vlab-small { margin: 10px 0 0; font-size: .8rem; line-height: 1.45; color: var(--muted); }
+.vlab-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.vlab-progress progress { flex: 1 1 100%; height: 10px; accent-color: var(--teal); }
+.vlab-progress-text { flex: 1; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vlab-cancel { flex: none; min-height: 38px; background: #64748b; }
+.vlab-result video { display: block; width: auto; max-width: 100%; max-height: 62vh; margin: 0 auto 12px; border-radius: 12px; background: #000; aspect-ratio: 9 / 16; }
+.vlab-error { border-color: #f0b4ae; background: #fff6f5; }
+.vlab-error p { margin: 0; font-size: .85rem; overflow-wrap: anywhere; }
+.vlab-report { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid #d6e0e3; background: #f8fafc; color: inherit; font: 600 .74rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+:where(.dark) .vlab { background: #0b151c; }
+:where(.dark) .vlab-head { background: #101f27e6; border-color: #273840; }
+:where(.dark) .vlab-back { background: #15262e; border-color: #2e4249; color: #f3f7f7; }
+:where(.dark) .vlab-card { background: #12222a; border-color: #273840; box-shadow: none; }
+:where(.dark) .vlab-caps div, :where(.dark) .vlab-result dl div { background: #182c35; }
+:where(.dark) .vlab-error { background: #2c1717; border-color: #6b2b26; }
+:where(.dark) .vlab-report { background: #0f1c23; border-color: #2e4249; }

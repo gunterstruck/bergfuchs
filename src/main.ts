@@ -2412,6 +2412,30 @@ if (reloadedFlight !== undefined) {
 }
 byId('flight-demo').addEventListener('click', () => void openFlight());
 
+// The video lab (/?labor=video): a test page for real devices, not in the menu; loaded only then.
+let videoLab: { close(): void } | null = null;
+
+async function openVideoLabPage(): Promise<void> {
+  try {
+    const { openVideoLab } = await import('./scene3d/videoLab');
+    landing.hidden = true;
+    videoLab = openVideoLab({ onClose: closeVideoLab });
+  } catch {
+    showToast('Das Videolabor ließ sich nicht laden. Ohne Netz geht es erst, wenn es einmal geöffnet war.', 7_000);
+  }
+}
+
+function closeVideoLab(): void {
+  videoLab?.close();
+  videoLab = null;
+  landing.hidden = false;
+  const rest = new URLSearchParams(window.location.search);
+  rest.delete('labor');
+  history.replaceState(null, '', window.location.pathname + (rest.size ? `?${rest}` : '') + window.location.hash);
+}
+
+if (params.get('labor') === 'video') void openVideoLabPage();
+
 const demoParam = params.get('demo');
 if (demoParam) void start(demoSpot(demoParam));
 registerSW({ immediate: true });

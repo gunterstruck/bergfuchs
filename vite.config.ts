@@ -3,7 +3,19 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   // three.js for the 3D landscape is one lazy chunk of some 540 KB (136 KB packed), loaded only when it is opened.
-  build: { chunkSizeWarningLimit: 600 },
+  build: {
+    chunkSizeWarningLimit: 600,
+    rolldownOptions: {
+      output: {
+        // Everything with three.js in it (tour flight, video lab) is named scene3d-…: left out of
+        // the precache below and cached only when it is first opened.
+        chunkFileNames: (chunk) =>
+          chunk.moduleIds.some((id) => /[\\/]node_modules[\\/]three[\\/]|[\\/]src[\\/]scene3d[\\/]/.test(id))
+            ? 'assets/scene3d-[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
+  },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
@@ -44,7 +56,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,json}', 'audio/kurs/*.mp3'],
         // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
         // The 3D landscape (three.js, some hundred KB) only for those who open it: cached then, not at install.
-        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**', 'assets/tourFlight-*'],
+        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**', 'assets/scene3d-*', 'assets/tourFlight-*', 'assets/videoLab-*'],
         // The legal pages and the license texts are pages of their own, never the app shell.
         navigateFallbackDenylist: [/^\/(datenschutz|lizenz)(\.html)?$/, /^\/lizenzen-software\.txt$/],
         runtimeCaching: [
@@ -63,9 +75,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/assets/tourFlight-'),
+            urlPattern: ({ url }) => /^\/assets\/(scene3d|tourFlight|videoLab)-/.test(url.pathname),
             handler: 'CacheFirst',
-            options: { cacheName: 'bergfuchs-3d-v1', expiration: { maxEntries: 6, maxAgeSeconds: 180 * 24 * 3600 } },
+            options: { cacheName: 'bergfuchs-3d-v1', expiration: { maxEntries: 12, maxAgeSeconds: 180 * 24 * 3600 } },
           },
           {
             // The example tour of the tour flight: kept once opened.

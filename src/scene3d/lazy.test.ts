@@ -29,6 +29,14 @@ describe('3D landscape stays out of the app until it is opened', () => {
     }
     const main = files.find((file) => file.path === 'main.ts')!;
     expect(main.text).toContain("import('./scene3d/tourFlight')");
+    expect(main.text).toContain("import('./scene3d/videoLab')");
+  });
+
+  it('opens the video lab only by its address, not from the menu', () => {
+    const main = files.find((file) => file.path === 'main.ts')!;
+    expect(main.text).toContain("params.get('labor') === 'video'");
+    expect(APP_MARKUP).not.toContain('labor=video');
+    expect(ABOUT_MARKUP).not.toContain('labor=video');
   });
 
   it('is offered under the desk demo, for loaded tours, and explained in the info window', () => {

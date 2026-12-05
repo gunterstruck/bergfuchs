@@ -2,7 +2,7 @@
 
 Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Messung auf Handys offen.** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -28,8 +28,9 @@ Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Nach fünfmal Öffnen und Schließen bleibt kein 3D-Fenster zurück, und der JS-Speicher bleibt gleich (41–42 MB).
   - Ohne Netz geht der Tourflug für die Beispieltour und für eine eigene Tour, wenn er einmal mit Netz geöffnet war.
 - **Abweichung vom Plan:** kein Knopf im Tourblatt der Live-Ansicht. Dort laufen Kamera und Sensoren; 3D zusätzlich wäre zu viel für Akku und Speicher. Unterwegs geht es über die Startseite.
-- **Offen:** Messung auf echten Handys (zuerst Samsung Galaxy S24, iPhone noch nicht benannt).
-- **Nicht umgesetzt:** Phasen 2 bis 4.
+- **Phase 1 auf Geräten:** Der Nutzer hat den Tourflug mit Musik und Abspann (0.23) auf dem Samsung Galaxy S24 und einem iPhone ausprobiert: läuft. Bildraten und Speicher sind dort nicht gemessen.
+- **Gebaut, Phase 2 „Videoexport-Spike“ (0.24):** das Videolabor unter `/?labor=video` (Abschnitt 8, Ergebnisse in 8.5). Offen ist die Prüfmatrix auf echten Handys.
+- **Nicht umgesetzt:** Phasen 3 und 4, ein Videoexport für eigene Touren.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -210,7 +211,7 @@ Die bisherigen Demos („Am Schreibtisch testen“) sind Standorte ohne Tour. Ec
   - Lokale Geräuschanalyse, keine Musikerzeugung.
   - Gutes Vorbild für Phase 4: IndexedDB über die kleine Bibliothek `idb` mit Schema-Migrationen und Tests (`src/data/db.ts`, `dbMigration.test.ts`).
   - Teilen von Dateien als gewöhnliche Formate, „damit der Empfänger weder SoundFuchs noch ein Spezialformat braucht“.
-  - Dort dokumentiert: Manche WebKit-Versionen werfen bei `navigator.canShare({ files })` einen Fehler, statt `false` zu liefern. BergFuchs' `shareOrDownload` fängt das bisher nicht ab (Abschnitt 13.2).
+  - Dort dokumentiert: Manche WebKit-Versionen werfen bei `navigator.canShare({ files })` einen Fehler, statt `false` zu liefern. BergFuchs' `shareOrDownload` fing das nicht ab (Abschnitt 13.2; abgesichert in 0.24).
 - **TourFuchs** (MIT): Thorsten-Stimme und Sprechblasen-Demos, dasselbe Muster wie der BergFuchs-Produktfilm.
 - **SoundPointer:** AR-Richtungsreferenz aus Geräteorientierung (Quaternion). BergFuchs hat dafür eigene, ausgereiftere Sensorik. Für den Tourflug gibt es nichts zu übernehmen.
 
@@ -507,7 +508,7 @@ Größen gemessen in diesem Repository:
   - Gerendert wird genau in 720 × 1280 mit Pixelverhältnis 1 und Kantenglättung.
   - Die Bitrate wird im Versuch abgestimmt und mit eigenen Augen auf dem Handy beurteilt.
 
-### 8.4 Testoberfläche für echte Geräte
+### 8.4 Testoberfläche für echte Geräte (umgesetzt in 0.24)
 
 Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gibt es das „Videolabor“, erreichbar über `/?labor=video` und nicht im normalen Menü. Mit ihm kann der Nutzer die Versuche selbst machen.
 
@@ -531,11 +532,43 @@ Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gi
 | iPhone Safari, Browser | offen | offen | offen | offen |
 | iPhone, Home-Bildschirm-App | offen | offen | offen | offen |
 | Desktop Chrome / Firefox / Safari | offen | offen | – | – |
-| Headless-Chromium der Arbeitsumgebung (automatisiert) | wird im Spike gemessen | wird im Spike gemessen | – | – |
+| Headless-Chromium der Arbeitsumgebung (automatisiert) | **geht** (H.264 + Opus, kein AAC) | **geht**, aber Bilder fehlen (Software-Grafik) | nicht angeboten | – |
 
 **Hinweise zur Prüfmatrix:**
 - Die automatisierte Prüfung zeigt nur, ob die APIs da sind und ob eine gültige Datei entsteht (`ffprobe`). Das Playwright-Chromium hat womöglich keine H.264-/AAC-Encoder. Ein Fehlschlag dort sagt also nichts über Handys.
 - Ob WhatsApp ein geteiltes Video direkt als Status anbietet, hängt von Plattform und App-Version ab. Das lässt sich nur auf Geräten prüfen. Der normale Dateiexport bleibt immer verfügbar.
+
+### 8.5 Was gebaut ist und was der Versuch bisher zeigt (0.24)
+
+**Gebaut:**
+- `src/video/mp4.ts`: eigener MP4-Schreiber, wie in E6 empfohlen. Eine H.264-Spur (`avcC`) und höchstens eine Tonspur, AAC (`esds`) oder Opus (`dOps`). Das Inhaltsverzeichnis `moov` steht vorn, Video und Ton liegen in Halbsekunden-Stücken abwechselnd. Bei B-Frames schreibt er `ctts`. Zeit 0, keine `udta`/`meta`-Felder, neutrale Namen der Spuren.
+- Tests mit echten Proben aus WebCodecs (H.264, Opus) und ffmpeg (AAC): Aufbau, Zeiger auf jede Probe, Schlüsselbilder, Dauer, keine Metadaten. Wo vorhanden, lesen ffprobe und ffmpeg die Dateien und dekodieren sie fehlerfrei.
+- `src/scene3d/flightWorld.ts`: Der Aufbau der Szene ist aus dem Tourflug gelöst. Tourflug und Video zeichnen dieselbe Welt mit derselben Kamerafunktion (`cameraAt`). Die Bilder des Tourflugs sind danach pixelgleich mit vorher.
+- `src/scene3d/flightClip.ts`: die Bilder fürs Video, 720 × 1280. Linie und Marken sind so groß wie auf einem Handy mit 360 CSS-Pixeln Breite. Am Anfang stehen Tourname und „Tourflug · Testvideo“ im Bild, in den letzten Sekunden die Quellen.
+- Weg A (`src/video/encode.ts`): Bild für Bild mit t = i/30, höchstens drei Bilder warten beim Encoder. Musik mit OfflineAudioContext gemischt, Ton als AAC, sonst Opus.
+- Weg B (`src/video/record.ts`): `canvas.captureStream(30)` mit MediaRecorder in Echtzeit, Musik über einen MediaStreamDestination-Knoten. Die Dateiendung folgt dem gemeldeten Format: MP4, WebM oder Matroska.
+- `src/scene3d/videoLab.ts`: das Videolabor wie in 8.4. Dazu „Angaben in der Datei“ (Erstellungszeit, Zusatzfelder) und die Prüfung, ob der eigene Abspieler die Datei spielt.
+- 13.2 erledigt: `navigator.canShare` steht in `try/catch` (`src/app/shareFile.ts`).
+- Bündel: Alle Dateien mit three.js heißen jetzt `scene3d-*` und bleiben aus dem Vorab-Cache. Das Hauptbündel wächst um 0,9 KB.
+
+**Gemessen in der Arbeitsumgebung (Headless-Chromium 158, Software-Grafik, kein Handy):**
+
+| | Weg A, 5 s | Weg A, ganzer Flug | Weg B, 5 s | Weg B, ganzer Flug |
+|---|---|---|---|---|
+| Format | MP4, H.264 Baseline 3.1, Opus | dasselbe | MP4 (fragmentiert), H.264, Opus | dasselbe |
+| Größe | 2,5 MB (4,2 Mbit/s) | 19,9 MB (4,9 Mbit/s) | 0,5 MB | 3,2 MB |
+| Bilder | 150 von 150 | 1029 von 1029 | 44 von 150 | 266 von 1029 |
+| Rechenzeit | 9,4 s (1,9 × Videolänge) | 64,5 s (1,9 ×) | Echtzeit | Echtzeit |
+| Angaben in der Datei | keine | keine | **Erstellungszeit** | **Erstellungszeit** |
+| ffprobe/ffmpeg | fehlerfrei | fehlerfrei | fehlerfrei | fehlerfrei |
+
+**Erkenntnisse bisher:**
+1. Weg A liefert die vollständige, gleichmäßige Datei, auch wenn das Gerät langsamer rechnet als Echtzeit. Weg B verliert unter Last Bilder.
+2. Weg B schreibt in Chrome die Erstellungszeit in die Datei. Das widerspricht Abschnitt 11.3. Für einen echten Export kommt Weg B nur infrage, wenn die Zeit danach entfernt wird, sonst nur Weg A.
+3. Dieses Chromium hat keinen AAC-Encoder. Ob Android-Chrome und Safari AAC kodieren, zeigt erst das Gerät. Mit Opus im MP4 spielen manche Abspieler und Messenger nicht. Das ist auf Geräten zu prüfen, vor allem WhatsApp.
+4. Der gemessene JS-Speicher steigt kaum (13,6 auf 14,5 MB). Die kodierten Daten liegen in Puffern, die Chrome dort nicht mitzählt. Sie sind so groß wie die Datei, beim ganzen Flug also rund 20 MB, und kommen beim Speichern noch einmal als Datei hinzu.
+
+**Offen (auf Geräten, mit dem Labor):** die ganze Prüfmatrix in 8.4, vor allem AAC, Hardware-Encoder, Rechenzeit, Teilen und WhatsApp-Status, jeweils auf dem S24 und einem iPhone, im Browser und als installierte App.
 
 ## 9. Phase 3 – Der erste persönliche Erinnerungsmoment
 
@@ -712,7 +745,7 @@ Schritt für Schritt, jeweils als eigener PR.
 
 ### 13.2 Bekannter Fehler unabhängig von 3D
 
-Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })` ohne Fehlerbehandlung auf. Laut den Erfahrungen in SoundFuchs werfen manche WebKit-Versionen dabei einen Fehler. Das betrifft heute schon das Teilen von GPX-Dateien. Die Absicherung ist eine Zeile und kann mit Phase 1 oder 2 kommen.
+Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })` ohne Fehlerbehandlung auf. Laut den Erfahrungen in SoundFuchs werfen manche WebKit-Versionen dabei einen Fehler. Das betrifft heute schon das Teilen von GPX-Dateien. Die Absicherung ist eine Zeile. **Erledigt in 0.24:** `canShareFiles` fängt den Fehler ab und bietet dann den Download an.
 
 ## 14. Offene Fragen und Entscheidungen
 
@@ -734,7 +767,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 |---|---|---|
 | 1a | 3D-Landschaft der Demo-Region, frei drehbar | E1, E4, E5 |
 | 1b | Tourflug mit pinker Linie, Drohnenfahrt, Steuerung, Einstiege | E2, E3 |
-| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt | E6, E8 |
+| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor gebaut in 0.24, Geräte offen) | E6, E8 |
 | 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ | E7, überzeugendes 1b |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |
