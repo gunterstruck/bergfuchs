@@ -122,24 +122,36 @@ Bis Version 0.25 lag hier `demo/partnachklamm-graseck.gpx`, ein GPX-Export einer
 
 ## `landscape/`
 
-Die Landschaft im Tourflug („Mit Landschaft“): Landbedeckung, Gewässer, Wege, Bahnen, Brücken und Häuser. Erzeugt mit `scripts/build_landscape.py`, Stand 6. Dezember 2026. Derzeit nur für die Gegend der Beispieltour (Version 0.31, ein Versuch); Touren in anderen Gegenden zeigen nur das Relief.
+Die Landschaft im Tourflug („Mit Landschaft“), seit Version 0.33 für ganz Deutschland. Erzeugt mit `scripts/build_landscape_de.py` (ganz Deutschland, in Zellen) und `scripts/build_landscape.py` (ein Gebiet mit allen Details), Stand 6. Dezember 2026.
 
-- `manifest.json`: Format `bergfuchs-landscape-v1`, Bauzeitpunkt, Landbedeckung (Zoom, URL-Muster, Bounding Box, Liste der Kacheln, Klassen), die Gebiete mit Details (Bounding Box, Datei, Stand) und die Quellen. Die App lädt es bei jedem Tourflug (4 KB) und holt die übrigen Dateien nur, wenn die Tour in ihr Gebiet fällt.
-- `landcover/13/{x}/{y}.png`: Landbedeckung als Kacheln in Web Mercator, Zoom 13 (etwa 13 m pro Pixel bei Garmisch), 256 × 256, 8-Bit-Grau. Jeder Grauwert ist eine Klasse von ESA WorldCover: 10 Wald, 20 Gebüsch, 30 Grasland, 40 Acker, 50 bebaut, 60 kahl oder spärlich bewachsen (Fels, Geröll), 70 Schnee und Eis, 80 Wasser, 90 Feuchtgebiet, 95 Mangroven, 100 Moose und Flechten; 0 heißt keine Angabe. 72 Kacheln über 10,96–11,28° O und 47,364–47,58° N (etwa 24 × 24 km um die Beispieltour), zusammen 316 KB. Die Farben legt die App fest (`src/flight/landscapeData.ts`).
-- `osm/partnachklamm.json`: Details aus OpenStreetMap über 11,079–11,159° O und 47,438–47,505° N (Beispieltour und 2,5 km Rand, mit Partenkirchen): 175 Bach- und Flussläufe, 39 Wasserflächen, 3 470 Straßen und Wege, 54 Bahnstrecken, 118 Brücken, 6 805 Gebäude. 733 KB, gepackt etwa 280 KB. Koordinaten in Millionstel Grad ab der Südwestecke (`origin`), als Differenzen. Je Gebäude die Höhe in Metern (aus `height` oder `building:levels`, sonst nach Art geschätzt) und eine Art (0 Haus, 1 Kirche, 2 Hütte oder Scheune, 3 Gewerbe). Ohne Namen der Mitwirkenden, Zeitstempel, IDs und andere Merkmale.
+Die Zellen sind die Web-Mercator-Kacheln von Zoom 10 (bei 50° Breite etwa 25 × 25 km) unter dem Höhenpaket `terrain/de` (sein feinstes Gebiet: Deutschland mit 20 km Rand), 801 Zellen mit Landbedeckung, davon 716 mit Grunddaten aus OpenStreetMap (die übrigen liegen ganz im Ausland oder auf dem Meer). Die App holt nur die Zellen um die Tour, für eine kurze Tour meist zwei bis vier.
+
+- `manifest.json`: Format `bergfuchs-landscape-v2`, Bauzeitpunkt, Landbedeckung (URL-Muster, Zoom der Zellen und der Pixel, Größe, Zellen als Zeilen von Läufen `{"y": [[x0, x1], …]}`, Klassen), die Ebenen der Details (bisher eine: `base`, mit Zellen, Inhalt und Stand), die Gebiete mit allen Details (Bounding Box, Datei, Stand) und die Quellen. Die App lädt es bei jedem Tourflug (6 KB) und holt die übrigen Dateien nur, wenn die Tour in ihr Gebiet fällt.
+- `landcover/10/{x}/{y}.webp`: Landbedeckung je Zelle als ein Bild von 2048 × 2048 Pixeln, die Pixel von Zoom 13 (etwa 12 m bei 50° Breite), verlustfreies WebP, der Grauwert ist die Klasse von ESA WorldCover: 10 Wald, 20 Gebüsch, 30 Grasland, 40 Acker, 50 bebaut, 60 kahl oder spärlich bewachsen (Fels, Geröll), 70 Schnee und Eis, 80 Wasser, 90 Feuchtgebiet, 95 Mangroven, 100 Moose und Flechten; 0 heißt keine Angabe (offenes Meer). Zusammen 146 MB, je Zelle meist 150–250 KB (höchstens 343 KB). Die Farben legt die App fest (`src/flight/landscapeData.ts`).
+- `osm/base/10/{x}/{y}.det`: die Grunddaten aus OpenStreetMap je Zelle: Flüsse, Bäche und Kanäle, Seen und breite Flüsse als Flächen, Hauptstraßen (Autobahn bis Kreisstraße), Bahnstrecken (auch Straßenbahn), alle Brücken (auch von Wegen und Pfaden) und markante Gebäude (Kirchen, Kapellen, Moscheen, Synagogen, Burgen und Schlösser, Türme, Berghütten, Wind- und Wassermühlen) mit Grundriss und Höhe. Ohne Tunnel und Unterirdisches, ohne Namen, Kennungen, Zeitstempel und Mitwirkende. Zusammen 48 MB, je Zelle meist um 60 KB (höchstens 292 KB, im Ruhrgebiet); darin 553 000 Gewässerlinien, 472 000 Seen und Flussflächen, 1,42 Millionen Stücke Hauptstraße, 233 000 Stücke Bahn, 359 000 Brücken und 100 000 markante Gebäude. Kompaktes Binärformat, mit gzip gepackt: Koordinaten in 1/100 000 Grad ab der Südwestecke der Zelle, als Differenzen in Varints, Linien mit 1,5 m Toleranz vereinfacht (Gebäude 0,4 m); Linien und Seen sind an den Zellgrenzen mit etwa 50 m Überstand geschnitten, Brücken und Gebäude liegen ganz in der Zelle ihrer Mitte. Das Format steht in `scripts/build_landscape_de.py`; die App liest es in `decodeCell` (`src/flight/landscapeData.ts`) und überspringt Abschnitte, die sie nicht kennt.
+- `osm/partnachklamm.json`: alle Details aus OpenStreetMap über 11,079–11,159° O und 47,438–47,505° N (Beispieltour und 2,5 km Rand, mit Partenkirchen): 175 Bach- und Flussläufe, 39 Wasserflächen, 3 470 Straßen und Wege, 54 Bahnstrecken, 118 Brücken, 6 805 Gebäude. 733 KB, gepackt etwa 280 KB. Koordinaten in Millionstel Grad ab der Südwestecke (`origin`), als Differenzen. Je Gebäude die Höhe in Metern (aus `height` oder `building:levels`, sonst nach Art geschätzt) und eine Art (0 Haus, 1 Kirche, 2 Hütte oder Scheune, 3 Gewerbe). Ohne Namen der Mitwirkenden, Zeitstempel, IDs und andere Merkmale.
+
+Was fehlt und warum: Straßen in Orten, Feld- und Waldwege, Pfade und alle übrigen Gebäude kämen für ganz Deutschland auf weit über ein Gigabyte (gemessen an Göttingen, Leipzig und dem Schwarzwald: zusammen etwa 2,8 KB je km² gegenüber 0,2 KB für die Grunddaten) und passen so nicht in dieses Repository und auf den Server. Sie können später als eigene Ebenen dazukommen (`osm/{ebene}/…`, im Manifest unter `details`), ohne die bestehenden Dateien neu zu schreiben. Am Rand Deutschlands enden die Grunddaten an der Grenze des OpenStreetMap-Auszugs, die Landbedeckung reicht 20 km darüber hinaus.
 
 Quellen:
 
-1. Landbedeckung: ESA WorldCover 10 m 2021 v200 (© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium), Lizenz CC BY 4.0. Gelesen aus der Kachel `ESA_WorldCover_10m_2021_v200_N45E009_Map.tif` (https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/), Wert des nächsten Pixels je Kachelpixel.
-2. Details: © OpenStreetMap-Mitwirkende, ODbL 1.0 (https://www.openstreetmap.org/copyright), einmal über die OSM-API in neun Ausschnitten geladen (`api/0.6/map`, 6. Dezember 2026). Der Auszug steht ebenfalls unter ODbL.
+1. Landbedeckung: ESA WorldCover 10 m 2021 v200 (© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium), Lizenz CC BY 4.0. Gelesen aus den 16 Kacheln `ESA_WorldCover_10m_2021_v200_N{45,48,51,54}E{003,…,015}_Map.tif` (https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/), Wert des nächsten Pixels je Zellpixel.
+2. Grunddaten: © OpenStreetMap-Mitwirkende, ODbL 1.0 (https://www.openstreetmap.org/copyright), aus dem Deutschland-Auszug von download.openstreetmap.fr, Stand 5. Dezember 2026 (`germany-latest.osm.pbf`), einmal geladen und mit osmium-tool auf das Gezeichnete gefiltert. Der Auszug steht ebenfalls unter ODbL.
+3. Gebiet Partnachklamm: © OpenStreetMap-Mitwirkende, ODbL 1.0, einmal über die OSM-API in neun Ausschnitten geladen (`api/0.6/map`, 6. Dezember 2026).
 
-Neu bauen (Eingaben vorher einmal laden):
+Neu bauen (Eingaben vorher einmal laden; die Befehle für den Filter stehen in `scripts/build_landscape_de.py`):
 
 ```
-python3 -I scripts/build_landscape.py --worldcover ESA_WorldCover_10m_2021_v200_N45E009_Map.tif \
-  --osm cell_*.osm --area partnachklamm --area-name "Partnachklamm und Garmisch-Partenkirchen" \
-  --osm-bbox 11.079,47.438,11.159,47.505 --cover-bbox 10.96,47.364,11.28,47.58 --out public/data/landscape
+python3 -I scripts/build_landscape_de.py landcover --terrain public/data/terrain/de/manifest.json \
+  --worldcover ESA_WorldCover_10m_2021_v200_*_Map.tif --out public/data/landscape
+python3 -I scripts/build_landscape_de.py details --terrain public/data/terrain/de/manifest.json \
+  --osm de-filtered.osm.pbf --out public/data/landscape
+python3 -I scripts/build_landscape_de.py manifest --osm-date 2026-12-05 --out public/data/landscape
+python3 -I scripts/build_landscape.py --osm cell_*.osm --area partnachklamm \
+  --area-name "Partnachklamm und Garmisch-Partenkirchen" --osm-bbox 11.079,47.438,11.159,47.505 --out public/data/landscape
 ```
+
+Braucht Python mit numpy, Pillow (mit WebP), pyosmium und shapely. Landbedeckung etwa 5 Minuten mit drei Prozessen, Grunddaten etwa 7 Minuten.
 
 Der Service Worker lädt diese Dateien nicht bei der Installation, sondern hält sie nach dem ersten Tourflug dort bereit.
 

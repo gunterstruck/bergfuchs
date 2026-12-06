@@ -1,23 +1,28 @@
 /**
  * "Als Video": the tour flight as an MP4 file made on the device, picture by picture (path A of the
- * video lab). The user chooses music, the tour name in the picture and a privacy zone around start
- * and finish, watches the video, and only then can save or share it. Nothing is uploaded; the file
- * holds no place, time or device.
+ * video lab). The user chooses a memory film of 30 seconds or the whole flight, music, the tour name
+ * in the picture and a privacy zone around start and finish, watches the video, and only then can
+ * save or share it. Nothing is uploaded; the file holds no place, time or device.
  */
 import './flightVideo.css';
 import { canShareFiles, downloadFile } from '../app/shareFile';
 import { ScreenWake } from '../app/screenWake';
 import { FILM_MUSIC_URL } from '../film/audio';
+import { FILM, FILM_MAX_PHOTOS, filmFacts } from '../flight/director';
 import { flightDuration } from '../flight/flightPath';
 import { PHOTO_MOMENT } from '../flight/photoTimeline';
 import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZone';
 import { AVC_CODECS } from '../video/capabilities';
 import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } from '../video/encode';
-import { clipCredits, FlightClip, MUSIC_CREDIT_VIDEO, photosInRange, type ClipPhotos } from './flightClip';
+import { clipCredits, FlightClip, loadFilmLogo, MUSIC_CREDIT_VIDEO, photosInRange, type ClipFilm, type ClipPhotos } from './flightClip';
 import type { FlightTour, FlightWorld } from './flightWorld';
 
-/** The same name for every video: no place, no date, no tour name. */
+/** The same name for every video of a kind: no place, no date, no tour name. */
 export const VIDEO_FILE_NAME = 'bergfuchs-tourflug.mp4';
+export const FILM_FILE_NAME = 'bergfuchs-film.mp4';
+
+/** The two kinds of video: the memory film of 30 seconds, or the whole flight. */
+export type VideoKind = 'Erinnerungsfilm' | 'Tourflug';
 
 /** Whether this device can make the video: WebCodecs with an H.264 encoder at the video's size. */
 export async function canMakeVideo(): Promise<boolean> {
@@ -31,17 +36,22 @@ export async function canMakeVideo(): Promise<boolean> {
 const kmText = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const secondsText = (value: number) => `${Math.round(value)} s`;
 
-/** The title at the start of the video: with the tour's name, or without it. */
-export function videoTitle(name: string, metres: number, withName: boolean): { title: string; subtitle: string } {
+/** The title at the start of the video (and on the card at the end of a film): with the tour's name, or without it. */
+export function videoTitle(name: string, metres: number, withName: boolean, kind: VideoKind = 'Tourflug'): { title: string; subtitle: string } {
   const km = `${kmText(metres)} km`;
-  return withName ? { title: name, subtitle: `Tourflug · ${km}` } : { title: 'Tourflug', subtitle: `BergFuchs · ${km}` };
+  return withName ? { title: name, subtitle: `${kind} · ${km}` } : { title: kind, subtitle: `BergFuchs · ${km}` };
 }
 
 const MARKUP = `
   <div class="fv-card">
     <h2>Tourflug als Video</h2>
     <div class="fv-setup">
-      <p>Ein Video im Hochformat (720 × 1280), etwa <b class="fv-seconds">30 s</b> lang, mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
+      <p>Ein Video im Hochformat (720 × 1280) mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
+      <fieldset class="fv-kind">
+        <legend>Welches Video?</legend>
+        <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" checked /> <span>Erinnerungsfilm, ${FILM.seconds} s<small>Vom Überblick zum Start, über den Höhepunkt der Tour zum Ziel und zurück in den Überblick; am Ende ein Abspann mit Länge, Anstieg und höchstem Punkt.</small></span></label>
+        <label class="fv-check"><input type="radio" name="fv-kind" value="Tourflug" /> <span>Ganzer Tourflug, etwa <b class="fv-seconds">30 s</b><small>Die ganze Tour als ruhige Drohnenfahrt wie auf dem Bildschirm, mit allen Fotos.</small></span></label>
+      </fieldset>
       <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
       <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
       <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
@@ -114,6 +124,7 @@ export class FlightVideo {
     this.$<HTMLElement>('.fv-photos-row').hidden = count === 0;
     this.$<HTMLInputElement>('.fv-photos').addEventListener('change', () => this.updateLength());
     privacy.addEventListener('change', () => this.updateLength());
+    for (const radio of this.root.querySelectorAll<HTMLInputElement>('input[name="fv-kind"]')) radio.addEventListener('change', () => this.updateLength());
     this.updateLength();
     for (const button of this.root.querySelectorAll<HTMLButtonElement>('.fv-close')) button.addEventListener('click', () => this.onClose());
     this.$('.fv-make').addEventListener('click', () => void this.make());
@@ -136,6 +147,10 @@ export class FlightVideo {
     this.$<HTMLButtonElement>('.fv-make').focus();
   }
 
+  private get kind(): VideoKind {
+    return this.root.querySelector<HTMLInputElement>('input[name="fv-kind"]:checked')?.value === 'Tourflug' ? 'Tourflug' : 'Erinnerungsfilm';
+  }
+
   private get shownRange(): LineRange | null {
     return this.$<HTMLInputElement>('.fv-private').checked ? this.range : null;
   }
@@ -152,7 +167,8 @@ export class FlightVideo {
     const inside = photosInRange(this.photos.photos, range).length;
     const shown = this.chosenPhotos ? inside : 0;
     const way = this.photos.transition === 'fly' ? 'Ins Bild fliegen' : 'Überblenden';
-    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“${inside < total ? `; ${total - inside === 1 ? '1 davon liegt in der Privatzone und fehlt' : `${total - inside} davon liegen in der Privatzone und fehlen`}` : ''}. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
+    const film = this.kind === 'Erinnerungsfilm' && inside > FILM_MAX_PHOTOS ? `; der Erinnerungsfilm zeigt ${FILM_MAX_PHOTOS} davon, über die Tour verteilt` : '';
+    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“${inside < total ? `; ${total - inside === 1 ? '1 davon liegt in der Privatzone und fehlt' : `${total - inside} davon liegen in der Privatzone und fehlen`}` : ''}${film}. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
     this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + shown * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold));
   }
 
@@ -183,19 +199,23 @@ export class FlightVideo {
     const withName = this.$<HTMLInputElement>('.fv-name').checked;
     const range = this.shownRange;
     const photos = this.chosenPhotos;
+    const kind = this.kind;
     this.show('progress');
     this.setProgress(0, 'Video wird vorbereitet …');
     void this.wake.enable();
     let clip: FlightClip | null = null;
     try {
       const settings = VIDEO_SETTINGS;
+      const film: ClipFilm | null = kind === 'Erinnerungsfilm' ? { facts: filmFacts(this.tour.points, this.world.line), logo: await loadFilmLogo() } : null;
+      if (this.cancelRequested || this.closed) throw new Cancelled();
       clip = new FlightClip(
         this.world,
         settings.width,
         settings.height,
-        { ...videoTitle(this.tour.name, this.world.line.length, withName), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape) },
+        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape, kind) },
         range,
         photos,
+        film,
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;
@@ -218,7 +238,14 @@ export class FlightVideo {
       });
       if (this.closed) return;
       const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
-      this.showVideo(new File([result.blob], VIDEO_FILE_NAME, { type: 'video/mp4' }), `${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`, range !== null, photoCount > 0);
+      const what = kind === 'Erinnerungsfilm' ? 'Erinnerungsfilm' : 'Tourflug';
+      this.showVideo(
+        new File([result.blob], kind === 'Erinnerungsfilm' ? FILM_FILE_NAME : VIDEO_FILE_NAME, { type: 'video/mp4' }),
+        `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
+        range !== null,
+        photoCount > 0,
+        kind === 'Erinnerungsfilm' ? (withName ? 'Name und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)') : null,
+      );
     } catch (error) {
       if (this.closed) return;
       if (error instanceof Cancelled) this.showSetup();
@@ -230,9 +257,10 @@ export class FlightVideo {
     }
   }
 
-  private showVideo(file: File, facts: string, hidden: boolean, withPhotos: boolean): void {
+  private showVideo(file: File, facts: string, hidden: boolean, withPhotos: boolean, endCard: string | null): void {
     this.dropVideo();
-    const shows = `Es zeigt die Tourlinie ${hidden ? 'ohne' : 'mit'} Start und Ziel${withPhotos ? ', deine Fotos' : ''} und am Ende die Quellen${withPhotos ? '. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen' : ''}`;
+    const end = endCard ? `${endCard} und die Quellen` : 'die Quellen';
+    const shows = `Es zeigt die Tourlinie ${hidden ? 'ohne' : 'mit'} Start und Ziel${withPhotos ? ', deine Fotos' : ''} und am Ende ${end}${withPhotos ? '. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen' : ''}`;
     this.$<HTMLElement>('.fv-check-first').textContent = `Bitte erst ansehen: Speichern und Teilen gehen, sobald das Video läuft. ${shows}.`;
     this.file = file;
     this.url = URL.createObjectURL(file);
@@ -260,7 +288,7 @@ export class FlightVideo {
   private async share(): Promise<void> {
     if (!this.file) return;
     try {
-      await navigator.share({ files: [this.file], title: 'Tourflug' });
+      await navigator.share({ files: [this.file], title: this.file.name === FILM_FILE_NAME ? 'Erinnerungsfilm' : 'Tourflug' });
     } catch (error) {
       // Cancelled in the share sheet: nothing to do. Anything else: offer the file as a download.
       if (!(error instanceof DOMException && error.name === 'AbortError')) downloadFile(this.file);

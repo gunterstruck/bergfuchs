@@ -30,6 +30,9 @@
 .fv-card .fv-error { padding: 8px 10px; border-radius: 10px; background: #7f1d1d; color: #fff; font-weight: 700; }
 .fv-card .fv-error[hidden] { display: none; }
 .fv-card .fv-check-first { padding: 8px 10px; border-radius: 10px; background: #134e4a; color: #fff; font-size: .82rem; }
+.fv-kind { margin: 4px 0 6px; padding: 0; border: 0; }
+.fv-kind legend { padding: 0; font-size: .76rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #83f1df; }
+.fv-kind + .fv-check { padding-top: 8px; border-top: 1px solid #1f3a35; }
 .fv-check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; font-size: .94rem; font-weight: 750; }
 .fv-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #0d9488; }
 .fv-check input:disabled + span { opacity: .7; }

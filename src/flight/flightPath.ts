@@ -43,7 +43,8 @@ export function flightDuration(length: number): number {
   return Math.max(25, Math.min(80, 20 + length / 450));
 }
 
-function gaussianSmooth(values: Float64Array, sigma: number): Float64Array {
+/** Values smoothed with a Gaussian of `sigma` samples (the ends with what is there). */
+export function gaussianSmooth(values: Float64Array, sigma: number): Float64Array {
   if (sigma <= 0) return values.slice();
   const radius = Math.ceil(sigma * 2.5);
   const weights = Array.from({ length: radius * 2 + 1 }, (_, k) => Math.exp(-(((k - radius) / sigma) ** 2) / 2));
@@ -62,7 +63,8 @@ function gaussianSmooth(values: Float64Array, sigma: number): Float64Array {
   return out;
 }
 
-function maxFilter(values: Float64Array, radius: number): Float64Array {
+/** Each value the largest within `radius` samples. */
+export function maxFilter(values: Float64Array, radius: number): Float64Array {
   return Float64Array.from(values, (_, i) => {
     let m = -Infinity;
     for (let j = Math.max(0, i - radius); j <= Math.min(values.length - 1, i + radius); j += 1) m = Math.max(m, values[j]);
@@ -97,13 +99,24 @@ export function portraitScale(aspect: number): number {
   return aspect >= 1 ? 1 : Math.min(1.8, 1 / Math.sqrt(Math.max(0.2, aspect)));
 }
 
+/**
+ * Changes for a faster ride (the memory film): `distance` from the camera to the tour point instead
+ * of `flightDistance`; `headingSigma` and `pitchSigma`, metres over which heading and tilt are
+ * smoothed at least.
+ */
+export interface FlightOptions {
+  distance?: number;
+  headingSigma?: number;
+  pitchSigma?: number;
+}
+
 /** Plans the flight along a line on the landscape (`aspect`: width / height of the picture). */
-export function planFlight(line: DrapedLine, ground: Ground, aspect = 1.6): FlightPlan {
+export function planFlight(line: DrapedLine, ground: Ground, aspect = 1.6, options: FlightOptions = {}): FlightPlan {
   const length = Math.max(1, line.length);
   const count = Math.round(Math.max(100, Math.min(600, length / 15))) + 1;
   const spacing = length / (count - 1);
   const stations = Float64Array.from({ length: count }, (_, i) => i * spacing);
-  const distance = flightDistance(length) * portraitScale(aspect);
+  const distance = options.distance ?? flightDistance(length) * portraitScale(aspect);
   // Target: the tour point, smoothed a little (tight zig-zags would make the picture wobble).
   const raw = Array.from(stations, (s) => linePoint(line, s));
   const targetRadius = Math.max(1, Math.round(60 / spacing));
@@ -122,7 +135,7 @@ export function planFlight(line: DrapedLine, ground: Ground, aspect = 1.6): Flig
     headings[i] = heading;
     previous = heading;
   }
-  const smoothHeadings = gaussianSmooth(headings, Math.max(200, 0.035 * length) / spacing);
+  const smoothHeadings = gaussianSmooth(headings, Math.max(200, 0.035 * length, options.headingSigma ?? 0) / spacing);
   // Tilt: the least each station needs, raised ahead of obstacles, smoothed, never below the need.
   const need = new Float64Array(count);
   const targets = Array.from(stations, (_, i) => ({ x: tx[i], y: ground(tx[i], tz[i]) + 2, z: tz[i] }));
@@ -131,7 +144,7 @@ export function planFlight(line: DrapedLine, ground: Ground, aspect = 1.6): Flig
     while (pitch < FLIGHT.maxPitch && !clearView(targets[i], cameraFrom(targets[i], smoothHeadings[i], pitch, distance), ground)) pitch += 2;
     need[i] = pitch;
   }
-  const pitchSigma = Math.max(150, 0.02 * length) / spacing;
+  const pitchSigma = Math.max(150, 0.02 * length, options.pitchSigma ?? 0) / spacing;
   const pitches = gaussianSmooth(maxFilter(need, Math.ceil(pitchSigma * 2.5)), pitchSigma);
   const states = Array.from(stations, (_, i): OrbitState => ({
     target: targets[i],
@@ -147,28 +160,41 @@ function ramp(plan: FlightPlan): number {
   return Math.min(0.12, 3 / plan.duration);
 }
 
-/** Metres along the tour after `seconds` of flight: gentle start and stop, steady in between. */
-export function flightAlong(plan: FlightPlan, seconds: number): number {
-  const a = ramp(plan);
-  const u = Math.max(0, Math.min(1, seconds / plan.duration));
+/**
+ * Metres after `seconds` of a ride of `length` metres in `duration` seconds that speeds up during the
+ * first `share` of the time, slows down during the last, and goes steadily in between.
+ */
+export function rampAlong(length: number, duration: number, seconds: number, share: number): number {
+  const a = Math.max(1e-6, Math.min(0.5, share));
+  const u = duration > 0 ? Math.max(0, Math.min(1, seconds / duration)) : 1;
   const v = 1 / (1 - a);
   let s: number;
   if (u < a) s = (v * u * u) / (2 * a);
   else if (u <= 1 - a) s = v * (u - a / 2);
   else s = 1 - (v * (1 - u) ** 2) / (2 * a);
-  return s * plan.length;
+  return s * length;
 }
 
-/** The flight time at which the flight is `along` metres into the tour (inverse of `flightAlong`). */
-export function flightTime(plan: FlightPlan, along: number): number {
-  const a = ramp(plan);
+/** The seconds at which such a ride is `along` metres in (inverse of `rampAlong`). */
+export function rampTime(length: number, duration: number, along: number, share: number): number {
+  const a = Math.max(1e-6, Math.min(0.5, share));
   const v = 1 / (1 - a);
-  const s = Math.max(0, Math.min(1, along / plan.length));
+  const s = length > 0 ? Math.max(0, Math.min(1, along / length)) : 0;
   let u: number;
   if (s < (v * a) / 2) u = Math.sqrt((2 * a * s) / v);
   else if (s <= 1 - (v * a) / 2) u = s / v + a / 2;
   else u = 1 - Math.sqrt((2 * a * (1 - s)) / v);
-  return u * plan.duration;
+  return u * duration;
+}
+
+/** Metres along the tour after `seconds` of flight: gentle start and stop, steady in between. */
+export function flightAlong(plan: FlightPlan, seconds: number): number {
+  return rampAlong(plan.length, plan.duration, seconds, ramp(plan));
+}
+
+/** The flight time at which the flight is `along` metres into the tour (inverse of `flightAlong`). */
+export function flightTime(plan: FlightPlan, along: number): number {
+  return rampTime(plan.length, plan.duration, along, ramp(plan));
 }
 
 /** The camera at `along` metres into the tour (between stations: blended, the short way round). */

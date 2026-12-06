@@ -3,14 +3,21 @@
  * screen, drawn for any moment into a picture of fixed size, with the title at the start and the
  * sources (music, heights, path) at the end burnt in. With photos, the flight stops at each of them
  * as on the screen (photoTimeline).
+ *
+ * As a memory film (`ClipFilm`), the camera follows the director's script instead (30 seconds in
+ * five acts, at most three photos), names the high point while it shows and ends on a card with
+ * the logo, the name and the numbers of the tour.
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
+import { chooseHighlight, directFilm, type ActName, type FilmFacts } from '../flight/director';
 import { sliceLine } from '../flight/drape';
-import { cameraAt, flightAlong, flightTime, planFlight, type FlightPlan } from '../flight/flightPath';
+import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
+import type { OrbitState } from '../flight/orbit';
 import { photoPose } from '../flight/photoPose';
-import { photoTimeline, type PhotoTimeline } from '../flight/photoTimeline';
+import { photoTimeline, type PhotoMoment } from '../flight/photoTimeline';
 import type { LineRange } from '../flight/privateZone';
+import { overviewState } from '../flight/tourFrame';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
 import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
 import { drawPhotoFade } from './photoFade';
@@ -27,6 +34,42 @@ export interface ClipText {
 export interface ClipPhotos {
   photos: readonly FlightPhoto[];
   transition: PhotoTransition;
+}
+
+/** A video as memory film: the numbers of the whole tour and the logo for the card at the end. */
+export interface ClipFilm {
+  facts: FilmFacts;
+  /** null: the card without the logo (it did not load). */
+  logo: CanvasImageSource | null;
+}
+
+/** The logo on the card at the end of a memory film: the app's icon, from the app's own origin. */
+export const FILM_LOGO_URL = '/icons/icon-192.png';
+
+export function loadFilmLogo(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = FILM_LOGO_URL;
+  });
+}
+
+const number = (value: number) => Math.round(value).toLocaleString('de-DE');
+const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** The lines of numbers on the card at the end of a memory film. */
+export function filmFactLines(facts: FilmFacts): string[] {
+  return [`${km(facts.length)} km${Math.round(facts.ascent) >= 1 ? ` · ↑ ${number(facts.ascent)} m` : ''}`, `höchster Punkt ${number(facts.highest)} m`];
+}
+
+/**
+ * The caption over the high point of a memory film. `top`: whether the film's summit is the highest
+ * point of the whole tour (not hidden in a privacy zone); then it carries the tour's own number.
+ */
+export function highlightCaption(kind: 'summit' | 'turn' | 'middle', height: number, along: number, facts: FilmFacts, top: boolean): string {
+  if (kind === 'summit') return top ? `Höchster Punkt · ${number(facts.highest)} m` : `Hoch oben · ${number(height)} m`;
+  return kind === 'turn' ? `Umkehrpunkt · nach ${km(along)} km` : `Halbzeit · ${km(along)} km`;
 }
 
 /** The photos a video of this piece of the tour shows: none inside a privacy zone. */
@@ -48,21 +91,25 @@ export class FlightClip {
   private readonly glCanvas = document.createElement('canvas');
   private readonly renderer: WebGLRenderer;
   private readonly camera: PerspectiveCamera;
-  private readonly plan: FlightPlan;
   private readonly context: CanvasRenderingContext2D;
   private readonly ratio: number;
   /** Metres along the tour where the flight of the video begins (0, or the end of a privacy zone). */
   private readonly offset: number;
-  private readonly timeline: PhotoTimeline;
-  /** The photos shown, each with its index in the world's photo list. */
-  private readonly shown: { photo: FlightPhoto; index: number }[];
+  /** Seconds of the video's flight, and the camera, the point on the way and the photo at a moment. */
+  private readonly duration: number;
+  private readonly frameAt: (seconds: number) => { state: OrbitState; along: number | null; moment: PhotoMoment | null; act?: ActName; actTime?: number; actDuration?: number };
+  /** The photos a moment can show (by its index), each with its index in the world's photo list. */
+  private readonly photosByMoment: { photo: FlightPhoto; index: number }[];
+  private readonly count: number;
   private readonly transition: PhotoTransition;
+  private readonly caption: string = '';
   private creditLines: string[] = [];
 
   /**
    * `range`: only this piece of the tour is flown and drawn (start and finish hidden); null for the
    * whole tour. The world shows the piece until `dispose`. `photos`: the flight stops at these
-   * (those inside a privacy zone left out); they must be the world's photos.
+   * (those inside a privacy zone left out); they must be the world's photos. `film`: a memory film
+   * of 30 seconds instead of the whole flight.
    */
   constructor(
     private readonly world: FlightWorld,
@@ -71,6 +118,7 @@ export class FlightClip {
     private readonly text: ClipText,
     range: LineRange | null = null,
     photos: ClipPhotos | null = null,
+    private readonly film: ClipFilm | null = null,
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
@@ -78,14 +126,42 @@ export class FlightClip {
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.camera = new PerspectiveCamera(50, width / height, 10, FAR);
-    this.offset = range ? range.from : 0;
-    this.plan = planFlight(range ? sliceLine(world.line, range.from, range.to) : world.line, world.ground, width / height);
+    const offset = range ? range.from : 0;
+    this.offset = offset;
+    const line = range ? sliceLine(world.line, range.from, range.to) : world.line;
+    const aspect = width / height;
     world.setRange(range);
     const kept = new Set(photosInRange(photos?.photos ?? [], range));
-    this.shown = world.photos.photos.flatMap((photo, index) => (kept.has(photo) ? [{ photo, index }] : []));
+    const candidates = world.photos.photos.flatMap((photo, index) => (kept.has(photo) ? [{ photo, index }] : []));
     this.transition = photos?.transition ?? 'fly';
-    const plan = this.plan;
-    this.timeline = photoTimeline(plan.duration, this.shown.map(({ photo }) => flightTime(plan, photo.along - this.offset)));
+    if (film) {
+      const script = directFilm({
+        line,
+        ground: world.ground,
+        aspect,
+        overview: overviewState(world.frame, world.ground, undefined, aspect),
+        photos: candidates.map(({ photo }) => photo.along - offset),
+      });
+      this.duration = script.duration;
+      this.frameAt = (seconds) => script.frameAt(seconds);
+      this.photosByMoment = candidates;
+      this.count = script.photos.length;
+      const { kind, height: high, along } = script.highlight;
+      const whole = chooseHighlight(world.line);
+      const top = kind === 'summit' && whole.kind === 'summit' && whole.along >= offset && whole.along <= offset + line.length;
+      this.caption = highlightCaption(kind, high, offset + along, film.facts, top);
+    } else {
+      const plan = planFlight(line, world.ground, aspect);
+      const timeline = photoTimeline(plan.duration, candidates.map(({ photo }) => flightTime(plan, photo.along - offset)));
+      this.duration = timeline.duration;
+      this.frameAt = (seconds) => {
+        const time = Math.min(timeline.duration, Math.max(0, seconds));
+        const along = flightAlong(plan, timeline.clockAt(time));
+        return { state: cameraAt(plan, along), along, moment: timeline.momentAt(time) };
+      };
+      this.photosByMoment = candidates;
+      this.count = candidates.length;
+    }
     this.ratio = width / PHONE_WIDTH;
     world.ends.resize(this.ratio);
     world.here.resize(this.ratio);
@@ -93,23 +169,22 @@ export class FlightClip {
     this.context = this.canvas.getContext('2d')!;
   }
 
-  /** Seconds of the whole flight, with the stops at the photos. */
+  /** Seconds of the whole flight, with the stops at the photos (a memory film: exactly 30). */
   get flightSeconds(): number {
-    return this.timeline.duration;
+    return this.duration;
   }
 
   /** How many photos the video shows. */
   get photoCount(): number {
-    return this.shown.length;
+    return this.count;
   }
 
   /** Paints the moment `seconds` into the flight and returns the picture. */
   draw(seconds: number, clipSeconds: number): HTMLCanvasElement {
-    const time = Math.min(this.timeline.duration, Math.max(0, seconds));
-    const along = flightAlong(this.plan, this.timeline.clockAt(time));
-    const moment = this.timeline.momentAt(time);
-    const shown = moment ? this.shown[moment.index] : undefined;
-    let state = cameraAt(this.plan, along);
+    const frame = this.frameAt(seconds);
+    const moment = frame.moment;
+    const shown = moment ? this.photosByMoment[moment.index] : undefined;
+    let state = frame.state;
     if (moment && shown && this.transition === 'fly') {
       const pose = photoPose(state, moment.weight, moment.progress, this.width / this.height, this.camera.fov, shown.photo.canvas.width / shown.photo.canvas.height);
       state = pose.state;
@@ -119,13 +194,76 @@ export class FlightClip {
     this.world.ends.resize(this.ratio);
     this.world.here.resize(this.ratio);
     this.world.photos.resize(this.ratio);
-    this.world.render(this.renderer, this.camera, state, this.offset + along, this.ratio);
+    this.world.render(this.renderer, this.camera, state, frame.along === null ? null : this.offset + frame.along, this.ratio);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);
     this.drawTitle(seconds);
+    if (frame.act === 'hoehepunkt') this.drawCaption(frame.actTime ?? 0, frame.actDuration ?? 0);
+    if (this.film && frame.act === 'abspann') this.drawEndCard(frame.actTime ?? 0, this.film);
     this.drawCredits(seconds, clipSeconds);
     return this.canvas;
+  }
+
+  /** The name of the high point while the film is there: a band low in the picture. */
+  private drawCaption(time: number, duration: number): void {
+    if (!this.caption || time < 0.8 || time > duration - 0.6) return;
+    const ctx = this.context;
+    const alpha = Math.min(1, (time - 0.8) / 0.5, (duration - 0.6 - time) / 0.5);
+    const size = Math.round(this.width * 0.045);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `800 ${size}px system-ui, sans-serif`;
+    const width = Math.min(this.width * 0.9, ctx.measureText(this.caption).width + size * 1.6);
+    const top = this.height * 0.8;
+    ctx.fillStyle = 'rgba(7, 23, 20, 0.62)';
+    roundRect(ctx, (this.width - width) / 2, top, width, size * 2, size);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.caption, this.width / 2, top + size, this.width * 0.9 - size);
+    ctx.restore();
+  }
+
+  /** The card at the end of a memory film: logo, name and the numbers of the tour. */
+  private drawEndCard(time: number, film: ClipFilm): void {
+    const from = 0.3;
+    if (time < from) return;
+    const ctx = this.context;
+    const w = this.width;
+    const logo = film.logo ? w * 0.2 : 0;
+    const titleSize = Math.round(w * 0.06);
+    const factSize = Math.round(w * 0.04);
+    const lines = filmFactLines(film.facts);
+    const pad = w * 0.06;
+    const boxHeight = pad + (logo ? logo + pad * 0.6 : 0) + titleSize * 1.3 + lines.length * factSize * 1.4 + pad * 0.8;
+    const boxWidth = w * 0.8;
+    const top = this.height * 0.3;
+    const middle = w / 2;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (time - from) / 0.6);
+    ctx.fillStyle = 'rgba(7, 23, 20, 0.66)';
+    roundRect(ctx, (w - boxWidth) / 2, top, boxWidth, boxHeight, w * 0.04);
+    ctx.fill();
+    let y = top + pad;
+    if (film.logo) {
+      ctx.drawImage(film.logo, middle - logo / 2, y, logo, logo);
+      y += logo + pad * 0.6;
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${titleSize}px system-ui, sans-serif`;
+    ctx.fillText(this.text.title, middle, y, boxWidth - pad);
+    y += titleSize * 1.3;
+    ctx.fillStyle = '#83f1df';
+    ctx.font = `700 ${factSize}px system-ui, sans-serif`;
+    for (const line of lines) {
+      ctx.fillText(line, middle, y, boxWidth - pad);
+      y += factSize * 1.4;
+    }
+    ctx.restore();
   }
 
   private drawTitle(seconds: number): void {
@@ -184,9 +322,9 @@ export class FlightClip {
 }
 
 /** The usual lines of sources for a tour flight video, with those of the landscape layers when they show. */
-export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null): string[] {
+export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null, kind: 'Tourflug' | 'Erinnerungsfilm' = 'Tourflug'): string[] {
   const shown = landscape?.visible ? landscapeCredit(landscape, 'text', tourCredit) : { credit: undefined, tour: tourCredit };
-  return [music, [HEIGHTS_CREDIT_TEXT, shown.credit, shown.tour].filter(Boolean).join(' · '), 'Tourflug mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html'].filter(
+  return [music, [HEIGHTS_CREDIT_TEXT, shown.credit, shown.tour].filter(Boolean).join(' · '), `${kind} mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html`].filter(
     (line): line is string => Boolean(line),
   );
 }
