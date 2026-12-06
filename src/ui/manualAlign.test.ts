@@ -33,8 +33,8 @@ describe('Label-Layout', () => {
   it('stapelt überlappende Labels in Reihen und priorisiert', () => {
     const base = { kind: 'peak' as const, subtitle: '2000 m · 5 km' };
     const placed = layoutLabels([
-      { ...base, id: 'a', x: 200, y: 500, priority: 10, title: 'Alpha' },
-      { ...base, id: 'b', x: 210, y: 500, priority: 20, title: 'Beta' },
+      { ...base, id: 'a', x: 150, y: 500, priority: 10, title: 'Alpha' },
+      { ...base, id: 'b', x: 240, y: 500, priority: 20, title: 'Beta' },
       { ...base, id: 'c', x: 900, y: 500, priority: 5, title: 'Außerhalb' },
     ], { width: 400, height: 800 });
     expect(placed.map((p) => p.id)).toEqual(['b', 'a']);

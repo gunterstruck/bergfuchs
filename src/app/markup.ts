@@ -19,8 +19,9 @@ export const APP_MARKUP = `
       <h1>Welcher Berg ist das?</h1>
       <p class="lead">Richte dein Smartphone auf die Landschaft. BergFuchs zeichnet die Gratlinie aus dem Höhenmodell und beschriftet sichtbare Gipfel, Hügel und Türme.</p>
       <button class="primary" id="start" type="button">⛰ Berge ansehen</button>
+      <button class="secondary demo-now" id="demo-now" type="button" data-demo="wank">Demo ohne Standort<small>Blick vom Wank zur Zugspitze, ohne&nbsp;Kamera</small></button>
       <details class="demo-picker">
-        <summary class="secondary">Am Schreibtisch testen</summary>
+        <summary class="demo-more">Weitere Orte und Tourflug</summary>
         <div class="demo-spots">
           ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
           <button type="button" class="demo-3d" id="flight-demo">🏔 Tourflug Partnachklamm <small>3D · Vorschau</small></button>

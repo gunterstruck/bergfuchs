@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.28: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.29: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -24,7 +24,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 4. **Manuell ausrichten:** Ziehen verschiebt die Linie. Zwei Finger ändern das Sichtfeld (Pinch) und den Rollwinkel (Drehen). Ein Anker entsteht so: Label antippen, im Info-Blatt „Im Bild ausrichten“ wählen, danach die echte Spitze im Bild antippen. Ein Anker korrigiert Richtung und Neigung, zwei korrigieren zusätzlich den Rollwinkel. Die Werte werden pro Bildschirmausrichtung auf dem Gerät gespeichert.
 5. **Automatisch einrasten:** Bei ruhig gehaltenem Gerät analysiert ein zweiter Worker höchstens zweimal pro Sekunde ein auf 320 px verkleinertes Bild. Er erkennt die Bild-Skyline (Sobel-Kanten plus Himmel-Prior plus Dynamic Programming) und richtet die DEM-Linie daran aus (Kurs ±20°, Pitch, Roll). Eingerastet wird nur, wenn alle Gates halten: Abdeckung ≥ 40 %, eindeutiges Minimum, keine flache Kostenkurve, gute Residuen, und drei übereinstimmende Treffer in Folge. Danach ist die Linie durchgezogen. Vorher ist sie gestrichelt („ungefähr“).
 
-6. **Ruhige Labels:** Schon sichtbare Labels behalten ihre Zeile und werden nur von deutlich wichtigeren verdrängt. Sie blenden weich ein und aus.
+6. **Ruhige Labels:** Schon sichtbare Labels behalten ihre Zeile und werden nur von deutlich wichtigeren verdrängt. Sie blenden weich ein und aus. Eine Hinweislinie läuft nie durch ein anderes Label, und kein Label liegt auf einer fremden Linie: Von Gipfeln fast in derselben Richtung bekommt nur der wichtigere einen Namen.
 
 **Info-Blatt:** Ein Tipp auf ein Label zeigt:
 - Höhe, Entfernung, Richtung und den Höhenunterschied zu dir
@@ -122,7 +122,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Ton und Stimme kommen vom eigenen Server, als feste MP3-Dateien. Es gibt keinen Sprachdienst. Die Dateien gehören nicht zum Offline-Paket der App und werden erst beim Start des Films geladen (Musik 5,3 MB, Stimme 0,5 MB).
 - Drehbuch und Sätze: `src/film/film.ts` und `src/film/lines.ts`.
 
-**Tourflug in 3D (Vorschau):** Die Kamera fliegt wie eine Drohne über die Landschaft um eine Tour, die Tour als pinke Linie auf dem Gelände. Mit geladener Tour öffnet ihn „🏔 Tourflug in 3D“ auf der Startseite (bei den Touraktionen) und in der Ansicht am Rechner. Ohne eigene Tour zeigt „🏔 Tourflug Partnachklamm“ unter „Am Schreibtisch testen“ die Beispieltour Partnachklamm und Graseck bei Garmisch (6,3 km, eine aus OpenStreetMap-Wegen berechnete Runde, siehe unten). Adressen: `#tourflug` (Beispiel) und `#tourflug=<Tour>`; „Zurück“ im Browser schließt ihn wieder. Eine Tour außerhalb des Gebiets meldet BergFuchs vorher.
+**Tourflug in 3D (Vorschau):** Die Kamera fliegt wie eine Drohne über die Landschaft um eine Tour, die Tour als pinke Linie auf dem Gelände. Mit geladener Tour öffnet ihn „🏔 Tourflug in 3D“ auf der Startseite (bei den Touraktionen) und in der Ansicht am Rechner. Ohne eigene Tour zeigt „🏔 Tourflug Partnachklamm“ unter „Weitere Orte und Tourflug“ die Beispieltour Partnachklamm und Graseck bei Garmisch (6,3 km, eine aus OpenStreetMap-Wegen berechnete Runde, siehe unten). Adressen: `#tourflug` (Beispiel) und `#tourflug=<Tour>`; „Zurück“ im Browser schließt ihn wieder. Eine Tour außerhalb des Gebiets meldet BergFuchs vorher.
 - Ablauf: Ankunft über der ganzen Tour (3,5 s), kurz Luft holen, dann hinab zum Start und los. Der Flug dauert je nach Länge 25 bis 80 s (Beispieltour 34 s), mit sanftem Anfahren und Bremsen. Am Ziel steigt die Kamera wieder zur Übersicht.
 - Steuerung: „⏸ Pause“ / „▶ Weiter“, „↺ Neustart“, „⤢ Übersicht“ und ein Schieber, der an jede Stelle der Tour springt (mit Kilometeranzeige). Ziehen dreht und neigt, zwei Finger oder Mausrad zoomen, auch während des Flugs: Das wirkt dann zusätzlich zur Flugkamera, bis „Neustart“ oder „Übersicht“. Verschieben (zwei Finger, rechte Maustaste) hält den Flug an. Am Rechner gehen auch Leertaste, Pfeiltasten und +/−, wenn das Bild den Fokus hat.
 - Linie (`src/flight/drape.ts`, `src/scene3d/tourLine.ts`): Die Tour wird auf die gezeichnete Geländeoberfläche gelegt, mit Punkten im Abstand von höchstens einem Viertel der Maschenweite (beim 30-m-Gitter 7,5 m). Ihre Höhen kommen aus dem Gelände, nicht aus der GPX-Datei, damit sie weder schwebt noch versinkt. Gezeichnet wird ein Band fester Bildschirmbreite mit weißem Rand; was ein Hügel verdeckt, erscheint blass und gestrichelt wie im Kamerabild. Start (grün) und Ziel (rot) haben eine Marke und ein Schild, bei Rundtouren „Start und Ziel“. Die Marke der aktuellen Stelle liegt immer obenauf.
@@ -213,7 +213,7 @@ pnpm dev
 
 Für Kamera und Sensoren braucht ein echtes Smartphone HTTPS, am einfachsten über ein Vercel Preview Deployment.
 
-**Schreibtisch-Demo:** „Am Schreibtisch testen“ zeichnet die Landschaft aus dem Höhenmodell, ohne Kamera und ohne Berechtigungen. Direktlinks: `/?demo=garmisch`, `wank`, `muenchen`, `feldberg`, `brocken`, `essen`, `hattingen`, `velbert`. Im Debug-Panel simuliert „Kompassfehler simulieren“ einen Fehler von +6°/+1°. Daran lässt sich Einrasten und manuelles Ausrichten prüfen.
+**Schreibtisch-Demo:** „Demo ohne Standort“ auf der Startseite öffnet mit einem Tipp den Blick vom Wank, „Weitere Orte und Tourflug“ darunter die übrigen Orte. Beide zeichnen die Landschaft aus dem Höhenmodell, ohne Kamera und ohne Berechtigungen. Direktlinks: `/?demo=garmisch`, `wank`, `muenchen`, `feldberg`, `brocken`, `essen`, `hattingen`, `velbert`. Im Debug-Panel simuliert „Kompassfehler simulieren“ einen Fehler von +6°/+1°. Daran lässt sich Einrasten und manuelles Ausrichten prüfen.
 
 ## Messmodus (Phase 0)
 

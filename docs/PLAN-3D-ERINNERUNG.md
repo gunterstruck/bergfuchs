@@ -20,7 +20,7 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - `drape` und `tourLine`: Linie auf der gezeichneten Oberfläche (dreiecksgenau), Band fester Bildschirmbreite, verdeckt gestrichelt, Start- und Zielmarken mit Schild.
   - `flightPath` mit Tests: Drohnenfahrt von hinten und oben, geglättete Richtung, Neigung vor Bergen, freie Sicht, sanftes Anfahren und Bremsen, Dauer 25 bis 80 s.
   - Steuerung: Pause/Weiter, Neustart, Übersicht, Schieber mit Kilometern; Drehen und Zoomen während und nach dem Flug.
-  - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Am Schreibtisch testen“, Adressen `#tourflug` und `#tourflug=<Tour>`.
+  - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Weitere Orte und Tourflug“ (bis 0.28 „Am Schreibtisch testen“), Adressen `#tourflug` und `#tourflug=<Tour>`.
   - Beispieltour Partnachklamm und Graseck (6,4 km, ohne Zeitstempel und Metadaten). Bis 0.25 war das eine Komoot-Tour, die fälschlich als Export des Autors galt; seit 0.26 ist es eine aus OpenStreetMap-Wegen berechnete Runde (siehe unten).
 - **Gemessen für 1b in der Arbeitsumgebung (Software-Grafik):**
   - Nachlade-Teil 558 KB (141 KB gzip). Das Hauptbundle wächst gegenüber 0.21 um 1,7 KB (0,6 KB gzip).
