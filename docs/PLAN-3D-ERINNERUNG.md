@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28, auf Handys noch nicht geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -49,7 +49,14 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Musikrechte für geteilte Videos geprüft (Abschnitt 12).
   - Gemessen in der Arbeitsumgebung (Software-Grafik): Beispieltour 34 s, 19,9 MB; mit Privatzone 32 s, 18,5 MB. ffmpeg dekodiert fehlerfrei. Auf Handys nicht geprüft.
   - Befund an einer echten Runde von 0,9 km: Sie liegt fast ganz im 400-m-Kreis um den Start, das Verbergen ist dort gesperrt, und der Hinweis sagt, dass Start und Ziel zu sehen sind. **Offen:** ein kleinerer Radius für kurze Touren?
-- **Nicht umgesetzt:** Phasen 3 und 4.
+- **Umgesetzt, Phase 3 als Versuch (0.28):** Fotos im Tourflug, wie in Abschnitt 9 beschrieben.
+  - 📷 oben im Tourflug: bis zu drei Fotos, Kopie mit höchstens 1600 px im Canvas, HEIC-Hinweis. Die Originale werden nur gelesen.
+  - Zuordnung von Hand: Schieber an die Stelle, dann „Hierher“. Gelbe Marken an der Linie.
+  - Im Flug ein Halt an jedem Foto (`photoTimeline`: 1,6 s bremsen, 2,8 s halten, 1,6 s anfahren).
+  - Beide Übergänge aus 9.2 gebaut und im Blatt umschaltbar: „Ins Bild fliegen“ (`photoPose`, Karte in der Sichtlinie, Kamera fliegt bis bildfüllend hinein) und „Überblenden“ (`photoFade`).
+  - Nur für die Sitzung (E7). Auch im Video, wählbar; Fotos in der Privatzone fallen weg.
+  - Geprüft in der Arbeitsumgebung mit Testbildern; **auf Handys nicht geprüft**, ebenso nicht: welche Variante überzeugt (Entscheidung E10), was die iPhone-Fotoauswahl liefert, gedrehte Handyfotos.
+- **Nicht umgesetzt:** Phase 4.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -710,6 +717,11 @@ Zwei Varianten werden kurz gebaut und nebeneinander angesehen:
 - Fotos werden als Textur aus einem `ImageBitmap` gezeichnet. Das braucht keine CSP-Änderung.
 - Vorschaubildchen werden in einen Canvas gezeichnet statt als `<img src="blob:…">`. So muss `img-src` nicht erweitert werden.
 
+*Umgesetzt in 0.28:* beide Varianten, umschaltbar im Fotoblatt („Übergang zum Foto (zum Vergleichen)“). Gemeinsam ist der Halt am Foto aus `src/flight/photoTimeline.ts`.
+- „Ins Bild fliegen“ (`src/flight/photoPose.ts`, `src/scene3d/photoLayer.ts`): Die Karte steht nicht am Boden, sondern quer in der Sichtlinie der Drohne, 60 % des Wegs zur Tour. Die Kamera fliegt auf dieser Linie hinein, bis das Foto 90 % von Breite oder Höhe füllt. So bleibt sie auf einem Weg, den der Flug schon frei von Bergen geplant hat; die Karte wird ohne Tiefentest gezeichnet und von keinem Hügel geschnitten.
+- „Überblenden“ (`src/scene3d/photoFade.ts`): Die Landschaft wird durch Verkleinern und Vergrößern weich, ohne Canvas-Filter (Safari kennt ihn nicht überall). Darüber eine leichte Vignette und das Foto mit weißem Rand und langsamem Zoom.
+- Beide gehen auch ins Video, Bild für Bild über dieselbe Zeitleiste.
+
 ### 9.3 Speichern in Phase 3
 
 - **Empfehlung:** Fotos und Zuordnung nur für die laufende Sitzung. Nach dem Schließen bleibt nichts gespeichert.
@@ -789,6 +801,7 @@ Schritt für Schritt, jeweils als eigener PR.
 2. **Keine Metadaten in exportierten Fotos.**
    - Kopien entstehen durch Neukodieren im Canvas, also ohne EXIF, GPS und XMP.
    - Ein Test prüft, dass die exportierten Bytes keinen EXIF-/GPS-Block enthalten.
+   - *Stand 0.28:* Fotos werden noch nicht als Datei exportiert. Ins Video kommen nur die Bildpunkte der Kopie im Canvas; die MP4 trägt keine Metadaten (Punkt 3).
 3. **Keine Metadaten im Video.**
    - Der eigene Muxer schreibt keine Orts- oder Gerätedaten (kein `udta`/`©xyz`).
    - Die Erstellungszeit ist neutral. Ein Test prüft das.
@@ -800,7 +813,7 @@ Schritt für Schritt, jeweils als eigener PR.
    Deshalb gilt:
    - Vor dem Teilen ist die **Vorschau Pflicht**.
    - Der Teilen-Dialog enthält einen kurzen Hinweis darauf.
-   - Privatzonen (Abschnitt 10) sind im Aufbau vorgesehen. *Seit 0.27 im Video des Tourflugs: „Start und Ziel verbergen“, bei eigenen Touren vorgewählt; Vorschau ist Pflicht, und der Hinweis davor sagt, ob Start und Ziel zu sehen sind.*
+   - Privatzonen (Abschnitt 10) sind im Aufbau vorgesehen. *Seit 0.27 im Video des Tourflugs: „Start und Ziel verbergen“, bei eigenen Touren vorgewählt; Vorschau ist Pflicht, und der Hinweis davor sagt, ob Start und Ziel zu sehen sind. Seit 0.28 nennt er auch die Fotos (Gesichter, Hausnummern, Kennzeichen); Fotos in der Privatzone fallen aus dem Video.*
 6. **Nichts wird hochgeladen.** Geteilt wird nur über das Systemblatt oder als Download.
 
 ## 12. Rechte an Inhalten in geteilten Filmen (Musik geprüft, Höhen offen)
@@ -868,6 +881,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |
 | E7 | Fotos in Phase 3 nur für die Sitzung, dauerhaft erst mit „Meine Erinnerungen“? | **Ja** |
 | E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Android: **Samsung Galaxy S24** (Oberklasse, Messungen dort fallen eher günstig aus). iPhone: ein iPhone mit **iOS 26.3.1**, Modell nicht genannt |
+| E10 | Welcher Übergang zum Foto: „Ins Bild fliegen“ oder „Überblenden“ (Abschnitt 9.2)? | beide gebaut (0.28); nach dem Ansehen auf dem Handy entscheiden |
 | E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden. *Geprüft (0.27): Das vorhandene Stück darf in geteilten Videos sein (Abschnitt 12).* |
 
 ## 15. Reihenfolge auf einen Blick
@@ -878,7 +892,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | 1b | Tourflug mit pinker Linie, Drohnenfahrt, Steuerung, Einstiege | E2, E3 |
 | 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor 0.24; mit 0.25 geht Weg A auf S24 und iPhone schnell und mit Ton, auf dem S24 auch nach WhatsApp; Empfehlung: Weg B nicht weiterverfolgen) | E6, E8 |
 | 0.27 | Tourflug als Video speichern und teilen (Weg A), Musik, Tourname, Privatzone um Start und Ziel, Pflicht-Vorschau | Ergebnis von 2, E9 |
-| 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ | E7, überzeugendes 1b |
+| 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ (0.28 als Versuch: beide Übergänge, auch im Video) | E7, überzeugendes 1b; danach E10 |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |
 

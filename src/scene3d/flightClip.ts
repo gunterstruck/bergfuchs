@@ -1,14 +1,19 @@
 /**
  * The tour flight as pictures for a video: the same world and the same drone flight as on the
  * screen, drawn for any moment into a picture of fixed size, with the title at the start and the
- * sources (music, heights, path) at the end burnt in.
+ * sources (music, heights, path) at the end burnt in. With photos, the flight stops at each of them
+ * as on the screen (photoTimeline).
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
 import { sliceLine } from '../flight/drape';
-import { cameraAt, flightAlong, planFlight, type FlightPlan } from '../flight/flightPath';
+import { cameraAt, flightAlong, flightTime, planFlight, type FlightPlan } from '../flight/flightPath';
+import { photoPose } from '../flight/photoPose';
+import { photoTimeline, type PhotoTimeline } from '../flight/photoTimeline';
 import type { LineRange } from '../flight/privateZone';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
+import { drawPhotoFade } from './photoFade';
+import type { FlightPhoto, PhotoTransition } from './photos';
 
 export interface ClipText {
   title: string;
@@ -18,6 +23,16 @@ export interface ClipText {
 }
 
 /** The music's credit in a video: the piece is cut to the video's length and faded in and out. */
+export interface ClipPhotos {
+  photos: readonly FlightPhoto[];
+  transition: PhotoTransition;
+}
+
+/** The photos a video of this piece of the tour shows: none inside a privacy zone. */
+export function photosInRange(photos: readonly FlightPhoto[], range: LineRange | null): FlightPhoto[] {
+  return photos.filter((photo) => !range || (photo.along >= range.from && photo.along <= range.to));
+}
+
 export const MUSIC_CREDIT_VIDEO = `${MUSIC_CREDIT_HTML.replace(/<[^>]+>/g, '')}, gekürzt, ein- und ausgeblendet`;
 
 /** Line and markers are drawn as on a phone of this many CSS pixels across. */
@@ -37,11 +52,16 @@ export class FlightClip {
   private readonly ratio: number;
   /** Metres along the tour where the flight of the video begins (0, or the end of a privacy zone). */
   private readonly offset: number;
+  private readonly timeline: PhotoTimeline;
+  /** The photos shown, each with its index in the world's photo list. */
+  private readonly shown: { photo: FlightPhoto; index: number }[];
+  private readonly transition: PhotoTransition;
   private creditLines: string[] = [];
 
   /**
    * `range`: only this piece of the tour is flown and drawn (start and finish hidden); null for the
-   * whole tour. The world shows the piece until `dispose`.
+   * whole tour. The world shows the piece until `dispose`. `photos`: the flight stops at these
+   * (those inside a privacy zone left out); they must be the world's photos.
    */
   constructor(
     private readonly world: FlightWorld,
@@ -49,6 +69,7 @@ export class FlightClip {
     readonly height: number,
     private readonly text: ClipText,
     range: LineRange | null = null,
+    photos: ClipPhotos | null = null,
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
@@ -59,27 +80,48 @@ export class FlightClip {
     this.offset = range ? range.from : 0;
     this.plan = planFlight(range ? sliceLine(world.line, range.from, range.to) : world.line, world.ground, width / height);
     world.setRange(range);
+    const kept = new Set(photosInRange(photos?.photos ?? [], range));
+    this.shown = world.photos.photos.flatMap((photo, index) => (kept.has(photo) ? [{ photo, index }] : []));
+    this.transition = photos?.transition ?? 'fly';
+    const plan = this.plan;
+    this.timeline = photoTimeline(plan.duration, this.shown.map(({ photo }) => flightTime(plan, photo.along - this.offset)));
     this.ratio = width / PHONE_WIDTH;
     world.ends.resize(this.ratio);
     world.here.resize(this.ratio);
+    world.photos.resize(this.ratio);
     this.context = this.canvas.getContext('2d')!;
   }
 
-  /** Seconds of the whole flight. */
+  /** Seconds of the whole flight, with the stops at the photos. */
   get flightSeconds(): number {
-    return this.plan.duration;
+    return this.timeline.duration;
+  }
+
+  /** How many photos the video shows. */
+  get photoCount(): number {
+    return this.shown.length;
   }
 
   /** Paints the moment `seconds` into the flight and returns the picture. */
   draw(seconds: number, clipSeconds: number): HTMLCanvasElement {
-    const clock = Math.min(this.plan.duration, Math.max(0, seconds));
-    const along = flightAlong(this.plan, clock);
+    const time = Math.min(this.timeline.duration, Math.max(0, seconds));
+    const along = flightAlong(this.plan, this.timeline.clockAt(time));
+    const moment = this.timeline.momentAt(time);
+    const shown = moment ? this.shown[moment.index] : undefined;
+    let state = cameraAt(this.plan, along);
+    if (moment && shown && this.transition === 'fly') {
+      const pose = photoPose(state, moment.weight, moment.progress, this.width / this.height, this.camera.fov, shown.photo.canvas.width / shown.photo.canvas.height);
+      state = pose.state;
+      this.world.photos.showCard(shown.index, pose.card);
+    } else this.world.photos.hideCard();
     // The tour flight on the screen may resize the shared markers meanwhile (a turned phone).
     this.world.ends.resize(this.ratio);
     this.world.here.resize(this.ratio);
-    this.world.render(this.renderer, this.camera, cameraAt(this.plan, along), this.offset + along, this.ratio);
+    this.world.photos.resize(this.ratio);
+    this.world.render(this.renderer, this.camera, state, this.offset + along, this.ratio);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
+    if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);
     this.drawTitle(seconds);
     this.drawCredits(seconds, clipSeconds);
     return this.canvas;
@@ -134,6 +176,7 @@ export class FlightClip {
 
   dispose(): void {
     this.world.setRange(null);
+    this.world.photos.hideCard();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
