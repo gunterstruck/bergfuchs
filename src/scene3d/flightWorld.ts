@@ -5,7 +5,6 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, Scene, Sphere, Vector3, type Material, type PerspectiveCamera, type WebGLRenderer } from 'three';
 import { drapeTour, linePoint, type DrapedLine } from '../flight/drape';
-import type { GeoPoint } from '../flight/localFrame';
 import { safeCameraPosition, type OrbitState } from '../flight/orbit';
 import { groundHeight } from '../flight/terrainMesh';
 import type { LineRange } from '../flight/privateZone';
@@ -14,7 +13,7 @@ import type { HorizonClient } from '../terrain/horizonClient';
 import type { HeightGrid } from '../terrain/terrainGrid';
 import { parseGpx } from '../tour/gpx';
 import { prepareTrack } from '../tour/tour';
-import type { TimeProfile } from '../tour/timeProfile';
+import type { FlightTour } from '../flight/flightTour';
 import { skyDome, terrainMaterial } from './landscape';
 import { buildLandscape, loadLandscape, type LandscapeLayer } from './landscapeLayer';
 import { PhotoLayer } from './photoLayer';
@@ -33,17 +32,7 @@ export const HEIGHTS_CREDIT_TEXT = 'Höhen: © Mapterhorn u. a.';
 const DEMO_CREDIT_HTML = 'Weg: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a> (ODbL)';
 const DEMO_CREDIT_TEXT = 'Weg: © OpenStreetMap-Mitwirkende (ODbL)';
 
-export interface FlightTour {
-  name: string;
-  /** With the heights of the file (GPX), if it had some, for the numbers of the memory film. */
-  points: readonly (GeoPoint & { ele?: number | null })[];
-  /** Source of the tour itself for the credits (HTML), e.g. for the example tour. */
-  credit?: string;
-  /** The same as plain text, for pictures and videos. */
-  creditText?: string;
-  /** When the tour passed where (a recorded tour), to place photos by their time. */
-  times?: TimeProfile | null;
-}
+export type { FlightTour } from '../flight/flightTour';
 
 /** The example tour, read like any GPX file. */
 export async function loadDemoTour(): Promise<FlightTour> {

@@ -56,7 +56,7 @@ const MARKUP = `
     <h2>Fotos im Tourflug</h2>
     <button type="button" class="fp-x" aria-label="Fotos schließen" title="Schließen">✕</button>
   </div>
-  <p class="fp-small">Bis zu ${MAX_PHOTOS} Fotos. Sie bleiben auf diesem Gerät und nur, solange der Tourflug offen ist; die Originale bleiben unverändert.</p>
+  <p class="fp-small">Bis zu ${MAX_PHOTOS} Fotos. Die Originale bleiben unverändert. Mit „Erinnerung speichern“ behältst du die Foto-Kopien und ihre Stellen auf diesem Gerät.</p>
   <p class="fp-small fp-auto"></p>
   <p class="fp-result" role="status" hidden></p>
   <ol class="fp-list"></ol>
