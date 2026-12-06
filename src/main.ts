@@ -1,3 +1,5 @@
+import { initMemories } from './memories/gallery';
+import { getMemory } from './memories/store';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_MARKUP } from './app/markup';
@@ -1897,10 +1899,13 @@ function clearFlightHash(): void {
 }
 
 /** Opens the tour flight (a saved tour or the example tour); three.js and the view are loaded only now. */
+const MEMORY_PREFIX = 'erinnerung:';
+
 async function openFlight(push = true, id: string | null = null): Promise<void> {
   if (flight || flightOpening || state.running) return;
-  const tour = id ? tours.store.get(id) : null;
-  if (id && !tour) {
+  const memoryId = id?.startsWith(MEMORY_PREFIX) ? id.slice(MEMORY_PREFIX.length) : null;
+  const tour = id && memoryId === null ? tours.store.get(id) : null;
+  if (id && memoryId === null && !tour) {
     showToast('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.', 5_000);
     clearFlightHash();
     return;
@@ -1919,11 +1924,17 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
         return;
       }
     }
+    const memory = memoryId === null ? undefined : await getMemory(memoryId);
+    if (memoryId !== null && !memory) {
+      showToast('Diese Erinnerung ist auf diesem Gerät nicht mehr gespeichert.', 5_000);
+      clearFlightHash();
+      return;
+    }
     const { openTourFlight } = await import('./scene3d/tourFlight');
     // Gone back while loading: do not open after all.
     if (window.location.hash !== hash) return;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
+    flight = openTourFlight({ onClose: leaveFlight, memory, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
     showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
     clearFlightHash();
@@ -2411,6 +2422,7 @@ if (reloadedFlight !== undefined) {
   void openFlight(false, reloadedFlight);
 }
 byId('flight-demo').addEventListener('click', () => void openFlight());
+initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));
 
 // The video lab (/?labor=video): a test page for real devices, not in the menu; loaded only then.
 let videoLab: { close(): void } | null = null;

@@ -2,8 +2,7 @@
  * Photos in the tour flight (phase 3): read on the device, drawn as a smaller copy into a canvas,
  * and placed at a point of the tour. Only the pixels of the copy are shown; the original file is
  * read, never changed. Its time and place (EXIF, since 0.30) are read only to find its point on the
- * tour, kept in memory and go nowhere: the copy, a picture or a video carry none of it. Nothing is
- * stored: the photos are gone when the tour flight closes.
+ * tour, kept in memory and go nowhere: the copy, a picture or a video carry none of it. Only the smaller copy and its position are saved when explicitly added to a memory.
  */
 import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
 import type { PhotoClues, PlaceCertainty } from '../flight/photoPlace';
@@ -13,7 +12,7 @@ export const MAX_PHOTOS = 3;
 /** The longer side of the copy. */
 export const PHOTO_MAX_EDGE = 1_600;
 
-export type PhotoTransition = 'fly' | 'fade';
+export type { PhotoTransition } from '../flight/flightTour';
 
 export interface FlightPhoto {
   /** The copy, at most PHOTO_MAX_EDGE pixels on the longer side. */
@@ -109,4 +108,19 @@ export function drawThumb(target: HTMLCanvasElement, photo: HTMLCanvasElement, s
   // Cropped to a square from the middle.
   const side = Math.min(photo.width, photo.height);
   ctx.drawImage(photo, (photo.width - side) / 2, (photo.height - side) / 2, side, side, 0, 0, target.width, target.height);
+}
+
+/** Encode the drawn pixels only, without the original photo's metadata. */
+export function savePhoto(photo: FlightPhoto): Promise<{ image: Blob; along: number }> {
+  return new Promise((resolve, reject) => {
+    photo.canvas.toBlob((image) => {
+      if (image) resolve({ image, along: photo.along });
+      else reject(new PhotoError('Das Foto ließ sich nicht speichern.'));
+    }, 'image/jpeg', 0.9);
+  });
+}
+
+export async function restorePhoto(photo: { image: Blob; along: number }): Promise<FlightPhoto> {
+  const canvas = await drawCopy(new File([photo.image], 'Erinnerungsfoto.jpg', { type: photo.image.type }));
+  return { canvas, along: photo.along };
 }

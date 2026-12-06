@@ -23,7 +23,9 @@ import { PhotoPanel } from './photoPanel';
 import { placePhoto, type PhotoClues, type PhotoPlace } from '../flight/photoPlace';
 import { TourGeometry } from '../tour/tour';
 import { timeAtAlong } from '../tour/timeProfile';
-import type { FlightPhoto, PhotoTransition } from './photos';
+import { restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
+import { keepStorage } from '../app/offline';
+import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
 
 export type { FlightTour } from './flightWorld';
 
@@ -57,10 +59,12 @@ const MARKUP = `
       <input type="range" class="flight-progress" min="0" max="1000" step="1" value="0" aria-label="Stelle der Tour" />
       <span class="flight-km"></span>
     </div>
+    <p class="flight-memory-status" role="status" hidden></p>
     <div class="flight-bar">
       <button type="button" class="flight-play" aria-pressed="false" disabled>▶ Tourflug</button>
       <button type="button" class="flight-restart" disabled>↺ Neustart</button>
       <button type="button" class="flight-overview" disabled>⤢ Übersicht</button>
+      <button type="button" class="flight-memory" hidden>Erinnerung speichern</button>
       <button type="button" class="flight-video-open" aria-label="Als Video speichern" title="Als Video speichern" hidden>🎬<span class="flight-video-word"> Video</span></button>
     </div>
     <p class="flight-note">Ziehen dreht, zwei Finger zoomen. <span class="flight-what">Nur Höhenmodell (Gitter 30 m), ohne Bäume, Häuser und Wege.</span> Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-land-credit"></span><span class="flight-tour-credit"></span></p>
@@ -72,8 +76,8 @@ export interface TourFlightHandle {
 }
 
 /** Opens the tour flight for a tour, or for the example tour without one. */
-export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null }): TourFlightHandle {
-  return new TourFlightView(options.tour ?? null, options.onClose);
+export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory }): TourFlightHandle {
+  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory);
 }
 
 /** The choice "Nur Relief" / "Mit Landschaft" of the last time, on this device. */
@@ -137,6 +141,8 @@ class TourFlightView implements TourFlightHandle {
   private loaded: FlightTour | null = null;
   private readonly videoButton: HTMLButtonElement;
   private videoSheet: FlightVideo | null = null;
+  private savingMemory = false;
+  private videoChoices?: VideoChoices;
   private readonly photoButton: HTMLButtonElement;
   private readonly photoCanvas: HTMLCanvasElement;
   private photoPanel: PhotoPanel | null = null;
@@ -183,7 +189,8 @@ class TourFlightView implements TourFlightHandle {
   private readonly frameTimes: number[] = [];
   private info = { vertices: 0, triangles: 0, tiles: 0, load: 0, build: 0, linePoints: 0 };
 
-  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void) {
+  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory) {
+    this.videoChoices = memory?.choices;
     this.root.className = 'flight';
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Tourflug in 3D');
@@ -211,6 +218,7 @@ class TourFlightView implements TourFlightHandle {
     this.playButton.addEventListener('click', () => this.togglePlay());
     this.restartButton.addEventListener('click', () => this.restart());
     this.overviewButton.addEventListener('click', () => this.showOverview());
+    $('.flight-memory').addEventListener('click', () => void this.saveAsMemory().catch(() => undefined));
     this.videoButton.addEventListener('click', () => this.openVideo());
     this.photoButton.addEventListener('click', () => (this.photoPanel ? this.closePhotos() : this.openPhotos()));
     $('.flight-land-off').addEventListener('click', () => this.setLandscape(false));
@@ -269,7 +277,7 @@ class TourFlightView implements TourFlightHandle {
       // Landscape layers where there are data: the choice of the last time, else on.
       if (world.landscape) {
         this.root.querySelector<HTMLElement>('.flight-land')!.hidden = false;
-        world.landscape.setVisible(readLandscapeChoice());
+        world.landscape.setVisible(this.memory?.landscape ?? readLandscapeChoice());
       }
       // Long tours get a coarser grid: the note says which.
       this.showLandscape();
@@ -277,6 +285,13 @@ class TourFlightView implements TourFlightHandle {
       this.line = world.line;
       this.plannedAspect = this.aspect();
       this.plan = planFlight(world.line, this.ground, this.plannedAspect);
+      if (this.memory) {
+        this.photoTransition = this.memory.transition;
+        const photos = await Promise.allSettled(this.memory.photos.map(restorePhoto));
+        if (this.closed) return;
+        this.setPhotos(photos.flatMap((photo) => photo.status === 'fulfilled' ? [photo.value] : []));
+        if (photos.some((photo) => photo.status === 'rejected')) this.memoryStatus('Ein gespeichertes Foto ließ sich nicht öffnen.');
+      }
       this.rebuildTimeline();
       this.addLabels(world);
       this.fit();
@@ -288,6 +303,9 @@ class TourFlightView implements TourFlightHandle {
       this.progressRow.hidden = false;
       for (const button of [this.playButton, this.restartButton, this.overviewButton]) button.disabled = false;
       this.photoButton.hidden = false;
+      const memoryButton = this.root.querySelector<HTMLButtonElement>('.flight-memory')!;
+      memoryButton.hidden = this.tour === null;
+      if (this.memory) memoryButton.textContent = 'Erinnerung aktualisieren';
       this.updateControls();
       // "Video" only where the device has an H.264 encoder for WebCodecs.
       void canMakeVideo().then((ok) => {
@@ -670,7 +688,54 @@ class TourFlightView implements TourFlightHandle {
     this.pause();
     this.hideCredits();
     this.closePhotos();
-    this.videoSheet = new FlightVideo(this.root, this.world, this.loaded, this.tour === null, { photos: this.world.photos.photos, transition: this.photoTransition }, () => this.closeVideo());
+    this.videoSheet = new FlightVideo(
+      this.root, this.world, this.loaded, this.tour === null,
+      { photos: this.world.photos.photos, transition: this.photoTransition },
+      () => this.closeVideo(), this.videoChoices,
+      (choices) => { this.videoChoices = choices; },
+      this.tour ? (file) => this.saveAsMemory(file) : undefined,
+    );
+  }
+
+  private memoryStatus(text: string): void {
+    const status = this.root.querySelector<HTMLElement>('.flight-memory-status')!;
+    status.hidden = !text;
+    status.textContent = text;
+    if (text) this.later(() => {
+      if (status.textContent === text) status.hidden = true;
+    }, 5_000);
+  }
+
+  private async saveAsMemory(file?: File): Promise<void> {
+    if (!this.world || !this.loaded || this.savingMemory) throw new Error('Bitte warte, bis die Tour gespeichert ist.');
+    this.savingMemory = true;
+    const button = this.root.querySelector<HTMLButtonElement>('.flight-memory')!;
+    button.disabled = true;
+    this.memoryStatus('Erinnerung wird gespeichert …');
+    const memory = {
+      id: this.memory?.id ?? crypto.randomUUID(),
+      updated: Date.now(),
+      tour: this.loaded,
+      transition: this.photoTransition,
+      landscape: this.world.landscape?.visible ?? false,
+      choices: this.videoChoices,
+      film: file ? { blob: file, name: file.name } : this.memory?.film,
+    };
+    try {
+      const photos = await Promise.all(this.world.photos.photos.map(savePhoto));
+      const saved = { ...memory, photos };
+      await saveMemory(saved);
+      this.memory = saved;
+      void keepStorage();
+      button.textContent = 'Erinnerung aktualisieren';
+      if (!this.closed) this.memoryStatus('Unter „Meine Erinnerungen“ gespeichert.');
+    } catch (error) {
+      if (!this.closed) this.memoryStatus('Speichern fehlgeschlagen. Prüfe, ob auf deinem Gerät genug Speicher frei ist.');
+      throw error;
+    } finally {
+      this.savingMemory = false;
+      button.disabled = false;
+    }
   }
 
   private closeVideo(): void {

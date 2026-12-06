@@ -160,3 +160,27 @@ body:has(dialog.about[open]) { overflow: hidden; }
 :where(.dark) .about-setting { border-color: #273840; }
 :where(.dark) .segmented { background: #13252d; }
 :where(.dark) .segmented button[aria-pressed="true"] { background: #1f3a40; color: #8ff0de; }
+
+.memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.memory-actions button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+.memory-list video {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  margin-top: 12px;
+}
+
+.memory-list video[hidden] { display: none; }

@@ -27,6 +27,7 @@ export const APP_MARKUP = `
           <button type="button" class="demo-3d" id="flight-demo">🏔 Tourflug Partnachklamm <small>3D · Vorschau</small></button>
         </div>
       </details>${LANDING_TOUR_MARKUP}
+      <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
       <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>

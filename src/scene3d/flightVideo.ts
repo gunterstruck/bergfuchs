@@ -1,3 +1,4 @@
+import type { VideoChoices } from '../memories/store';
 /**
  * "Als Video": the tour flight as an MP4 file made on the device, picture by picture (path A of the
  * video lab). The user chooses a memory film of 30 seconds or the whole flight, music, the tour name
@@ -72,9 +73,11 @@ const MARKUP = `
       <video controls playsinline preload="metadata" aria-label="Vorschau des Videos"></video>
       <p class="fv-small fv-result-text"></p>
       <p class="fv-check-first"></p>
+      <p class="fv-memory-status" role="status"></p>
       <div class="fv-actions">
         <button type="button" class="fv-save fv-primary" disabled>Speichern</button>
         <button type="button" class="fv-share" disabled>Teilen</button>
+        <button type="button" class="fv-memory-save" hidden disabled>Zu Erinnerungen</button>
         <button type="button" class="fv-again">Neu einstellen</button>
         <button type="button" class="fv-close">Schließen</button>
       </div>
@@ -104,6 +107,9 @@ export class FlightVideo {
     example: boolean,
     private readonly photos: ClipPhotos,
     private readonly onClose: () => void,
+    choices?: VideoChoices,
+    private readonly onChoices?: (choices: VideoChoices) => void,
+    private readonly onSaveMemory?: (file: File) => Promise<void>,
   ) {
     this.root.className = 'flight-video';
     this.root.setAttribute('role', 'dialog');
@@ -125,6 +131,18 @@ export class FlightVideo {
     this.$<HTMLInputElement>('.fv-photos').addEventListener('change', () => this.updateLength());
     privacy.addEventListener('change', () => this.updateLength());
     for (const radio of this.root.querySelectorAll<HTMLInputElement>('input[name="fv-kind"]')) radio.addEventListener('change', () => this.updateLength());
+    if (choices) {
+      const kind = [...this.root.querySelectorAll<HTMLInputElement>('input[name="fv-kind"]')].find((input) => input.value === choices.kind);
+      if (kind) kind.checked = true;
+      this.$<HTMLInputElement>('.fv-music').checked = choices.music;
+      this.$<HTMLInputElement>('.fv-name').checked = choices.name;
+      this.$<HTMLInputElement>('.fv-photos').checked = choices.photos;
+      if (!privacy.disabled) privacy.checked = choices.privacy;
+    }
+    this.root.addEventListener('change', () => this.onChoices?.(this.choices()));
+    const memorySave = this.$<HTMLButtonElement>('.fv-memory-save');
+    memorySave.hidden = !this.onSaveMemory;
+    memorySave.addEventListener('click', () => void this.saveToMemories());
     this.updateLength();
     for (const button of this.root.querySelectorAll<HTMLButtonElement>('.fv-close')) button.addEventListener('click', () => this.onClose());
     this.$('.fv-make').addEventListener('click', () => void this.make());
@@ -145,6 +163,31 @@ export class FlightVideo {
       else this.onClose();
     });
     this.$<HTMLButtonElement>('.fv-make').focus();
+  }
+
+  private choices(): VideoChoices {
+    return {
+      kind: this.kind,
+      music: this.$<HTMLInputElement>('.fv-music').checked,
+      name: this.$<HTMLInputElement>('.fv-name').checked,
+      photos: this.$<HTMLInputElement>('.fv-photos').checked,
+      privacy: this.shownRange !== null,
+    };
+  }
+
+  private async saveToMemories(): Promise<void> {
+    if (!this.file || !this.onSaveMemory) return;
+    const button = this.$<HTMLButtonElement>('.fv-memory-save');
+    const status = this.$('.fv-memory-status');
+    button.disabled = true;
+    status.textContent = 'Film wird gespeichert …';
+    try {
+      await this.onSaveMemory(this.file);
+      status.textContent = 'Film unter „Meine Erinnerungen“ gespeichert.';
+    } catch {
+      status.textContent = 'Der Film konnte nicht lokal gespeichert werden. Du kannst ihn als Datei speichern.';
+      button.disabled = false;
+    }
   }
 
   private get kind(): VideoKind {
@@ -195,6 +238,7 @@ export class FlightVideo {
     if (this.busy) return;
     this.busy = true;
     this.cancelRequested = false;
+    this.onChoices?.(this.choices());
     const withMusic = this.$<HTMLInputElement>('.fv-music').checked;
     const withName = this.$<HTMLInputElement>('.fv-name').checked;
     const range = this.shownRange;
@@ -269,6 +313,9 @@ export class FlightVideo {
     this.$('.fv-result-text').textContent = `Fertig: ${facts}`;
     const save = this.$<HTMLButtonElement>('.fv-save');
     const share = this.$<HTMLButtonElement>('.fv-share');
+    const memorySave = this.$<HTMLButtonElement>('.fv-memory-save');
+    memorySave.disabled = true;
+    this.$('.fv-memory-status').textContent = '';
     save.disabled = true;
     share.disabled = true;
     share.hidden = !canShareFiles(file);
@@ -277,6 +324,7 @@ export class FlightVideo {
       'play',
       () => {
         save.disabled = false;
+        memorySave.disabled = false;
         share.disabled = false;
         this.$<HTMLElement>('.fv-check-first').textContent = `${shows}. Geteilt wird über das Teilen-Menü des Geräts; BergFuchs lädt nichts hoch.`;
       },
