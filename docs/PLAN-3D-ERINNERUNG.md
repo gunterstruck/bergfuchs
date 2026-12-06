@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“), Phase 4 Schritt 1: Fotos ordnen sich nach Aufnahmezeit und Ort selbst ein (0.30, nur mit Testfotos geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“), Phase 4 Schritt 1: Fotos ordnen sich nach Aufnahmezeit und Ort selbst ein (0.30, nur mit Testfotos geprüft), Landschaftsebenen als Versuch an der Partnachklamm: Landbedeckung, Gewässer, Wege, Brücken und Häuser, umschaltbar (0.31, nur in der Arbeitsumgebung geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -66,7 +66,11 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Eigener EXIF-Leser für JPEG: Aufnahmezeit mit Zeitzone, GPS-Ort und GPS-Uhr.
   - Zuordnung mit „sicher“, „unsicher“ (gelb markiert, „bitte prüfen“) oder „keine“, jeweils mit Grund; „Hierher“ korrigiert.
   - Geprüft mit Unit-Tests, mit Fotos, die Pillow mit EXIF geschrieben hat, und im Browser an einer selbst aufgezeichneten Runde von 0,9 km (nicht im Repository). Mit echten Handyfotos nicht geprüft.
-- **Nicht umgesetzt:** der Rest von Phase 4 („Meine Erinnerungen“, Regisseur, 30-s-Film).
+- **Umgesetzt, Landschaftsebenen Schritt 1 (0.31): Wald, Wasser, Wege und Häuser an der Partnachklamm** (Abschnitt 6.4, Landschaftsebenen).
+  - Schalter „Nur Relief / Mit Landschaft“ im Tourflug, gilt auch für das Video; Quellen unten im Bild, im Abspann und im Video.
+  - Daten vom eigenen Server, gebaut aus ESA WorldCover (CC BY 4.0) und OpenStreetMap (ODbL), nur für das Versuchsgebiet.
+  - Geprüft mit Unit-Tests, im Browser (Desktop und S24-Größe, Software-Grafik) und mit einem Video der Beispieltour. Auf echten Handys nicht geprüft.
+- **Nicht umgesetzt:** der Rest von Phase 4 („Meine Erinnerungen“, Regisseur, 30-s-Film); Landschaftsebenen für ganz Deutschland (Schritt 2).
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -381,6 +385,16 @@ Das sind Schätzungen. Gemessen wird in Phase 1 (Abschnitt 7).
 **Weitere Stilmittel:**
 - Feine Höhenlinien als zurückhaltendes Stilmittel, abschaltbar.
 - Keine Satellitenbilder, kein graues Drahtgitter.
+
+**Landschaftsebenen (Wunsch des Nutzers vom 6. Dezember 2026: „wo Flüsse und Brücken sind, wichtige Häuser, vielleicht sogar Gebüsch und Natur“, wählbar „nur Relief“ oder mit den anderen Sachen):**
+- **Schritt 1, umgesetzt als Versuch (0.31), nur rund um die Partnachklamm:**
+  - Landbedeckung aus ESA WorldCover 10 m 2021 v200 (CC BY 4.0, elf Klassen wie Wald, Grasland, Fels, Schnee, Wasser) für rund 24 × 24 km: 72 PNG-Kacheln in Web Mercator, Zoom 13, je Pixel die Klasse (316 KB). Die Farben passen zu denen des Reliefs.
+  - Aus OpenStreetMap (ODbL) für 6 × 7,5 km um die Klamm: Flüsse, Bäche und Seen, Straßen, Wege und Pfade, Bahn, 118 Brücken und 6805 Gebäude mit Höhe und Art, ohne Namen und Kennungen, in Millionstel Grad als Differenzen (733 KB, gepackt etwa 280 KB). Geladen einmalig über die OSM-API in neun Ausschnitten; `scripts/build_landscape.py` baut beides nur mit Python-Standardbibliothek und Pillow.
+  - Im Tourflug zwei Bilder auf dem Gelände (weit 12 m, nah etwa 3,6 m pro Pixel), Häuser als Blöcke mit flachem Dach, Brücken als Decks von Ufer zu Ufer. Laden 0,3 s, Aufbau 0,9 s, 110.423 Dreiecke zusätzlich (Arbeitsumgebung).
+  - Schalter „Nur Relief / Mit Landschaft“, gespeichert auf dem Gerät, gilt auch für das Video. Die Quellen stehen unten im Bild, im Abspann und am Ende des Videos.
+- **Schritt 2, offen (Entscheidung des Nutzers):** ganz Deutschland. Landbedeckung geschätzt 50–150 MB zusätzlich im Repository; OpenStreetMap über einen Auszug der Geofabrik, dafür müsste die Arbeitsumgebung diesen Server erreichen dürfen. Dazu die Fragen, wie oft die Daten neu gebaut werden und ob sie gekachelt nach Bedarf geladen werden.
+- **Schritt 3, bewusst weggelassen:** Luftbilder (Orthofotos). Sie sind je Land unterschiedlich lizenziert, groß und würden die Landschaft fotografisch statt im BergFuchs-Stil zeigen.
+- **Offen:** Bäume als Körper, Dachformen, Laufzeit und Speicher auf Handys, schwächere Geräte.
 
 **Hell und Dunkel:** Die Landschaft bleibt bei Tageslicht, wie das Panorama. Bedienleiste und Rahmen folgen der gewählten Darstellung.
 
@@ -856,6 +870,8 @@ Schritt für Schritt, jeweils als eigener PR.
 - **Weiter offen (0.27):** Das Video nennt „Höhen: © Mapterhorn u. a.“ und verweist auf `bergfuchs.vercel.app/lizenz.html`. Ob das für jede der Quellen reicht, ist nicht einzeln geprüft.
 - **Offen:** Reicht im Abspann eine kurze Zeile mit Verweis auf eine Quellenseite, etwa „Höhendaten: © Mapterhorn u. a. – Quellen: bergfuchs.vercel.app/lizenz.html“? CC BY 4.0 erlaubt eine Namensnennung über einen Verweis. Für Lizenzen wie dl-de/by-2-0 ist das einzeln zu prüfen.
 
+**Landschaftsebenen (0.31):** ESA WorldCover steht unter CC BY 4.0, OpenStreetMap unter ODbL; ein Video ist bei OpenStreetMap ein „Produced Work“, für das ein Hinweis auf die Quelle genügt. Das Video nennt mit Landschaft „Landbedeckung: © ESA WorldCover 2021 (CC BY 4.0)“ und „Karte: © OpenStreetMap-Mitwirkende (ODbL)“ (bei der Beispieltour „Karte und Weg“), dazu den Verweis auf `lizenz.html`, wo der vollständige Hinweis von WorldCover steht. Keine Rechtsberatung.
+
 **Namen:** Wikidata ist CC0. Die OpenStreetMap-Gipfel um Garmisch stehen unter ODbL. Erscheinen sie im Film, gehört „© OpenStreetMap-Mitwirkende“ in den Abspann.
 
 **Sterne:** Der Sternauszug (HYG v4.4) steht unter CC BY-SA 4.0. Zeigt ein Film später Sterne, gehört die Quelle in den Abspann. Ob die Weitergabepflicht unter gleichen Bedingungen dann den ganzen Film erfasst, ist vorher zu prüfen. In den Phasen 1–4 sind keine Sterne vorgesehen.
@@ -911,6 +927,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | 0.27 | Tourflug als Video speichern und teilen (Weg A), Musik, Tourname, Privatzone um Start und Ziel, Pflicht-Vorschau | Ergebnis von 2, E9 |
 | 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ (0.28 als Versuch: beide Übergänge, auch im Video) | E7, überzeugendes 1b; danach E10 |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
+| 0.31 | Landschaftsebenen als Versuch an der Partnachklamm: Landbedeckung, Gewässer, Wege, Brücken, Häuser, Schalter „Nur Relief / Mit Landschaft“ (Schritt 2, ganz Deutschland, offen) | Wunsch des Nutzers |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |
 
 Lieber mehrere kleine, überzeugende Erfolge als eine große Baustelle.

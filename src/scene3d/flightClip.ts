@@ -12,6 +12,7 @@ import { photoPose } from '../flight/photoPose';
 import { photoTimeline, type PhotoTimeline } from '../flight/photoTimeline';
 import type { LineRange } from '../flight/privateZone';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
+import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
 import { drawPhotoFade } from './photoFade';
 import type { FlightPhoto, PhotoTransition } from './photos';
 
@@ -182,9 +183,10 @@ export class FlightClip {
   }
 }
 
-/** The usual lines of sources for a tour flight video. */
-export function clipCredits(music: string | null, tourCredit: string | undefined): string[] {
-  return [music, [HEIGHTS_CREDIT_TEXT, tourCredit].filter(Boolean).join(' · '), 'Tourflug mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html'].filter(
+/** The usual lines of sources for a tour flight video, with those of the landscape layers when they show. */
+export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null): string[] {
+  const shown = landscape?.visible ? landscapeCredit(landscape, 'text', tourCredit) : { credit: undefined, tour: tourCredit };
+  return [music, [HEIGHTS_CREDIT_TEXT, shown.credit, shown.tour].filter(Boolean).join(' · '), 'Tourflug mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html'].filter(
     (line): line is string => Boolean(line),
   );
 }

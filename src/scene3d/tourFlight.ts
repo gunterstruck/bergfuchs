@@ -16,6 +16,7 @@ import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/p
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
+import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
 import { canMakeVideo, FlightVideo } from './flightVideo';
 import { drawPhotoFade } from './photoFade';
 import { PhotoPanel } from './photoPanel';
@@ -44,6 +45,10 @@ const MARKUP = `
     <button type="button" class="flight-music" aria-pressed="true" aria-label="Musik ausschalten" title="Musik ausschalten">♫</button>
     <button type="button" class="flight-stats-toggle" aria-pressed="false">Messwerte</button>
   </header>
+  <div class="flight-land" role="group" aria-label="Ansicht der Landschaft" hidden>
+    <button type="button" class="flight-land-off" aria-pressed="false">Nur Relief</button>
+    <button type="button" class="flight-land-on" aria-pressed="true">Mit Landschaft</button>
+  </div>
   <p class="flight-status" role="status">Tour und Landschaft werden geladen …</p>
   <pre class="flight-stats" hidden></pre>
   <footer class="flight-foot">
@@ -58,7 +63,7 @@ const MARKUP = `
       <button type="button" class="flight-overview" disabled>⤢ Übersicht</button>
       <button type="button" class="flight-video-open" aria-label="Als Video speichern" title="Als Video speichern" hidden>🎬<span class="flight-video-word"> Video</span></button>
     </div>
-    <p class="flight-note">Ziehen dreht, zwei Finger zoomen. Nur Höhenmodell (Gitter <span class="flight-grid">30</span> m), ohne Bäume, Häuser und Wege. Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-tour-credit"></span></p>
+    <p class="flight-note">Ziehen dreht, zwei Finger zoomen. <span class="flight-what">Nur Höhenmodell (Gitter 30 m), ohne Bäume, Häuser und Wege.</span> Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-land-credit"></span><span class="flight-tour-credit"></span></p>
   </footer>
 `;
 
@@ -69,6 +74,32 @@ export interface TourFlightHandle {
 /** Opens the tour flight for a tour, or for the example tour without one. */
 export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null }): TourFlightHandle {
   return new TourFlightView(options.tour ?? null, options.onClose);
+}
+
+/** The choice "Nur Relief" / "Mit Landschaft" of the last time, on this device. */
+const LANDSCAPE_KEY = 'bergfuchs.flight.landscape';
+
+function readLandscapeChoice(): boolean {
+  try {
+    return localStorage.getItem(LANDSCAPE_KEY) !== 'relief';
+  } catch {
+    return true;
+  }
+}
+
+function storeLandscapeChoice(on: boolean): void {
+  try {
+    localStorage.setItem(LANDSCAPE_KEY, on ? 'landschaft' : 'relief');
+  } catch {
+    // Private mode without storage: the choice holds until the flight is closed.
+  }
+}
+
+function landscapeStats(layer: LandscapeLayer | null, number: (value: number) => string): string {
+  if (!layer) return '';
+  const i = layer.info;
+  const near = i.near ? ` · nah ${i.near.toFixed(1)} m/px` : '';
+  return `Landschaft ${layer.visible ? 'an' : 'aus'}: ${i.tiles} Kacheln, ${number(i.buildings)} Häuser, ${i.bridges} Brücken, ${number(i.triangles)} Dreiecke · Laden ${(i.load / 1_000).toFixed(1)} s, Bau ${(i.build / 1_000).toFixed(1)} s · weit ${i.far.toFixed(0)} m/px${near}`;
 }
 
 const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -181,6 +212,8 @@ class TourFlightView implements TourFlightHandle {
     this.overviewButton.addEventListener('click', () => this.showOverview());
     this.videoButton.addEventListener('click', () => this.openVideo());
     this.photoButton.addEventListener('click', () => (this.photoPanel ? this.closePhotos() : this.openPhotos()));
+    $('.flight-land-off').addEventListener('click', () => this.setLandscape(false));
+    $('.flight-land-on').addEventListener('click', () => this.setLandscape(true));
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
@@ -232,8 +265,13 @@ class TourFlightView implements TourFlightHandle {
       this.world = world;
       const frame = world.frame;
       this.frame = frame;
+      // Landscape layers where there are data: the choice of the last time, else on.
+      if (world.landscape) {
+        this.root.querySelector<HTMLElement>('.flight-land')!.hidden = false;
+        world.landscape.setVisible(readLandscapeChoice());
+      }
       // Long tours get a coarser grid: the note says which.
-      this.root.querySelector('.flight-grid')!.textContent = String(frame.layout.spacing);
+      this.showLandscape();
       // The flight along the tour and the labels of start and finish.
       this.line = world.line;
       this.plannedAspect = this.aspect();
@@ -597,9 +635,11 @@ class TourFlightView implements TourFlightHandle {
     const title = document.createElement('p');
     title.className = 'flight-credits-title';
     title.textContent = `${this.shown.name} · ${km(this.plan.length)} km`;
+    const layer = this.world?.landscape;
+    const shown = layer?.visible ? landscapeCredit(layer, 'html', this.shown.credit) : { credit: undefined, tour: this.shown.credit };
     const lines = [
       `${MUSIC_CREDIT_HTML}, leiser und ein- und ausgeblendet`,
-      [HEIGHTS_CREDIT_HTML, this.shown.credit].filter(Boolean).join(' · '),
+      [HEIGHTS_CREDIT_HTML, shown.credit, shown.tour].filter(Boolean).join(' · '),
       'Tourflug mit BergFuchs · <a href="/lizenz.html" target="_blank">alle Quellen</a>',
     ];
     this.creditsBox.replaceChildren(title);
@@ -673,8 +713,36 @@ class TourFlightView implements TourFlightHandle {
       `${number(this.info.vertices)} Punkte · ${number(this.info.triangles)} Dreiecke (gezeichnet ${number(renderer?.info.render.triangles ?? 0)})`,
       `Laden ${(this.info.load / 1_000).toFixed(1)} s (${this.info.tiles} Kacheln) · Netz und Flug ${(this.info.build / 1_000).toFixed(1)} s`,
       flight,
+      landscapeStats(this.world?.landscape ?? null, number),
       String(gpu),
     ].filter(Boolean).join('\n');
+  }
+
+  /** "Nur Relief" or "Mit Landschaft": the buttons, the note under the picture and its sources. */
+  private showLandscape(): void {
+    const layer = this.world?.landscape ?? null;
+    const on = Boolean(layer?.visible);
+    this.root.querySelector('.flight-land-off')!.setAttribute('aria-pressed', String(!on));
+    this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on));
+    const grid = this.frame?.layout.spacing ?? 30;
+    this.root.querySelector('.flight-what')!.textContent = !on
+      ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
+      : layer!.detailed
+        ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Wegen und Häusern (als Blöcke).`
+        : `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Fels und Wasser aus Satellitendaten.`;
+    const tourCredit = this.shown?.credit;
+    const shown = on ? landscapeCredit(layer!, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
+    this.root.querySelector('.flight-land-credit')!.innerHTML = shown.credit ? ` · ${shown.credit}` : '';
+    this.root.querySelector('.flight-tour-credit')!.innerHTML = shown.tour ? ` · ${shown.tour}` : '';
+  }
+
+  private setLandscape(on: boolean): void {
+    const layer = this.world?.landscape;
+    if (!layer || layer.visible === on) return;
+    layer.setVisible(on);
+    storeLandscapeChoice(on);
+    this.showLandscape();
+    this.requestRender();
   }
 
   private toggleStats(): void {

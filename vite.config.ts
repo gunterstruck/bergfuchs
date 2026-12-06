@@ -56,7 +56,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,json}', 'audio/kurs/*.mp3'],
         // Terrain and label tiles are large: cached when first used (or via "offline speichern"), not at install.
         // The 3D landscape (three.js, some hundred KB) only for those who open it: cached then, not at install.
-        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**', 'assets/scene3d-*', 'assets/tourFlight-*', 'assets/videoLab-*'],
+        globIgnores: ['data/terrain/**', 'data/pois/**', 'data/places/**', 'data/landscape/**', 'assets/scene3d-*', 'assets/tourFlight-*', 'assets/videoLab-*'],
         // The legal pages and the license texts are pages of their own, never the app shell.
         navigateFallbackDenylist: [/^\/(datenschutz|lizenz)(\.html)?$/, /^\/lizenzen-software\.txt$/],
         runtimeCaching: [
@@ -84,6 +84,12 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/data/demo/'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'bergfuchs-demo-v1', expiration: { maxEntries: 10 } },
+          },
+          {
+            // Land cover and details of the tour flight's landscape: kept once a tour there was opened.
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/landscape/') && !url.pathname.endsWith('/manifest.json'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bergfuchs-landscape-v1', expiration: { maxEntries: 400 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/data/pois/'),

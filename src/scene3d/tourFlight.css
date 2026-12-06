@@ -62,6 +62,29 @@
 .flight-music[aria-pressed="false"] { color: #ffffff8c; text-decoration: line-through; }
 .flight-title p { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #83f1df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flight-title h1 { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flight-land {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  padding: 3px;
+  border-radius: 18px;
+  background: #071714c7;
+}
+.flight-land[hidden] { display: none; }
+.flight-land button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: #ffffffb3;
+  font-family: inherit;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.flight-land button[aria-pressed="true"] { background: #0d9488; color: #fff; }
 .flight-status {
   position: absolute;
   left: 50%;
