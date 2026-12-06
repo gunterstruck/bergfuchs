@@ -246,3 +246,19 @@
 .flight-local-status:not([hidden]) ~ .flight-stats {
   top: calc(max(12px, env(safe-area-inset-top)) + 150px);
 }
+
+.flight-land {
+  max-width: calc(100% - 24px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 375px) {
+  .flight-land:has(.flight-land-photo:not([hidden])) button { padding-inline: 7px; }
+  .flight-land:has(.flight-land-photo:not([hidden])) ~ .flight-local-status {
+    top: calc(max(12px, env(safe-area-inset-top)) + 126px);
+  }
+  .flight-land:has(.flight-land-photo:not([hidden])) ~ .flight-local-status:not([hidden]) ~ .flight-stats {
+    top: calc(max(12px, env(safe-area-inset-top)) + 180px);
+  }
+}

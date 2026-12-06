@@ -25,6 +25,7 @@ export const APP_MARKUP = `
         <div class="demo-spots">
           ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
           <button type="button" class="demo-3d" id="flight-demo">🏔 Tourflug Partnachklamm <small>3D · Vorschau</small></button>
+          <button type="button" class="demo-3d" id="flight-baldeney">Tourflug Baldeneysee <small>Luftbild-3D</small></button>
         </div>
       </details>${LANDING_TOUR_MARKUP}
       <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>

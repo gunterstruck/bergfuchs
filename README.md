@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.35: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.36: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -142,6 +142,8 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Nicht im Tourblatt der Live-Ansicht: Dort laufen schon Kamera und Sensoren, zusammen mit 3D wäre das zu viel für Akku und Speicher. Von unterwegs geht es über die Startseite.
 - **Details · 10 km (Pilot):** Im Tourflug lassen sich für Bastei und Dresden Ortsstraßen, Wege und gewöhnliche Häuser um die aktuelle Stelle auf der Tour nachladen. Der Mittelpunkt bleibt beim Weiterfliegen fest; aus- und wieder einschalten wählt eine neue Stelle. Nahe Häuser werden als Blöcke, weiter entfernte als Grundrisse gezeichnet. Ohne verfügbare Detailkacheln zeigt der Tourflug seine normale Landschaft. Die Zusatzebene gilt für die laufende 3D-Ansicht. Andere Regionen nutzen die Grunddaten; die Partnachklamm hat ihr eigenes Detailpaket. Den Erinnerungsfilm mit Regie gibt es seit 0.32 als Video (siehe unten).
 
+**Luftbild-3D am Baldeneysee (Vorschau):** Unter „Weitere Orte und Tourflug“ öffnet „Tourflug Baldeneysee“ eine kurze Beispiellinie in Essen (Direktlink `#tourflug=demo%3Abaldeneysee`). Auch bei einer eigenen Tour in diesem Ausschnitt kann „Luftbild-3D“ eingeschaltet werden. Die App lädt die Luftbilder und Höhenoberfläche als I3S-Geometrie von Geobasis NRW, richtet sie auf das vorhandene Gelände aus und hebt die Tourlinie auf die Oberfläche. Der kleine Ausschnitt bleibt während des Flugs fest. Das Modell wird live angezeigt. Der Videoexport verwendet das reguläre BergFuchs-Gelände. [Quelle und Datenlizenz](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5)
+
 **Fotos im Tourflug (seit 0.28, Phase 3 als Versuch):** 📷 oben im Tourflug öffnet ein Blatt links unter dem Kopf (`src/scene3d/photoPanel.ts`). Es lässt Schieber und Landschaft frei, damit man beim Zuordnen sieht, wo man ist.
 - Fotos wählen: bis zu drei, über die Dateiauswahl des Geräts (`accept="image/*"`, keine Berechtigungsabfrage). Jedes wird auf dem Gerät dekodiert, so gedreht, wie das Foto es angibt (`imageOrientation: 'from-image'`; mit gedrehten Handyfotos noch nicht geprüft), und als Kopie mit höchstens 1600 Pixeln Kantenlänge in einen Canvas gezeichnet (`src/scene3d/photos.ts`). Gezeigt werden nur diese Pixel; das Original bleibt unverändert. Zeit und Ort aus dem Foto werden seit 0.30 gelesen, um es einzuordnen (siehe unten), und gehen nirgendwohin. Vorschaubilder sind ebenfalls Canvas, keine Bildadressen; die CSP bleibt unverändert. HEIC, das der Browser nicht öffnet, meldet BergFuchs mit der Bitte, das Foto als JPEG zu exportieren.
 - Selbst einordnen (seit 0.30, Phase 4 Schritt 1):
@@ -227,7 +229,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
-Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Zur Laufzeit kontaktiert die App keine fremden Server: Höhen- und Gipfeldaten kommen vom eigenen Origin, also verrät auch kein Kachelabruf den Standort an Dritte.
+Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Beim Einschalten von „Luftbild-3D“ erhält Geobasis NRW die Anfragen nach den Kartenstücken des Baldeneysee-Ausschnitts. Die Tourdatei und Fotos bleiben auf dem Gerät.
 
 ## iPhone und iPad
 
