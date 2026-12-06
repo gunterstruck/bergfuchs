@@ -3,7 +3,8 @@
  * encoded at once and kept only as encoded bytes; the time it takes does not change the video.
  */
 import { aacConfig, adtsHeaderLength, rawAacFrame, type AscSource } from './aac';
-import { AAC_FRAME, opusPreSkip, withParameterSets, type Mp4Audio, type Mp4Sample, type Mp4Video } from './mp4';
+import { AVC_CODECS } from './capabilities';
+import { AAC_FRAME, mp4Parts, opusPreSkip, withParameterSets, type Mp4Audio, type Mp4Sample, type Mp4Video } from './mp4';
 
 export interface VideoSettings {
   width: number;
@@ -204,6 +205,50 @@ export async function encodeAudio(buffer: AudioBuffer, codec: 'aac' | 'opus'): P
   notes.ascSource = asc.source;
   notes.adtsFrames = samples.filter((sample) => adtsHeaderLength(sample.data) > 0).length;
   return { audio: { codec, sampleRate, channels, description: asc.config, samples }, notes };
+}
+
+/** A whole path-A video and what went into it. */
+export interface Mp4Result {
+  blob: Blob;
+  config: VideoEncoderConfig;
+  video: Mp4Video;
+  videoNotes: VideoNotes;
+  /** Null without music, or where the device encodes neither AAC nor Opus. */
+  audio: Mp4Audio | null;
+  audioNotes: AudioNotes | null;
+  /** Milliseconds the pictures took (drawing and encoding). */
+  pictureMs: number;
+}
+
+/**
+ * Path A from start to file: `frames` pictures from `draw(i)` as H.264, the music (if any) as AAC or
+ * Opus, and an MP4 of our own without metadata. Used by the tour flight's video and the video lab.
+ */
+export async function makeMp4(options: {
+  settings: VideoSettings;
+  frames: number;
+  draw: (index: number) => HTMLCanvasElement | OffscreenCanvas;
+  music: AudioBuffer | null;
+  onPicture: (done: number) => void;
+  onSound?: () => void;
+  cancelled: () => boolean;
+}): Promise<Mp4Result> {
+  const { settings, frames, music } = options;
+  const config = await chooseVideoConfig(settings, AVC_CODECS.map((c) => c.codec));
+  if (!config) throw new Error('Dieses Gerät hat keinen H.264-Encoder für WebCodecs.');
+  const audioCodec = music ? await chooseAudioCodec() : null;
+  const started = performance.now();
+  const { video, notes: videoNotes } = await encodeVideo(config, settings, frames, options.draw, options.onPicture, options.cancelled);
+  const pictureMs = performance.now() - started;
+  let audio: Mp4Audio | null = null;
+  let audioNotes: AudioNotes | null = null;
+  if (music && audioCodec) {
+    if (options.cancelled()) throw new Cancelled();
+    options.onSound?.();
+    ({ audio, notes: audioNotes } = await encodeAudio(music, audioCodec));
+  }
+  const blob = new Blob(mp4Parts(video, audio) as BlobPart[], { type: 'video/mp4' });
+  return { blob, config, video, videoNotes, audio, audioNotes, pictureMs };
 }
 
 /** What decoding a track's sound gave: its length and the loudest sample (0 … 1; null if not measurable). */

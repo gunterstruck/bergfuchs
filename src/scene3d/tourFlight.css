@@ -88,7 +88,7 @@
   pointer-events: none;
 }
 .flight-foot > * { pointer-events: auto; }
-.flight-bar { display: flex; gap: 8px; }
+.flight-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .flight-bar button:disabled { opacity: .55; }
 .flight-progress-row {
   display: flex;
@@ -160,7 +160,10 @@
 }
 .flight-note a { color: inherit; font-weight: 750; }
 @media (max-width: 420px) {
-  .flight-bar button { padding: 0 12px; font-size: .86rem; }
+  .flight-bar { gap: 6px; }
+  .flight-bar button { padding: 0 11px; font-size: .84rem; }
+  /* Four buttons in one row on a narrow phone: the video button shows only its picture. */
+  .flight-video-word { display: none; }
   .flight-head { gap: 8px; }
   .flight-title { padding: 6px 11px 7px; }
   .flight-stats-toggle { padding: 0 10px; font-size: .74rem; }

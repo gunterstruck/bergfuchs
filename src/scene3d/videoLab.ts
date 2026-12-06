@@ -8,18 +8,17 @@
 import './videoLab.css';
 import { APP_VERSION } from '../app/about';
 import { canShareFiles, downloadFile } from '../app/shareFile';
-import { FILM_MUSIC_URL, MUSIC_CREDIT_HTML } from '../film/audio';
+import { FILM_MUSIC_URL } from '../film/audio';
 import { HorizonClient } from '../terrain/horizonClient';
-import { AVC_CODECS, containerOf, probeCapabilities, recorderType, videoFileName, type Capabilities } from '../video/capabilities';
+import { containerOf, probeCapabilities, recorderType, videoFileName, type Capabilities } from '../video/capabilities';
 import { describeAudioTrack, describeProbe, describeVideoTrack } from '../video/describe';
-import { Cancelled, chooseAudioCodec, chooseVideoConfig, encodeAudio, encodeVideo, probeAudio, renderMusic, VIDEO_SETTINGS, type AudioNotes } from '../video/encode';
-import { inspectMp4, mp4Parts, type Mp4Audio } from '../video/mp4';
+import { Cancelled, makeMp4, probeAudio, renderMusic, VIDEO_SETTINGS, type AudioNotes } from '../video/encode';
+import { inspectMp4, type Mp4Audio } from '../video/mp4';
 import { recordCanvas } from '../video/record';
-import { clipCredits, FlightClip } from './flightClip';
+import { clipCredits, FlightClip, MUSIC_CREDIT_VIDEO } from './flightClip';
 import { buildFlightWorld, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
 
 const SHORT_SECONDS = 5;
-const MUSIC_CREDIT_TEXT = `${MUSIC_CREDIT_HTML.replace(/<[^>]+>/g, '')}, gekürzt, ein- und ausgeblendet`;
 
 const MARKUP = `
   <header class="vlab-head">
@@ -211,7 +210,7 @@ class VideoLab implements VideoLabHandle {
       clip = new FlightClip(world, VIDEO_SETTINGS.width, VIDEO_SETTINGS.height, {
         title: tour.name,
         subtitle: 'Tourflug · Testvideo',
-        credits: clipCredits(withMusic ? MUSIC_CREDIT_TEXT : null, tour.creditText),
+        credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, tour.creditText),
       });
       this.flightSeconds = clip.flightSeconds;
       this.$('.vlab-full-seconds').textContent = `(${seconds(clip.flightSeconds)})`;
@@ -243,30 +242,19 @@ class VideoLab implements VideoLabHandle {
 
   private async runA(clip: FlightClip, length: number, music: AudioBuffer | null, started: number, sample: () => void, peak: () => number): Promise<void> {
     const settings = VIDEO_SETTINGS;
-    const config = await chooseVideoConfig(settings, AVC_CODECS.map((c) => c.codec));
-    if (!config) throw new Error('Dieses Gerät hat keinen H.264-Encoder für WebCodecs.');
-    const audioCodec = music ? await chooseAudioCodec() : null;
     const frames = Math.round(length * settings.fps);
-    const { video, notes: videoNotes } = await encodeVideo(
-      config,
+    const { blob, config, video, videoNotes, audio, audioNotes, pictureMs } = await makeMp4({
       settings,
       frames,
-      (i) => {
+      draw: (i) => {
         sample();
         return clip.draw(i / settings.fps, length);
       },
-      (done) => this.setProgress(done / frames, `Bild ${done} von ${frames} · ${seconds((performance.now() - started) / 1_000)}`),
-      () => this.cancelRequested || this.closed,
-    );
-    const videoDone = performance.now();
-    let audio: Mp4Audio | null = null;
-    let audioNotes: AudioNotes | null = null;
-    if (music && audioCodec) {
-      this.setProgress(1, 'Ton wird kodiert …');
-      ({ audio, notes: audioNotes } = await encodeAudio(music, audioCodec));
-    }
-    const parts = mp4Parts(video, audio);
-    const blob = new Blob(parts as BlobPart[], { type: 'video/mp4' });
+      music,
+      onPicture: (done) => this.setProgress(done / frames, `Bild ${done} von ${frames} · ${seconds((performance.now() - started) / 1_000)}`),
+      onSound: () => this.setProgress(1, 'Ton wird kodiert …'),
+      cancelled: () => this.cancelRequested || this.closed,
+    });
     sample();
     const elapsed = (performance.now() - started) / 1_000;
     const format = `MP4 · H.264 ${config.codec} · ${audio ? (audio.codec === 'aac' ? 'AAC' : 'Opus') : music ? 'ohne Ton (kein AAC/Opus-Encoder)' : 'ohne Ton'}`;
@@ -274,7 +262,7 @@ class VideoLab implements VideoLabHandle {
       format,
       length,
       frames: `${frames} (${settings.fps} pro Sekunde)`,
-      time: `${seconds(elapsed)} (${(elapsed / length).toLocaleString('de-DE', { maximumFractionDigits: 1 })} × Videolänge; Bilder ${seconds((videoDone - started) / 1_000)})`,
+      time: `${seconds(elapsed)} (${(elapsed / length).toLocaleString('de-DE', { maximumFractionDigits: 1 })} × Videolänge; Bilder ${seconds(pictureMs / 1_000)})`,
       memory: peak() ? mb(peak()) : 'nicht messbar',
       tracks: [describeVideoTrack(video, videoNotes), ...(audio && audioNotes ? [describeAudioTrack(audio, audioNotes)] : [])],
       soundCheck: audio && audioNotes ? () => checkSound(audio, audioNotes) : undefined,

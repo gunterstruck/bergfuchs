@@ -1,0 +1,269 @@
+/**
+ * "Als Video": the tour flight as an MP4 file made on the device, picture by picture (path A of the
+ * video lab). The user chooses music, the tour name in the picture and a privacy zone around start
+ * and finish, watches the video, and only then can save or share it. Nothing is uploaded; the file
+ * holds no place, time or device.
+ */
+import './flightVideo.css';
+import { canShareFiles, downloadFile } from '../app/shareFile';
+import { ScreenWake } from '../app/screenWake';
+import { FILM_MUSIC_URL } from '../film/audio';
+import { flightDuration } from '../flight/flightPath';
+import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZone';
+import { AVC_CODECS } from '../video/capabilities';
+import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } from '../video/encode';
+import { clipCredits, FlightClip, MUSIC_CREDIT_VIDEO } from './flightClip';
+import type { FlightTour, FlightWorld } from './flightWorld';
+
+/** The same name for every video: no place, no date, no tour name. */
+export const VIDEO_FILE_NAME = 'bergfuchs-tourflug.mp4';
+
+/** Whether this device can make the video: WebCodecs with an H.264 encoder at the video's size. */
+export async function canMakeVideo(): Promise<boolean> {
+  try {
+    return Boolean(await chooseVideoConfig(VIDEO_SETTINGS, AVC_CODECS.map((c) => c.codec)));
+  } catch {
+    return false;
+  }
+}
+
+const kmText = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const secondsText = (value: number) => `${Math.round(value)} s`;
+
+/** The title at the start of the video: with the tour's name, or without it. */
+export function videoTitle(name: string, metres: number, withName: boolean): { title: string; subtitle: string } {
+  const km = `${kmText(metres)} km`;
+  return withName ? { title: name, subtitle: `Tourflug · ${km}` } : { title: 'Tourflug', subtitle: `BergFuchs · ${km}` };
+}
+
+const MARKUP = `
+  <div class="fv-card">
+    <h2>Tourflug als Video</h2>
+    <div class="fv-setup">
+      <p>Ein Video im Hochformat (720 × 1280), etwa <b class="fv-seconds">30 s</b> lang, mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
+      <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
+      <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
+      <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
+      <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
+      <p class="fv-error" role="alert" hidden></p>
+      <div class="fv-actions">
+        <button type="button" class="fv-make fv-primary">Video erzeugen</button>
+        <button type="button" class="fv-close">Schließen</button>
+      </div>
+    </div>
+    <div class="fv-progress" hidden>
+      <progress max="1" value="0"></progress>
+      <p class="fv-progress-text" role="status"></p>
+      <div class="fv-actions"><button type="button" class="fv-cancel">Abbrechen</button></div>
+    </div>
+    <div class="fv-result" hidden>
+      <video controls playsinline preload="metadata" aria-label="Vorschau des Videos"></video>
+      <p class="fv-small fv-result-text"></p>
+      <p class="fv-check-first"></p>
+      <div class="fv-actions">
+        <button type="button" class="fv-save fv-primary" disabled>Speichern</button>
+        <button type="button" class="fv-share" disabled>Teilen</button>
+        <button type="button" class="fv-again">Neu einstellen</button>
+        <button type="button" class="fv-close">Schließen</button>
+      </div>
+    </div>
+  </div>
+`;
+
+export class FlightVideo {
+  private readonly root = document.createElement('section');
+  private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector(selector) as T;
+  private readonly range: LineRange | null;
+  private readonly wake = new ScreenWake(() => undefined);
+  private readonly onVisibility = () => {
+    if (!document.hidden) void this.wake.resume();
+  };
+  private busy = false;
+  private cancelRequested = false;
+  private closed = false;
+  private url = '';
+  private file: File | null = null;
+
+  /** `example`: the example tour (start and finish shown by default). */
+  constructor(
+    parent: HTMLElement,
+    private readonly world: FlightWorld,
+    private readonly tour: FlightTour,
+    example: boolean,
+    private readonly onClose: () => void,
+  ) {
+    this.root.className = 'flight-video';
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-modal', 'true');
+    this.root.setAttribute('aria-label', 'Tourflug als Video');
+    this.root.innerHTML = MARKUP;
+    parent.append(this.root);
+    this.range = privateRange(world.line);
+    this.$('.fv-name-text').textContent = `„${tour.name}“`;
+    const privacy = this.$<HTMLInputElement>('.fv-private');
+    if (this.range) privacy.checked = !example;
+    else {
+      privacy.checked = false;
+      privacy.disabled = true;
+      this.$('.fv-private-text').textContent = `Geht bei dieser Tour nicht: Es bliebe kaum etwas außerhalb von ${PRIVATE_RADIUS} m um Start und Ziel. Start und Ziel sind im Video zu sehen.`;
+    }
+    privacy.addEventListener('change', () => this.updateLength());
+    this.updateLength();
+    for (const button of this.root.querySelectorAll<HTMLButtonElement>('.fv-close')) button.addEventListener('click', () => this.onClose());
+    this.$('.fv-make').addEventListener('click', () => void this.make());
+    this.$('.fv-cancel').addEventListener('click', () => {
+      this.cancelRequested = true;
+    });
+    this.$('.fv-again').addEventListener('click', () => this.showSetup());
+    this.$('.fv-save').addEventListener('click', () => {
+      if (this.file) downloadFile(this.file);
+    });
+    this.$('.fv-share').addEventListener('click', () => void this.share());
+    document.addEventListener('visibilitychange', this.onVisibility);
+    // Escape: stops a video in the making, else closes the card.
+    this.root.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (this.busy) this.cancelRequested = true;
+      else this.onClose();
+    });
+    this.$<HTMLButtonElement>('.fv-make').focus();
+  }
+
+  private get shownRange(): LineRange | null {
+    return this.$<HTMLInputElement>('.fv-private').checked ? this.range : null;
+  }
+
+  private updateLength(): void {
+    const range = this.shownRange;
+    this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length));
+  }
+
+  private show(part: 'setup' | 'progress' | 'result'): void {
+    this.$<HTMLElement>('.fv-setup').hidden = part !== 'setup';
+    this.$<HTMLElement>('.fv-progress').hidden = part !== 'progress';
+    this.$<HTMLElement>('.fv-result').hidden = part !== 'result';
+  }
+
+  private showSetup(error = ''): void {
+    this.dropVideo();
+    const box = this.$<HTMLElement>('.fv-error');
+    box.textContent = error;
+    box.hidden = !error;
+    this.show('setup');
+  }
+
+  private setProgress(share: number, text: string): void {
+    this.$<HTMLProgressElement>('progress').value = Math.max(0, Math.min(1, share));
+    this.$('.fv-progress-text').textContent = text;
+  }
+
+  private async make(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.cancelRequested = false;
+    const withMusic = this.$<HTMLInputElement>('.fv-music').checked;
+    const withName = this.$<HTMLInputElement>('.fv-name').checked;
+    const range = this.shownRange;
+    this.show('progress');
+    this.setProgress(0, 'Video wird vorbereitet …');
+    void this.wake.enable();
+    let clip: FlightClip | null = null;
+    try {
+      const settings = VIDEO_SETTINGS;
+      clip = new FlightClip(
+        this.world,
+        settings.width,
+        settings.height,
+        { ...videoTitle(this.tour.name, this.world.line.length, withName), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText) },
+        range,
+      );
+      const length = clip.flightSeconds;
+      let music: AudioBuffer | null = null;
+      if (withMusic) {
+        this.setProgress(0, 'Musik wird vorbereitet …');
+        music = await renderMusic(FILM_MUSIC_URL, length);
+      }
+      if (this.cancelRequested || this.closed) throw new Cancelled();
+      const frames = Math.round(length * settings.fps);
+      const drawClip = clip;
+      const result = await makeMp4({
+        settings,
+        frames,
+        draw: (i) => drawClip.draw(i / settings.fps, length),
+        music,
+        onPicture: (done) => this.setProgress((done / frames) * 0.97, `Bild ${done} von ${frames}`),
+        onSound: () => this.setProgress(0.98, 'Ton wird kodiert …'),
+        cancelled: () => this.cancelRequested || this.closed,
+      });
+      if (this.closed) return;
+      const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
+      this.showVideo(new File([result.blob], VIDEO_FILE_NAME, { type: 'video/mp4' }), `${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB, ${sound}${range ? ', Start und Ziel verborgen' : ''}.`, range !== null);
+    } catch (error) {
+      if (this.closed) return;
+      if (error instanceof Cancelled) this.showSetup();
+      else this.showSetup(`Das Video ließ sich nicht erzeugen: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      clip?.dispose();
+      this.wake.disable();
+      this.busy = false;
+    }
+  }
+
+  private showVideo(file: File, facts: string, hidden: boolean): void {
+    this.dropVideo();
+    const shows = `Es zeigt die Tourlinie ${hidden ? 'ohne' : 'mit'} Start und Ziel und am Ende die Quellen`;
+    this.$<HTMLElement>('.fv-check-first').textContent = `Bitte erst ansehen: Speichern und Teilen gehen, sobald das Video läuft. ${shows}.`;
+    this.file = file;
+    this.url = URL.createObjectURL(file);
+    const video = this.$<HTMLVideoElement>('video');
+    video.src = this.url;
+    this.$('.fv-result-text').textContent = `Fertig: ${facts}`;
+    const save = this.$<HTMLButtonElement>('.fv-save');
+    const share = this.$<HTMLButtonElement>('.fv-share');
+    save.disabled = true;
+    share.disabled = true;
+    share.hidden = !canShareFiles(file);
+    // The preview comes first: saving and sharing open once the video has been started.
+    video.addEventListener(
+      'play',
+      () => {
+        save.disabled = false;
+        share.disabled = false;
+        this.$<HTMLElement>('.fv-check-first').textContent = `${shows}. Geteilt wird über das Teilen-Menü des Geräts; BergFuchs lädt nichts hoch.`;
+      },
+      { once: true },
+    );
+    this.show('result');
+  }
+
+  private async share(): Promise<void> {
+    if (!this.file) return;
+    try {
+      await navigator.share({ files: [this.file], title: 'Tourflug' });
+    } catch (error) {
+      // Cancelled in the share sheet: nothing to do. Anything else: offer the file as a download.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) downloadFile(this.file);
+    }
+  }
+
+  private dropVideo(): void {
+    const video = this.$<HTMLVideoElement>('video');
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = '';
+    this.file = null;
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.cancelRequested = true;
+    this.wake.disable();
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.dropVideo();
+    this.root.remove();
+  }
+}

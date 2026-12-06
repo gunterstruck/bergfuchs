@@ -14,6 +14,7 @@ import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitSta
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
+import { canMakeVideo, FlightVideo } from './flightVideo';
 
 export type { FlightTour } from './flightWorld';
 
@@ -45,6 +46,7 @@ const MARKUP = `
       <button type="button" class="flight-play" aria-pressed="false" disabled>▶ Tourflug</button>
       <button type="button" class="flight-restart" disabled>↺ Neustart</button>
       <button type="button" class="flight-overview" disabled>⤢ Übersicht</button>
+      <button type="button" class="flight-video-open" aria-label="Als Video speichern" title="Als Video speichern" hidden>🎬<span class="flight-video-word"> Video</span></button>
     </div>
     <p class="flight-note">Ziehen dreht, zwei Finger zoomen. Nur Höhenmodell (Gitter <span class="flight-grid">30</span> m), ohne Bäume, Häuser und Wege. Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-tour-credit"></span></p>
   </footer>
@@ -89,6 +91,10 @@ class TourFlightView implements TourFlightHandle {
   private readonly music = new FilmMusic(() => this.updateMusic(), undefined, MUSIC_VOLUME);
   /** Name, length and source of the tour for the credits at the finish. */
   private shown: { name: string; credit?: string } | null = null;
+  /** The tour as loaded (for the video). */
+  private loaded: FlightTour | null = null;
+  private readonly videoButton: HTMLButtonElement;
+  private videoSheet: FlightVideo | null = null;
   private creditsTimer = 0;
   private readonly onVisibility = () => {
     if (document.hidden) this.music.mute();
@@ -144,12 +150,14 @@ class TourFlightView implements TourFlightHandle {
     this.labelBox = $('.flight-labels');
     this.creditsBox = $('.flight-credits');
     this.musicButton = $('.flight-music');
+    this.videoButton = $('.flight-video-open');
     document.body.append(this.root);
     $('.flight-back').addEventListener('click', () => this.onClose());
     this.statsButton.addEventListener('click', () => this.toggleStats());
     this.playButton.addEventListener('click', () => this.togglePlay());
     this.restartButton.addEventListener('click', () => this.restart());
     this.overviewButton.addEventListener('click', () => this.showOverview());
+    this.videoButton.addEventListener('click', () => this.openVideo());
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
@@ -189,6 +197,7 @@ class TourFlightView implements TourFlightHandle {
       if (tour.points.length < 2) throw new Error('Die Tour hat zu wenige Punkte.');
       this.root.querySelector('h1')!.textContent = tour.name;
       this.shown = { name: tour.name, credit: tour.credit };
+      this.loaded = tour;
       // The example tour names its source under the picture too, not only in the credits at the finish.
       this.root.querySelector('.flight-tour-credit')!.innerHTML = tour.credit ? ` · ${tour.credit}` : '';
       this.root.setAttribute('aria-label', `Tourflug in 3D: ${tour.name}`);
@@ -216,6 +225,10 @@ class TourFlightView implements TourFlightHandle {
       this.progressRow.hidden = false;
       for (const button of [this.playButton, this.restartButton, this.overviewButton]) button.disabled = false;
       this.updateControls();
+      // "Video" only where the device has an H.264 encoder for WebCodecs.
+      void canMakeVideo().then((ok) => {
+        if (ok && !this.closed) this.videoButton.hidden = false;
+      });
       // The music comes with the arrival (where the browser allows it without a tap, else ♫ starts it).
       this.music.start();
       // Arrival over the whole tour, a breath, then down into the flight.
@@ -473,6 +486,22 @@ class TourFlightView implements TourFlightHandle {
     this.creditsBox.classList.remove('flight-credits-out');
   }
 
+  /** The video of this tour: the flight holds still while the card is open. */
+  private openVideo(): void {
+    if (!this.world || !this.loaded || this.videoSheet) return;
+    this.pause();
+    this.hideCredits();
+    this.videoSheet = new FlightVideo(this.root, this.world, this.loaded, this.tour === null, () => this.closeVideo());
+  }
+
+  private closeVideo(): void {
+    this.videoSheet?.close();
+    this.videoSheet = null;
+    // The video sized the markers for its own picture.
+    this.fit();
+    this.videoButton.focus();
+  }
+
   private showOverview(): void {
     if (!this.overview) return;
     this.pause();
@@ -621,6 +650,8 @@ class TourFlightView implements TourFlightHandle {
     this.playing = false;
     this.transition = null;
     this.music.dispose();
+    this.videoSheet?.close();
+    this.videoSheet = null;
     window.clearTimeout(this.creditsTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     for (const id of this.timers) window.clearTimeout(id);
