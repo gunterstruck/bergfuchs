@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drapeTour, linePoint, MAX_LINE_POINTS, ribbon } from './drape';
+import { drapeTour, linePoint, MAX_LINE_POINTS, ribbon, sliceLine } from './drape';
 import { fromLocal } from './localFrame';
 import { groundHeight } from './terrainMesh';
 
@@ -57,5 +57,19 @@ describe('tour line on the landscape', () => {
     expect(Array.from(band.previous.slice(0, 3))).toEqual(Array.from(band.position.slice(0, 3)));
     expect(Array.from(band.next.slice(-3))).toEqual(Array.from(band.position.slice(-3)));
     expect(band.along[band.along.length - 1]).toBeCloseTo(line.length, 4);
+  });
+
+  it('cuts a piece out of the line, the ends exactly', () => {
+    // Points at 0, 25, 50, 75 and 100 m east.
+    const line = drapeTour([at(0, 0), at(100, 0)], center, 30, (x) => x / 10);
+    const piece = sliceLine(line, 10, 60);
+    expect(piece.length).toBeCloseTo(50, 6);
+    expect(Array.from(piece.along)).toEqual([0, 15, 40, 50]);
+    expect(piece.positions[0]).toBeCloseTo(10, 4);
+    expect(piece.positions[1]).toBeCloseTo(1, 4);
+    expect(piece.positions[3 * 3]).toBeCloseTo(60, 4);
+    // Outside the line: clamped to it.
+    expect(sliceLine(line, -20, 500).length).toBeCloseTo(100, 6);
+    expect(sliceLine(line, 0, 100).along.length).toBe(line.along.length);
   });
 });

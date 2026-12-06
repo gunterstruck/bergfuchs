@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, GreaterDepth, LessEqualDep
 import type { DrapedLine } from '../flight/drape';
 import { ribbon } from '../flight/drape';
 import { CURVATURE } from '../flight/localFrame';
+import type { LineRange } from '../flight/privateZone';
 import { TOUR_COLOUR } from '../render/tourLayer';
 
 const hex = (colour: string) => {
@@ -61,9 +62,11 @@ void main() {
 const LINE_FRAGMENT = /* glsl */ `
 uniform float hidden;
 uniform float dash;
+uniform vec2 range;
 varying float vSide;
 varying float vAlong;
 void main() {
+  if (vAlong < range.x || vAlong > range.y) discard;
   float edge = smoothstep(0.55, 0.75, abs(vSide));
   vec3 colour = mix(${hex(TOUR_COLOUR)}, vec3(1.0), edge * 0.9);
   if (hidden > 0.5) {
@@ -79,6 +82,8 @@ export interface TourLine {
   meshes: Mesh[];
   /** Call when the drawing buffer changes size (px) or the camera distance changes (dash length). */
   update(width: number, height: number, pixelRatio: number, cameraDistance: number): void;
+  /** Draws only this piece of the line (metres along it); null for all of it. */
+  setRange(range: LineRange | null): void;
   dispose(): void;
 }
 
@@ -99,6 +104,7 @@ export function tourLine(line: DrapedLine): TourLine {
     width: { value: 7 },
     hidden: { value: 0 },
     dash: { value: 40 },
+    range: { value: new Vector2(-1, Number.MAX_VALUE) },
   });
   const visible = new ShaderMaterial({ vertexShader: LINE_VERTEX, fragmentShader: LINE_FRAGMENT, uniforms: uniforms(), transparent: true, depthWrite: false, depthFunc: LessEqualDepth, side: DoubleSide });
   const hidden = new ShaderMaterial({ vertexShader: LINE_VERTEX, fragmentShader: LINE_FRAGMENT, uniforms: uniforms(), transparent: true, depthWrite: false, depthFunc: GreaterDepth, side: DoubleSide });
@@ -118,6 +124,9 @@ export function tourLine(line: DrapedLine): TourLine {
       visible.uniforms.width.value = 3.5 * pixelRatio;
       hidden.uniforms.width.value = 2 * pixelRatio;
       hidden.uniforms.dash.value = Math.max(15, cameraDistance * 0.02);
+    },
+    setRange(range) {
+      for (const material of [visible, hidden]) material.uniforms.range.value.set(range ? range.from : -1, range ? range.to : Number.MAX_VALUE);
     },
     dispose() {
       geometry.dispose();

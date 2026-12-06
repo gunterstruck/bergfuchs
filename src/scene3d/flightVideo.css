@@ -1,0 +1,61 @@
+/* "Als Video" over the tour flight: a card in the middle, the landscape dimmed behind it. */
+.flight-video {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #071714a6;
+  touch-action: pan-y;
+}
+.flight-video[hidden] { display: none; }
+.fv-card {
+  width: min(100%, 440px);
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  background: #0c211d;
+  color: #fff;
+  box-shadow: 0 10px 40px #0007;
+  overscroll-behavior: contain;
+}
+.fv-card h2 { margin: 0 0 10px; font-size: 1.12rem; font-weight: 800; }
+.fv-card p { margin: 0 0 10px; font-size: .86rem; line-height: 1.42; color: #e6f2ef; }
+.fv-card .fv-small { font-size: .76rem; color: #c3d8d2; }
+.fv-card .fv-error { padding: 8px 10px; border-radius: 10px; background: #7f1d1d; color: #fff; font-weight: 700; }
+.fv-card .fv-error[hidden] { display: none; }
+.fv-card .fv-check-first { padding: 8px 10px; border-radius: 10px; background: #134e4a; color: #fff; font-size: .82rem; }
+.fv-check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; font-size: .94rem; font-weight: 750; }
+.fv-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #0d9488; }
+.fv-check input:disabled + span { opacity: .7; }
+.fv-check small { display: block; margin-top: 2px; font-size: .76rem; font-weight: 500; line-height: 1.35; color: #c3d8d2; }
+.fv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fv-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 0;
+  background: #1f3a35;
+  color: #fff;
+  font-weight: 750;
+}
+.fv-actions button[hidden] { display: none; }
+.fv-actions .fv-primary { background: #0d9488; }
+.fv-actions button:disabled { opacity: .5; }
+.fv-progress progress { display: block; width: 100%; height: 10px; margin: 6px 0 10px; accent-color: #ff4d8d; }
+.fv-result video {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  aspect-ratio: 9 / 16;
+  margin: 0 0 10px;
+  border-radius: 12px;
+  background: #000;
+  object-fit: contain;
+}
+.fv-setup[hidden], .fv-progress[hidden], .fv-result[hidden] { display: none; }

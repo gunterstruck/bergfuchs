@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -41,7 +41,15 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Ergebnis von Phase 2: Weg A ist der Weg für den Export; Empfehlung, Weg B nicht weiterzuverfolgen. Einzelheiten in 8.5.
 - **Korrektur 0.26, Beispieltour:** Die bisherige Datei stammte aus einer Komoot-Tour, die nicht der Autor geplant oder gelaufen hat; „Komoot-Export des Autors“ war falsch. Ersetzt durch eine eigene Linie: `scripts/build_demo_tour.py` berechnet den kürzesten Weg über begehbare OSM-Wege zwischen Skistadion, Kasse der Klamm, Stausee, Graseck und Klammhaus (© OpenStreetMap-Mitwirkende, ODbL; die Linie ebenfalls). Die alte Datei bleibt in der Git-Geschichte, ausgeliefert wird sie nicht mehr.
   - Gemessen in der Arbeitsumgebung: 6,3 km in der App, Flug 34 s, 23 Kacheln, 514.000 Punkte, Linie 929 Punkte. Die Messwerte von 1b und die Gerätetests von 0.24 gelten für die alte Linie; sie war fast gleich lang.
-- **Nicht umgesetzt:** Phasen 3 und 4, ein Videoexport für eigene Touren.
+- **Umgesetzt, Videoexport des Tourflugs (0.27):** 🎬 in der Leiste des Tourflugs, für die Beispieltour und jede eigene Tour.
+  - Nur Weg A (WebCodecs, eigener Muxer), wie in 8.5 empfohlen. Ohne H.264 in WebCodecs gibt es keinen Knopf. Weg B bleibt nur im Labor.
+  - Wahl: Musik, Tourname im Bild, „Start und Ziel verbergen“ (Privatzone in einfacher Form, Abschnitt 10). Fortschritt mit Abbrechen, Bildschirm bleibt an.
+  - Pflicht-Vorschau (Abschnitt 11): Speichern und Teilen erst, wenn das Video läuft. Neutraler Dateiname, keine Metadaten.
+  - Die Bausteine kamen aus dem Labor: `makeMp4` in `src/video/encode.ts`, `FlightClip` mit Ausschnitt der Linie, `sliceLine` in `drape.ts`, `privateRange` in `src/flight/privateZone.ts`.
+  - Musikrechte für geteilte Videos geprüft (Abschnitt 12).
+  - Gemessen in der Arbeitsumgebung (Software-Grafik): Beispieltour 34 s, 19,9 MB; mit Privatzone 32 s, 18,5 MB. ffmpeg dekodiert fehlerfrei. Auf Handys nicht geprüft.
+  - Befund an einer echten Runde von 0,9 km: Sie liegt fast ganz im 400-m-Kreis um den Start, das Verbergen ist dort gesperrt, und der Hinweis sagt, dass Start und Ziel zu sehen sind. **Offen:** ein kleinerer Radius für kurze Touren?
+- **Nicht umgesetzt:** Phasen 3 und 4.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -773,6 +781,8 @@ Schritt für Schritt, jeweils als eigener PR.
 - Ortsnamen in der Nähe entfallen, Fotos dort werden ausgeschlossen.
 - Die reinen Module (`drape`, `flightPath`, später Regisseur) bekommen dafür von Anfang an einen Masken-Parameter.
 
+*Umgesetzt in einfacher Form (0.27):* ein Kreis von 400 m um Start und Ziel. Gezeigt wird die Linie vom ersten Verlassen des Startkreises bis zum letzten Betreten des Zielkreises (`privateRange`); die Kamera fliegt nur dieses Stück (`sliceLine`), Start- und Zielmarke fehlen. Durchgänge durch einen Kreis unterwegs bleiben sichtbar. Bleiben weniger als 300 m oder 30 % übrig, lässt sich die Zone nicht wählen. Noch nicht: frei gewählte Abschnitte, Ortsnamen (der Tourflug zeigt keine), Fotos.
+
 ## 11. Datenschutz beim Export (verbindlich)
 
 1. **Originale bleiben unverändert.** BergFuchs liest Fotos und GPX nur. Bearbeitet und geteilt werden Kopien.
@@ -790,10 +800,10 @@ Schritt für Schritt, jeweils als eigener PR.
    Deshalb gilt:
    - Vor dem Teilen ist die **Vorschau Pflicht**.
    - Der Teilen-Dialog enthält einen kurzen Hinweis darauf.
-   - Privatzonen (Abschnitt 10) sind im Aufbau vorgesehen.
+   - Privatzonen (Abschnitt 10) sind im Aufbau vorgesehen. *Seit 0.27 im Video des Tourflugs: „Start und Ziel verbergen“, bei eigenen Touren vorgewählt; Vorschau ist Pflicht, und der Hinweis davor sagt, ob Start und Ziel zu sehen sind.*
 6. **Nichts wird hochgeladen.** Geteilt wird nur über das Systemblatt oder als Download.
 
-## 12. Rechte an Inhalten in geteilten Filmen (zu prüfen)
+## 12. Rechte an Inhalten in geteilten Filmen (Musik geprüft, Höhen offen)
 
 **Musik:**
 - Das vorhandene Stück ist „Tropical Island House 2024“ von Sascha Ende (ende.app), CC BY 4.0 plus ende.app-Standardlizenz.
@@ -804,11 +814,16 @@ Schritt für Schritt, jeweils als eigener PR.
   - Reicht die Namensnennung im Abspann?
 
   Das wird vor Phase 4 am aktuellen Text der Lizenzseite geprüft. **Die Rechte werden nicht vorausgesetzt.**
+- **Geprüft vor dem Videoexport (0.27):** am gesicherten Text vom 25.09.2026; die Live-Seite lieferte aus der Arbeitsumgebung HTTP 403. Einzelheiten in `docs/licenses/tropical-island-house-2024/README.md`.
+  - Die Anbieterbedingungen erlauben Videos ausdrücklich, auch kommerziell und auf YouTube; die FAQ nennt YouTube und TikTok. Verboten sind nur das unveränderte Hochladen als eigener Titel (Spotify usw.) und die Registrierung bei Content ID oder ähnlichen Systemen.
+  - CC BY 4.0 ist unwiderruflich. Die Namensnennung steht im Video: Titel, Urheber, Quelle, Lizenz, „gekürzt, ein- und ausgeblendet“ und der Verweis auf die Quellenseite.
+  - Ergebnis: Nutzererzeugte Videos mit dem Stück dürfen geteilt und veröffentlicht werden. Die FAQ der App weist auf das Content-ID-Verbot hin. Keine Rechtsberatung.
 - Wird Musik später lokal erzeugt, entfällt die Frage. Das ist eine mögliche Alternative.
 
 **Höhendaten:**
 - Mapterhorn-Zusammenstellung aus 45 Quellen: 16 Landesvermessungen, BEV, swissALTI3D, IGN, Copernicus GLO-30 und weitere.
 - Viele verlangen Namensnennung, Copernicus einen festen Hinweis.
+- **Weiter offen (0.27):** Das Video nennt „Höhen: © Mapterhorn u. a.“ und verweist auf `bergfuchs.vercel.app/lizenz.html`. Ob das für jede der Quellen reicht, ist nicht einzeln geprüft.
 - **Offen:** Reicht im Abspann eine kurze Zeile mit Verweis auf eine Quellenseite, etwa „Höhendaten: © Mapterhorn u. a. – Quellen: bergfuchs.vercel.app/lizenz.html“? CC BY 4.0 erlaubt eine Namensnennung über einen Verweis. Für Lizenzen wie dl-de/by-2-0 ist das einzeln zu prüfen.
 
 **Namen:** Wikidata ist CC0. Die OpenStreetMap-Gipfel um Garmisch stehen unter ODbL. Erscheinen sie im Film, gehört „© OpenStreetMap-Mitwirkende“ in den Abspann.
@@ -853,7 +868,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |
 | E7 | Fotos in Phase 3 nur für die Sitzung, dauerhaft erst mit „Meine Erinnerungen“? | **Ja** |
 | E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Android: **Samsung Galaxy S24** (Oberklasse, Messungen dort fallen eher günstig aus). iPhone: ein iPhone mit **iOS 26.3.1**, Modell nicht genannt |
-| E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden |
+| E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden. *Geprüft (0.27): Das vorhandene Stück darf in geteilten Videos sein (Abschnitt 12).* |
 
 ## 15. Reihenfolge auf einen Blick
 
@@ -862,6 +877,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | 1a | 3D-Landschaft der Demo-Region, frei drehbar | E1, E4, E5 |
 | 1b | Tourflug mit pinker Linie, Drohnenfahrt, Steuerung, Einstiege | E2, E3 |
 | 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor 0.24; mit 0.25 geht Weg A auf S24 und iPhone schnell und mit Ton, auf dem S24 auch nach WhatsApp; Empfehlung: Weg B nicht weiterverfolgen) | E6, E8 |
+| 0.27 | Tourflug als Video speichern und teilen (Weg A), Musik, Tourname, Privatzone um Start und Ziel, Pflicht-Vorschau | Ergebnis von 2, E9 |
 | 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ | E7, überzeugendes 1b |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |

@@ -8,6 +8,7 @@ import { drapeTour, linePoint, type DrapedLine } from '../flight/drape';
 import type { GeoPoint } from '../flight/localFrame';
 import { safeCameraPosition, type OrbitState } from '../flight/orbit';
 import { groundHeight } from '../flight/terrainMesh';
+import type { LineRange } from '../flight/privateZone';
 import { tourFrame, type TourFrame } from '../flight/tourFrame';
 import type { HorizonClient } from '../terrain/horizonClient';
 import type { HeightGrid } from '../terrain/terrainGrid';
@@ -66,6 +67,11 @@ export interface FlightWorld {
    * current-point marker, null to hide it. `pixelRatio` sizes the line and the markers.
    */
   render(renderer: WebGLRenderer, camera: PerspectiveCamera, state: OrbitState, along: number | null, pixelRatio: number): void;
+  /**
+   * Shows only this piece of the tour (privacy zone of a video): the line outside it and the start
+   * and finish markers are hidden. Null shows everything again.
+   */
+  setRange(range: LineRange | null): void;
   dispose(): void;
 }
 
@@ -146,6 +152,10 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
         here.points.visible = true;
       }
       renderer.render(scene, camera);
+    },
+    setRange(range) {
+      lineObjects.setRange(range);
+      ends.points.visible = range === null;
     },
     dispose() {
       const materials = new Set<Material>();

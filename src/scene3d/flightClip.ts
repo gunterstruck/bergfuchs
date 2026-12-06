@@ -4,7 +4,10 @@
  * sources (music, heights, path) at the end burnt in.
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
+import { MUSIC_CREDIT_HTML } from '../film/audio';
+import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, planFlight, type FlightPlan } from '../flight/flightPath';
+import type { LineRange } from '../flight/privateZone';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
 
 export interface ClipText {
@@ -13,6 +16,9 @@ export interface ClipText {
   /** Lines along the bottom, small; wrapped to the width. */
   credits: readonly string[];
 }
+
+/** The music's credit in a video: the piece is cut to the video's length and faded in and out. */
+export const MUSIC_CREDIT_VIDEO = `${MUSIC_CREDIT_HTML.replace(/<[^>]+>/g, '')}, gekürzt, ein- und ausgeblendet`;
 
 /** Line and markers are drawn as on a phone of this many CSS pixels across. */
 const PHONE_WIDTH = 360;
@@ -29,13 +35,20 @@ export class FlightClip {
   private readonly plan: FlightPlan;
   private readonly context: CanvasRenderingContext2D;
   private readonly ratio: number;
+  /** Metres along the tour where the flight of the video begins (0, or the end of a privacy zone). */
+  private readonly offset: number;
   private creditLines: string[] = [];
 
+  /**
+   * `range`: only this piece of the tour is flown and drawn (start and finish hidden); null for the
+   * whole tour. The world shows the piece until `dispose`.
+   */
   constructor(
     private readonly world: FlightWorld,
     readonly width: number,
     readonly height: number,
     private readonly text: ClipText,
+    range: LineRange | null = null,
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
@@ -43,7 +56,9 @@ export class FlightClip {
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.camera = new PerspectiveCamera(50, width / height, 10, FAR);
-    this.plan = planFlight(world.line, world.ground, width / height);
+    this.offset = range ? range.from : 0;
+    this.plan = planFlight(range ? sliceLine(world.line, range.from, range.to) : world.line, world.ground, width / height);
+    world.setRange(range);
     this.ratio = width / PHONE_WIDTH;
     world.ends.resize(this.ratio);
     world.here.resize(this.ratio);
@@ -59,7 +74,10 @@ export class FlightClip {
   draw(seconds: number, clipSeconds: number): HTMLCanvasElement {
     const clock = Math.min(this.plan.duration, Math.max(0, seconds));
     const along = flightAlong(this.plan, clock);
-    this.world.render(this.renderer, this.camera, cameraAt(this.plan, along), along, this.ratio);
+    // The tour flight on the screen may resize the shared markers meanwhile (a turned phone).
+    this.world.ends.resize(this.ratio);
+    this.world.here.resize(this.ratio);
+    this.world.render(this.renderer, this.camera, cameraAt(this.plan, along), this.offset + along, this.ratio);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     this.drawTitle(seconds);
@@ -115,6 +133,7 @@ export class FlightClip {
   }
 
   dispose(): void {
+    this.world.setRange(null);
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

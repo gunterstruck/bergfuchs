@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.26';
+export const APP_VERSION = 'Prototyp 0.27';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -96,7 +96,12 @@ export const ABOUT_MARKUP = `
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Am Schreibtisch testen“ eine Beispieltour bei Garmisch, berechnet aus Wegen von OpenStreetMap.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht; die Farben folgen nur Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
-          '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys. Als Video speichern lässt sich der Flug noch nicht. Ein Testvideo der Beispieltour klappt schon auf einem Android-Handy und einem iPhone, mit Ton; vom Android-Handy ließ es sich auch an WhatsApp weiterleiten.')}
+          '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
+        ${faq('Den Tourflug als Video speichern',
+          '🎬 in der Leiste des Tourflugs macht daraus ein Video im Hochformat (720 × 1280, 25 bis 80 Sekunden), mit Titel am Anfang und den Quellen am Ende. Wählbar sind Musik, der Tourname im Bild und „Start und Ziel verbergen“: Dann beginnt und endet die Linie erst 400 m davon entfernt, ohne Markierung, denn Start und Ziel sind oft die eigene Haustür. Bei eigenen Touren ist das vorgewählt. Bei sehr kurzen Touren geht es nicht, weil kaum etwas übrig bliebe; dann sagt BergFuchs, dass Start und Ziel zu sehen sind.',
+          'Das Video entsteht nur auf deinem Gerät, Bild für Bild, und dauert etwa so lange wie das Video, auf schnellen Handys kürzer. Danach siehst du es dir an; erst dann gehen „Speichern“ und „Teilen“. Die Datei heißt immer bergfuchs-tourflug.mp4 und enthält weder Ort noch Datum noch Gerät. BergFuchs lädt nichts hoch.',
+          'Die Musik darf im Video bleiben, auch auf YouTube oder TikTok: Ihr Urheber erlaubt Videos ausdrücklich und nennt die Namensnennung, die am Ende im Bild steht. Melde das Video aber nicht bei YouTube Content ID oder ähnlichen Systemen an; das verbietet er.',
+          'Den Knopf gibt es nur, wenn der Browser Videos selbst kodieren kann (WebCodecs mit H.264). Geprüft ist es bisher nur mit Chromium am Rechner. Ein Testvideo der Beispieltour lief vorher auf einem Android-Handy und einem iPhone, mit Ton, und ließ sich vom Android-Handy an WhatsApp weiterleiten. Das Video aus dem Tourflug selbst ist auf Handys noch nicht ausprobiert.')}
       </section>
 
       <section aria-labelledby="about-privacy">

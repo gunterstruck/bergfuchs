@@ -57,6 +57,28 @@ export function drapeTour(points: readonly GeoPoint[], center: GeoPoint, step: n
   return { positions, along: Float32Array.from(along), length: distance };
 }
 
+/**
+ * The piece of the line from `from` to `to` metres, as a line of its own (along counted from its
+ * start). The ends are cut exactly, between two points if need be.
+ */
+export function sliceLine(line: DrapedLine, from: number, to: number): DrapedLine {
+  const start = Math.max(0, Math.min(line.length, from));
+  const end = Math.max(start, Math.min(line.length, to));
+  const xs: number[] = [];
+  const along: number[] = [];
+  const push = (point: { x: number; y: number; z: number }, at: number) => {
+    xs.push(point.x, point.y, point.z);
+    along.push(at - start);
+  };
+  push(linePoint(line, start), start);
+  for (let i = 0; i < line.along.length; i += 1) {
+    const at = line.along[i];
+    if (at > start && at < end) push({ x: line.positions[i * 3], y: line.positions[i * 3 + 1], z: line.positions[i * 3 + 2] }, at);
+  }
+  if (end > start) push(linePoint(line, end), end);
+  return { positions: Float32Array.from(xs), along: Float32Array.from(along), length: end - start };
+}
+
 /** The point of the line at `along` metres (between two points: in a straight line). */
 export function linePoint(line: DrapedLine, along: number): { x: number; y: number; z: number } {
   const n = line.along.length;
