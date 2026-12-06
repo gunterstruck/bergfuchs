@@ -149,9 +149,14 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Bericht: Er nennt Browser und Gerätetyp laut Browser, die Fähigkeiten und die Ergebnisse, ohne Standort und ohne persönliche Daten. „Bericht kopieren“ legt ihn in die Zwischenablage; ob er weitergegeben wird, entscheidet der Nutzer. Nichts wird hochgeladen.
 - Gemessen in der Arbeitsumgebung (Headless-Chromium mit Software-Grafik, kein echtes Handy): Weg A, 5 s: 150 Bilder in 9,4 s, 2,5 MB, H.264 mit Opus, weil dieses Chromium kein AAC kodiert. Ganzer Flug: 1029 Bilder in 64,5 s, 19,9 MB. Weg B: MP4 mit H.264 und Opus, aber nur 266 von 1029 Bildern, weil die Software-Grafik zu langsam ist. ffprobe und ffmpeg lesen und dekodieren beide Dateien fehlerfrei.
 - Erste Tests auf Handys (Labor 0.24, vom Nutzer; Galaxy S24 als installierte App, iPhone mit Chrome unter iOS 26.3.1). Beide haben H.264-Encoder mit Hardware und AAC. Weg A braucht dort für den ganzen Flug (34,3 s) nur 6 bis 10,5 s, ist also 3- bis 5-mal schneller als Echtzeit, und schreibt keine Metadaten. Weg B läuft auf beiden, schreibt aber die Erstellungszeit in die Datei.
-- Zwei Fehler bei Weg A:
-  - Auf dem iPhone fehlte der Ton. Ursache: die verpackte AAC-Kennung von Safari. Nachgestellt: Mit ihr las ffprobe die alte Datei als „22050 Hz, 0 Kanäle“. Behoben in 0.25, auf dem iPhone noch zu bestätigen.
-  - Auf dem S24 bricht ein Weg-A-Video beim Weiterleiten an WhatsApp nach etwa 3 s ab, Weg B nicht. Die Ursache ist offen. Der Bericht von 0.25 zeigt dafür die Spuren im Einzelnen.
+- Zwei Fehler bei Weg A in 0.24:
+  - Auf dem iPhone fehlte der Ton. Ursache: die verpackte AAC-Kennung von Safari. Nachgestellt: Mit ihr las ffprobe die alte Datei als „22050 Hz, 0 Kanäle“. Behoben in 0.25.
+  - Auf dem S24 brach ein Weg-A-Video beim Weiterleiten an WhatsApp nach etwa 3 s ab, Weg B nicht.
+- Zweite Tests auf denselben Handys (Labor ab 0.25, vom Nutzer):
+  - iPhone: Weg A hat jetzt Ton.
+  - S24, Weiterleiten an WhatsApp: Weg A geht, auch schneller. Jetzt bricht Weg B nach etwa 3 s ab. Das ist umgekehrt zur Meldung von 0.24. Weg B ist seitdem unverändert; ob 0.25 Weg A repariert hat oder die erste Meldung die Wege vertauscht hat, lässt sich nicht mehr klären.
+  - Vermutung zu Weg B, nicht geprüft: Chrome schreibt bei der Aufnahme ein fragmentiertes MP4. Im Kopf steht als Gesamtlänge 0, das Video folgt in Stücken (in der Arbeitsumgebung nachgesehen). WhatsApp liest davon womöglich nur das erste Stück. Weg A schreibt eine gewöhnliche MP4 mit vollständigem Inhaltsverzeichnis vorn.
+  - Damit ist Weg A der Weg für einen späteren Export: schnell, mit Ton auf beiden Handys, ohne Metadaten, und WhatsApp nimmt ihn auf dem S24 an. Empfehlung: Weg B nicht weiterverfolgen und nur zum Vergleich im Labor lassen.
 
 **Strom sparen (Kamera und Bildschirm):** Die Kamera läuft nur, wenn ihr Bild gebraucht wird (`src/camera/cameraPower.ts`).
 - Reliefkarte: Nach 2,5 s flach geht die Kamera aus. Kurzes Kippen schaltet so nicht hin und her. Beim Aufrichten startet sie neu.
@@ -279,7 +284,7 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 - Wolken, Nebel und Gegenlicht verhindern das Einrasten. Die Linie bleibt dann gestrichelt.
 - Sterne und Planeten stimmen auf wenige Bogenminuten. Wie gut sie im Bild sitzen, hängt aber an der Ausrichtung: Nachts hilft nur ein Anker am Mond, an einem Planeten oder einem hellen Stern. Viele Handykameras zeigen nachts nur Mond, Venus und Jupiter.
 - Die Karte zeigt Gelände, Ziele und Ortsnamen, aber keine Straßen oder Wege. Zum Navigieren taugt sie nicht. Wo Wikidata einen Ortsteil nicht kennt, fehlt sein Name.
-- Als Video speichern lässt sich der Tourflug noch nicht. Das Videolabor ist nur ein Test mit der Beispieltour. Auf einem S24 und einem iPhone läuft er schon schnell genug; Ton auf dem iPhone (behoben in 0.25, noch nicht bestätigt) und Teilen nach WhatsApp sind noch nicht in Ordnung.
+- Als Video speichern lässt sich der Tourflug noch nicht. Das Videolabor ist nur ein Test mit der Beispieltour. Auf einem S24 und einem iPhone geht Weg A schnell und mit Ton, auf dem S24 auch das Weiterleiten an WhatsApp. Nicht geprüft sind WhatsApp auf dem iPhone, der WhatsApp-Status, Safari selbst und schwächere Handys.
 - Der Tourflug in 3D ist eine Vorschau. Wie flüssig er auf Handys läuft, ist noch nicht gemessen: Erstes Testgerät ist ein Samsung Galaxy S24, schwächere Android-Handys und das iPhone sind noch offen. Seine Farben sind aus Höhe und Steilheit geraten, nicht aus Luftbildern: Wo Wald und Wiese wirklich liegen, zeigt er nicht. Schmale Schluchten wie die Partnachklamm sind im Höhenmodell (etwa 26 m) kaum zu sehen; die Linie läuft dort teils gestrichelt, weil der Hang daneben sie verdeckt.
 
 ## Dokumentation
