@@ -46,7 +46,7 @@ const MARKUP = `
       <button type="button" class="flight-restart" disabled>↺ Neustart</button>
       <button type="button" class="flight-overview" disabled>⤢ Übersicht</button>
     </div>
-    <p class="flight-note">Ziehen dreht, zwei Finger zoomen. Nur Höhenmodell (Gitter <span class="flight-grid">30</span> m), ohne Bäume, Häuser und Wege. Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.</p>
+    <p class="flight-note">Ziehen dreht, zwei Finger zoomen. Nur Höhenmodell (Gitter <span class="flight-grid">30</span> m), ohne Bäume, Häuser und Wege. Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-tour-credit"></span></p>
   </footer>
 `;
 
@@ -189,6 +189,8 @@ class TourFlightView implements TourFlightHandle {
       if (tour.points.length < 2) throw new Error('Die Tour hat zu wenige Punkte.');
       this.root.querySelector('h1')!.textContent = tour.name;
       this.shown = { name: tour.name, credit: tour.credit };
+      // The example tour names its source under the picture too, not only in the credits at the finish.
+      this.root.querySelector('.flight-tour-credit')!.innerHTML = tour.credit ? ` · ${tour.credit}` : '';
       this.root.setAttribute('aria-label', `Tourflug in 3D: ${tour.name}`);
       const world = await buildFlightWorld(tour, this.client, () => this.closed);
       if (!world || this.closed) {

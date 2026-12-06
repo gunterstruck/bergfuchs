@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), erste Tests auf S24 und iPhone gemacht, zwei Fehler gefunden, einer behoben (0.25).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -21,7 +21,7 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - `flightPath` mit Tests: Drohnenfahrt von hinten und oben, geglättete Richtung, Neigung vor Bergen, freie Sicht, sanftes Anfahren und Bremsen, Dauer 25 bis 80 s.
   - Steuerung: Pause/Weiter, Neustart, Übersicht, Schieber mit Kilometern; Drehen und Zoomen während und nach dem Flug.
   - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Am Schreibtisch testen“, Adressen `#tourflug` und `#tourflug=<Tour>`.
-  - Beispieltour Partnachklamm und Graseck (6,4 km, Komoot-Export des Autors, ohne Zeitstempel und Metadaten).
+  - Beispieltour Partnachklamm und Graseck (6,4 km, ohne Zeitstempel und Metadaten). Bis 0.25 war das eine Komoot-Tour, die fälschlich als Export des Autors galt; seit 0.26 ist es eine aus OpenStreetMap-Wegen berechnete Runde (siehe unten).
 - **Gemessen für 1b in der Arbeitsumgebung (Software-Grafik):**
   - Nachlade-Teil 558 KB (141 KB gzip). Das Hauptbundle wächst gegenüber 0.21 um 1,7 KB (0,6 KB gzip).
   - Beispieltour: 23 Kacheln, 514.000 Punkte, 1,03 Mio. Dreiecke, Linie 950 Punkte, Flug 34 s. Eine künstliche 47-km-Fahrt: 65 Kacheln, 342.000 Punkte, Gitter 90 m, Flug 80 s.
@@ -33,8 +33,14 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
 - **Erste Gerätetests (6. Dezember 2026), Korrekturen in 0.25:**
   - Weg A ist auf dem S24 und dem iPhone schnell (Hardware-H.264 und AAC).
   - Auf dem iPhone fehlte der Ton. Die Ursache ist gefunden und behoben, auf dem Gerät aber noch nicht bestätigt.
-  - Auf dem S24 bricht ein Weg-A-Video in WhatsApp nach etwa 3 s ab; die Ursache ist offen.
+  - Auf dem S24 brach ein Weg-A-Video in WhatsApp nach etwa 3 s ab.
   - Einzelheiten in 8.5.
+- **Zweite Gerätetests (6. Dezember 2026, Labor ab 0.25):**
+  - iPhone: Weg A hat Ton. Der Fehler ist auf dem Gerät behoben.
+  - S24, Weiterleiten an WhatsApp: Weg A geht, jetzt bricht Weg B nach etwa 3 s ab (umgekehrt zu 0.24).
+  - Ergebnis von Phase 2: Weg A ist der Weg für den Export; Empfehlung, Weg B nicht weiterzuverfolgen. Einzelheiten in 8.5.
+- **Korrektur 0.26, Beispieltour:** Die bisherige Datei stammte aus einer Komoot-Tour, die nicht der Autor geplant oder gelaufen hat; „Komoot-Export des Autors“ war falsch. Ersetzt durch eine eigene Linie: `scripts/build_demo_tour.py` berechnet den kürzesten Weg über begehbare OSM-Wege zwischen Skistadion, Kasse der Klamm, Stausee, Graseck und Klammhaus (© OpenStreetMap-Mitwirkende, ODbL; die Linie ebenfalls). Die alte Datei bleibt in der Git-Geschichte, ausgeliefert wird sie nicht mehr.
+  - Gemessen in der Arbeitsumgebung: 6,3 km in der App, Flug 34 s, 23 Kacheln, 514.000 Punkte, Linie 929 Punkte. Die Messwerte von 1b und die Gerätetests von 0.24 gelten für die alte Linie; sie war fast gleich lang.
 - **Nicht umgesetzt:** Phasen 3 und 4, ein Videoexport für eigene Touren.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
@@ -407,7 +413,7 @@ Das sind Schätzungen. Gemessen wird in Phase 1 (Abschnitt 7).
 - In der Tour-Ansicht. *(Umgesetzt in der Ansicht am Rechner.)*
 - Eigene Hash-Route `#tourflug`, Zurück-Taste wie bei `#ansicht`. *(Umgesetzt, mit `#tourflug=<Tour>` für eigene Touren.)*
 
-**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2). *(Umgesetzt als „🏔 Tourflug Partnachklamm“ mit einer echten Tour des Autors.)*
+**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2). *(Umgesetzt als „🏔 Tourflug Partnachklamm“; seit 0.26 mit einer aus OpenStreetMap-Wegen berechneten Runde, siehe E2.)*
 
 ### 6.8 Leistung messen
 
@@ -529,13 +535,13 @@ Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gi
 - „Bericht kopieren“: Text mit Browser, Version und Ergebnissen, **ohne Standort und ohne persönliche Daten**. Der Nutzer entscheidet selbst, ob er ihn weitergibt.
 - Seit 0.25 bei Weg A außerdem „Bildspur“ und „Tonspur“ (was die Encoder geliefert haben, im Bericht als „Spuren“) und „Tonprobe“ (die Tonspur wird auf dem Gerät dekodiert, siehe 8.5).
 
-**Prüfmatrix** (Stand 6. Dezember 2026, nach den Berichten des Nutzers aus dem Labor 0.24):
+**Prüfmatrix** (Stand 6. Dezember 2026, nach den Rückmeldungen des Nutzers zu den Laboren 0.24 und ab 0.25):
 
 | Gerät / Umgebung | Weg A | Weg B | Teilen | WhatsApp |
 |---|---|---|---|---|
 | Android Chrome, Browser | offen | offen | offen | offen |
-| Android, installierte PWA (Galaxy S24, Chrome 158) | **geht**: H.264 + AAC mit Hardware, ganzer Flug in 0,2–0,3 × Videolänge, Bild und Ton gut | **geht**, aber Erstellungszeit in der Datei | Teilen-Menü öffnet sich | Chat: Weg B **geht** mit Musik; Weg A **bricht nach etwa 3 s ab** (Ursache offen). Status: offen |
-| iPhone Chrome (WebKit), Browser, iOS 26.3.1 | Bild **geht** (H.264 + AAC mit Hardware, 0,3 ×), **Ton fehlte** (Ursache gefunden, behoben in 0.25, erneut prüfen) | **geht**, aber Erstellungszeit in der Datei | laut Nutzer ohne Probleme | nicht einzeln berichtet |
+| Android, installierte PWA (Galaxy S24, Chrome 158) | **geht**: H.264 + AAC mit Hardware, ganzer Flug in 0,2–0,3 × Videolänge, Bild und Ton gut | **geht**, aber Erstellungszeit in der Datei | Teilen-Menü öffnet sich | Chat, Labor ab 0.25: Weg A **geht**; Weg B **bricht nach etwa 3 s ab**. Bei 0.24 umgekehrt gemeldet. Status: offen |
+| iPhone Chrome (WebKit), Browser, iOS 26.3.1 | **geht** (H.264 + AAC mit Hardware, 0,3 ×); Ton fehlte in 0.24, **mit 0.25 da** | **geht**, aber Erstellungszeit in der Datei | laut Nutzer ohne Probleme | nicht einzeln berichtet |
 | iPhone Safari, Browser | offen (Chrome auf dem iPhone nutzt dieselbe WebKit-Technik, ähnliche Ergebnisse sind zu erwarten) | offen | offen | offen |
 | iPhone, Home-Bildschirm-App | offen | offen | offen | offen |
 | Desktop Chrome / Firefox / Safari | offen | offen | – | – |
@@ -545,7 +551,7 @@ Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gi
 - Die automatisierte Prüfung zeigt nur, ob die APIs da sind und ob eine gültige Datei entsteht (`ffprobe`). Das Playwright-Chromium hat womöglich keine H.264-/AAC-Encoder. Ein Fehlschlag dort sagt also nichts über Handys.
 - Ob WhatsApp ein geteiltes Video direkt als Status anbietet, hängt von Plattform und App-Version ab. Das lässt sich nur auf Geräten prüfen. Der normale Dateiexport bleibt immer verfügbar.
 
-### 8.5 Was gebaut ist und was der Versuch bisher zeigt (0.24, Gerätetests und Korrekturen 0.25)
+### 8.5 Was gebaut ist und was der Versuch bisher zeigt (0.24, Gerätetests, Korrekturen 0.25, zweite Gerätetests)
 
 **Gebaut:**
 - `src/video/mp4.ts`: eigener MP4-Schreiber, wie in E6 empfohlen. Eine H.264-Spur (`avcC`) und höchstens eine Tonspur, AAC (`esds`) oder Opus (`dOps`). Das Inhaltsverzeichnis `moov` steht vorn, Video und Ton liegen in Halbsekunden-Stücken abwechselnd. Bei B-Frames schreibt er `ctts`. Zeit 0, keine `udta`/`meta`-Felder, neutrale Namen der Spuren.
@@ -602,8 +608,8 @@ Gemacht und berichtet vom Nutzer. Die Zahlen stammen aus den kopierten Laborberi
    - Safaris AAC-Encoder liefert seine Beschreibung in Apples Hülle, einem MPEG-4-ES-Deskriptor, statt der nackten AudioSpecificConfig, die die WebCodecs-Registrierung verlangt. Gemeldet als [WebKit-Fehler 302253](https://bugs.webkit.org/show_bug.cgi?id=302253).
    - Der MP4-Schreiber hat sie unverändert in `esds` geschrieben. Abspieler lesen daraus „Objekttyp 0, 22050 Hz, 0 Kanäle“ und spielen nichts.
    - In der Arbeitsumgebung nachgestellt: Mit der alten Fassung meldet ffprobe „22050 Hz, 0 channels“, und ffmpeg kann den Ton nicht dekodieren. Mit 0.25 meldet ffprobe „AAC LC, 48000 Hz, stereo“ und dekodiert fehlerfrei.
-   - Auf dem iPhone ist das noch zu bestätigen.
-7. **S24: Weg A in WhatsApp bricht nach etwa 3 s ab, Weg B nicht. Die Ursache ist offen.**
+   - Auf dem iPhone bestätigt: Mit dem Labor ab 0.25 ist der Ton da.
+7. **S24 (Labor 0.24): Weg A in WhatsApp bricht nach etwa 3 s ab, Weg B nicht.** Mit 0.25 umgekehrt, siehe Erkenntnis 11.
    - Im Labor spielt dieselbe Datei vollständig, mit Bild und Ton.
    - WhatsApp verarbeitet Videos selbst neu und ist dabei strenger. In Frage kommen eine Angabe der Tonspur (zum Beispiel Paketlängen), ein Wechsel der H.264-Parameter oder zu wenige Schlüsselbilder.
    - 0.25 macht die Datei in diesen Punkten robuster (unten) und zeigt im Bericht, was die Encoder geliefert haben.
@@ -629,9 +635,30 @@ Gemacht und berichtet vom Nutzer. Die Zahlen stammen aus den kopierten Laborberi
   - „Bildspur“ und „Tonspur“: Bilder, Schlüsselbilder, Bildabstände und Parameterwechsel; Tonpakete, Länge und Herkunft der Kennung.
   - „Tonprobe“: Das Gerät dekodiert die Tonspur mit genau der Kennung, die in der Datei steht, und meldet die lauteste Stelle. Schlägt das fehl, versucht es die Kennung des Encoders und nennt beides.
 
-**Offen (auf Geräten, mit dem Labor 0.25):**
-- iPhone: Weg A mit Ton, die Tonprobe sollte „hörbar“ melden.
-- S24: Weg A nach WhatsApp, mit und ohne Musik; der Bericht mit den Spuren.
+#### Zweite Tests auf Handys (6. Dezember 2026, Labor ab 0.25)
+
+Gemacht und berichtet vom Nutzer, auf denselben Geräten; ohne kopierte Berichte.
+
+| | Galaxy S24, installierte App | iPhone, Chrome (WebKit), iOS 26.3.1 |
+|---|---|---|
+| Weg A, Ton | wie vorher gut | **hörbar** (in 0.24 stumm) |
+| Weg A nach WhatsApp (Chat) | **geht** | nicht einzeln berichtet |
+| Weg B nach WhatsApp (Chat) | **bricht nach etwa 3 s ab** | nicht einzeln berichtet |
+| Geschwindigkeit | Weg A schneller als Weg B | Weg A schneller als Weg B |
+
+**Erkenntnisse aus den zweiten Tests:**
+
+10. **Der iPhone-Ton ist behoben.** Das Auspacken der AAC-Kennung aus Apples Hülle (0.25) war die Lösung.
+11. **WhatsApp auf dem S24: Weg A geht, Weg B bricht ab, umgekehrt zu 0.24.**
+    - Weg B ist seit 0.24 unverändert. Entweder hat 0.25 Weg A repariert (Parameter vor dem Schlüsselbild, feste AAC-Längen), oder die erste Meldung hat die Wege vertauscht. Das lässt sich nicht mehr klären.
+    - Vermutung zu Weg B, nicht geprüft: Chromes MediaRecorder schreibt ein fragmentiertes MP4. Im Kopf steht als Gesamtlänge 0 (kein `mehd`), Bild und Ton folgen in Stücken (`moof`). In der Arbeitsumgebung nachgesehen: drei Stücke, Gesamtlänge im Kopf 0. Liest WhatsApp nur das erste Stück, endet das Video dort. Weg A schreibt eine gewöhnliche MP4 mit vollständigem `moov` vorn.
+12. **Ergebnis von Phase 2: Weg A ist der Weg für den Export.**
+    - Er ist auf beiden Handys schnell, mit Ton, ohne Metadaten, und WhatsApp nimmt ihn auf dem S24 an.
+    - **Empfehlung (zu entscheiden):** Weg B nicht weiterverfolgen. Er schreibt die Erstellungszeit, verliert unter Last Bilder und wird in WhatsApp abgeschnitten. Im Labor bliebe er nur zum Vergleich.
+    - Dann fehlt ein Ersatz für Geräte ohne WebCodecs-H.264. Solche Geräte bekämen vorerst keinen Videoexport.
+
+**Offen (auf Geräten):**
+- WhatsApp auf dem iPhone.
 - WhatsApp-Status auf beiden.
 - Safari selbst, die iPhone-App auf dem Home-Bildschirm und Android im Browser statt als App.
 - Ein schwächeres Gerät.
@@ -819,7 +846,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | Nr. | Frage | Empfehlung |
 |---|---|---|
 | E1 | Three.js als 3D-Grundlage (MIT, 137 KB gzip, nur bei Bedarf geladen)? | **Ja** (umgesetzt in 1a: 136 KB gzip mit Ansicht) |
-| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(a)**: Rundwanderung Partnachklamm und Graseck (umgesetzt in 1b) |
+| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(c)** seit 0.26: Runde Partnachklamm und Graseck, aus OpenStreetMap-Wegen berechnet. In 1b stand hier (a); die Datei war aber eine Komoot-Tour, die nicht vom Autor stammte. |
 | E3 | Name „Tourflug“ und Einstiege (Tourblatt, Startseite, Tour-Ansicht, Demo)? | **Ja**, Namen endgültig später (umgesetzt in 1b ohne Tourblatt) |
 | E4 | 3D-Teil aus dem Vorab-Cache nehmen und erst beim ersten Öffnen speichern? | **Ja** (umgesetzt in 1a) |
 | E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** (1a ist der erste) |
@@ -834,7 +861,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 |---|---|---|
 | 1a | 3D-Landschaft der Demo-Region, frei drehbar | E1, E4, E5 |
 | 1b | Tourflug mit pinker Linie, Drohnenfahrt, Steuerung, Einstiege | E2, E3 |
-| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor gebaut in 0.24; auf S24 und iPhone schnell genug; iPhone-Ton behoben in 0.25, WhatsApp auf dem S24 offen) | E6, E8 |
+| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor 0.24; mit 0.25 geht Weg A auf S24 und iPhone schnell und mit Ton, auf dem S24 auch nach WhatsApp; Empfehlung: Weg B nicht weiterverfolgen) | E6, E8 |
 | 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ | E7, überzeugendes 1b |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |

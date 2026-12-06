@@ -18,8 +18,8 @@ import { markers, tourLine, type Markers, type TourLine } from './tourLine';
 
 /** The one terrain pack (public/data/regions.json). */
 const TERRAIN_URL = '/data/terrain/de/';
-/** The example tour (a planned hike, cleaned of times and metadata; public/data/README.md). */
-export const DEMO_TOUR_URL = '/data/demo/partnachklamm-graseck.gpx';
+/** The example tour: a line computed from OpenStreetMap (scripts/build_demo_tour.py, public/data/README.md). */
+export const DEMO_TOUR_URL = '/data/demo/partnachklamm-osm.gpx';
 export const FAR = 150_000;
 /** Start and finish closer than this: a round tour, one marker. */
 const SAME_PLACE = 80;
