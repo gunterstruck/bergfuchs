@@ -4,8 +4,12 @@
  * no `udta` or `meta` box, creation and modification time 0, neutral handler names.
  *
  * The samples come from WebCodecs as they are (H.264 in the "avc" format with length prefixes);
- * nothing is decoded or re-encoded here.
+ * nothing is decoded or re-encoded here. What encoders get wrong is put right where it is safe:
+ * the AAC description is reduced to the bare AudioSpecificConfig (Safari wraps it), ADTS headers
+ * are taken off, every AAC frame lasts 1024 samples whatever the encoder says, and empty samples
+ * are left out.
  */
+import { aacConfig, rawAacFrame } from './aac';
 
 export interface Mp4Sample {
   data: Uint8Array;
@@ -26,13 +30,22 @@ export interface Mp4Video {
 }
 
 export type Mp4Audio =
-  | { codec: 'aac'; sampleRate: number; channels: number; /** AudioSpecificConfig */ description: Uint8Array; samples: readonly Mp4Sample[] }
+  | {
+      codec: 'aac';
+      sampleRate: number;
+      channels: number;
+      /** AudioSpecificConfig; also taken as an ES descriptor or `esds` box and unwrapped. Null: built for AAC-LC. */
+      description: Uint8Array | null;
+      samples: readonly Mp4Sample[];
+    }
   | { codec: 'opus'; sampleRate: number; channels: number; preSkip: number; samples: readonly Mp4Sample[] };
 
 const VIDEO_TIMESCALE = 90_000;
 const MOVIE_TIMESCALE = 1_000;
 /** Samples of both tracks are grouped into chunks of about this many seconds, interleaved. */
 const CHUNK_SECONDS = 0.5;
+/** Samples per AAC frame (AAC-LC, as WebCodecs encoders make it). */
+export const AAC_FRAME = 1024;
 
 // ---------- bytes ----------
 
@@ -165,7 +178,13 @@ function descriptor(tag: number, ...content: Uint8Array[]): Uint8Array {
 }
 
 function audioTable(audio: Mp4Audio, id: number): TrackTable {
-  const deltas = audio.samples.map((sample) => Math.max(1, ticks(sample.duration, audio.sampleRate)));
+  // AAC: every frame is 1024 samples long; the durations encoders report are not always right
+  // (missing, 0). Opus: the encoder's duration, else the usual 20 ms.
+  const samples = audio.codec === 'aac' ? audio.samples.map((sample) => ({ ...sample, data: rawAacFrame(sample.data) })) : audio.samples;
+  const deltas =
+    audio.codec === 'aac'
+      ? samples.map(() => AAC_FRAME)
+      : samples.map((sample) => (sample.duration > 0 ? Math.max(1, ticks(sample.duration, audio.sampleRate)) : Math.round(audio.sampleRate / 50)));
   const dts: number[] = [];
   let time = 0;
   for (const delta of deltas) {
@@ -184,19 +203,16 @@ function audioTable(audio: Mp4Audio, id: number): TrackTable {
     .done();
   let sampleEntry: Uint8Array;
   if (audio.codec === 'aac') {
-    const bitrate = Math.round((audio.samples.reduce((sum, s) => sum + s.data.length, 0) * 8) / Math.max(0.001, time / audio.sampleRate));
-    const config = descriptor(
-      0x04,
-      new Bytes().u8(0x40).u8(0x15).u24(0).u32(bitrate).u32(bitrate).done(),
-      descriptor(0x05, audio.description),
-    );
+    const bitrate = Math.round((samples.reduce((sum, s) => sum + s.data.length, 0) * 8) / Math.max(0.001, time / audio.sampleRate));
+    const asc = aacConfig(audio.description, audio.sampleRate, audio.channels, audio.samples[0]?.data).config;
+    const config = descriptor(0x04, new Bytes().u8(0x40).u8(0x15).u24(0).u32(bitrate).u32(bitrate).done(), descriptor(0x05, asc));
     const esds = fullBox('esds', 0, 0, descriptor(0x03, new Bytes().u16(0).u8(0).done(), config, descriptor(0x06, Uint8Array.of(0x02))));
     sampleEntry = box('mp4a', entry, esds);
   } else {
     const dOps = new Bytes().u8(0).u8(audio.channels).u16(audio.preSkip).u32(audio.sampleRate).u16(0).u8(0).done();
     sampleEntry = box('Opus', entry, box('dOps', dOps));
   }
-  return { id, kind: 'audio', timescale: audio.sampleRate, duration: time, samples: audio.samples, dts, offsets: null, deltas, sampleEntry };
+  return { id, kind: 'audio', timescale: audio.sampleRate, duration: time, samples, dts, offsets: null, deltas, sampleEntry };
 }
 
 // ---------- boxes of a track ----------
@@ -317,6 +333,10 @@ const FTYP = box('ftyp', new Bytes().text('isom').u32(0x200).text('isom').text('
  * copying the video once more.
  */
 export function mp4Parts(video: Mp4Video, audio?: Mp4Audio | null): Uint8Array[] {
+  // An empty sample holds nothing to decode; some players take a sample of size 0 for the end.
+  // Video times come from the time stamps, so the gap goes to the picture before.
+  video = { ...video, samples: video.samples.filter((sample) => sample.data.length > 0) };
+  if (audio) audio = { ...audio, samples: audio.samples.filter((sample) => sample.data.length > 0) };
   if (!video.samples.length) throw new Error('Das Video hat keine Bilder.');
   const tracks = [videoTable(video)];
   if (audio?.samples.length) tracks.push(audioTable(audio, 2));
@@ -343,6 +363,42 @@ export function mp4Parts(video: Mp4Video, audio?: Mp4Audio | null): Uint8Array[]
 /** The whole MP4 file in one piece. */
 export function muxMp4(video: Mp4Video, audio?: Mp4Audio | null): Uint8Array {
   return concat(mp4Parts(video, audio));
+}
+
+/** The parameter sets (SPS, then PPS) in an AVCDecoderConfigurationRecord. */
+export function avcParameterSets(avcC: Uint8Array): Uint8Array[] {
+  const sets: Uint8Array[] = [];
+  let at = 5;
+  const read = (count: number) => {
+    for (let i = 0; i < count && at + 2 <= avcC.length; i += 1) {
+      const length = (avcC[at] << 8) | avcC[at + 1];
+      if (at + 2 + length > avcC.length) return;
+      sets.push(avcC.subarray(at + 2, at + 2 + length));
+      at += 2 + length;
+    }
+  };
+  if (avcC.length < 7) return sets;
+  read(avcC[at++] & 0x1f);
+  if (at < avcC.length) read(avcC[at++]);
+  return sets;
+}
+
+/**
+ * A picture with the parameter sets of `avcC` in front of it, with the NAL length size of the
+ * record in the file header (`trackAvcC`): for an encoder that changes them on the way.
+ */
+export function withParameterSets(sample: Uint8Array, avcC: Uint8Array, trackAvcC: Uint8Array): Uint8Array {
+  const lengthSize = (trackAvcC[4] & 0x03) + 1;
+  const parts = avcParameterSets(avcC).flatMap((set) => {
+    const prefix = new Uint8Array(lengthSize);
+    let rest = set.length;
+    for (let i = lengthSize - 1; i >= 0; i -= 1) {
+      prefix[i] = rest & 0xff;
+      rest >>>= 8;
+    }
+    return [prefix, set];
+  });
+  return concat([...parts, sample]);
 }
 
 /** The pre-skip of an Opus stream from its identification header (`OpusHead`, little-endian), else the usual 312. */

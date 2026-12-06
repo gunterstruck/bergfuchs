@@ -11,8 +11,9 @@ import { canShareFiles, downloadFile } from '../app/shareFile';
 import { FILM_MUSIC_URL, MUSIC_CREDIT_HTML } from '../film/audio';
 import { HorizonClient } from '../terrain/horizonClient';
 import { AVC_CODECS, containerOf, probeCapabilities, recorderType, videoFileName, type Capabilities } from '../video/capabilities';
-import { Cancelled, chooseAudioCodec, chooseVideoConfig, encodeAudio, encodeVideo, renderMusic, VIDEO_SETTINGS } from '../video/encode';
-import { inspectMp4, mp4Parts } from '../video/mp4';
+import { describeAudioTrack, describeProbe, describeVideoTrack } from '../video/describe';
+import { Cancelled, chooseAudioCodec, chooseVideoConfig, encodeAudio, encodeVideo, probeAudio, renderMusic, VIDEO_SETTINGS, type AudioNotes } from '../video/encode';
+import { inspectMp4, mp4Parts, type Mp4Audio } from '../video/mp4';
 import { recordCanvas } from '../video/record';
 import { clipCredits, FlightClip } from './flightClip';
 import { buildFlightWorld, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
@@ -90,6 +91,27 @@ async function describeMetadata(blob: Blob, mimeType: string): Promise<string> {
 const mb = (bytes: number) => `${(bytes / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
 const seconds = (value: number) => `${value.toLocaleString('de-DE', { maximumFractionDigits: 1 })} s`;
 const yesNo = (value: boolean | null) => (value === null ? 'nicht angeboten' : value ? 'ja' : 'nein');
+/** Rows with long text: label above, text below. */
+const LONG_ROWS = new Set(['Bildspur', 'Tonspur', 'Tonprobe']);
+const errorText = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+
+/**
+ * Decodes the sound of a path-A video on this device, as the file holds it. If that fails and the
+ * encoder had given another description, that one is tried too: the report then tells both.
+ */
+async function checkSound(audio: Mp4Audio, notes: AudioNotes): Promise<string> {
+  try {
+    return describeProbe(await probeAudio(audio));
+  } catch (error) {
+    const first = `Fehler mit der Kennung in der Datei – ${errorText(error)}`;
+    if (audio.codec !== 'aac' || !notes.given || notes.ascSource === 'encoder') return first;
+    try {
+      return `${first}; mit der Kennung des Encoders: ${describeProbe(await probeAudio(audio, notes.given))}`;
+    } catch (again) {
+      return `${first}; mit der Kennung des Encoders ebenso – ${errorText(again)}`;
+    }
+  }
+}
 
 class VideoLab implements VideoLabHandle {
   private readonly root = document.createElement('section');
@@ -225,7 +247,7 @@ class VideoLab implements VideoLabHandle {
     if (!config) throw new Error('Dieses Gerät hat keinen H.264-Encoder für WebCodecs.');
     const audioCodec = music ? await chooseAudioCodec() : null;
     const frames = Math.round(length * settings.fps);
-    const video = await encodeVideo(
+    const { video, notes: videoNotes } = await encodeVideo(
       config,
       settings,
       frames,
@@ -237,10 +259,11 @@ class VideoLab implements VideoLabHandle {
       () => this.cancelRequested || this.closed,
     );
     const videoDone = performance.now();
-    let audio = null;
+    let audio: Mp4Audio | null = null;
+    let audioNotes: AudioNotes | null = null;
     if (music && audioCodec) {
       this.setProgress(1, 'Ton wird kodiert …');
-      audio = await encodeAudio(music, audioCodec);
+      ({ audio, notes: audioNotes } = await encodeAudio(music, audioCodec));
     }
     const parts = mp4Parts(video, audio);
     const blob = new Blob(parts as BlobPart[], { type: 'video/mp4' });
@@ -253,6 +276,8 @@ class VideoLab implements VideoLabHandle {
       frames: `${frames} (${settings.fps} pro Sekunde)`,
       time: `${seconds(elapsed)} (${(elapsed / length).toLocaleString('de-DE', { maximumFractionDigits: 1 })} × Videolänge; Bilder ${seconds((videoDone - started) / 1_000)})`,
       memory: peak() ? mb(peak()) : 'nicht messbar',
+      tracks: [describeVideoTrack(video, videoNotes), ...(audio && audioNotes ? [describeAudioTrack(audio, audioNotes)] : [])],
+      soundCheck: audio && audioNotes ? () => checkSound(audio, audioNotes) : undefined,
     });
   }
 
@@ -292,7 +317,12 @@ class VideoLab implements VideoLabHandle {
     });
   }
 
-  private showVideo(path: 'a' | 'b', blob: Blob, mimeType: string, facts: { format: string; length: number; frames: string; time: string; memory: string }): void {
+  private showVideo(
+    path: 'a' | 'b',
+    blob: Blob,
+    mimeType: string,
+    facts: { format: string; length: number; frames: string; time: string; memory: string; tracks?: string[]; soundCheck?: () => Promise<string> },
+  ): void {
     if (this.closed) return;
     const name = videoFileName(mimeType, path);
     const file = new File([blob], name, { type: mimeType.split(';')[0] });
@@ -317,6 +347,9 @@ class VideoLab implements VideoLabHandle {
       ['Bilder', facts.frames],
       ['Rechenzeit', facts.time],
       ['JS-Speicher (grob, nur Chrome)', facts.memory],
+      // "Bild: …" and "Ton: …" as rows of their own.
+      ...(facts.tracks ?? []).map((text): [string, string] => [text.startsWith('Ton: ') ? 'Tonspur' : 'Bildspur', text.replace(/^(Bild|Ton): /, '')]),
+      ...(facts.soundCheck ? [['Tonprobe', 'wird geprüft …'] as [string, string]] : []),
       ['Angaben in der Datei', 'werden geprüft …'],
       ['Abspieler', 'wird geprüft …'],
     ];
@@ -326,12 +359,25 @@ class VideoLab implements VideoLabHandle {
       const dd = document.createElement('dd');
       dt.textContent = label;
       dd.textContent = value;
+      if (LONG_ROWS.has(label)) row.className = 'vlab-long';
       row.append(dt, dd);
       list.append(row);
     }
     const player = list.lastElementChild!.querySelector('dd')!;
     const metadata = list.lastElementChild!.previousElementSibling!.querySelector('dd')!;
-    const result: Result = { path, ok: true, line: `${facts.format}, ${mb(blob.size)}, ${seconds(facts.length)}, Rechenzeit ${facts.time}, Speicher ${facts.memory}` };
+    const result: Result = {
+      path,
+      ok: true,
+      line: `${facts.format}, ${mb(blob.size)}, ${seconds(facts.length)}, Rechenzeit ${facts.time}, Speicher ${facts.memory}${facts.tracks ? `; Spuren: ${facts.tracks.join(' · ')}` : ''}`,
+    };
+    if (facts.soundCheck) {
+      const row = [...list.querySelectorAll('dt')].find((dt) => dt.textContent === 'Tonprobe')!.nextElementSibling!;
+      void facts.soundCheck().then((text) => {
+        row.textContent = text;
+        result.line = `${result.line}; Tonprobe: ${text}`;
+        this.updateReport();
+      });
+    }
     void describeMetadata(blob, mimeType).then((text) => {
       metadata.textContent = text;
       result.line = `${result.line}; Angaben in der Datei: ${text}`;

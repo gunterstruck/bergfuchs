@@ -1,9 +1,10 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { inspectMp4, muxMp4, opusPreSkip, type Mp4Audio, type Mp4Sample, type Mp4Video } from './mp4';
+import { adtsFrame, appleCookie } from './testdata/aacFixtures';
+import { avcParameterSets, inspectMp4, muxMp4, opusPreSkip, withParameterSets, type Mp4Audio, type Mp4Sample, type Mp4Video } from './mp4';
 import samples from './testdata/samples.json';
 
 const bytes = (base64: string) => Uint8Array.from(Buffer.from(base64, 'base64'));
@@ -153,6 +154,37 @@ describe('MP4 writer', () => {
 
   it('refuses a video without pictures', () => {
     expect(() => muxMp4({ ...video, samples: [] })).toThrow();
+    expect(() => muxMp4({ ...video, samples: [{ data: new Uint8Array(0), timestamp: 0, duration: 33_333, key: true }] })).toThrow();
+  });
+
+  it('writes the same file whatever form the AAC description and frames come in', () => {
+    const clean = muxMp4(video, aac);
+    // Safari: the description in Apple's wrapper (WebKit bug 302253). Without one: built.
+    expect(muxMp4(video, { ...aac, description: appleCookie(bytes(samples.aac.description)) })).toEqual(clean);
+    expect(muxMp4(video, { ...aac, description: null })).toEqual(clean);
+    // ADTS headers in front of the frames, durations missing: each AAC frame is 1024 samples.
+    expect(muxMp4(video, { ...aac, samples: aac.samples.map((s) => ({ ...s, data: adtsFrame(s.data), duration: 0 })) })).toEqual(clean);
+  });
+
+  it('leaves out empty samples', () => {
+    const clean = muxMp4(video, aac);
+    const empty = (timestamp: number): Mp4Sample => ({ data: new Uint8Array(0), timestamp, duration: 0 });
+    const withEmpty = {
+      video: { ...video, samples: [...video.samples.slice(0, 5), { ...empty(150_000), key: false }, ...video.samples.slice(5)] },
+      audio: { ...aac, samples: [...aac.samples.slice(0, 3), empty(64_000), ...aac.samples.slice(3)] },
+    };
+    expect(muxMp4(withEmpty.video, withEmpty.audio)).toEqual(clean);
+  });
+
+  it('puts new parameter sets in front of a picture', () => {
+    const sets = avcParameterSets(video.description);
+    expect(sets.map((set) => set[0] & 0x1f)).toEqual([7, 8]);
+    const picture = Uint8Array.of(0, 0, 0, 2, 0x65, 0x88);
+    const out = withParameterSets(picture, video.description, video.description);
+    expect(out.length).toBe(picture.length + sets.reduce((sum, set) => sum + 4 + set.length, 0));
+    expect(u32(out, 0)).toBe(sets[0].length);
+    expect(out.subarray(4, 4 + sets[0].length)).toEqual(sets[0]);
+    expect(out.subarray(out.length - picture.length)).toEqual(picture);
   });
 });
 
@@ -178,8 +210,8 @@ describe.skipIf(!hasFfmpeg)('MP4 writer, checked with ffprobe and ffmpeg', () =>
       streams: { codec_name: string; codec_type: string; width?: number; height?: number; nb_read_frames?: string; sample_rate?: string; channels?: number; tags?: Record<string, string> }[];
       format: { format_name: string; duration: string; tags?: Record<string, string> };
     };
-    // Decoding the whole file gives no errors.
-    const errors = execFileSync('ffmpeg', ['-v', 'error', '-i', path, '-f', 'null', '-'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    // Decoding the whole file gives no errors (ffmpeg writes them to stderr).
+    const errors = spawnSync('ffmpeg', ['-v', 'error', '-i', path, '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
     return { info, errors };
   };
 
