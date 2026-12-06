@@ -28,3 +28,14 @@ describe('photos', () => {
     expect(photosInRange(photos, { from: 400, to: 2_600 }).map((p) => p.along)).toEqual([500, 2_000]);
   });
 });
+
+describe('placing summary', () => {
+  it('says in one sentence what the photos found', async () => {
+    const { placingSummary } = await import('./photoPanel');
+    expect(placingSummary([{ certainty: 'sicher' }, { certainty: 'sicher' }, { certainty: 'unsicher' }])).toBe('Nach Aufnahmezeit und Ort eingeordnet: 2 sicher, 1 bitte prüfen.');
+    expect(placingSummary([{ certainty: 'unsicher' }, { certainty: 'keine' }])).toBe('Nach Aufnahmezeit und Ort eingeordnet: 1 bitte prüfen, 1 nicht zugeordnet.');
+    expect(placingSummary([{ certainty: 'keine' }])).toBe('Zeit und Ort des Fotos helfen hier nicht: bitte mit „Hierher“ setzen.');
+    expect(placingSummary([{ certainty: 'keine' }, { certainty: 'keine' }])).toBe('Zeit und Ort der Fotos helfen hier nicht: bitte mit „Hierher“ setzen.');
+    expect(placingSummary([])).toBe('');
+  });
+});

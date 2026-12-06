@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.29';
+export const APP_VERSION = 'Prototyp 0.30';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -99,9 +99,10 @@ export const ABOUT_MARKUP = `
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Fotos im Tourflug',
-          '📷 oben im Tourflug nimmt bis zu drei Fotos auf. Jedes bekommt eine kleine gelbe Marke an der Linie. An seine Stelle setzt du es so: Schieber unten an den Ort ziehen, an dem das Foto entstand, dann beim Foto „Hierher“. Neue Fotos verteilt BergFuchs erst einmal gleichmäßig über die Tour.',
+          '📷 oben im Tourflug nimmt bis zu drei Fotos auf. Jedes bekommt eine kleine gelbe Marke an der Linie. BergFuchs setzt es selbst an seine Stelle, wenn das Foto sagt, wann oder wo es entstand: Die Aufnahmezeit passt zu einer aufgezeichneten Tour (GPX-Datei mit Zeiten, etwa von der Uhr oder einer Wander-App), der Aufnahmeort zu jeder Tour. Neben jedem Foto steht, wie sicher das ist; was zu prüfen ist, ist gelb markiert.',
+          'Von Hand setzt du ein Foto so: Schieber unten an den Ort ziehen, an dem es entstand, dann beim Foto „Hierher“. Bei aufgezeichneten Touren zeigt das Blatt dazu die Uhrzeit an dieser Stelle. Fotos ohne passende Zeit und ohne Ort verteilt BergFuchs gleichmäßig über die Tour. Touren, die du vor Version 0.30 geladen hast, haben keine Zeiten; lade die GPX-Datei dafür noch einmal. Planungen (etwa von Komoot vor der Tour) haben nie Zeiten.',
           'Im Flug bremst die Kamera an jedem Foto, das Foto erscheint knapp drei Sekunden, dann geht es weiter. Zum Vergleichen gibt es zwei Übergänge: „Ins Bild fliegen“ (das Foto steht als Karte in der Landschaft, die Kamera fliegt hinein) und „Überblenden“ (die Landschaft wird weich, das Foto blendet ein). Sag gern, welcher dir besser gefällt.',
-          'Die Fotos werden nur auf dem Gerät gelesen und als verkleinerte Kopie gezeichnet (höchstens 1600 Pixel). Die Originale bleiben unverändert, nichts wird hochgeladen oder gespeichert: Schließt du den Tourflug, sind die Fotos wieder weg. HEIC-Fotos vom iPhone öffnet nicht jeder Browser; dann sagt BergFuchs Bescheid, und das Foto lässt sich als JPEG exportieren.')}
+          'Die Fotos werden nur auf dem Gerät gelesen und als verkleinerte Kopie gezeichnet (höchstens 1600 Pixel). Zeit und Ort liest BergFuchs nur aus JPEG-Fotos und nur, um die Stelle zu finden; Kopie und Video enthalten sie nicht. Manche Fotoauswahl auf dem Handy kann den Ort schon beim Auswählen entfernen; dann zählt nur die Zeit. Die Originale bleiben unverändert, nichts wird hochgeladen oder gespeichert: Schließt du den Tourflug, sind die Fotos wieder weg. HEIC-Fotos vom iPhone öffnet nicht jeder Browser; dann sagt BergFuchs Bescheid, und das Foto lässt sich als JPEG exportieren.')}
         ${faq('Den Tourflug als Video speichern',
           '🎬 in der Leiste des Tourflugs macht daraus ein Video im Hochformat (720 × 1280, 25 bis 80 Sekunden), mit Titel am Anfang und den Quellen am Ende. Wählbar sind Musik, der Tourname im Bild und „Start und Ziel verbergen“: Dann beginnt und endet die Linie erst 400 m davon entfernt, ohne Markierung, denn Start und Ziel sind oft die eigene Haustür. Bei eigenen Touren ist das vorgewählt. Bei sehr kurzen Touren geht es nicht, weil kaum etwas übrig bliebe; dann sagt BergFuchs, dass Start und Ziel zu sehen sind.',
           'Das Video entsteht nur auf deinem Gerät, Bild für Bild, und dauert etwa so lange wie das Video, auf schnellen Handys kürzer. Danach siehst du es dir an; erst dann gehen „Speichern“ und „Teilen“. Die Datei heißt immer bergfuchs-tourflug.mp4 und enthält weder Ort noch Datum noch Gerät. BergFuchs lädt nichts hoch.',

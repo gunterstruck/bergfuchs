@@ -3,6 +3,7 @@
  * the tour a position lies. Pure functions, no DOM.
  */
 import type { TrackPoint } from './gpx';
+import { buildTimeProfile, type TimeProfile } from './timeProfile';
 
 export interface TourPoint {
   lat: number;
@@ -17,6 +18,11 @@ export interface Tour {
   /** ISO date of the import. */
   created: string;
   points: TourPoint[];
+  /**
+   * When the tour passed where, from a recorded GPX file (planned routes have no times). Stays on this
+   * device: never in links, QR codes or GPX files passed on.
+   */
+  times?: TimeProfile | null;
 }
 
 const RAD = Math.PI / 180;
@@ -82,7 +88,12 @@ export function fillHeights(points: readonly TrackPoint[]): TourPoint[] {
  * `heightTolerance` metres of its height profile.
  */
 export function simplifyTrack(points: readonly TourPoint[], tolerance: number, heightTolerance = 6): TourPoint[] {
-  if (points.length <= 2) return points.map((point) => ({ ...point }));
+  return simplifyIndices(points, tolerance, heightTolerance).map((i) => ({ ...points[i] }));
+}
+
+/** The indices of the points simplifyTrack keeps, in order. */
+export function simplifyIndices(points: readonly TourPoint[], tolerance: number, heightTolerance = 6): number[] {
+  if (points.length <= 2) return points.map((_, i) => i);
   const { x, y } = planar(points);
   const keep = new Uint8Array(points.length);
   keep[0] = 1;
@@ -114,19 +125,33 @@ export function simplifyTrack(points: readonly TourPoint[], tolerance: number, h
       stack.push([first, worstAt], [worstAt, last]);
     }
   }
-  return points.filter((_, i) => keep[i]).map((point) => ({ ...point }));
+  const kept: number[] = [];
+  keep.forEach((flag, i) => {
+    if (flag) kept.push(i);
+  });
+  return kept;
 }
 
 /** The stored form of a track: heights filled in, simplified to at most `maxPoints` points. */
 export function prepareTrack(points: readonly TrackPoint[], maxPoints = MAX_TOUR_POINTS): TourPoint[] {
+  return prepareTour(points, maxPoints).points;
+}
+
+/**
+ * The stored form of a track with its times: the simplified points, and, if the file has times, when
+ * the tour passed where (a profile of its own, so that rests stay in it although simplifying drops the
+ * points where one stood still).
+ */
+export function prepareTour(points: readonly TrackPoint[], maxPoints = MAX_TOUR_POINTS): { points: TourPoint[]; times: TimeProfile | null } {
   const filled = fillHeights(points);
   let tolerance = 2;
-  let simplified = simplifyTrack(filled, tolerance);
-  while (simplified.length > maxPoints) {
+  let kept = simplifyIndices(filled, tolerance);
+  while (kept.length > maxPoints) {
     tolerance *= 1.6;
-    simplified = simplifyTrack(filled, tolerance, 6 * tolerance / 2);
+    kept = simplifyIndices(filled, tolerance, 6 * tolerance / 2);
   }
-  return simplified;
+  const simplified = kept.map((i) => ({ ...filled[i] }));
+  return { points: simplified, times: buildTimeProfile(points, kept, simplified) };
 }
 
 /** Where a position lies relative to the tour. */

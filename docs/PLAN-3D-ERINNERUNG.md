@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“), Phase 4 Schritt 1: Fotos ordnen sich nach Aufnahmezeit und Ort selbst ein (0.30, nur mit Testfotos geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -61,7 +61,12 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
     - Hochkantfotos stehen offenbar richtig („glaube ich“).
     - Übergang: schwer zu entscheiden, „ins Bild fliegen ist, glaube ich, super“. Damit bleibt „Ins Bild fliegen“ die Vorgabe, „Überblenden“ bleibt wählbar (E10).
     - Nicht einzeln berichtet: welches Android-Gerät, Videos mit Fotos, große Fotos auf schwachen Handys.
-- **Nicht umgesetzt:** Phase 4.
+- **Umgesetzt, Phase 4 Schritt 1 (0.30): Fotos ordnen sich selbst ein** (Abschnitt 10).
+  - GPX-Zeiten werden gelesen; beim Laden entsteht ein Zeitprofil (Meter entlang der gespeicherten Tour gegen Zeit), gespeichert mit der Tour im Feld `t`. Alte Touren bleiben lesbar, Link, QR-Code und GPX-Export enthalten keine Zeiten.
+  - Eigener EXIF-Leser für JPEG: Aufnahmezeit mit Zeitzone, GPS-Ort und GPS-Uhr.
+  - Zuordnung mit „sicher“, „unsicher“ (gelb markiert, „bitte prüfen“) oder „keine“, jeweils mit Grund; „Hierher“ korrigiert.
+  - Geprüft mit Unit-Tests, mit Fotos, die Pillow mit EXIF geschrieben hat, und im Browser an einer selbst aufgezeichneten Runde von 0,9 km (nicht im Repository). Mit echten Handyfotos nicht geprüft.
+- **Nicht umgesetzt:** der Rest von Phase 4 („Meine Erinnerungen“, Regisseur, 30-s-Film).
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -198,7 +203,7 @@ Der Service Worker precacht auch nachgeladene Teile, etwa den QR-Leser jsQR (130
 | Panorama-Farben | `src/desk/panorama.ts` | siehe unten | Luftperspektive und Himmel im 3D-Bild |
 | Tourlinie | `src/render/tourLayer.ts`, `tourCamera.ts` | Farbe `#ff4d8d`, Start (grüner Punkt mit weißem Rand), Ziel (Zielflagge); im Kamerabild durchgezogen, wo sichtbar, gestrichelt, wo verdeckt | dieselbe Bildsprache in 3D |
 | Tourgeometrie | `src/tour/tour.ts` | `fillHeights`, Vereinfachung (Douglas-Peucker 2 m/6 m), höchstens 6 000 Punkte, `TourGeometry` mit `along`, `at()`, `locate()`, `rest()`, Auf- und Abstieg | Linie aufs Gelände legen, Kamerapfad |
-| GPX | `src/tour/gpx.ts` | lat/lon/ele, **keine Zeitstempel**; `writeGpx` | Phase 4: Zeitstempel |
+| GPX | `src/tour/gpx.ts` | lat/lon/ele, seit 0.30 auch `<time>`; `writeGpx` (ohne Zeiten) | Phase 4: Zeitstempel *(0.30: Zeitprofil `src/tour/timeProfile.ts`)* |
 | Tourspeicher | `src/tour/tourStore.ts` | `localStorage` `bergfuchs.touren.v1`, delta-kodiert, höchstens 30 Touren mit je 30–80 kB | Tourflug für gespeicherte Touren; Phase 4 rückwärtskompatibel erweitern |
 | Sicht auf die Tour | `src/tour/tourSight.ts`, `src/terrain/pathSight.ts` | welche Tourpunkte von einem Ort sichtbar sind | Aussichtspunkte für den späteren Regisseur |
 | Tour-Ansicht („Karte, Profil, Panorama“) | `src/desk/deskView.ts` | Karte, Profil, Panorama, Hash-Route `#ansicht`, Zurück-Taste, Gesten, eigener Worker | Vorlage für Aufbau und Lebenszyklus der Tourflug-Ansicht |
@@ -758,6 +763,13 @@ Schritt für Schritt, jeweils als eigener PR.
   - Eine Abweichung der Kamerauhr wird aus Fotos mit GPS geschätzt, sonst von Hand verschoben.
 - **Ort:** Er bestätigt die Zeit. Bei mehrfach besuchten Stellen (Rundtour, Hin und zurück) entscheidet die Zeit über den Durchgang.
 - **Sicherheit:** Jede Zuordnung bekommt „sicher“, „unsicher“ oder „keine“. Unsicheres wird markiert, bestätigt oder korrigiert.
+
+*Umgesetzt in 0.30 (Schritt 1), mit Abweichungen:*
+- **Zeitstempel:** `TrackPoint.time` und `until` (Wiederholungen am selben Ort, also Rast). Statt Zeiten an den behaltenen Punkten gibt es nur das Zeitprofil (`src/tour/timeProfile.ts`): Jeder Originalpunkt wird auf das Stück der vereinfachten Strecke projiziert, in dem er liegt; die Folge (Zeit, Meter) wird nie rückwärts, rückspringende Uhren fallen weg; dann eigene Vereinfachung auf 8 m, höchstens 2 000 Stützpunkte. Gespeichert als `t` = Start in Sekunden, erste Meter, dann Differenzen. Unlesbares `t` lässt die Tour ohne Zeiten, nicht verloren. Test mit dem gespeicherten Format von 0.29.
+- **EXIF:** eigener Leser (`src/flight/exif.ts`, ein paar KB im nachgeladenen Teil) statt `exifr`. Nur JPEG; HEIC und PNG ordnen sich nicht selbst ein. Zone: aus dem Foto, sonst aus der GPS-Uhr, sonst fest `Europe/Berlin` (das Gebiet von BergFuchs liegt ganz in dieser Zone).
+- **Regeln** (`src/flight/photoPlace.ts`): 100 m neben der Linie gilt als auf der Tour, bis 300 m unsicher; Zeit und Ort passen bis 300 m Abstand entlang der Tour zusammen; 15 Minuten vor dem Start oder nach dem Ende zählen noch, unsicher. Bei Widerspruch gilt der Ort.
+- **Nicht gebaut:** die Abweichung der Kamerauhr schätzen; die Original-GPX in IndexedDB (gehört zu „Meine Erinnerungen“).
+- **Offen auf Geräten:** Ob die Fotoauswahl auf iPhone und Android den Aufnahmeort mitgibt; ob Handyfotos `OffsetTimeOriginal` tragen.
 
 **Regelbasierter Regisseur:**
 - Er erkennt aus Tour und Gelände:
