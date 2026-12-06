@@ -19,6 +19,9 @@ import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTo
 import { canMakeVideo, FlightVideo } from './flightVideo';
 import { drawPhotoFade } from './photoFade';
 import { PhotoPanel } from './photoPanel';
+import { placePhoto, type PhotoClues, type PhotoPlace } from '../flight/photoPlace';
+import { TourGeometry } from '../tour/tour';
+import { timeAtAlong } from '../tour/timeProfile';
 import type { FlightPhoto, PhotoTransition } from './photos';
 
 export type { FlightTour } from './flightWorld';
@@ -105,6 +108,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly photoButton: HTMLButtonElement;
   private readonly photoCanvas: HTMLCanvasElement;
   private photoPanel: PhotoPanel | null = null;
+  private geometry: TourGeometry | null = null;
   private photoTransition: PhotoTransition = 'fly';
   /** The flight with a stop at each photo; `time` is the time into it. */
   private timeline: PhotoTimeline = photoTimeline(0, []);
@@ -444,6 +448,12 @@ class TourFlightView implements TourFlightHandle {
       },
       position: () => (this.started && this.plan ? this.along : null),
       length: () => this.plan?.length ?? 0,
+      place: (clues) => this.placePhoto(clues),
+      timeAt: (along) => {
+        const times = this.loaded?.times;
+        return times ? timeAtAlong(times, along / this.tourScale()) : null;
+      },
+      hasTimes: () => !!this.loaded?.times,
       watch: () => {
         this.closePhotos();
         this.restart();
@@ -451,6 +461,27 @@ class TourFlightView implements TourFlightHandle {
       close: () => this.closePhotos(),
     });
     this.photoButton.setAttribute('aria-expanded', 'true');
+  }
+
+  /** The tour as numbers (length, nearest points), for placing photos; built when first needed. */
+  private tourGeometry(): TourGeometry | null {
+    if (!this.loaded) return null;
+    this.geometry ??= new TourGeometry(this.loaded.points.map(({ lat, lon }) => ({ lat, lon, ele: null })));
+    return this.geometry;
+  }
+
+  /** Metres of the flight line per metre of the tour (both are flat lengths; they differ a hair). */
+  private tourScale(): number {
+    const length = this.tourGeometry()?.length ?? 0;
+    return length > 0 && this.plan ? this.plan.length / length : 1;
+  }
+
+  private placePhoto(clues: PhotoClues): PhotoPlace {
+    const geometry = this.tourGeometry();
+    if (!geometry) return { along: null, certainty: 'keine', reason: 'Die Tour ist noch nicht geladen' };
+    const place = placePhoto(clues, geometry, this.loaded?.times ?? null);
+    if (place.along === null) return place;
+    return { ...place, along: Math.max(0, Math.min(this.plan?.length ?? place.along, place.along * this.tourScale())) };
   }
 
   private closePhotos(): void {

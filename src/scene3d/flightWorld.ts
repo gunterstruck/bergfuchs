@@ -14,6 +14,7 @@ import type { HorizonClient } from '../terrain/horizonClient';
 import type { HeightGrid } from '../terrain/terrainGrid';
 import { parseGpx } from '../tour/gpx';
 import { prepareTrack } from '../tour/tour';
+import type { TimeProfile } from '../tour/timeProfile';
 import { skyDome, terrainMaterial } from './landscape';
 import { PhotoLayer } from './photoLayer';
 import { markers, tourLine, type Markers, type TourLine } from './tourLine';
@@ -38,6 +39,8 @@ export interface FlightTour {
   credit?: string;
   /** The same as plain text, for pictures and videos. */
   creditText?: string;
+  /** When the tour passed where (a recorded tour), to place photos by their time. */
+  times?: TimeProfile | null;
 }
 
 /** The example tour, read like any GPX file. */

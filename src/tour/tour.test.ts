@@ -32,7 +32,7 @@ describe('GPX', () => {
     const gpx = parseGpx(KOMOOT);
     expect(gpx.name).toBe('Wank & Eckbauer – Runde');
     expect(gpx.points).toHaveLength(5);
-    expect(gpx.points[0]).toEqual({ lat: 47.492046, lon: 11.100524, ele: 708.2 });
+    expect(gpx.points[0]).toEqual({ lat: 47.492046, lon: 11.100524, ele: 708.2, time: Date.UTC(2026, 11, 5, 8) });
     expect(gpx.points[2]).toEqual({ lat: 47.4941, lon: 11.106, ele: 745 });
     expect(gpx.points[3].ele).toBeNull();
   });

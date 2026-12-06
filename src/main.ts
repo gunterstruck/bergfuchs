@@ -1923,7 +1923,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
     // Gone back while loading: do not open after all.
     if (window.location.hash !== hash) return;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight, tour: tour ? { name: tour.name, points: tour.points } : null });
+    flight = openTourFlight({ onClose: leaveFlight, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
     showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
     clearFlightHash();

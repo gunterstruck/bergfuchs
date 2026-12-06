@@ -9,6 +9,10 @@ export interface TrackPoint {
   lon: number;
   /** Height in metres from the file; null if the file has none here. */
   ele: number | null;
+  /** When the point was recorded (ms since 1970, UTC), if the file says; planned routes have none. */
+  time?: number;
+  /** Recorded again at the same place until then (a rest): the time of the last repeat. */
+  until?: number;
 }
 
 export interface ParsedGpx {
@@ -47,9 +51,37 @@ function firstName(block: string): string | null {
   return name || null;
 }
 
+/** Earliest and latest time a track point may carry (GPS week rollovers and empty clocks give 1980 or 2000). */
+const FIRST_TIME = Date.UTC(2001, 0, 1);
+const LAST_TIME = Date.UTC(2100, 0, 1);
+
+/**
+ * The time of a GPX point: ISO 8601 as GPX writes it (`2026-07-18T09:12:31Z`, with fractions or an
+ * offset). Without a zone the time counts as UTC, as GPX demands. Null for anything else.
+ */
+export function gpxTime(text: string | undefined): number | null {
+  const match = /^\s*(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:[.,](\d+))?\s*(Z|[+-]\d{2}:?\d{2})?\s*$/i.exec(text ?? '');
+  if (!match) return null;
+  const [, y, mo, d, h, mi, sec, fraction, zone] = match;
+  const month = Number(mo);
+  const day = Number(d);
+  const hour = Number(h);
+  const minute = Number(mi);
+  const second = Number(sec);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 60) return null;
+  let time = Date.UTC(Number(y), month - 1, day, hour, minute, second) + (fraction ? Math.round(Number(`0.${fraction}`) * 1_000) : 0);
+  if (zone && zone.toUpperCase() !== 'Z') {
+    const sign = zone[0] === '-' ? -1 : 1;
+    const digits = zone.slice(1).replace(':', '');
+    time -= sign * (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2))) * 60_000;
+  }
+  return time >= FIRST_TIME && time < LAST_TIME ? time : null;
+}
+
 function readPoints(text: string, tag: 'trkpt' | 'rtept'): TrackPoint[] {
   const pattern = new RegExp(`<${PREFIX}${tag}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${PREFIX}${tag}\\s*>)`, 'g');
   const elePattern = new RegExp(`<${PREFIX}ele\\b[^>]*>([^<]*)<`);
+  const timePattern = new RegExp(`<${PREFIX}time\\b[^>]*>([^<]*)<`);
   const points: TrackPoint[] = [];
   for (const match of text.matchAll(pattern)) {
     const lat = attribute(match[1], 'lat');
@@ -58,12 +90,14 @@ function readPoints(text: string, tag: 'trkpt' | 'rtept'): TrackPoint[] {
     const eleText = match[2] ? elePattern.exec(match[2])?.[1] : undefined;
     const eleValue = eleText !== undefined && eleText.trim() !== '' ? Number(eleText) : Number.NaN;
     const ele = Number.isFinite(eleValue) && eleValue > -500 && eleValue < 9_000 ? eleValue : null;
+    const time = match[2] ? gpxTime(timePattern.exec(match[2])?.[1]) : null;
     const last = points[points.length - 1];
     if (last && last.lat === lat && last.lon === lon) {
       if (last.ele === null) last.ele = ele;
+      if (time !== null && last.time !== undefined && time > last.time) last.until = time;
       continue;
     }
-    points.push({ lat, lon, ele });
+    points.push(time === null ? { lat, lon, ele } : { lat, lon, ele, time });
   }
   return points;
 }

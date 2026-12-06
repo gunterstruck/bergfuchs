@@ -1,9 +1,12 @@
 /**
  * Photos in the tour flight (phase 3): read on the device, drawn as a smaller copy into a canvas,
- * and placed at a point of the tour. Only the pixels of the copy are used; the original file is
- * read, never changed, and none of its metadata (time, place, camera) goes anywhere. Nothing is
+ * and placed at a point of the tour. Only the pixels of the copy are shown; the original file is
+ * read, never changed. Its time and place (EXIF, since 0.30) are read only to find its point on the
+ * tour, kept in memory and go nowhere: the copy, a picture or a video carry none of it. Nothing is
  * stored: the photos are gone when the tour flight closes.
  */
+import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
+import type { PhotoClues, PlaceCertainty } from '../flight/photoPlace';
 
 /** At most this many photos per flight (phase 3: a first try with a few photos). */
 export const MAX_PHOTOS = 3;
@@ -17,6 +20,29 @@ export interface FlightPhoto {
   canvas: HTMLCanvasElement;
   /** Metres into the tour where the photo was taken. */
   along: number;
+  /** When it was taken (ms, UTC), if the photo says; shown in the photo panel. */
+  taken?: number | null;
+  /** How the place was found: from the photo (with how sure), or set by hand with "Hierher". */
+  place?: { certainty: PlaceCertainty | 'hand'; reason: string };
+}
+
+export interface ReadPhoto {
+  canvas: HTMLCanvasElement;
+  /** What the photo says about when and where it was taken (only for placing it). */
+  clues: PhotoClues;
+}
+
+const NO_CLUES: PhotoClues = { time: null, position: null };
+
+/** Time and place from the EXIF block of a JPEG; nothing for other files or if it does not read. */
+export async function readClues(file: Blob): Promise<PhotoClues> {
+  try {
+    const fields = readExif(new Uint8Array(await file.slice(0, EXIF_BYTES).arrayBuffer()));
+    if (!fields) return NO_CLUES;
+    return { time: photoTime(fields), position: fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null };
+  } catch {
+    return NO_CLUES;
+  }
 }
 
 /** Size of the copy: the photo scaled down (never up) so its longer side is at most `max`. */
@@ -43,8 +69,13 @@ async function decode(file: Blob): Promise<ImageBitmap> {
   }
 }
 
-/** Reads a photo and draws the copy. Throws a PhotoError with a sentence for the user. */
-export async function readPhoto(file: File): Promise<HTMLCanvasElement> {
+/** Reads a photo, draws the copy and reads its time and place. Throws a PhotoError with a sentence for the user. */
+export async function readPhoto(file: File): Promise<ReadPhoto> {
+  const canvas = await drawCopy(file);
+  return { canvas, clues: await readClues(file) };
+}
+
+async function drawCopy(file: File): Promise<HTMLCanvasElement> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await decode(file);

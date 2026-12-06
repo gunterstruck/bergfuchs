@@ -1,5 +1,6 @@
 import type { ParsedGpx } from './gpx';
-import { prepareTrack, type Tour, type TourPoint } from './tour';
+import { prepareTour, type Tour, type TourPoint } from './tour';
+import { decodeProfile, encodeProfile } from './timeProfile';
 
 /** Tours live in this browser only (localStorage), like the own targets. */
 export const TOURS_KEY = 'bergfuchs.touren.v1';
@@ -18,6 +19,11 @@ interface StoredTour {
   /** Heights included. */
   h: boolean;
   d: number[];
+  /**
+   * When the tour passed where (encodeProfile), only for recorded tours; tours stored before 0.30 have
+   * none. Stays in this browser like the tour itself.
+   */
+  t?: number[];
 }
 
 export function cleanTourName(name: string): string {
@@ -42,7 +48,9 @@ export function encodeTour(tour: Tour): StoredTour {
       ele = qEle;
     }
   }
-  return { id: tour.id, name: tour.name, created: tour.created, h: heights, d };
+  const entry: StoredTour = { id: tour.id, name: tour.name, created: tour.created, h: heights, d };
+  if (tour.times) entry.t = encodeProfile(tour.times);
+  return entry;
 }
 
 export function decodeTour(stored: StoredTour): Tour {
@@ -57,7 +65,11 @@ export function decodeTour(stored: StoredTour): Tour {
     if (stored.h) ele += stored.d[i + 2];
     points.push({ lat: lat / 1e5, lon: lon / 1e5, ele: stored.h ? ele / 10 : null });
   }
-  return { id: stored.id, name: stored.name, created: stored.created, points };
+  const tour: Tour = { id: stored.id, name: stored.name, created: stored.created, points };
+  // Times that do not read (damaged, or from a later version) leave the tour without times, not lost.
+  const times = stored.t === undefined ? null : decodeProfile(stored.t);
+  if (times) tour.times = times;
+  return tour;
 }
 
 function isStoredTour(value: unknown): value is StoredTour {
@@ -162,7 +174,9 @@ export class TourStore {
    * still holds for this session (`stored` false). Beyond MAX_TOURS the oldest tours make room.
    */
   add(parsed: ParsedGpx, fileName = '', now = new Date()): { tour: Tour; stored: boolean; dropped: number } {
-    const tour: Tour = { id: randomId(), name: tourName(parsed, fileName, now), created: now.toISOString(), points: prepareTrack(parsed.points) };
+    const prepared = prepareTour(parsed.points);
+    const tour: Tour = { id: randomId(), name: tourName(parsed, fileName, now), created: now.toISOString(), points: prepared.points };
+    if (prepared.times) tour.times = prepared.times;
     const entry = encodeTour(tour);
     let next = [entry, ...this.stored];
     let dropped = 0;
