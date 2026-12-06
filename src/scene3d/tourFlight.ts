@@ -7,7 +7,7 @@
 import './tourFlight.css';
 import { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import { FilmMusic, MUSIC_CREDIT_HTML } from '../film/audio';
-import type { DrapedLine } from '../flight/drape';
+import { linePoint, type DrapedLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight, portraitScale, type FlightPlan } from '../flight/flightPath';
 import { CURVATURE } from '../flight/localFrame';
 import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
@@ -16,7 +16,7 @@ import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/p
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
-import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
+import { landscapeCredit, type LandscapeLayer, type LocalDetailProgress } from './landscapeLayer';
 import { canMakeVideo, FlightVideo } from './flightVideo';
 import { drawPhotoFade } from './photoFade';
 import { PhotoPanel } from './photoPanel';
@@ -50,7 +50,9 @@ const MARKUP = `
   <div class="flight-land" role="group" aria-label="Ansicht der Landschaft" hidden>
     <button type="button" class="flight-land-off" aria-pressed="false">Nur Relief</button>
     <button type="button" class="flight-land-on" aria-pressed="true">Mit Landschaft</button>
+    <button type="button" class="flight-land-local" aria-pressed="false" aria-describedby="flight-local-status" hidden>Details · 10 km</button>
   </div>
+  <p class="flight-local-status" id="flight-local-status" role="status" hidden></p>
   <p class="flight-status" role="status">Tour und Landschaft werden geladen …</p>
   <pre class="flight-stats" hidden></pre>
   <footer class="flight-foot">
@@ -145,6 +147,11 @@ class TourFlightView implements TourFlightHandle {
   private videoChoices?: VideoChoices;
   private readonly photoButton: HTMLButtonElement;
   private readonly photoCanvas: HTMLCanvasElement;
+  private readonly localButton: HTMLButtonElement;
+  private readonly localStatus: HTMLElement;
+  private localActive = false;
+  private localRequest = 0;
+  private localProgress: LocalDetailProgress | null = null;
   private photoPanel: PhotoPanel | null = null;
   private geometry: TourGeometry | null = null;
   private photoTransition: PhotoTransition = 'fly';
@@ -212,6 +219,8 @@ class TourFlightView implements TourFlightHandle {
     this.videoButton = $('.flight-video-open');
     this.photoButton = $('.flight-photos-open');
     this.photoCanvas = $('.flight-photo-layer');
+    this.localButton = $('.flight-land-local');
+    this.localStatus = $('.flight-local-status');
     document.body.append(this.root);
     $('.flight-back').addEventListener('click', () => this.onClose());
     this.statsButton.addEventListener('click', () => this.toggleStats());
@@ -223,6 +232,7 @@ class TourFlightView implements TourFlightHandle {
     this.photoButton.addEventListener('click', () => (this.photoPanel ? this.closePhotos() : this.openPhotos()));
     $('.flight-land-off').addEventListener('click', () => this.setLandscape(false));
     $('.flight-land-on').addEventListener('click', () => this.setLandscape(true));
+    this.localButton.addEventListener('click', () => void this.toggleLocalDetails());
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
@@ -278,6 +288,7 @@ class TourFlightView implements TourFlightHandle {
       if (world.landscape) {
         this.root.querySelector<HTMLElement>('.flight-land')!.hidden = false;
         world.landscape.setVisible(this.memory?.landscape ?? readLandscapeChoice());
+        this.localButton.hidden = world.landscape.info.full;
       }
       // Long tours get a coarser grid: the note says which.
       this.showLandscape();
@@ -688,6 +699,7 @@ class TourFlightView implements TourFlightHandle {
     this.pause();
     this.hideCredits();
     this.closePhotos();
+    this.world.landscape?.setLocalVisible(false);
     this.videoSheet = new FlightVideo(
       this.root, this.world, this.loaded, this.tour === null,
       { photos: this.world.photos.photos, transition: this.photoTransition },
@@ -741,6 +753,7 @@ class TourFlightView implements TourFlightHandle {
   private closeVideo(): void {
     this.videoSheet?.close();
     this.videoSheet = null;
+    this.world?.landscape?.setLocalVisible(this.localActive && !!this.world.landscape.visible);
     // The video sized the markers for its own picture.
     this.fit();
     this.videoButton.focus();
@@ -780,6 +793,7 @@ class TourFlightView implements TourFlightHandle {
       `Laden ${(this.info.load / 1_000).toFixed(1)} s (${this.info.tiles} Kacheln) · Netz und Flug ${(this.info.build / 1_000).toFixed(1)} s`,
       flight,
       landscapeStats(this.world?.landscape ?? null, number),
+      this.localProgress ? `Details · 10 km: ${this.localProgress.loaded}/${this.localProgress.available} Kacheln · ${number(this.localProgress.roads)} Wege · ${number(this.localProgress.buildings)} Gebäudegrundrisse` : '',
       String(gpu),
     ].filter(Boolean).join('\n');
   }
@@ -790,6 +804,7 @@ class TourFlightView implements TourFlightHandle {
     const on = Boolean(layer?.visible);
     this.root.querySelector('.flight-land-off')!.setAttribute('aria-pressed', String(!on));
     this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on));
+    this.localButton.setAttribute('aria-pressed', String(on && this.localActive));
     const grid = this.frame?.layout.spacing ?? 30;
     this.root.querySelector('.flight-what')!.textContent = !on
       ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
@@ -808,8 +823,72 @@ class TourFlightView implements TourFlightHandle {
     const layer = this.world?.landscape;
     if (!layer || layer.visible === on) return;
     layer.setVisible(on);
+    layer.setLocalVisible(on && this.localActive && !this.videoSheet);
     storeLandscapeChoice(on);
     this.showLandscape();
+    this.requestRender();
+  }
+
+  private showLocalStatus(text: string): void {
+    this.localStatus.textContent = text;
+    this.localStatus.hidden = !text;
+  }
+
+  private async toggleLocalDetails(): Promise<void> {
+    const layer = this.world?.landscape;
+    if (!layer || !this.line) return;
+    if (this.localActive && !layer.visible) {
+      this.setLandscape(true);
+      return;
+    }
+    const request = ++this.localRequest;
+    if (this.localActive) {
+      this.localActive = false;
+      this.localProgress = null;
+      this.localButton.setAttribute('aria-pressed', 'false');
+      layer.clearLocal();
+      this.showLocalStatus('');
+      this.requestRender();
+      return;
+    }
+
+    this.setLandscape(true);
+    this.localActive = true;
+    this.localButton.setAttribute('aria-pressed', 'true');
+    this.showLocalStatus('Details im Umkreis werden geladen …');
+    const point = linePoint(this.line, this.along);
+    try {
+      await layer.loadLocal({ east: point.x, north: -point.z }, (progress) => {
+        if (this.closed || this.localRequest !== request) return;
+        this.localProgress = progress;
+        this.requestRender();
+      });
+      if (this.closed || this.localRequest !== request) return;
+      const progress = this.localProgress;
+      if (!progress?.available) {
+        this.showLocalStatus('Testgebiet: Details gibt es derzeit um die Bastei und Dresden.');
+      } else if (!progress.loaded) {
+        this.showLocalStatus('Details konnten nicht geladen werden. Tippe erneut, um es noch einmal zu versuchen.');
+      } else {
+        this.showLocalStatus(progress.loaded < progress.total
+          ? 'Details für einen Teil des Umkreises eingeblendet.'
+          : 'Details im 10-km-Umkreis eingeblendet.');
+        const message = this.localStatus.textContent;
+        this.later(() => {
+          if (this.localStatus.textContent === message && this.localRequest === request) this.showLocalStatus('');
+        }, 4_000);
+        return;
+      }
+    } catch {
+      if (this.closed || this.localRequest !== request) return;
+      this.showLocalStatus(!navigator.onLine
+        ? 'Details sind ohne Netz hier nicht verfügbar.'
+        : 'Details konnten nicht geladen werden. Tippe erneut, um es noch einmal zu versuchen.');
+    }
+    this.localActive = false;
+    this.localProgress = null;
+    this.localButton.setAttribute('aria-pressed', 'false');
+    layer.clearLocal();
     this.requestRender();
   }
 

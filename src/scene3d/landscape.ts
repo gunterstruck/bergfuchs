@@ -65,9 +65,12 @@ const TERRAIN_FRAGMENT = /* glsl */ `
 uniform vec3 lightDir;
 uniform sampler2D landFar;
 uniform sampler2D landNear;
+uniform sampler2D landLocal;
 /** Where the textures lie: x and z of the north-west corner, 1 / width, 1 / depth (metres). */
 uniform vec4 farRect;
 uniform vec4 nearRect;
+uniform vec4 localRect;
+uniform bool localVisible;
 /** 0: colours by height only; 1: land cover where there is some. */
 uniform float landMix;
 varying vec3 vNormal;
@@ -111,6 +114,11 @@ void main() {
   if (landMix > 0.0) {
     vec4 land = landColour();
     colour = mix(colour, land.rgb, land.a * landMix);
+    if (localVisible) {
+      vec2 uv = (vPlace - localRect.xy) * localRect.zw;
+      vec4 detail = texture2D(landLocal, uv);
+      colour = mix(colour, detail.rgb, detail.a * inside(uv, 0.01));
+    }
   }
   gl_FragColor = vec4(litAndHazy(colour, n, vDistance), 1.0);
 }
@@ -132,6 +140,9 @@ export function terrainMaterial(): ShaderMaterial {
       lightDir: { value: lightDirection() },
       landFar: { value: emptyTexture() },
       landNear: { value: emptyTexture() },
+      landLocal: { value: null },
+      localRect: { value: new Vector4(0, 0, 1, 1) },
+      localVisible: { value: false },
       farRect: { value: new Vector4(0, 0, 1, 1) },
       nearRect: { value: new Vector4(0, 0, 1, 1) },
       landMix: { value: 0 },
