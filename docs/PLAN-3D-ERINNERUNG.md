@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“), Phase 4 Schritt 1: Fotos ordnen sich nach Aufnahmezeit und Ort selbst ein (0.30, nur mit Testfotos geprüft), Landschaftsebenen als Versuch an der Partnachklamm: Landbedeckung, Gewässer, Wege, Brücken und Häuser, umschaltbar (0.31, nur in der Arbeitsumgebung geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“), Phase 4 Schritt 1: Fotos ordnen sich nach Aufnahmezeit und Ort selbst ein (0.30, nur mit Testfotos geprüft), Landschaftsebenen als Versuch an der Partnachklamm: Landbedeckung, Gewässer, Wege, Brücken und Häuser, umschaltbar (0.31, nur in der Arbeitsumgebung geprüft), Phase 4 Schritt 2: regelbasierter Regisseur und 30-Sekunden-Erinnerungsfilm als Video (0.32, nur in der Arbeitsumgebung geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -70,7 +70,11 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Schalter „Nur Relief / Mit Landschaft“ im Tourflug, gilt auch für das Video; Quellen unten im Bild, im Abspann und im Video.
   - Daten vom eigenen Server, gebaut aus ESA WorldCover (CC BY 4.0) und OpenStreetMap (ODbL), nur für das Versuchsgebiet.
   - Geprüft mit Unit-Tests, im Browser (Desktop und S24-Größe, Software-Grafik) und mit einem Video der Beispieltour. Auf echten Handys nicht geprüft.
-- **Nicht umgesetzt:** der Rest von Phase 4 („Meine Erinnerungen“, Regisseur, 30-s-Film); Landschaftsebenen für ganz Deutschland (Schritt 2).
+- **Umgesetzt, Phase 4 Schritt 2 (0.32): Regisseur und Erinnerungsfilm** (Abschnitt 10, Regisseur und Zeitleiste).
+  - In der Videokarte vorgewählt: „Erinnerungsfilm, 30 s“ in fünf Akten (Auftakt, Reise, Höhepunkt, Finale, Abspann); „Ganzer Tourflug“ bleibt wählbar.
+  - Höhepunkt ist der höchste Punkt, bei flachen Rundtouren der Umkehrpunkt, sonst die Mitte; Abspann mit Logo, Name, Länge, Anstieg und höchstem Punkt; höchstens drei Fotos mit kurzem Halt.
+  - Geprüft mit Unit-Tests (freie Sicht, ruhige Kamera an allen 900 Bildern über einem künstlichen Gebirge) und mit zwei Filmen der Beispieltour im Browser (Software-Grafik), einer mit drei Testbildern und verborgenem Start und Ziel. Auf Handys nicht geprüft.
+- **Nicht umgesetzt:** der Rest von Phase 4 („Meine Erinnerungen“, weitere Musikstücke, Abweichung der Kamerauhr, Szenen aus steilen Abschnitten und Aussichtspunkten); Landschaftsebenen für ganz Deutschland (Schritt 2).
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
 „Komoot zeichnet deinen Weg auf. BergFuchs erzählt deine Geschichte.“
@@ -808,6 +812,14 @@ Schritt für Schritt, jeweils als eigener PR.
   - Finale 20–26 s
   - Abspann 26–30 s mit Tourname, km, Höhenmetern, höchstem Punkt, Logo und Quellen
 
+*Umgesetzt in 0.32 (Schritt 2), mit Abweichungen:*
+- **Regisseur** (`src/flight/director.ts`, rein, mit Tests): erkennt Start und Ziel, Länge, Anstieg, höchsten Punkt und ob die Tour eine Runde ist. Höhepunkt: der höchste Punkt, wenn er mindestens 60 m über Start oder Ziel liegt; sonst bei Rundtouren (Start und Ziel unter 80 m auseinander) die Stelle am weitesten vom Start; sonst die Mitte. Endet die Tour am Gipfel, entfällt das Finale.
+- **Zeitleiste:** genau 900 Bilder. Auftakt 4 s, Höhepunkt 8 s und Abspann 4 s stehen fest; Reise und Finale teilen sich die übrigen 14 s nach ihrer Länge, jede mit Weg mindestens 2,5 s, dazu 2,6 s je Foto (0,8 s bremsen, 1,8 s halten). Die Zeiten der Vorlage (Reise 4–12 s, Finale 20–26 s) gelten also nur, wenn der Höhepunkt in der Mitte liegt.
+- **Kamera:** kein eigener Spline, sondern der Flugplan des Tourflugs mit eigenem Abstand (je nach Tempo bis zum Dreifachen, höchstens etwa ein Drittel des Abstands pro Sekunde) und stärkerer Glättung. Zwischen Überblick und Weg gleitet sie; Blickpunkt und Neigung werden für alle Bilder vorab geprüft und weich angehoben, wo ein Hang die Sicht nähme.
+- **Lange und kurze Touren:** nur über Abstand und Tempo, nicht mit ausgewählten Szenen. Flachland und Alpen unterscheiden sich über den Höhepunkt (Gipfel oder Umkehrpunkt/Mitte), sonst nicht.
+- **Einblendungen:** Titel (3 s), Name des Höhepunkts („Höchster Punkt · 893 m“, „Umkehrpunkt · nach 3,2 km“, „Halbzeit · 3,1 km“), Abspann mit Logo, Name, Zahlen und Quellen. Keine Musikmarken: dasselbe Stück wie im Tourflug, auf 30 s gekürzt.
+- **Nicht gebaut:** steile Abschnitte, Richtungswechsel, Aussichtspunkte und markante Gipfel als eigene Szenen; Wahl der Filmlänge; Übergänge, die der Regisseur selbst wählt (es gilt der im Fotoblatt gewählte, E10).
+
 **Musik:** wenige Stile, nur korrekt lizenzierte, lokal ausgelieferte Stücke. Die Rechte werden vorher geprüft (Abschnitt 11).
 
 **Zuverlässiger Export und Teilen:** nach den Ergebnissen von Phase 2.
@@ -928,6 +940,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ (0.28 als Versuch: beide Übergänge, auch im Video) | E7, überzeugendes 1b; danach E10 |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
 | 0.31 | Landschaftsebenen als Versuch an der Partnachklamm: Landbedeckung, Gewässer, Wege, Brücken, Häuser, Schalter „Nur Relief / Mit Landschaft“ (Schritt 2, ganz Deutschland, offen) | Wunsch des Nutzers |
+| 0.32 | Phase 4 Schritt 2: regelbasierter Regisseur, Erinnerungsfilm von 30 s als Video mit Höhepunkt und Abspann (noch ohne „Meine Erinnerungen“) | Phase 4 Schritt 1 |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |
 
 Lieber mehrere kleine, überzeugende Erfolge als eine große Baustelle.

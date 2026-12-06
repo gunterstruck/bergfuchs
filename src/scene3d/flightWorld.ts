@@ -35,7 +35,8 @@ const DEMO_CREDIT_TEXT = 'Weg: © OpenStreetMap-Mitwirkende (ODbL)';
 
 export interface FlightTour {
   name: string;
-  points: readonly GeoPoint[];
+  /** With the heights of the file (GPX), if it had some, for the numbers of the memory film. */
+  points: readonly (GeoPoint & { ele?: number | null })[];
   /** Source of the tour itself for the credits (HTML), e.g. for the example tour. */
   credit?: string;
   /** The same as plain text, for pictures and videos. */
