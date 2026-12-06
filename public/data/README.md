@@ -112,9 +112,13 @@ Herkunft und Aufbereitung:
 2. Sternbild-Linien und deutsche Namen: d3-celestial (© 2015 Olaf Frohn, https://github.com/ofrohn/d3-celestial), Lizenz BSD-3-Clause; die Linien folgen den Sternbildkarten der IAU und von Sky & Telescope. Übernommen werden die Linienzüge, die wenigstens teilweise nördlich von −45° verlaufen. Die Schlange (Serpens) hat zwei Teile mit je eigenem Namen.
 3. Die Planeten stehen nicht in der Datei; `src/sky/planets.ts` rechnet sie aus den Bahnelementen von E. M. Standish (JPL).
 
-## `demo/partnachklamm-graseck.gpx`
+## `demo/partnachklamm-osm.gpx`
 
-Die Beispieltour für den Tourflug in 3D: „Rundwanderung Partnachklamm und Graseck“ bei Garmisch-Partenkirchen, 6,4 km, 250 Punkte. Der Autor von BergFuchs hat sie als GPX aus Komoot exportiert und für BergFuchs bereitgestellt. Komoot plant Wege auf Grundlage von OpenStreetMap, daher © OpenStreetMap-Mitwirkende, ODbL. Für BergFuchs wurde die Datei bereinigt: ohne Zeitstempel, Metadaten und Wegpunkte, nur Name und Linie, Höhen auf 0,1 m gerundet. Der Tourflug nutzt die Höhen aus der Datei nicht, sondern legt die Linie auf das Höhenmodell. Die App lädt sie erst beim Öffnen der Demo, nicht bei der Installation.
+Die Beispieltour für den Tourflug in 3D: die Runde „Partnachklamm und Graseck“ bei Garmisch-Partenkirchen, 6,4 km, 363 Punkte. Vom Skistadion geht es zur Kasse der Partnachklamm, durch die Klamm zum Stausee an ihrem oberen Ende, hinauf zum Graseck, hinunter zum Klammhaus und zurück zum Skistadion.
+
+Herkunft: Die Linie ist aus OpenStreetMap-Daten berechnet (© OpenStreetMap-Mitwirkende, ODbL 1.0, https://www.openstreetmap.org/copyright) und steht wie diese unter ODbL. `scripts/build_demo_tour.py` sucht über die begehbaren OSM-Wege den kürzesten Weg zwischen diesen fünf Orten (Wege bevorzugt vor Straßen; ein schon gegangener Weg zählt anderthalbfach, damit die Runde zurück einen anderen Weg nimmt, wo es einen ähnlich kurzen gibt). Grundlage war ein einmal über die OSM-API geladener Ausschnitt (`api/0.6/map?bbox=11.104,47.455,11.134,47.487`, Dezember 2026). Die Datei enthält nur Name und Linie: keine Zeitstempel, Höhen, Metadaten oder Wegpunkte. Der Tourflug legt die Linie auf das Höhenmodell. Die App lädt sie erst beim Öffnen der Demo, nicht bei der Installation.
+
+Bis Version 0.25 lag hier `demo/partnachklamm-graseck.gpx`, ein GPX-Export einer Komoot-Tour. Sie war fälschlich als Export des Autors beschrieben, die Tour stammte aber nicht vom Autor. Darum wurde sie durch die selbst berechnete Linie ersetzt.
 
 ## `test-places.json`
 

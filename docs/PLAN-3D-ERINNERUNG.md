@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), erste Tests auf S24 und iPhone gemacht, zwei Fehler gefunden, einer behoben (0.25).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), erste Tests auf S24 und iPhone gemacht, zwei Fehler gefunden, einer behoben (0.25), Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -21,7 +21,7 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - `flightPath` mit Tests: Drohnenfahrt von hinten und oben, geglättete Richtung, Neigung vor Bergen, freie Sicht, sanftes Anfahren und Bremsen, Dauer 25 bis 80 s.
   - Steuerung: Pause/Weiter, Neustart, Übersicht, Schieber mit Kilometern; Drehen und Zoomen während und nach dem Flug.
   - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Am Schreibtisch testen“, Adressen `#tourflug` und `#tourflug=<Tour>`.
-  - Beispieltour Partnachklamm und Graseck (6,4 km, Komoot-Export des Autors, ohne Zeitstempel und Metadaten).
+  - Beispieltour Partnachklamm und Graseck (6,4 km, ohne Zeitstempel und Metadaten). Bis 0.25 war das eine Komoot-Tour, die fälschlich als Export des Autors galt; seit 0.26 ist es eine aus OpenStreetMap-Wegen berechnete Runde (siehe unten).
 - **Gemessen für 1b in der Arbeitsumgebung (Software-Grafik):**
   - Nachlade-Teil 558 KB (141 KB gzip). Das Hauptbundle wächst gegenüber 0.21 um 1,7 KB (0,6 KB gzip).
   - Beispieltour: 23 Kacheln, 514.000 Punkte, 1,03 Mio. Dreiecke, Linie 950 Punkte, Flug 34 s. Eine künstliche 47-km-Fahrt: 65 Kacheln, 342.000 Punkte, Gitter 90 m, Flug 80 s.
@@ -35,6 +35,8 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Auf dem iPhone fehlte der Ton. Die Ursache ist gefunden und behoben, auf dem Gerät aber noch nicht bestätigt.
   - Auf dem S24 bricht ein Weg-A-Video in WhatsApp nach etwa 3 s ab; die Ursache ist offen.
   - Einzelheiten in 8.5.
+- **Korrektur 0.26, Beispieltour:** Die bisherige Datei stammte aus einer Komoot-Tour, die nicht der Autor geplant oder gelaufen hat; „Komoot-Export des Autors“ war falsch. Ersetzt durch eine eigene Linie: `scripts/build_demo_tour.py` berechnet den kürzesten Weg über begehbare OSM-Wege zwischen Skistadion, Kasse der Klamm, Stausee, Graseck und Klammhaus (© OpenStreetMap-Mitwirkende, ODbL; die Linie ebenfalls). Die alte Datei bleibt in der Git-Geschichte, ausgeliefert wird sie nicht mehr.
+  - Gemessen in der Arbeitsumgebung: 6,3 km in der App, Flug 34 s, 23 Kacheln, 514.000 Punkte, Linie 929 Punkte. Die Messwerte von 1b und die Gerätetests von 0.24 gelten für die alte Linie; sie war fast gleich lang.
 - **Nicht umgesetzt:** Phasen 3 und 4, ein Videoexport für eigene Touren.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
@@ -407,7 +409,7 @@ Das sind Schätzungen. Gemessen wird in Phase 1 (Abschnitt 7).
 - In der Tour-Ansicht. *(Umgesetzt in der Ansicht am Rechner.)*
 - Eigene Hash-Route `#tourflug`, Zurück-Taste wie bei `#ansicht`. *(Umgesetzt, mit `#tourflug=<Tour>` für eigene Touren.)*
 
-**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2). *(Umgesetzt als „🏔 Tourflug Partnachklamm“ mit einer echten Tour des Autors.)*
+**Demo ohne Kamera und Standort:** Ein Eintrag „Tourflug Garmisch · Wank (Beispiel)“ bei „Am Schreibtisch testen“. Dafür braucht es eine Beispieltour (Entscheidung E2). *(Umgesetzt als „🏔 Tourflug Partnachklamm“; seit 0.26 mit einer aus OpenStreetMap-Wegen berechneten Runde, siehe E2.)*
 
 ### 6.8 Leistung messen
 
@@ -819,7 +821,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | Nr. | Frage | Empfehlung |
 |---|---|---|
 | E1 | Three.js als 3D-Grundlage (MIT, 137 KB gzip, nur bei Bedarf geladen)? | **Ja** (umgesetzt in 1a: 136 KB gzip mit Ansicht) |
-| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(a)**: Rundwanderung Partnachklamm und Graseck (umgesetzt in 1b) |
+| E2 | Woher kommt die Beispieltour für die Demo? (a) eine echte GPX des Autors, etwa eine Wank-Runde; (b) eine aus dem Geländemodell berechnete, als „berechnet, kein echter Weg“ gekennzeichnete Linie; (c) später aus OpenStreetMap-Wegen (ODbL, Namensnennung) | **(c)** seit 0.26: Runde Partnachklamm und Graseck, aus OpenStreetMap-Wegen berechnet. In 1b stand hier (a); die Datei war aber eine Komoot-Tour, die nicht vom Autor stammte. |
 | E3 | Name „Tourflug“ und Einstiege (Tourblatt, Startseite, Tour-Ansicht, Demo)? | **Ja**, Namen endgültig später (umgesetzt in 1b ohne Tourblatt) |
 | E4 | 3D-Teil aus dem Vorab-Cache nehmen und erst beim ersten Öffnen speichern? | **Ja** (umgesetzt in 1a) |
 | E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** (1a ist der erste) |
