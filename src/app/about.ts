@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.28';
+export const APP_VERSION = 'Prototyp 0.29';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -47,6 +47,7 @@ export const ABOUT_MARKUP = `
           'Von Hand: Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Am genauesten ist ein Anker: Namen antippen, „Im Bild ausrichten“ wählen und dann die echte Spitze im Bild antippen. BergFuchs merkt sich die Korrektur für dein Gerät. Unter ⚙ setzt „Ausrichtung zurücksetzen“ sie zurück.')}
         ${faq('Ein Gipfel fehlt oder hat keinen Namen.',
           'BergFuchs zeigt nur, was von deinem Standort aus sichtbar ist. Im Flachland verdecken oft Bäume und Häuser, die das Höhenmodell nicht kennt. Die Namen stammen aus Wikidata, um Garmisch zusätzlich aus OpenStreetMap; kleine Kuppen fehlen dort manchmal.',
+          'Stehen zwei Gipfel fast in derselben Richtung, bekommt nur der wichtigere einen Namen, damit keine Linie durch ein anderes Schild läuft. Dreh das Handy ein wenig oder such den Gipfel mit der Lupe.',
           'Fehlt dir etwas, leg es selbst an: Lupe, Namen eingeben, „selbst anlegen“ und die Kuppe im Bild antippen. Eigene Ziele haben einen Stern.')}
         ${faq('Sieht man heute die Alpen?',
           'BergFuchs rechnet mit dem Gelände, nicht mit dem Wetter. „Frei sichtbar“ im Info-Blatt heißt: Kein Hang steht davor. Ob Dunst, Hochnebel oder Wolken den Blick nehmen oder der Gipfel in Wolken steckt, weiß BergFuchs nicht.',
@@ -90,11 +91,11 @@ export const ABOUT_MARKUP = `
           'Die Kamera läuft nur, wenn ihr Bild gebraucht wird. Liegt das Handy flach und zeigt die Karte, geht sie nach gut zwei Sekunden aus, im Fahrradmodus sofort. Wechselst du in eine andere App, ebenfalls. Hältst du das Handy zwei Minuten völlig still, bleibt das letzte Bild stehen und die Kamera pausiert; eine Bewegung oder ein Tipp weckt sie wieder. Das schont Akku und hält das Handy kühler.',
           'In Kamera und Karte bleibt der Bildschirm an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus. Im Energiesparmodus kann das Handy das Wachhalten verweigern, dann sagt BergFuchs Bescheid.')}
         ${faq('Ausprobieren ohne Berge',
-          '„Am Schreibtisch testen“ auf der Startseite zeigt acht Orte, von Garmisch bis zum Brocken, ohne Kamera und Sensoren. Den Rundgang mit Erklärungen zeigt der Film.')}
+          '„Demo ohne Standort“ auf der Startseite zeigt den Blick vom Wank bei Garmisch zur Zugspitze, ohne Kamera und Sensoren. „Weitere Orte und Tourflug“ darunter bietet acht Orte, von Garmisch bis zum Brocken, und die Beispieltour im Tourflug. Den Rundgang mit Erklärungen zeigt der Film.')}
         ${faq('Der Tourflug in 3D (Vorschau)',
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
-          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Am Schreibtisch testen“ eine Beispieltour bei Garmisch, berechnet aus Wegen von OpenStreetMap.',
-          'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht; die Farben folgen nur Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
+          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Weitere Orte und Tourflug“ eine Beispieltour bei Garmisch, berechnet aus Wegen von OpenStreetMap.',
+          'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Bäume, Häuser, Wege und Luftbilder gibt es darin nicht; die Farben folgen nur Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Fotos im Tourflug',

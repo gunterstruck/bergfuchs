@@ -2,7 +2,7 @@
 
 Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28, auf Handys noch nicht geprüft).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Tests auf S24 und iPhone gemacht: zwei Fehler gefunden, mit 0.25 gehen Weg A mit Ton auf beiden und das Weiterleiten an WhatsApp auf dem S24, Beispieltour durch eine aus OpenStreetMap berechnete ersetzt (0.26), Tourflug als Video speichern und teilen mit Privatzone um Start und Ziel (0.27, auf Handys noch nicht geprüft), Phase 3 als Versuch: Fotos im Tourflug mit zwei Übergängen zum Vergleichen, auch im Video (0.28; laut Nutzer funktioniert alles, auch auf dem iPhone; Vorzug für „Ins Bild fliegen“).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -20,7 +20,7 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - `drape` und `tourLine`: Linie auf der gezeichneten Oberfläche (dreiecksgenau), Band fester Bildschirmbreite, verdeckt gestrichelt, Start- und Zielmarken mit Schild.
   - `flightPath` mit Tests: Drohnenfahrt von hinten und oben, geglättete Richtung, Neigung vor Bergen, freie Sicht, sanftes Anfahren und Bremsen, Dauer 25 bis 80 s.
   - Steuerung: Pause/Weiter, Neustart, Übersicht, Schieber mit Kilometern; Drehen und Zoomen während und nach dem Flug.
-  - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Am Schreibtisch testen“, Adressen `#tourflug` und `#tourflug=<Tour>`.
+  - Einstiege: Startseite bei den Touraktionen, Ansicht am Rechner, Beispieltour unter „Weitere Orte und Tourflug“ (bis 0.28 „Am Schreibtisch testen“), Adressen `#tourflug` und `#tourflug=<Tour>`.
   - Beispieltour Partnachklamm und Graseck (6,4 km, ohne Zeitstempel und Metadaten). Bis 0.25 war das eine Komoot-Tour, die fälschlich als Export des Autors galt; seit 0.26 ist es eine aus OpenStreetMap-Wegen berechnete Runde (siehe unten).
 - **Gemessen für 1b in der Arbeitsumgebung (Software-Grafik):**
   - Nachlade-Teil 558 KB (141 KB gzip). Das Hauptbundle wächst gegenüber 0.21 um 1,7 KB (0,6 KB gzip).
@@ -55,7 +55,12 @@ Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Im Flug ein Halt an jedem Foto (`photoTimeline`: 1,6 s bremsen, 2,8 s halten, 1,6 s anfahren).
   - Beide Übergänge aus 9.2 gebaut und im Blatt umschaltbar: „Ins Bild fliegen“ (`photoPose`, Karte in der Sichtlinie, Kamera fliegt bis bildfüllend hinein) und „Überblenden“ (`photoFade`).
   - Nur für die Sitzung (E7). Auch im Video, wählbar; Fotos in der Privatzone fallen weg.
-  - Geprüft in der Arbeitsumgebung mit Testbildern; **auf Handys nicht geprüft**, ebenso nicht: welche Variante überzeugt (Entscheidung E10), was die iPhone-Fotoauswahl liefert, gedrehte Handyfotos.
+  - Geprüft in der Arbeitsumgebung mit Testbildern.
+  - **Rückmeldung des Nutzers nach dem Ausprobieren (6. Dezember 2026), ohne kopierten Bericht:**
+    - „Funktioniert alles.“ Auf dem iPhone ebenfalls; die Fotoauswahl hat dort ohne HEIC-Hinweis funktioniert.
+    - Hochkantfotos stehen offenbar richtig („glaube ich“).
+    - Übergang: schwer zu entscheiden, „ins Bild fliegen ist, glaube ich, super“. Damit bleibt „Ins Bild fliegen“ die Vorgabe, „Überblenden“ bleibt wählbar (E10).
+    - Nicht einzeln berichtet: welches Android-Gerät, Videos mit Fotos, große Fotos auf schwachen Handys.
 - **Nicht umgesetzt:** Phase 4.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
@@ -881,7 +886,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |
 | E7 | Fotos in Phase 3 nur für die Sitzung, dauerhaft erst mit „Meine Erinnerungen“? | **Ja** |
 | E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Android: **Samsung Galaxy S24** (Oberklasse, Messungen dort fallen eher günstig aus). iPhone: ein iPhone mit **iOS 26.3.1**, Modell nicht genannt |
-| E10 | Welcher Übergang zum Foto: „Ins Bild fliegen“ oder „Überblenden“ (Abschnitt 9.2)? | beide gebaut (0.28); nach dem Ansehen auf dem Handy entscheiden |
+| E10 | Welcher Übergang zum Foto: „Ins Bild fliegen“ oder „Überblenden“ (Abschnitt 9.2)? | beide gebaut (0.28). Nutzer nach dem Ansehen: „ins Bild fliegen ist, glaube ich, super“, aber noch unentschieden. **Vorgabe „Ins Bild fliegen“, „Überblenden“ bleibt wählbar**; endgültig, wenn der Regisseur in Phase 4 Übergänge auswählt |
 | E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden. *Geprüft (0.27): Das vorhandene Stück darf in geteilten Videos sein (Abschnitt 12).* |
 
 ## 15. Reihenfolge auf einen Blick

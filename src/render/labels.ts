@@ -62,8 +62,26 @@ export function labelPriority(kind: PoiKind, ele: number, distance: number, reli
   return KIND_WEIGHT[kind] + Math.min(relief, 800) * 0.3 + ele * 0.08 + 90 * Math.log1p(links) - 160 * Math.log(Math.max(distance, 500) / 1000);
 }
 
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Half the width a leader line takes, the dot at its top included. */
+const LEADER_HALF_WIDTH = 5;
+/** The labelled point itself stays clear of other labels by this much. */
+const POINT_CLEARANCE = 6;
+
+const overlaps = (a: Box, b: Box, marginX: number, marginY: number) =>
+  a.left < b.right + marginX && a.right > b.left - marginX && a.top < b.bottom + marginY && a.bottom > b.top - marginY;
+
 /**
  * Greedy layout: most important labels first, stacked in rows above their point without overlap.
+ * A leader line never runs through another label, and no label covers a leader line: of peaks in
+ * almost the same direction only the more important one gets its name, the panorama stays readable
+ * (turning a little, or the search, shows the others).
  * With `previous`, labels shown in the last frame are placed first and try their old row first, so
  * small movements of the phone do not make labels swap rows or replace each other.
  */
@@ -71,7 +89,8 @@ export function layoutLabels(candidates: LabelCandidate[], partial: Partial<Labe
   const options = { ...DEFAULT_LABEL_LAYOUT, ...partial };
   const previous = options.previous;
   const placed: PlacedLabel[] = [];
-  const boxes: { left: number; right: number; top: number; bottom: number }[] = [];
+  const boxes: Box[] = [];
+  const leaders: Box[] = [];
   const weight = (c: LabelCandidate) => c.priority + (previous?.has(c.id) ? options.stickiness : 0);
   const sorted = candidates
     .filter((c) => c.x >= 0 && c.x <= options.width && c.y >= options.topMargin && c.y <= options.height)
@@ -88,9 +107,13 @@ export function layoutLabels(candidates: LabelCandidate[], partial: Partial<Labe
       const top = bottom - options.rowHeight + 4;
       if (top < options.topMargin) continue;
       const box = { left, right: left + boxWidth, top, bottom };
-      const collides = boxes.some((other) => box.left < other.right + 4 && box.right > other.left - 4 && box.top < other.bottom + 2 && box.bottom > other.top - 2);
+      const leader = { left: candidate.x - LEADER_HALF_WIDTH, right: candidate.x + LEADER_HALF_WIDTH, top: bottom, bottom: candidate.y + POINT_CLEARANCE };
+      const collides =
+        boxes.some((other) => overlaps(box, other, 4, 2) || overlaps(leader, other, 0, 0)) ||
+        leaders.some((other) => overlaps(box, other, 0, 0));
       if (collides) continue;
       boxes.push(box);
+      leaders.push(leader);
       placed.push({ ...candidate, row, boxBottom: bottom, boxWidth, boxCenter: left + boxWidth / 2 });
       break;
     }
