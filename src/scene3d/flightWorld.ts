@@ -15,6 +15,7 @@ import type { HeightGrid } from '../terrain/terrainGrid';
 import { parseGpx } from '../tour/gpx';
 import { prepareTrack } from '../tour/tour';
 import { skyDome, terrainMaterial } from './landscape';
+import { PhotoLayer } from './photoLayer';
 import { markers, tourLine, type Markers, type TourLine } from './tourLine';
 
 /** The one terrain pack (public/data/regions.json). */
@@ -56,6 +57,8 @@ export interface FlightWorld {
   readonly ends: Markers;
   /** The current point of the flight. */
   readonly here: Markers;
+  /** The photos of the tour: markers on the line, the card of "Ins Bild fliegen". */
+  readonly photos: PhotoLayer;
   /** Start, and the finish unless the tour ends where it began. */
   readonly endPoints: readonly { x: number; y: number; z: number }[];
   readonly round: boolean;
@@ -68,8 +71,8 @@ export interface FlightWorld {
    */
   render(renderer: WebGLRenderer, camera: PerspectiveCamera, state: OrbitState, along: number | null, pixelRatio: number): void;
   /**
-   * Shows only this piece of the tour (privacy zone of a video): the line outside it and the start
-   * and finish markers are hidden. Null shows everything again.
+   * Shows only this piece of the tour (privacy zone of a video): the line outside it, the start
+   * and finish markers and the photo markers there are hidden. Null shows everything again.
    */
   setRange(range: LineRange | null): void;
   dispose(): void;
@@ -114,6 +117,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
   const here = markers(['#ff4d8d'], 17, true);
   here.points.visible = false;
   scene.add(here.points);
+  const photos = new PhotoLayer(scene, line);
   const info = {
     vertices: mesh.positions.length / 3,
     triangles: mesh.indices.length / 3,
@@ -131,6 +135,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     lineObjects,
     ends,
     here,
+    photos,
     endPoints,
     round,
     info,
@@ -156,8 +161,10 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     setRange(range) {
       lineObjects.setRange(range);
       ends.points.visible = range === null;
+      photos.setRange(range);
     },
     dispose() {
+      photos.dispose();
       const materials = new Set<Material>();
       scene.traverse((object) => {
         if (object instanceof Mesh) {

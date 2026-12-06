@@ -9,10 +9,11 @@ import { canShareFiles, downloadFile } from '../app/shareFile';
 import { ScreenWake } from '../app/screenWake';
 import { FILM_MUSIC_URL } from '../film/audio';
 import { flightDuration } from '../flight/flightPath';
+import { PHOTO_MOMENT } from '../flight/photoTimeline';
 import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZone';
 import { AVC_CODECS } from '../video/capabilities';
 import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } from '../video/encode';
-import { clipCredits, FlightClip, MUSIC_CREDIT_VIDEO } from './flightClip';
+import { clipCredits, FlightClip, MUSIC_CREDIT_VIDEO, photosInRange, type ClipPhotos } from './flightClip';
 import type { FlightTour, FlightWorld } from './flightWorld';
 
 /** The same name for every video: no place, no date, no tour name. */
@@ -43,6 +44,7 @@ const MARKUP = `
       <p>Ein Video im Hochformat (720 × 1280), etwa <b class="fv-seconds">30 s</b> lang, mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
       <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
       <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
+      <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
       <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
       <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
       <p class="fv-error" role="alert" hidden></p>
@@ -90,6 +92,7 @@ export class FlightVideo {
     private readonly world: FlightWorld,
     private readonly tour: FlightTour,
     example: boolean,
+    private readonly photos: ClipPhotos,
     private readonly onClose: () => void,
   ) {
     this.root.className = 'flight-video';
@@ -107,6 +110,9 @@ export class FlightVideo {
       privacy.disabled = true;
       this.$('.fv-private-text').textContent = `Geht bei dieser Tour nicht: Es bliebe kaum etwas außerhalb von ${PRIVATE_RADIUS} m um Start und Ziel. Start und Ziel sind im Video zu sehen.`;
     }
+    const count = photos.photos.length;
+    this.$<HTMLElement>('.fv-photos-row').hidden = count === 0;
+    this.$<HTMLInputElement>('.fv-photos').addEventListener('change', () => this.updateLength());
     privacy.addEventListener('change', () => this.updateLength());
     this.updateLength();
     for (const button of this.root.querySelectorAll<HTMLButtonElement>('.fv-close')) button.addEventListener('click', () => this.onClose());
@@ -134,9 +140,20 @@ export class FlightVideo {
     return this.$<HTMLInputElement>('.fv-private').checked ? this.range : null;
   }
 
+  /** The photos the video would show with the current choice (none inside the privacy zone). */
+  private get chosenPhotos(): ClipPhotos | null {
+    if (!this.photos.photos.length || !this.$<HTMLInputElement>('.fv-photos').checked) return null;
+    return this.photos;
+  }
+
   private updateLength(): void {
     const range = this.shownRange;
-    this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length));
+    const total = this.photos.photos.length;
+    const inside = photosInRange(this.photos.photos, range).length;
+    const shown = this.chosenPhotos ? inside : 0;
+    const way = this.photos.transition === 'fly' ? 'Ins Bild fliegen' : 'Überblenden';
+    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“${inside < total ? `; ${total - inside === 1 ? '1 davon liegt in der Privatzone und fehlt' : `${total - inside} davon liegen in der Privatzone und fehlen`}` : ''}. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
+    this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + shown * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold));
   }
 
   private show(part: 'setup' | 'progress' | 'result'): void {
@@ -165,6 +182,7 @@ export class FlightVideo {
     const withMusic = this.$<HTMLInputElement>('.fv-music').checked;
     const withName = this.$<HTMLInputElement>('.fv-name').checked;
     const range = this.shownRange;
+    const photos = this.chosenPhotos;
     this.show('progress');
     this.setProgress(0, 'Video wird vorbereitet …');
     void this.wake.enable();
@@ -177,7 +195,9 @@ export class FlightVideo {
         settings.height,
         { ...videoTitle(this.tour.name, this.world.line.length, withName), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText) },
         range,
+        photos,
       );
+      const photoCount = clip.photoCount;
       const length = clip.flightSeconds;
       let music: AudioBuffer | null = null;
       if (withMusic) {
@@ -198,7 +218,7 @@ export class FlightVideo {
       });
       if (this.closed) return;
       const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
-      this.showVideo(new File([result.blob], VIDEO_FILE_NAME, { type: 'video/mp4' }), `${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB, ${sound}${range ? ', Start und Ziel verborgen' : ''}.`, range !== null);
+      this.showVideo(new File([result.blob], VIDEO_FILE_NAME, { type: 'video/mp4' }), `${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`, range !== null, photoCount > 0);
     } catch (error) {
       if (this.closed) return;
       if (error instanceof Cancelled) this.showSetup();
@@ -210,9 +230,9 @@ export class FlightVideo {
     }
   }
 
-  private showVideo(file: File, facts: string, hidden: boolean): void {
+  private showVideo(file: File, facts: string, hidden: boolean, withPhotos: boolean): void {
     this.dropVideo();
-    const shows = `Es zeigt die Tourlinie ${hidden ? 'ohne' : 'mit'} Start und Ziel und am Ende die Quellen`;
+    const shows = `Es zeigt die Tourlinie ${hidden ? 'ohne' : 'mit'} Start und Ziel${withPhotos ? ', deine Fotos' : ''} und am Ende die Quellen${withPhotos ? '. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen' : ''}`;
     this.$<HTMLElement>('.fv-check-first').textContent = `Bitte erst ansehen: Speichern und Teilen gehen, sobald das Video läuft. ${shows}.`;
     this.file = file;
     this.url = URL.createObjectURL(file);

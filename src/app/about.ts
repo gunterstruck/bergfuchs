@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.27';
+export const APP_VERSION = 'Prototyp 0.28';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -97,10 +97,15 @@ export const ABOUT_MARKUP = `
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Bäume, Häuser, Wege und Fotos gibt es darin nicht; die Farben folgen nur Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
+        ${faq('Fotos im Tourflug',
+          '📷 oben im Tourflug nimmt bis zu drei Fotos auf. Jedes bekommt eine kleine gelbe Marke an der Linie. An seine Stelle setzt du es so: Schieber unten an den Ort ziehen, an dem das Foto entstand, dann beim Foto „Hierher“. Neue Fotos verteilt BergFuchs erst einmal gleichmäßig über die Tour.',
+          'Im Flug bremst die Kamera an jedem Foto, das Foto erscheint knapp drei Sekunden, dann geht es weiter. Zum Vergleichen gibt es zwei Übergänge: „Ins Bild fliegen“ (das Foto steht als Karte in der Landschaft, die Kamera fliegt hinein) und „Überblenden“ (die Landschaft wird weich, das Foto blendet ein). Sag gern, welcher dir besser gefällt.',
+          'Die Fotos werden nur auf dem Gerät gelesen und als verkleinerte Kopie gezeichnet (höchstens 1600 Pixel). Die Originale bleiben unverändert, nichts wird hochgeladen oder gespeichert: Schließt du den Tourflug, sind die Fotos wieder weg. HEIC-Fotos vom iPhone öffnet nicht jeder Browser; dann sagt BergFuchs Bescheid, und das Foto lässt sich als JPEG exportieren.')}
         ${faq('Den Tourflug als Video speichern',
           '🎬 in der Leiste des Tourflugs macht daraus ein Video im Hochformat (720 × 1280, 25 bis 80 Sekunden), mit Titel am Anfang und den Quellen am Ende. Wählbar sind Musik, der Tourname im Bild und „Start und Ziel verbergen“: Dann beginnt und endet die Linie erst 400 m davon entfernt, ohne Markierung, denn Start und Ziel sind oft die eigene Haustür. Bei eigenen Touren ist das vorgewählt. Bei sehr kurzen Touren geht es nicht, weil kaum etwas übrig bliebe; dann sagt BergFuchs, dass Start und Ziel zu sehen sind.',
           'Das Video entsteht nur auf deinem Gerät, Bild für Bild, und dauert etwa so lange wie das Video, auf schnellen Handys kürzer. Danach siehst du es dir an; erst dann gehen „Speichern“ und „Teilen“. Die Datei heißt immer bergfuchs-tourflug.mp4 und enthält weder Ort noch Datum noch Gerät. BergFuchs lädt nichts hoch.',
           'Die Musik darf im Video bleiben, auch auf YouTube oder TikTok: Ihr Urheber erlaubt Videos ausdrücklich und nennt die Namensnennung, die am Ende im Bild steht. Melde das Video aber nicht bei YouTube Content ID oder ähnlichen Systemen an; das verbietet er.',
+          'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ ins Video, mit dem gewählten Übergang; jedes macht es gut vier Sekunden länger. Fotos in der Zone um Start und Ziel fehlen dann. Sieh dir das Video vor dem Teilen an: Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.',
           'Den Knopf gibt es nur, wenn der Browser Videos selbst kodieren kann (WebCodecs mit H.264). Geprüft ist es bisher nur mit Chromium am Rechner. Ein Testvideo der Beispieltour lief vorher auf einem Android-Handy und einem iPhone, mit Ton, und ließ sich vom Android-Handy an WhatsApp weiterleiten. Das Video aus dem Tourflug selbst ist auf Handys noch nicht ausprobiert.')}
       </section>
 

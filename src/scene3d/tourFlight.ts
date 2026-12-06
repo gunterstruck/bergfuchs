@@ -11,10 +11,15 @@ import type { DrapedLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight, portraitScale, type FlightPlan } from '../flight/flightPath';
 import { CURVATURE } from '../flight/localFrame';
 import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
+import { photoPose } from '../flight/photoPose';
+import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/photoTimeline';
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
 import { canMakeVideo, FlightVideo } from './flightVideo';
+import { drawPhotoFade } from './photoFade';
+import { PhotoPanel } from './photoPanel';
+import type { FlightPhoto, PhotoTransition } from './photos';
 
 export type { FlightTour } from './flightWorld';
 
@@ -28,9 +33,11 @@ const CREDITS_MS = 9_000;
 const MARKUP = `
   <canvas class="flight-canvas" aria-label="Tourflug in 3D. Ziehen dreht, zwei Finger oder Mausrad zoomen, Pfeiltasten drehen, Plus und Minus zoomen, Leertaste hält an." tabindex="0"></canvas>
   <div class="flight-labels" aria-hidden="true"></div>
+  <canvas class="flight-photo-layer" aria-hidden="true" hidden></canvas>
   <header class="flight-head">
     <button type="button" class="flight-back" aria-label="Zurück">←</button>
     <div class="flight-title"><p>Tourflug · Vorschau</p><h1>Tour wird geladen</h1></div>
+    <button type="button" class="flight-photos-open" aria-label="Fotos zur Tour" title="Fotos zur Tour" aria-expanded="false" hidden>📷</button>
     <button type="button" class="flight-music" aria-pressed="true" aria-label="Musik ausschalten" title="Musik ausschalten">♫</button>
     <button type="button" class="flight-stats-toggle" aria-pressed="false">Messwerte</button>
   </header>
@@ -95,6 +102,15 @@ class TourFlightView implements TourFlightHandle {
   private loaded: FlightTour | null = null;
   private readonly videoButton: HTMLButtonElement;
   private videoSheet: FlightVideo | null = null;
+  private readonly photoButton: HTMLButtonElement;
+  private readonly photoCanvas: HTMLCanvasElement;
+  private photoPanel: PhotoPanel | null = null;
+  private photoTransition: PhotoTransition = 'fly';
+  /** The flight with a stop at each photo; `time` is the time into it. */
+  private timeline: PhotoTimeline = photoTimeline(0, []);
+  private time = 0;
+  /** A photo is showing (labels hidden meanwhile). */
+  private photoShowing = false;
   private creditsTimer = 0;
   private readonly onVisibility = () => {
     if (document.hidden) this.music.mute();
@@ -151,6 +167,8 @@ class TourFlightView implements TourFlightHandle {
     this.creditsBox = $('.flight-credits');
     this.musicButton = $('.flight-music');
     this.videoButton = $('.flight-video-open');
+    this.photoButton = $('.flight-photos-open');
+    this.photoCanvas = $('.flight-photo-layer');
     document.body.append(this.root);
     $('.flight-back').addEventListener('click', () => this.onClose());
     this.statsButton.addEventListener('click', () => this.toggleStats());
@@ -158,6 +176,7 @@ class TourFlightView implements TourFlightHandle {
     this.restartButton.addEventListener('click', () => this.restart());
     this.overviewButton.addEventListener('click', () => this.showOverview());
     this.videoButton.addEventListener('click', () => this.openVideo());
+    this.photoButton.addEventListener('click', () => (this.photoPanel ? this.closePhotos() : this.openPhotos()));
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
@@ -215,6 +234,7 @@ class TourFlightView implements TourFlightHandle {
       this.line = world.line;
       this.plannedAspect = this.aspect();
       this.plan = planFlight(world.line, this.ground, this.plannedAspect);
+      this.rebuildTimeline();
       this.addLabels(world);
       this.fit();
       this.info = world.info;
@@ -224,6 +244,7 @@ class TourFlightView implements TourFlightHandle {
       this.status.hidden = true;
       this.progressRow.hidden = false;
       for (const button of [this.playButton, this.restartButton, this.overviewButton]) button.disabled = false;
+      this.photoButton.hidden = false;
       this.updateControls();
       // "Video" only where the device has an H.264 encoder for WebCodecs.
       void canMakeVideo().then((ok) => {
@@ -268,6 +289,7 @@ class TourFlightView implements TourFlightHandle {
     this.camera.updateProjectionMatrix();
     this.world?.ends.resize(this.renderer.getPixelRatio());
     this.world?.here.resize(this.renderer.getPixelRatio());
+    this.world?.photos.resize(this.renderer.getPixelRatio());
     this.replan();
     this.requestRender();
   }
@@ -285,6 +307,7 @@ class TourFlightView implements TourFlightHandle {
     if (Math.abs(portraitScale(aspect) - portraitScale(this.plannedAspect)) < 0.05 && (aspect < 1) === (this.plannedAspect < 1)) return;
     this.plannedAspect = aspect;
     this.plan = planFlight(this.line, this.ground, aspect);
+    this.rebuildTimeline();
     this.overview = overviewState(this.frame, this.ground, this.overviewHeading, aspect);
     if (this.playing) this.state = this.flightState();
   }
@@ -331,10 +354,11 @@ class TourFlightView implements TourFlightHandle {
         then?.();
       }
     } else if (this.playing) {
-      this.clock = Math.min(this.plan.duration, this.clock + dt);
+      this.time = Math.min(this.timeline.duration, this.time + dt);
+      this.clock = this.timeline.clockAt(this.time);
       this.along = flightAlong(this.plan, this.clock);
       this.state = this.flightState();
-      if (this.clock >= this.plan.duration) {
+      if (this.time >= this.timeline.duration) {
         this.playing = false;
         this.updateControls();
         // The finish: the music fades out, the credits show.
@@ -357,13 +381,93 @@ class TourFlightView implements TourFlightHandle {
 
   private draw(): void {
     const renderer = this.renderer!;
-    this.world?.render(renderer, this.camera, this.state!, this.started ? this.along : null, renderer.getPixelRatio());
+    const world = this.world;
+    let state = this.state!;
+    // A photo moment: while flying, or held there (paused in it, or just set to this place).
+    const moment = world && this.started && !this.transition ? this.timeline.momentAt(this.time) : null;
+    const photo = moment ? world?.photos.photos[moment.index] : undefined;
+    const fly = moment && photo && this.photoTransition === 'fly' ? moment : null;
+    if (fly && photo) {
+      const pose = photoPose(state, fly.weight, fly.progress, this.camera.aspect, this.camera.fov, photo.canvas.width / photo.canvas.height);
+      state = pose.state;
+      world!.photos.showCard(fly.index, pose.card);
+    } else world?.photos.hideCard();
+    world?.render(renderer, this.camera, state, this.started ? this.along : null, renderer.getPixelRatio());
+    this.drawFade(moment && photo && this.photoTransition === 'fade' ? { moment, photo } : null);
+    this.photoShowing = Boolean(moment && photo && moment.weight > 0.2);
     this.placeLabels();
+  }
+
+  /** "Überblenden": the photo over the landscape, drawn right after the landscape (same frame). */
+  private drawFade(fade: { moment: PhotoMoment; photo: FlightPhoto } | null): void {
+    const layer = this.photoCanvas;
+    if (!fade) {
+      layer.hidden = true;
+      return;
+    }
+    const { width, height } = this.canvas;
+    if (layer.width !== width || layer.height !== height) {
+      layer.width = width;
+      layer.height = height;
+    }
+    const ctx = layer.getContext('2d')!;
+    ctx.clearRect(0, 0, width, height);
+    drawPhotoFade(ctx, this.canvas, fade.photo.canvas, fade.moment.weight, fade.moment.progress, width, height);
+    layer.hidden = false;
+  }
+
+  /** The stops at the photos, again after a change of the photos or of the flight. */
+  private rebuildTimeline(): void {
+    const plan = this.plan;
+    if (!plan) return;
+    const photos = this.world?.photos.photos ?? [];
+    this.timeline = photoTimeline(plan.duration, photos.map((photo) => flightTime(plan, photo.along)));
+    this.time = this.timeline.timeAt(this.clock);
+  }
+
+  private setPhotos(photos: FlightPhoto[]): void {
+    this.world?.photos.setPhotos(photos);
+    this.rebuildTimeline();
+    this.requestRender();
+  }
+
+  private openPhotos(): void {
+    if (!this.world || this.photoPanel) return;
+    this.hideCredits();
+    this.photoPanel = new PhotoPanel(this.root, {
+      photos: () => this.world?.photos.photos ?? [],
+      setPhotos: (photos) => this.setPhotos(photos),
+      transition: () => this.photoTransition,
+      setTransition: (transition) => {
+        this.photoTransition = transition;
+        this.requestRender();
+      },
+      position: () => (this.started && this.plan ? this.along : null),
+      length: () => this.plan?.length ?? 0,
+      watch: () => {
+        this.closePhotos();
+        this.restart();
+      },
+      close: () => this.closePhotos(),
+    });
+    this.photoButton.setAttribute('aria-expanded', 'true');
+  }
+
+  private closePhotos(): void {
+    if (!this.photoPanel) return;
+    this.photoPanel.close();
+    this.photoPanel = null;
+    this.photoButton.setAttribute('aria-expanded', 'false');
+    this.photoButton.focus();
   }
 
   /** Start and finish labels above their markers, hidden behind hills and outside the picture. */
   private placeLabels(): void {
     if (!this.labels.length) return;
+    if (this.photoShowing) {
+      for (const label of this.labels) label.element.hidden = true;
+      return;
+    }
     const camera = this.camera.position;
     const width = this.root.clientWidth;
     const height = this.root.clientHeight;
@@ -393,6 +497,7 @@ class TourFlightView implements TourFlightHandle {
     if (!this.plan) return;
     if (document.activeElement !== this.progress) this.progress.value = String(Math.round((this.along / this.plan.length) * 1_000));
     this.kmText.textContent = `${km(this.along)} / ${km(this.plan.length)} km`;
+    this.photoPanel?.update();
   }
 
   private updateControls(): void {
@@ -414,6 +519,7 @@ class TourFlightView implements TourFlightHandle {
     if (!this.plan) return;
     this.offsets = { heading: 0, pitch: 0, zoom: 1 };
     this.clock = 0;
+    this.time = 0;
     this.along = 0;
     this.started = true;
     this.playing = false;
@@ -491,7 +597,8 @@ class TourFlightView implements TourFlightHandle {
     if (!this.world || !this.loaded || this.videoSheet) return;
     this.pause();
     this.hideCredits();
-    this.videoSheet = new FlightVideo(this.root, this.world, this.loaded, this.tour === null, () => this.closeVideo());
+    this.closePhotos();
+    this.videoSheet = new FlightVideo(this.root, this.world, this.loaded, this.tour === null, { photos: this.world.photos.photos, transition: this.photoTransition }, () => this.closeVideo());
   }
 
   private closeVideo(): void {
@@ -517,6 +624,7 @@ class TourFlightView implements TourFlightHandle {
     this.started = true;
     this.along = share * this.plan.length;
     this.clock = flightTime(this.plan, this.along);
+    this.time = this.timeline.timeAt(this.clock);
     this.state = this.flightState();
     this.updateControls();
     this.requestRender();
@@ -652,6 +760,8 @@ class TourFlightView implements TourFlightHandle {
     this.music.dispose();
     this.videoSheet?.close();
     this.videoSheet = null;
+    this.photoPanel?.close();
+    this.photoPanel = null;
     window.clearTimeout(this.creditsTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     for (const id of this.timers) window.clearTimeout(id);

@@ -1,0 +1,96 @@
+/* The photo panel: under the head on the left, the slider and the landscape stay free. */
+.flight-photos {
+  position: absolute;
+  z-index: 4;
+  top: calc(max(12px, env(safe-area-inset-top)) + 56px);
+  left: max(12px, env(safe-area-inset-left));
+  width: min(380px, calc(100% - 24px));
+  /* Small enough on a phone that the flight stays in sight while a photo is set to its place. */
+  max-height: min(calc(100% - max(12px, env(safe-area-inset-top)) - 56px - 190px), 46%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: #0c211df2;
+  color: #fff;
+  box-shadow: 0 10px 34px #0006;
+  touch-action: pan-y;
+}
+.fp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.flight-photos h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+.flight-photos p { margin: 8px 0 0; font-size: .84rem; line-height: 1.4; color: #e6f2ef; }
+.flight-photos .fp-small { font-size: .76rem; color: #c3d8d2; }
+.flight-photos [hidden] { display: none; }
+.flight-photos .fp-error { padding: 7px 10px; border-radius: 10px; background: #7f1d1d; color: #fff; font-weight: 700; }
+.fp-x {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: #1f3a35;
+  color: #fff;
+  font-size: .95rem;
+}
+.fp-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.fp-list li { display: flex; align-items: center; gap: 10px; }
+.fp-thumb { flex: none; width: 48px; height: 48px; border-radius: 8px; background: #1f3a35; }
+.fp-where { flex: 1; min-width: 0; font-size: .88rem; font-weight: 800; }
+.fp-where small { display: block; font-size: .76rem; font-weight: 600; color: #c3d8d2; }
+.fp-here, .fp-remove {
+  flex: none;
+  min-height: 36px;
+  border-radius: 18px;
+  border: 0;
+  background: #1f3a35;
+  color: #fff;
+  font-weight: 750;
+}
+.fp-here { padding: 0 12px; }
+.fp-remove { width: 36px; }
+.fp-here:disabled { opacity: .5; }
+.fp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fp-actions > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 0;
+  background: #1f3a35;
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.fp-actions .fp-primary { background: #0d9488; }
+.fp-actions button:disabled { opacity: .5; cursor: default; }
+/* The file input itself is invisible; the label opens the picker and shows the focus. */
+.fp-pick { position: relative; }
+.fp-pick:focus-within { outline: 2px solid #83f1df; outline-offset: 2px; }
+.fp-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.fp-pick.fp-full { opacity: .5; }
+.fp-transition { margin: 12px 0 0; padding: 8px 10px 10px; border: 1px solid #2a4a44; border-radius: 12px; }
+.fp-transition legend { padding: 0 4px; font-size: .76rem; color: #c3d8d2; }
+.fp-transition label { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 0 0; font-size: .88rem; font-weight: 700; }
+.fp-transition input { width: 18px; height: 18px; accent-color: #0d9488; }
+.flight-photos-open {
+  pointer-events: auto;
+  flex: none;
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: #071714c7;
+  color: #fff;
+  font-size: 1rem;
+}
+.flight-photos-open[hidden] { display: none; }
+.flight-photos-open[aria-expanded="true"] { background: #0d9488; }
+.flight-photos-open:not([hidden]) + .flight-music { margin-left: 0; }
+/* "Überblenden" on the screen: a 2D picture over the landscape while a photo shows. */
+.flight-photo-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.flight-photo-layer[hidden] { display: none; }
