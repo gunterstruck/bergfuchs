@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.32';
+export const APP_VERSION = 'Prototyp 0.33';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -96,7 +96,7 @@ export const ABOUT_MARKUP = `
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Weitere Orte und Tourflug“ eine Beispieltour bei Garmisch, berechnet aus Wegen von OpenStreetMap.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Luftbilder gibt es darin nicht; die Farben folgen Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
-          'Rund um die Partnachklamm gibt es als Versuch mehr: Oben rechts wechselt „Nur Relief / Mit Landschaft“ zu Wald, Wiesen, Fels, Bächen, Wegen, Bahn, Brücken und Häusern (als einfache Blöcke). Die Landbedeckung stammt aus Satellitendaten der ESA (WorldCover, 10 m), Wege, Gewässer und Häuser aus OpenStreetMap; beides kommt vom BergFuchs-Server und wird erst beim Öffnen geladen. Die Wahl gilt auch für das Video und bleibt gespeichert. Anderswo bleibt es beim Relief.',
+          'In ganz Deutschland zeigt „Mit Landschaft“ oben rechts Wald, Wiesen, Äcker, Fels, Gewässer, Hauptstraßen, Bahnstrecken, Brücken und markante Gebäude wie Kirchen, Burgen, Türme und Hütten (als einfache Blöcke); rund um die Partnachklamm kommen alle Wege und Häuser dazu. Die Landbedeckung stammt aus Satellitendaten der ESA (WorldCover, 10 m), alles andere aus OpenStreetMap. Beides kommt vom BergFuchs-Server und wird erst beim Öffnen geladen, nur für die Gegend der Tour, in Stücken von etwa 25 × 25 km. Die Wahl gilt auch für das Video und bleibt gespeichert. Außerhalb Deutschlands und seiner Ränder bleibt es beim Relief.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten, mit Landschaft deren Quellen und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Fotos im Tourflug',

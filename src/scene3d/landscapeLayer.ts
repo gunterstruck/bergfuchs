@@ -1,28 +1,39 @@
 /**
  * The landscape layers of the tour flight: land cover (forest, meadow, rock, snow, water) on the
- * relief, and near the tour water, ways, buildings and bridges. Loaded from the app's own origin
- * (public/data/landscape/, built by scripts/build_landscape.py) only where there are data; switched
- * on and off with "Nur Relief" / "Mit Landschaft". Without data the tour flight stays as it was.
+ * relief, rivers, lakes, main roads and railways, and near the tour bridges and the buildings that
+ * stand out (churches, castles, towers, huts); in an area of full detail (the Partnachklamm) all
+ * ways and buildings. Loaded from the app's own origin (public/data/landscape/, built by
+ * scripts/build_landscape_de.py for all of Germany and scripts/build_landscape.py for an area) only
+ * where there are data; switched on and off with "Nur Relief" / "Mit Landschaft". Without data the
+ * tour flight stays as it was.
  *
- * Two textures on the ground: a far one over the fine part of the grid (land cover only, some 13 m
- * per pixel) and a near one over the area of details (land cover, water, ways, ground plans, some
- * 3–4 m per pixel). Both are drawn here once, with a 2D canvas.
+ * Two textures on the ground: a far one over the fine part of the grid and beyond (land cover,
+ * rivers, lakes, main roads, railways; some 12 m per pixel) and a near one around the tour (also
+ * streams and ground plans, some 3–6 m per pixel). Both are drawn here once, with a 2D canvas.
  */
 import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, type Scene, type ShaderMaterial, type Texture } from 'three';
 import {
+  cellUrl,
   chooseLandscape,
+  decodeCell,
   decodeDetails,
   FOREST_CLASS,
+  intersect,
   LANDCOVER_COLOURS,
   LANDSCAPE_URL,
   mercator,
+  mergeDetails,
   parseManifest,
+  solidsIn,
+  TILE,
+  type Cell,
   type LandscapeChoice,
   type LandscapeDetails,
   type LandscapeManifest,
   type LocalLine,
   type LocalRect,
 } from '../flight/landscapeData';
+import { gunzip, isGzip } from '../terrain/demCodec';
 import { fromLocal, type GeoPoint } from '../flight/localFrame';
 import type { TourFrame } from '../flight/tourFrame';
 import { solidMaterial } from './landscape';
@@ -34,7 +45,10 @@ const FAR_MAX_PIXELS = 1_536;
 const FAR_LEAST_METRES = 12;
 const NEAR_MAX_PIXELS = 2_048;
 const NEAR_LEAST_METRES = 3;
-const TILE = 256;
+/** Without an area of full detail, the near texture leaves out this much of the fine part's edge (m)… */
+const NEAR_INSET = 2_500;
+/** …but reaches at least this far from the centre. */
+const NEAR_LEAST_HALF = 4_000;
 
 const COVER_CREDIT = {
   text: 'Landbedeckung: © ESA WorldCover 2021 (CC BY 4.0)',
@@ -60,9 +74,12 @@ export function landscapeCredit(layer: LandscapeLayer, format: 'html' | 'text', 
 export interface LandscapeData {
   manifest: LandscapeManifest;
   choice: LandscapeChoice;
-  /** Class codes of the land cover tiles (256 × 256), by "x/y". */
+  /** Class codes of the land cover tiles (256 × 256 at the pixel zoom, or every `choice.step`th pixel), by "x/y". */
   tiles: Map<string, Uint8Array>;
-  details: LandscapeDetails | null;
+  /** The details of the area of full detail the tour lies in. */
+  area: LandscapeDetails | null;
+  /** The details of the cells around the tour (water, main roads, railways, bridges, important buildings). */
+  base: LandscapeDetails | null;
   /** Time to load (ms). */
   load: number;
 }
@@ -71,7 +88,7 @@ export interface LandscapeLayer {
   readonly visible: boolean;
   /** Whether there are details (water, ways, buildings) or land cover only. */
   readonly detailed: boolean;
-  readonly info: { tiles: number; buildings: number; bridges: number; triangles: number; load: number; build: number; near: number; far: number };
+  readonly info: { cells: number; tiles: number; buildings: number; bridges: number; triangles: number; load: number; build: number; near: number; far: number; full: boolean };
   setVisible(on: boolean): void;
   dispose(): void;
 }
@@ -82,19 +99,71 @@ export function farRectOf(frame: TourFrame): LocalRect {
   return { west: -halfEast - FAR_MARGIN, east: halfEast + FAR_MARGIN, south: -halfNorth - FAR_MARGIN, north: halfNorth + FAR_MARGIN };
 }
 
-async function classesOf(blob: Blob): Promise<Uint8Array> {
+/** Where the near texture lies without an area of full detail: around the tour, inside the fine part. */
+export function nearRectOf(frame: TourFrame): LocalRect {
+  const half = (fine: number) => Math.min(fine, Math.max(NEAR_LEAST_HALF, fine - NEAR_INSET));
+  const east = half(frame.layout.halfEast);
+  const north = half(frame.layout.halfNorth);
+  return { west: -east, east, south: -north, north };
+}
+
+/**
+ * The class codes of the wanted tiles of one cell of land cover (a picture of size × size with
+ * the code as grey), every `step`th pixel. Only the part with wanted tiles is unpacked into pixels.
+ */
+async function tilesOfCell(blob: Blob, cell: Cell, size: number, wanted: readonly Cell[], step: number, into: Map<string, Uint8Array>): Promise<void> {
   // No colour management: the grey values are class codes.
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const canvas = document.createElement('canvas');
-  canvas.width = TILE;
-  canvas.height = TILE;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const rgba = ctx.getImageData(0, 0, TILE, TILE).data;
-  const classes = new Uint8Array(TILE * TILE);
-  for (let i = 0; i < classes.length; i += 1) classes[i] = rgba[i * 4];
-  return classes;
+  try {
+    if (bitmap.width !== size || bitmap.height !== size) return;
+    const per = size / TILE;
+    const mine = wanted.filter(([x, y]) => Math.floor(x / per) === cell[0] && Math.floor(y / per) === cell[1]);
+    if (!mine.length) return;
+    const x0 = Math.min(...mine.map(([x]) => x - cell[0] * per));
+    const y0 = Math.min(...mine.map(([, y]) => y - cell[1] * per));
+    const x1 = Math.max(...mine.map(([x]) => x - cell[0] * per));
+    const y1 = Math.max(...mine.map(([, y]) => y - cell[1] * per));
+    const width = (x1 - x0 + 1) * TILE;
+    const height = (y1 - y0 + 1) * TILE;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(bitmap, x0 * TILE, y0 * TILE, width, height, 0, 0, width, height);
+    const rgba = ctx.getImageData(0, 0, width, height).data;
+    canvas.width = 0;
+    for (const [x, y] of mine) {
+      const left = (x - cell[0] * per - x0) * TILE;
+      const top = (y - cell[1] * per - y0) * TILE;
+      const side = TILE / step;
+      const classes = new Uint8Array(side * side);
+      for (let row = 0; row < side; row += 1) {
+        const from = ((top + row * step) * width + left) * 4;
+        for (let column = 0; column < side; column += 1) classes[row * side + column] = rgba[from + column * step * 4];
+      }
+      into.set(`${x}/${y}`, classes);
+    }
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function detailsOfCell(url: string, center: GeoPoint): Promise<LandscapeDetails | null> {
+  const response = await fetch(url);
+  if (!response.ok) return null;
+  let bytes: Uint8Array = new Uint8Array(await response.arrayBuffer());
+  // Packed with gzip; unpacked already where the server sent it as such.
+  if (isGzip(bytes)) bytes = await gunzip(bytes);
+  return decodeCell(bytes, center);
+}
+
+/** Runs the jobs, `lanes` at a time. */
+async function inLanes<T>(jobs: readonly T[], lanes: number, run: (job: T) => Promise<void>, cancelled: () => boolean): Promise<void> {
+  const queue = [...jobs];
+  const lane = async () => {
+    for (let next = queue.shift(); next !== undefined && !cancelled(); next = queue.shift()) await run(next).catch(() => undefined);
+  };
+  await Promise.all(Array.from({ length: lanes }, lane));
 }
 
 /** Loads the landscape data for a tour; null where there are none (or they cannot be read). */
@@ -106,29 +175,38 @@ export async function loadLandscape(frame: TourFrame, cancelled: () => boolean =
   if (!manifest || cancelled()) return null;
   const choice = chooseLandscape(manifest, frame.center, farRectOf(frame));
   if (!choice) return null;
-  const zoom = manifest.landcover.zoom;
+  const { landcover } = manifest;
   const tiles = new Map<string, Uint8Array>();
-  const queue = [...choice.tiles];
-  const worker = async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const [x, y] = next;
-      const url = LANDSCAPE_URL + manifest.landcover.url.replace('{z}', String(zoom)).replace('{x}', String(x)).replace('{y}', String(y));
-      const tile = await fetch(url);
-      if (!tile.ok) continue;
-      tiles.set(`${x}/${y}`, await classesOf(await tile.blob()));
-      if (cancelled()) return;
-    }
-  };
-  const details = choice.area
+  const cover = inLanes(
+    choice.cells,
+    4,
+    async (cell) => {
+      const file = await fetch(cellUrl(landcover, cell));
+      if (file.ok) await tilesOfCell(await file.blob(), cell, landcover.size, choice.tiles, choice.step, tiles);
+    },
+    cancelled,
+  );
+  const parts: LandscapeDetails[] = [];
+  const cells = choice.details.flatMap(({ layer, cells: list }) => list.map((cell) => cellUrl(layer, cell)));
+  const base = inLanes(
+    cells,
+    3,
+    async (url) => {
+      const part = await detailsOfCell(url, frame.center);
+      if (part) parts.push(part);
+    },
+    cancelled,
+  );
+  const area = choice.area
     ? fetch(LANDSCAPE_URL + choice.area.features)
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => decodeDetails(json, frame.center))
       .catch(() => null)
     : Promise.resolve(null);
-  await Promise.all(Array.from({ length: 6 }, worker));
-  const decoded = await details;
+  await Promise.all([cover, base]);
+  const areaDetails = await area;
   if (cancelled() || !tiles.size) return null;
-  return { manifest, choice, tiles, details: decoded, load: performance.now() - t0 };
+  return { manifest, choice, tiles, area: areaDetails, base: parts.length ? mergeDetails(parts) : null, load: performance.now() - t0 };
 }
 
 /** A texture of `rect` with this many metres per pixel at least, and the canvas to draw it on. */
@@ -145,16 +223,17 @@ function canvasFor(rect: LocalRect, maxPixels: number, leastMetres: number) {
 
 /** The land cover tiles as one picture in Web Mercator pixels, in the colours of the classes. */
 function coverMosaic(data: LandscapeData) {
+  const tile = TILE / data.choice.step;
   const keys = [...data.tiles.keys()].map((key) => key.split('/').map(Number));
   const x0 = Math.min(...keys.map((k) => k[0]));
   const y0 = Math.min(...keys.map((k) => k[1]));
   const x1 = Math.max(...keys.map((k) => k[0]));
   const y1 = Math.max(...keys.map((k) => k[1]));
   const canvas = document.createElement('canvas');
-  canvas.width = (x1 - x0 + 1) * TILE;
-  canvas.height = (y1 - y0 + 1) * TILE;
+  canvas.width = (x1 - x0 + 1) * tile;
+  canvas.height = (y1 - y0 + 1) * tile;
   const ctx = canvas.getContext('2d')!;
-  const image = ctx.createImageData(TILE, TILE);
+  const image = ctx.createImageData(tile, tile);
   for (const [key, classes] of data.tiles) {
     const [x, y] = key.split('/').map(Number);
     for (let i = 0; i < classes.length; i += 1) {
@@ -168,9 +247,9 @@ function coverMosaic(data: LandscapeData) {
         image.data[o + 3] = classes[i] === FOREST_CLASS ? 254 : 255;
       } else image.data[o + 3] = 0;
     }
-    ctx.putImageData(image, (x - x0) * TILE, (y - y0) * TILE);
+    ctx.putImageData(image, (x - x0) * tile, (y - y0) * tile);
   }
-  return { canvas, x0, y0 };
+  return { canvas, x0, y0, tile };
 }
 
 /** Texture pixels per block of drawCover: each block has its own affine map. */
@@ -212,7 +291,7 @@ export function coverTransform(
   height: number,
   rect: LocalRect,
   center: GeoPoint,
-  mosaic: { x0: number; y0: number },
+  mosaic: { x0: number; y0: number; tile?: number },
   zoom: number,
   block: readonly [number, number, number, number] = [0, 0, width, height],
 ): [number, number, number, number, number, number] {
@@ -221,7 +300,8 @@ export function coverTransform(
     const north = rect.north - ((rect.north - rect.south) * v) / height;
     const geo = fromLocal(center, east, north);
     const m = mercator(geo.lat, geo.lon, zoom);
-    return { x: (m.x - mosaic.x0) * TILE, y: (m.y - mosaic.y0) * TILE };
+    const tile = mosaic.tile ?? TILE;
+    return { x: (m.x - mosaic.x0) * tile, y: (m.y - mosaic.y0) * tile };
   };
   const u0 = (block[0] + block[2]) / 2;
   const v0 = (block[1] + block[3]) / 2;
@@ -284,9 +364,12 @@ function path(ctx: CanvasRenderingContext2D, line: LocalLine, close = false): vo
 const WATER = 'rgb(72, 112, 150)';
 const ROAD_STYLE = ['rgb(226, 220, 206)', 'rgb(212, 206, 194)', 'rgb(178, 158, 122)', 'rgba(198, 180, 142, 0.85)'];
 
-/** Water, ways and the ground plans of the buildings, in local metres (the transform is set). */
-function drawDetails(ctx: CanvasRenderingContext2D, details: LandscapeDetails, metres: number): void {
-  const least = (pixels: number, width: number) => Math.max(width, pixels * metres);
+/**
+ * Water, ways and the ground plans of the buildings, in local metres (the transform is set). On
+ * the far texture (`far`) only what can be seen from afar: rivers, lakes, main roads, railways.
+ */
+function drawDetails(ctx: CanvasRenderingContext2D, details: LandscapeDetails, metres: number, far = false): void {
+  const least = (pixels: number, width: number) => Math.max(width, pixels * (far ? 0.6 : 1) * metres);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.fillStyle = WATER;
@@ -297,6 +380,7 @@ function drawDetails(ctx: CanvasRenderingContext2D, details: LandscapeDetails, m
   }
   ctx.strokeStyle = WATER;
   for (const water of details.water) {
+    if (far && !water.river) continue;
     ctx.lineWidth = least(water.river ? 2 : 1.2, water.width);
     ctx.beginPath();
     path(ctx, water.line);
@@ -310,7 +394,7 @@ function drawDetails(ctx: CanvasRenderingContext2D, details: LandscapeDetails, m
     ctx.stroke();
   }
   // Paths first, main roads last (on top).
-  for (const kind of [3, 2, 1, 0]) {
+  for (const kind of far ? [0] : [3, 2, 1, 0]) {
     ctx.strokeStyle = ROAD_STYLE[kind];
     for (const road of details.roads) {
       if (road.kind !== kind) continue;
@@ -319,7 +403,19 @@ function drawDetails(ctx: CanvasRenderingContext2D, details: LandscapeDetails, m
       path(ctx, road.line);
       ctx.stroke();
     }
+    // Afar no decks stand on the bridges: their roads and railways are drawn on the ground.
+    if (far) {
+      for (const bridge of details.bridges) {
+        if (bridge.kind !== 0 && bridge.kind !== 4) continue;
+        ctx.strokeStyle = bridge.kind === 4 ? 'rgb(96, 92, 88)' : ROAD_STYLE[0];
+        ctx.lineWidth = least(1.2, bridge.width);
+        ctx.beginPath();
+        path(ctx, bridge.line);
+        ctx.stroke();
+      }
+    }
   }
+  if (far) return;
   // Ground plans, a little darker than the ground: the blocks stand on them.
   ctx.fillStyle = 'rgb(118, 112, 104)';
   ctx.beginPath();
@@ -357,18 +453,24 @@ function solid(mesh: SolidMesh, material: ShaderMaterial): Mesh | null {
  */
 export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: GroundAt, scene: Scene, terrain: ShaderMaterial): LandscapeLayer {
   const t0 = performance.now();
-  const zoom = data.manifest.landcover.zoom;
+  const zoom = data.manifest.landcover.pixelZoom;
   const mosaic = coverMosaic(data);
   const farRect = data.choice.cover;
   const far = canvasFor(farRect, FAR_MAX_PIXELS, FAR_LEAST_METRES);
   drawCover(far.ctx, far.canvas.width, far.canvas.height, farRect, frame.center, mosaic, zoom);
   forestCanopy(far.ctx, far.canvas.width, far.canvas.height, far.metres);
+  if (data.base) {
+    far.ctx.setTransform(1 / far.metres, 0, 0, -1 / far.metresY, -farRect.west / far.metres, farRect.north / far.metresY);
+    drawDetails(far.ctx, data.base, far.metres, true);
+  }
   const uniforms = terrain.uniforms;
   uniforms.landFar.value = texture(far.canvas);
   uniforms.farRect.value.set(farRect.west, -farRect.north, 1 / (farRect.east - farRect.west), 1 / (farRect.north - farRect.south));
 
-  const details = data.details;
-  const nearRect = details && data.choice.areaRect;
+  // Near the tour: the area of full detail if it lies in one, else the details of the cells.
+  const full = Boolean(data.area && data.choice.areaRect);
+  const details = full ? data.area : data.base;
+  const nearRect = full ? data.choice.areaRect : details ? intersect(nearRectOf(frame), farRect) : null;
   let nearMetres = 0;
   const meshes: Mesh[] = [];
   let buildings = 0;
@@ -384,8 +486,9 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     uniforms.landNear.value = texture(near.canvas);
     uniforms.nearRect.value.set(nearRect.west, -nearRect.north, 1 / (nearRect.east - nearRect.west), 1 / (nearRect.north - nearRect.south));
     const material = solidMaterial();
-    const blocks = buildingMesh(details.buildings, ground);
-    const decks = bridgeMesh(details.bridges, ground);
+    const solids = full ? details : solidsIn(details, nearRect);
+    const blocks = buildingMesh(solids.buildings, ground);
+    const decks = bridgeMesh(solids.bridges, ground);
     for (const mesh of [blocks, decks]) {
       const object = solid(mesh, material);
       if (object) {
@@ -394,17 +497,28 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
         triangles += mesh.triangles;
       }
     }
-    buildings = details.buildings.length;
-    bridges = details.bridges.length;
+    buildings = solids.buildings.length;
+    bridges = solids.bridges.length;
   }
   // The mosaic is no longer needed: free its memory early.
   mosaic.canvas.width = 0;
   mosaic.canvas.height = 0;
 
-  const detailed = meshes.length > 0 || nearMetres > 0;
+  const detailed = meshes.length > 0 || nearMetres > 0 || Boolean(data.base);
   let visible = true;
   uniforms.landMix.value = 1;
-  const info = { tiles: data.tiles.size, buildings, bridges, triangles, load: data.load, build: performance.now() - t0, near: nearMetres, far: far.metres };
+  const info = {
+    cells: data.choice.cells.length,
+    tiles: data.tiles.size,
+    buildings,
+    bridges,
+    triangles,
+    load: data.load,
+    build: performance.now() - t0,
+    near: nearMetres,
+    far: far.metres,
+    full,
+  };
   return {
     get visible() {
       return visible;

@@ -99,7 +99,8 @@ function landscapeStats(layer: LandscapeLayer | null, number: (value: number) =>
   if (!layer) return '';
   const i = layer.info;
   const near = i.near ? ` · nah ${i.near.toFixed(1)} m/px` : '';
-  return `Landschaft ${layer.visible ? 'an' : 'aus'}: ${i.tiles} Kacheln, ${number(i.buildings)} Häuser, ${i.bridges} Brücken, ${number(i.triangles)} Dreiecke · Laden ${(i.load / 1_000).toFixed(1)} s, Bau ${(i.build / 1_000).toFixed(1)} s · weit ${i.far.toFixed(0)} m/px${near}`;
+  const what = i.full ? 'volle Details' : 'Grunddaten';
+  return `Landschaft ${layer.visible ? 'an' : 'aus'}: ${i.cells} Zellen, ${i.tiles} Kacheln, ${what}, ${number(i.buildings)} Häuser, ${i.bridges} Brücken, ${number(i.triangles)} Dreiecke · Laden ${(i.load / 1_000).toFixed(1)} s, Bau ${(i.build / 1_000).toFixed(1)} s · weit ${i.far.toFixed(0)} m/px${near}`;
 }
 
 const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -727,9 +728,11 @@ class TourFlightView implements TourFlightHandle {
     const grid = this.frame?.layout.spacing ?? 30;
     this.root.querySelector('.flight-what')!.textContent = !on
       ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
-      : layer!.detailed
+      : layer!.info.full
         ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Wegen und Häusern (als Blöcke).`
-        : `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Fels und Wasser aus Satellitendaten.`;
+        : layer!.detailed
+          ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Hauptstraßen, Bahn, Brücken und markanten Gebäuden (als Blöcke).`
+          : `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Fels und Wasser aus Satellitendaten.`;
     const tourCredit = this.shown?.credit;
     const shown = on ? landscapeCredit(layer!, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
     this.root.querySelector('.flight-land-credit')!.innerHTML = shown.credit ? ` · ${shown.credit}` : '';

@@ -1,33 +1,28 @@
 #!/usr/bin/env python3
-"""Builds the landscape layers of the tour flight: land cover, water, ways, bridges and buildings.
+"""Builds an area of full detail for the landscape of the tour flight, and holds what both builds share.
 
-Two kinds of data, both read once here and served from the app's own origin (no third party sees
-where a tour lies):
+The landscape for all of Germany (land cover, rivers, lakes, main roads, railways, bridges and the
+buildings that stand out, in cells) is built by scripts/build_landscape_de.py, which uses the
+WorldCover reader and the tables here. This script adds one area with all details from
+OpenStreetMap (ODbL 1.0): rivers and streams, lakes, roads and paths, railways, bridges and every
+building with a height. Written as `osm/{area}.json` and entered in `manifest.json` (built before by
+build_landscape_de.py). Only geometry and the few tags needed for drawing; no names of mappers, no
+times, no ids. So far one area: the Partnachklamm, the example tour.
 
-1. Land cover from ESA WorldCover 2021 (10 m, CC BY 4.0): one class per pixel (forest, shrubs,
-   grass, fields, built-up, bare rock, snow and ice, water, wetland, moss). Written as Web Mercator
-   tiles of class codes, 256 x 256, 8-bit grey PNG: `landcover/{z}/{x}/{y}.png`.
-2. Details from OpenStreetMap (ODbL 1.0) for one area: rivers and streams, lakes, roads and paths,
-   railways, bridges and buildings with a height. Written as `osm/{area}.json`. Only geometry and
-   the few tags needed for drawing; no names of mappers, no times, no ids.
-
-Inputs:
-- WorldCover map tiles (GeoTIFF, 3 x 3 degrees), e.g. ESA_WorldCover_10m_2021_v200_N45E009_Map.tif
-  from https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ (read once).
-- OSM map data (XML) of the area, e.g. from the OSM API in a few cells (read once):
+Input: OSM map data (XML) of the area, e.g. from the OSM API in a few cells (read once):
   https://api.openstreetmap.org/api/0.6/map?bbox=west,south,east,north
 
 Run:
-    python3 -I scripts/build_landscape.py --worldcover N45E009.tif --osm cell_*.osm \\
-        --area partnachklamm --osm-bbox 11.079,47.438,11.159,47.505 \\
-        --cover-bbox 10.96,47.36,11.28,47.58 --out public/data/landscape
+    python3 -I scripts/build_landscape.py --osm cell_*.osm --area partnachklamm \\
+        --area-name "Partnachklamm und Garmisch-Partenkirchen" --osm-bbox 11.079,47.438,11.159,47.505 \\
+        --out public/data/landscape
 
-The output stays under the licences of its sources: land cover CC BY 4.0 (ESA WorldCover),
-details ODbL 1.0 (© OpenStreetMap contributors). See public/data/README.md.
+The output stays under the licence of its source: ODbL 1.0 (© OpenStreetMap contributors). See
+public/data/README.md.
 """
 import argparse
+import collections
 import datetime
-import io
 import json
 import math
 import os
@@ -37,11 +32,9 @@ import xml.etree.ElementTree as ET
 import zlib
 
 import numpy as np
-from PIL import Image
 
-FORMAT = 'bergfuchs-landscape-v1'
-COVER_ZOOM = 13
-TILE = 256
+# The format of the file of an area (the manifest of all cells is 'bergfuchs-landscape-v2').
+AREA_FORMAT = 'bergfuchs-landscape-v1'
 WORLDCOVER_CLASSES = {
     10: 'Wald', 20: 'Gebüsch', 30: 'Grasland', 40: 'Acker', 50: 'bebaut', 60: 'kahl oder spärlich bewachsen',
     70: 'Schnee und Eis', 80: 'Wasser', 90: 'Feuchtgebiet', 95: 'Mangroven', 100: 'Moose und Flechten',
@@ -73,7 +66,9 @@ class GeoTiff:
         self.dx, self.dy = scale[0], scale[1]
         self.west, self.north = tie[3] - tie[0] * self.dx, tie[4] + tie[1] * self.dy
         self.across = math.ceil(self.width / self.tile_w)
-        self.cache = {}
+        # The last tiles read (1 MB each), enough for a run over neighbouring cells.
+        self.cache = collections.OrderedDict()
+        self.cache_size = 96
 
     def _ifd(self, offset):
         sizes = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 11: 4, 12: 8, 16: 8}
@@ -96,11 +91,19 @@ class GeoTiff:
         return tags
 
     def tile(self, index):
-        if index not in self.cache:
+        if index in self.cache:
+            self.cache.move_to_end(index)
+        else:
             self.file.seek(self.offsets[index])
             data = zlib.decompress(self.file.read(self.counts[index]))
             self.cache[index] = np.frombuffer(data, dtype=np.uint8).reshape(self.tile_h, self.tile_w)
+            if len(self.cache) > self.cache_size:
+                self.cache.popitem(last=False)
         return self.cache[index]
+
+    def bounds(self):
+        """West, south, east, north in degrees."""
+        return self.west, self.north - self.height * self.dy, self.west + self.width * self.dx, self.north
 
     def covers(self, lon, lat):
         return self.west <= lon < self.west + self.width * self.dx and self.north - self.height * self.dy < lat <= self.north
@@ -116,48 +119,6 @@ class GeoTiff:
             mask = inside & (tiles == index)
             out[mask] = self.tile(int(index))[rows[mask] % self.tile_h, cols[mask] % self.tile_w]
         return out
-
-
-def tile_range(bbox, zoom):
-    west, south, east, north = bbox
-    n = 2 ** zoom
-
-    def x(lon):
-        return int((lon + 180) / 360 * n)
-
-    def y(lat):
-        return int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
-
-    return range(x(west), x(east) + 1), range(y(north), y(south) + 1)
-
-
-def build_landcover(sources, bbox, out):
-    """Class tiles at COVER_ZOOM over `bbox`; returns the tile list and counts per class."""
-    n = 2 ** COVER_ZOOM
-    xs, ys = tile_range(bbox, COVER_ZOOM)
-    centre = (np.arange(TILE) + 0.5) / TILE
-    tiles = []
-    counts = {}
-    for x in xs:
-        for y in ys:
-            lons = np.broadcast_to(((x + centre) / n * 360 - 180)[None, :], (TILE, TILE))
-            lats = np.broadcast_to(np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + centre) / n))))[:, None], (TILE, TILE))
-            classes = np.zeros((TILE, TILE), dtype=np.uint8)
-            for source in sources:
-                found = source.sample(lons, lats)
-                classes = np.where(classes == 0, found, classes)
-            if not classes.any():
-                continue
-            for code, number in zip(*np.unique(classes, return_counts=True)):
-                counts[int(code)] = counts.get(int(code), 0) + int(number)
-            path = os.path.join(out, 'landcover', str(COVER_ZOOM), str(x), f'{y}.png')
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            buffer = io.BytesIO()
-            Image.fromarray(classes, 'L').save(buffer, format='PNG', optimize=True)
-            with open(path, 'wb') as file:
-                file.write(buffer.getvalue())
-            tiles.append([x, y])
-    return tiles, counts
 
 
 # ---------------------------------------------------------------- OpenStreetMap
@@ -401,41 +362,30 @@ def parse_bbox(text):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--worldcover', nargs='+', required=True)
     parser.add_argument('--osm', nargs='+', required=True)
     parser.add_argument('--area', required=True)
     parser.add_argument('--area-name', default='')
     parser.add_argument('--osm-bbox', type=parse_bbox, required=True)
-    parser.add_argument('--cover-bbox', type=parse_bbox, required=True)
     parser.add_argument('--osm-date', default=datetime.date.today().isoformat())
     parser.add_argument('--out', required=True)
     args = parser.parse_args()
 
-    sources = [GeoTiff(path) for path in args.worldcover]
-    tiles, counts = build_landcover(sources, args.cover_bbox, args.out)
     details = build_details(args.osm, args.osm_bbox)
     os.makedirs(os.path.join(args.out, 'osm'), exist_ok=True)
-    features = {'format': FORMAT, 'origin': args.osm_bbox[:2], 'scale': 1e-6, 'bbox': args.osm_bbox, 'date': args.osm_date, **details}
+    features = {'format': AREA_FORMAT, 'origin': args.osm_bbox[:2], 'scale': 1e-6, 'bbox': args.osm_bbox, 'date': args.osm_date, **details}
     with open(os.path.join(args.out, 'osm', f'{args.area}.json'), 'w') as file:
         json.dump(features, file, separators=(',', ':'))
-    manifest = {
-        'format': FORMAT,
-        'built': datetime.date.today().isoformat(),
-        'landcover': {
-            'zoom': COVER_ZOOM,
-            'url': 'landcover/{z}/{x}/{y}.png',
-            'bbox': args.cover_bbox,
-            'tiles': sorted(tiles),
-            'source': 'ESA WorldCover 10 m 2021 v200',
-            'classes': {str(k): v for k, v in WORLDCOVER_CLASSES.items()},
-        },
-        'areas': [{'id': args.area, 'name': args.area_name or args.area, 'bbox': args.osm_bbox, 'features': f'osm/{args.area}.json', 'date': args.osm_date}],
-        'attribution': ATTRIBUTION,
-    }
-    with open(os.path.join(args.out, 'manifest.json'), 'w') as file:
-        json.dump(manifest, file, ensure_ascii=False, indent=1)
+    entry = {'id': args.area, 'name': args.area_name or args.area, 'bbox': args.osm_bbox, 'features': f'osm/{args.area}.json', 'date': args.osm_date}
+    path = os.path.join(args.out, 'manifest.json')
+    if os.path.exists(path):
+        with open(path) as file:
+            manifest = json.load(file)
+        manifest['areas'] = [a for a in manifest.get('areas', []) if a.get('id') != args.area] + [entry]
+        with open(path, 'w') as file:
+            json.dump(manifest, file, ensure_ascii=False, indent=1)
+    else:
+        print('no manifest.json yet: run scripts/build_landscape_de.py first, then this again', file=sys.stderr)
     summary = {k: len(v) for k, v in details.items()}
-    print(f'landcover: {len(tiles)} tiles, classes {dict(sorted(counts.items()))}', file=sys.stderr)
     print(f'details: {summary}', file=sys.stderr)
 
 
