@@ -1,8 +1,8 @@
 # Plan: Tourflug in 3D und persönliche Erinnerungen (Entscheidungsvorlage)
 
-Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
+Stand: 6. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) · Vorgänger: [`PLAN-WEITERENTWICKLUNG.md`](PLAN-WEITERENTWICKLUNG.md), Schritte 1–7 umgesetzt
 
-**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), Messung auf Handys offen.** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
+**Status: Entscheidungsvorlage, Phase 1 (1a und 1b) umgesetzt (Prototyp 0.22), Versuch von Phase 2 gebaut (Videolabor, 0.24), erste Tests auf S24 und iPhone gemacht, zwei Fehler gefunden, einer behoben (0.25).** Für die Vorlage wurde der Code gelesen, die Tests und der Build wurden ausgeführt, und die Größe der Bibliotheken wurde gemessen.
 
 **Stand der Umsetzung (0.22):**
 - **Umgesetzt, Phase 1a „Landschaft“ (0.21):** 3D-Landschaft Garmisch mit Zugspitze, Alpspitze und Wank, damals unter „Am Schreibtisch testen“ und über `#tourflug` erreichbar (seit 1b ersetzt durch die Beispieltour).
@@ -29,7 +29,12 @@ Stand: 5. Dezember 2026 · Ausgangspunkt: Prototyp 0.19 (`main` bei `718c45d`) �
   - Ohne Netz geht der Tourflug für die Beispieltour und für eine eigene Tour, wenn er einmal mit Netz geöffnet war.
 - **Abweichung vom Plan:** kein Knopf im Tourblatt der Live-Ansicht. Dort laufen Kamera und Sensoren; 3D zusätzlich wäre zu viel für Akku und Speicher. Unterwegs geht es über die Startseite.
 - **Phase 1 auf Geräten:** Der Nutzer hat den Tourflug mit Musik und Abspann (0.23) auf dem Samsung Galaxy S24 und einem iPhone ausprobiert: läuft. Bildraten und Speicher sind dort nicht gemessen.
-- **Gebaut, Phase 2 „Videoexport-Spike“ (0.24):** das Videolabor unter `/?labor=video` (Abschnitt 8, Ergebnisse in 8.5). Offen ist die Prüfmatrix auf echten Handys.
+- **Gebaut, Phase 2 „Videoexport-Spike“ (0.24):** das Videolabor unter `/?labor=video` (Abschnitt 8, Ergebnisse in 8.5).
+- **Erste Gerätetests (6. Dezember 2026), Korrekturen in 0.25:**
+  - Weg A ist auf dem S24 und dem iPhone schnell (Hardware-H.264 und AAC).
+  - Auf dem iPhone fehlte der Ton. Die Ursache ist gefunden und behoben, auf dem Gerät aber noch nicht bestätigt.
+  - Auf dem S24 bricht ein Weg-A-Video in WhatsApp nach etwa 3 s ab; die Ursache ist offen.
+  - Einzelheiten in 8.5.
 - **Nicht umgesetzt:** Phasen 3 und 4, ein Videoexport für eigene Touren.
 
 **Leitidee:** BergFuchs – Entdecke die Welt. Erlebe deinen Weg. Teile deine Geschichte.
@@ -522,14 +527,16 @@ Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gi
   - Danach: Vorschau im `<video>`, Größe, Dauer, Format, Bitrate, Renderzeit, Speicherspitze (soweit messbar).
 - „Speichern“ (Download) und „Teilen“ (Systemblatt).
 - „Bericht kopieren“: Text mit Browser, Version und Ergebnissen, **ohne Standort und ohne persönliche Daten**. Der Nutzer entscheidet selbst, ob er ihn weitergibt.
+- Seit 0.25 bei Weg A außerdem „Bildspur“ und „Tonspur“ (was die Encoder geliefert haben, im Bericht als „Spuren“) und „Tonprobe“ (die Tonspur wird auf dem Gerät dekodiert, siehe 8.5).
 
-**Prüfmatrix** (Status heute: alles offen):
+**Prüfmatrix** (Stand 6. Dezember 2026, nach den Berichten des Nutzers aus dem Labor 0.24):
 
-| Gerät / Umgebung | Weg A | Weg B | Teilen | WhatsApp-Status |
+| Gerät / Umgebung | Weg A | Weg B | Teilen | WhatsApp |
 |---|---|---|---|---|
 | Android Chrome, Browser | offen | offen | offen | offen |
-| Android, installierte PWA | offen | offen | offen | offen |
-| iPhone Safari, Browser | offen | offen | offen | offen |
+| Android, installierte PWA (Galaxy S24, Chrome 158) | **geht**: H.264 + AAC mit Hardware, ganzer Flug in 0,2–0,3 × Videolänge, Bild und Ton gut | **geht**, aber Erstellungszeit in der Datei | Teilen-Menü öffnet sich | Chat: Weg B **geht** mit Musik; Weg A **bricht nach etwa 3 s ab** (Ursache offen). Status: offen |
+| iPhone Chrome (WebKit), Browser, iOS 26.3.1 | Bild **geht** (H.264 + AAC mit Hardware, 0,3 ×), **Ton fehlte** (Ursache gefunden, behoben in 0.25, erneut prüfen) | **geht**, aber Erstellungszeit in der Datei | laut Nutzer ohne Probleme | nicht einzeln berichtet |
+| iPhone Safari, Browser | offen (Chrome auf dem iPhone nutzt dieselbe WebKit-Technik, ähnliche Ergebnisse sind zu erwarten) | offen | offen | offen |
 | iPhone, Home-Bildschirm-App | offen | offen | offen | offen |
 | Desktop Chrome / Firefox / Safari | offen | offen | – | – |
 | Headless-Chromium der Arbeitsumgebung (automatisiert) | **geht** (H.264 + Opus, kein AAC) | **geht**, aber Bilder fehlen (Software-Grafik) | nicht angeboten | – |
@@ -538,7 +545,7 @@ Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gi
 - Die automatisierte Prüfung zeigt nur, ob die APIs da sind und ob eine gültige Datei entsteht (`ffprobe`). Das Playwright-Chromium hat womöglich keine H.264-/AAC-Encoder. Ein Fehlschlag dort sagt also nichts über Handys.
 - Ob WhatsApp ein geteiltes Video direkt als Status anbietet, hängt von Plattform und App-Version ab. Das lässt sich nur auf Geräten prüfen. Der normale Dateiexport bleibt immer verfügbar.
 
-### 8.5 Was gebaut ist und was der Versuch bisher zeigt (0.24)
+### 8.5 Was gebaut ist und was der Versuch bisher zeigt (0.24, Gerätetests und Korrekturen 0.25)
 
 **Gebaut:**
 - `src/video/mp4.ts`: eigener MP4-Schreiber, wie in E6 empfohlen. Eine H.264-Spur (`avcC`) und höchstens eine Tonspur, AAC (`esds`) oder Opus (`dOps`). Das Inhaltsverzeichnis `moov` steht vorn, Video und Ton liegen in Halbsekunden-Stücken abwechselnd. Bei B-Frames schreibt er `ctts`. Zeit 0, keine `udta`/`meta`-Felder, neutrale Namen der Spuren.
@@ -568,7 +575,67 @@ Echte Smartphones stehen in der Arbeitsumgebung nicht zur Verfügung. Deshalb gi
 3. Dieses Chromium hat keinen AAC-Encoder. Ob Android-Chrome und Safari AAC kodieren, zeigt erst das Gerät. Mit Opus im MP4 spielen manche Abspieler und Messenger nicht. Das ist auf Geräten zu prüfen, vor allem WhatsApp.
 4. Der gemessene JS-Speicher steigt kaum (13,6 auf 14,5 MB). Die kodierten Daten liegen in Puffern, die Chrome dort nicht mitzählt. Sie sind so groß wie die Datei, beim ganzen Flug also rund 20 MB, und kommen beim Speichern noch einmal als Datei hinzu.
 
-**Offen (auf Geräten, mit dem Labor):** die ganze Prüfmatrix in 8.4, vor allem AAC, Hardware-Encoder, Rechenzeit, Teilen und WhatsApp-Status, jeweils auf dem S24 und einem iPhone, im Browser und als installierte App.
+#### Erste Tests auf Handys (6. Dezember 2026, Labor 0.24)
+
+Gemacht und berichtet vom Nutzer. Die Zahlen stammen aus den kopierten Laborberichten, „Ton“ und „WhatsApp“ aus seiner Rückmeldung.
+
+| | Galaxy S24, installierte App, Chrome 158 | iPhone, Chrome (WebKit), iOS 26.3.1, Browser |
+|---|---|---|
+| Encoder für Weg A | H.264 Baseline, Main, High mit Hardware; AAC und Opus | dasselbe |
+| Weg A, 5 s | 3 MB, Rechenzeit 2,7 s (0,5 × Videolänge) | nicht gemacht |
+| Weg A, ganzer Flug (34,3 s) | 20,7 MB, Rechenzeit 6,3 und 10,5 s (0,2–0,3 ×); Bild und Ton gut | 10,6 MB, Rechenzeit 9,4 s (0,3 ×); Bild gut, **kein Ton** |
+| Weg A, Angaben in der Datei | keine | keine |
+| Weg A nach WhatsApp (Chat) | **bricht nach etwa 3 s ab** | nicht einzeln berichtet |
+| Weg B, 5 s und ganzer Flug | 3 MB und 20,7 MB, MP4 (H.264 + AAC), Echtzeit | 2 MB und 17,4 MB, MP4 (H.264 + AAC), Echtzeit |
+| Weg B, Angaben in der Datei | **Erstellungszeit** | **Erstellungszeit** |
+| Weg B nach WhatsApp (Chat) | geht, mit Musik | nicht einzeln berichtet |
+| JS-Speicher | immer 9,5 MB, nicht aussagekräftig | nicht messbar |
+
+**Erkenntnisse aus den Gerätetests:**
+
+5. **Weg A ist der Weg für den Export.**
+   - Auf beiden Handys rechnet er mit Hardware-Encoder 3- bis 5-mal schneller als Echtzeit.
+   - Er liefert H.264 mit AAC, also MP4 in der Form, die überall abspielt.
+   - Er schreibt keine Metadaten.
+   - Vorher müssen der Ton auf dem iPhone und das Teilen nach WhatsApp stimmen.
+6. **iPhone ohne Ton: Ursache gefunden.**
+   - Safaris AAC-Encoder liefert seine Beschreibung in Apples Hülle, einem MPEG-4-ES-Deskriptor, statt der nackten AudioSpecificConfig, die die WebCodecs-Registrierung verlangt. Gemeldet als [WebKit-Fehler 302253](https://bugs.webkit.org/show_bug.cgi?id=302253).
+   - Der MP4-Schreiber hat sie unverändert in `esds` geschrieben. Abspieler lesen daraus „Objekttyp 0, 22050 Hz, 0 Kanäle“ und spielen nichts.
+   - In der Arbeitsumgebung nachgestellt: Mit der alten Fassung meldet ffprobe „22050 Hz, 0 channels“, und ffmpeg kann den Ton nicht dekodieren. Mit 0.25 meldet ffprobe „AAC LC, 48000 Hz, stereo“ und dekodiert fehlerfrei.
+   - Auf dem iPhone ist das noch zu bestätigen.
+7. **S24: Weg A in WhatsApp bricht nach etwa 3 s ab, Weg B nicht. Die Ursache ist offen.**
+   - Im Labor spielt dieselbe Datei vollständig, mit Bild und Ton.
+   - WhatsApp verarbeitet Videos selbst neu und ist dabei strenger. In Frage kommen eine Angabe der Tonspur (zum Beispiel Paketlängen), ein Wechsel der H.264-Parameter oder zu wenige Schlüsselbilder.
+   - 0.25 macht die Datei in diesen Punkten robuster (unten) und zeigt im Bericht, was die Encoder geliefert haben.
+   - Nächster Test: Weg A mit und ohne Musik an WhatsApp weiterleiten. Daran sieht man, ob es an der Tonspur liegt.
+8. **Die iPhone-Datei ist bei gleichem Ziel nur halb so groß.** Ziel ist 5 Mbit/s; das iPhone erreicht etwa 2,5 Mbit/s, das S24 trifft das Ziel. Ob die Bildqualität auf dem iPhone reicht, ist mit eigenen Augen zu beurteilen.
+9. **Der JS-Speicher ist auf den Handys nicht aussagekräftig.** Chrome meldet immer denselben Wert, Safari keinen.
+
+#### Korrekturen in 0.25
+
+- **`src/video/aac.ts`: die AAC-Kennung.**
+  - Die Kennung des Encoders wird geprüft.
+  - Steckt sie in einem ES-Deskriptor, einem DecoderConfig-Deskriptor oder einem `esds`-Kasten, wird sie ausgepackt.
+  - Taugt sie nicht, wird sie aus dem ADTS-Kopf des ersten Pakets gebildet, sonst für AAC-LC selbst.
+  - ADTS-Köpfe vor den Paketen werden entfernt.
+- **`src/video/mp4.ts`: robustere Datei.**
+  - Jedes AAC-Paket zählt 1024 Samples. Die Längenangabe der Encoder ist nicht immer da und nicht immer richtig.
+  - Leere Proben werden weggelassen.
+  - Wechselt der H.264-Encoder unterwegs die Parameter (SPS/PPS), stehen die neuen vor dem Schlüsselbild, das sie braucht. Die Datei hat in ihrem Kopf nur Platz für einen Satz.
+- **Tests.**
+  - Dieselben Proben in anderer Form müssen Byte für Byte dieselbe Datei ergeben. Geprüft werden: Kennung in Apples Hülle oder fehlend, Pakete mit ADTS-Kopf, Längen 0, eingestreute leere Proben.
+  - Der ffmpeg-Test liest jetzt die Fehlerausgabe mit; vorher hätte er Dekodierfehler übersehen.
+- **Labor.**
+  - „Bildspur“ und „Tonspur“: Bilder, Schlüsselbilder, Bildabstände und Parameterwechsel; Tonpakete, Länge und Herkunft der Kennung.
+  - „Tonprobe“: Das Gerät dekodiert die Tonspur mit genau der Kennung, die in der Datei steht, und meldet die lauteste Stelle. Schlägt das fehl, versucht es die Kennung des Encoders und nennt beides.
+
+**Offen (auf Geräten, mit dem Labor 0.25):**
+- iPhone: Weg A mit Ton, die Tonprobe sollte „hörbar“ melden.
+- S24: Weg A nach WhatsApp, mit und ohne Musik; der Bericht mit den Spuren.
+- WhatsApp-Status auf beiden.
+- Safari selbst, die iPhone-App auf dem Home-Bildschirm und Android im Browser statt als App.
+- Ein schwächeres Gerät.
+- Die Bildqualität auf dem iPhone, mit eigenen Augen beurteilt.
 
 ## 9. Phase 3 – Der erste persönliche Erinnerungsmoment
 
@@ -758,7 +825,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 | E5 | Phase 1 als zwei PRs (Landschaft, dann Tourflug)? | **Ja** (1a ist der erste) |
 | E6 | Muxer im Spike: eigener Minimal-Muxer, Mediabunny als Plan B? | **Ja** |
 | E7 | Fotos in Phase 3 nur für die Sitzung, dauerhaft erst mit „Meine Erinnerungen“? | **Ja** |
-| E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Android: **Samsung Galaxy S24** (Oberklasse, Messungen dort fallen eher günstig aus). iPhone: noch offen |
+| E8 | Welche Geräte stehen für Nutzertests bereit (Android-Modell, iPhone-Modell und iOS-Version)? | Android: **Samsung Galaxy S24** (Oberklasse, Messungen dort fallen eher günstig aus). iPhone: ein iPhone mit **iOS 26.3.1**, Modell nicht genannt |
 | E9 | Musik für Filme: Lizenz des vorhandenen Stücks prüfen oder eigene/lokal erzeugte Musik? | erst prüfen, vor Phase 4 entscheiden |
 
 ## 15. Reihenfolge auf einen Blick
@@ -767,7 +834,7 @@ Die vorhandene Funktion `shareOrDownload` ruft `navigator.canShare?.({ files })`
 |---|---|---|
 | 1a | 3D-Landschaft der Demo-Region, frei drehbar | E1, E4, E5 |
 | 1b | Tourflug mit pinker Linie, Drohnenfahrt, Steuerung, Einstiege | E2, E3 |
-| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor gebaut in 0.24, Geräte offen) | E6, E8 |
+| 2 | Videolabor: 5-s-Video lokal, Prüfmatrix ausgefüllt (Labor gebaut in 0.24; auf S24 und iPhone schnell genug; iPhone-Ton behoben in 0.25, WhatsApp auf dem S24 offen) | E6, E8 |
 | 3 | Zwei bis drei Fotos, Übergang „Landschaft → Erinnerung“ | E7, überzeugendes 1b |
 | 4 | Zeitstempel, EXIF, Zuordnung, Regisseur, 30-s-Film, Musik, Export, Teilen, „Meine Erinnerungen“, Privatzonen | E9, Ergebnisse aus 2 und 3 |
 | später | Erlebnis-, Kino- und Entdeckermodus, Beschriftung in 3D, sichtabhängige Detailstufen, fünf Produkttrailer, FuchsWelt-Plattform | – |

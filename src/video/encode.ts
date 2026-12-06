@@ -2,7 +2,8 @@
  * Path A: picture by picture with WebCodecs. Each picture is drawn for its own moment (i / fps),
  * encoded at once and kept only as encoded bytes; the time it takes does not change the video.
  */
-import { opusPreSkip, type Mp4Audio, type Mp4Sample, type Mp4Video } from './mp4';
+import { aacConfig, adtsHeaderLength, rawAacFrame, type AscSource } from './aac';
+import { AAC_FRAME, opusPreSkip, withParameterSets, type Mp4Audio, type Mp4Sample, type Mp4Video } from './mp4';
 
 export interface VideoSettings {
   width: number;
@@ -43,6 +44,29 @@ function copyBytes(source: AllowSharedBufferSource): Uint8Array {
   return ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice() : new Uint8Array(source).slice();
 }
 
+const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((value, i) => value === b[i]);
+
+/** What the video encoder handed out, for the lab's report. */
+export interface VideoNotes {
+  keyFrames: number;
+  /** How often a later key frame came with other parameter sets (SPS/PPS) than the first. */
+  descriptionChanges: number;
+  /** Shortest and longest gap between pictures, microseconds. */
+  gaps: [number, number];
+}
+
+/** What the audio encoder handed out, for the lab's report. */
+export interface AudioNotes {
+  /** The description the encoder gave, as it was; null if none. */
+  given: Uint8Array | null;
+  /** AAC: where the AudioSpecificConfig in the file comes from. */
+  ascSource: AscSource | null;
+  /** Packets without a duration (missing or 0). */
+  missingDurations: number;
+  /** AAC packets that came with an ADTS header (taken off in the file). */
+  adtsFrames: number;
+}
+
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class Cancelled extends Error {
@@ -62,17 +86,27 @@ export async function encodeVideo(
   draw: (index: number) => HTMLCanvasElement | OffscreenCanvas,
   progress: (done: number) => void,
   cancelled: () => boolean,
-): Promise<Mp4Video> {
+): Promise<{ video: Mp4Video; notes: VideoNotes }> {
   const samples: Mp4Sample[] = [];
   let description: Uint8Array | null = null;
+  let current: Uint8Array | null = null;
+  let descriptionChanges = 0;
   let failure: Error | null = null;
   const encoder = new VideoEncoder({
     output: (chunk, metadata) => {
       const desc = metadata?.decoderConfig?.description;
-      if (desc && !description) description = copyBytes(desc);
-      const data = new Uint8Array(chunk.byteLength);
+      if (desc) {
+        const given = copyBytes(desc);
+        if (!description) description = given;
+        else if (!sameBytes(given, current ?? description)) descriptionChanges += 1;
+        current = given;
+      }
+      let data: Uint8Array = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
-      samples.push({ data, timestamp: chunk.timestamp, duration: chunk.duration ?? Math.round(1e6 / settings.fps), key: chunk.type === 'key' });
+      // New parameter sets after the start: the file has room for only one set in its header, so
+      // the new ones go in front of the picture that needs them.
+      if (description && current && chunk.type === 'key' && !sameBytes(current, description)) data = withParameterSets(data, current, description);
+      samples.push({ data, timestamp: chunk.timestamp, duration: chunk.duration || Math.round(1e6 / settings.fps), key: chunk.type === 'key' });
     },
     error: (error) => {
       failure = error instanceof Error ? error : new Error(String(error));
@@ -99,7 +133,16 @@ export async function encodeVideo(
     if (encoder.state !== 'closed') encoder.close();
   }
   if (!description) throw new Error('Der Encoder hat keine H.264-Beschreibung (avcC) geliefert.');
-  return { width: settings.width, height: settings.height, description, samples };
+  const times = samples.map((sample) => sample.timestamp).sort((a, b) => a - b);
+  const gaps = times.slice(1).map((time, i) => time - times[i]);
+  return {
+    video: { width: settings.width, height: settings.height, description, samples },
+    notes: {
+      keyFrames: samples.filter((sample) => sample.key).length,
+      descriptionChanges,
+      gaps: gaps.length ? [Math.min(...gaps), Math.max(...gaps)] : [0, 0],
+    },
+  };
 }
 
 /** AAC where the device has it (plays everywhere), else Opus; null if neither. */
@@ -115,23 +158,22 @@ export async function chooseAudioCodec(): Promise<'aac' | 'opus' | null> {
   return null;
 }
 
-/** AAC-LC, 48 kHz, stereo: the AudioSpecificConfig, if the encoder does not give one. */
-const AAC_LC_48K_STEREO = Uint8Array.of(0x11, 0x90);
-
-export async function encodeAudio(buffer: AudioBuffer, codec: 'aac' | 'opus'): Promise<Mp4Audio> {
+export async function encodeAudio(buffer: AudioBuffer, codec: 'aac' | 'opus'): Promise<{ audio: Mp4Audio; notes: AudioNotes }> {
   const sampleRate = buffer.sampleRate;
   const channels = Math.min(2, buffer.numberOfChannels);
   const samples: Mp4Sample[] = [];
   let description: Uint8Array | null = null;
   let failure: Error | null = null;
-  const frameSize = codec === 'aac' ? 1024 : Math.round(sampleRate / 50);
+  const frameSize = codec === 'aac' ? AAC_FRAME : Math.round(sampleRate / 50);
+  let missingDurations = 0;
   const encoder = new AudioEncoder({
     output: (chunk, metadata) => {
       const desc = metadata?.decoderConfig?.description;
       if (desc && !description) description = copyBytes(desc);
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
-      samples.push({ data, timestamp: chunk.timestamp, duration: chunk.duration ?? Math.round((frameSize * 1e6) / sampleRate) });
+      if (!chunk.duration) missingDurations += 1;
+      samples.push({ data, timestamp: chunk.timestamp, duration: chunk.duration || Math.round((frameSize * 1e6) / sampleRate) });
     },
     error: (error) => {
       failure = error instanceof Error ? error : new Error(String(error));
@@ -155,9 +197,102 @@ export async function encodeAudio(buffer: AudioBuffer, codec: 'aac' | 'opus'): P
   } finally {
     if (encoder.state !== 'closed') encoder.close();
   }
-  return codec === 'aac'
-    ? { codec, sampleRate, channels, description: description ?? AAC_LC_48K_STEREO, samples }
-    : { codec, sampleRate, channels, preSkip: opusPreSkip(description), samples };
+  const given = description as Uint8Array | null;
+  const notes: AudioNotes = { given, ascSource: null, missingDurations, adtsFrames: 0 };
+  if (codec === 'opus') return { audio: { codec, sampleRate, channels, preSkip: opusPreSkip(given), samples }, notes };
+  const asc = aacConfig(given, sampleRate, channels, samples[0]?.data);
+  notes.ascSource = asc.source;
+  notes.adtsFrames = samples.filter((sample) => adtsHeaderLength(sample.data) > 0).length;
+  return { audio: { codec, sampleRate, channels, description: asc.config, samples }, notes };
+}
+
+/** What decoding a track's sound gave: its length and the loudest sample (0 … 1; null if not measurable). */
+export interface AudioProbe {
+  seconds: number;
+  peak: number | null;
+}
+
+function loudest(values: ArrayLike<number>, scale: number): number {
+  let max = 0;
+  for (let i = 0; i < values.length; i += 1) max = Math.max(max, Math.abs(values[i]));
+  return max / scale;
+}
+
+/** The loudest sample of the first channel; null where the browser does not give the numbers. */
+function peakOf(data: AudioData): number | null {
+  try {
+    const plane = new Float32Array(data.numberOfFrames);
+    data.copyTo(plane, { planeIndex: 0, format: 'f32-planar' });
+    return loudest(plane, 1);
+  } catch {
+    // This browser does not convert; take the samples as they come.
+  }
+  try {
+    const size = data.allocationSize({ planeIndex: 0 });
+    if (data.format === 'f32' || data.format === 'f32-planar') {
+      const plane = new Float32Array(size / 4);
+      data.copyTo(plane, { planeIndex: 0 });
+      return loudest(plane, 1);
+    }
+    if (data.format === 's16' || data.format === 's16-planar') {
+      const plane = new Int16Array(size / 2);
+      data.copyTo(plane, { planeIndex: 0 });
+      return loudest(plane, 32_768);
+    }
+  } catch {
+    // Not measurable.
+  }
+  return null;
+}
+
+/**
+ * Decodes the sound as it goes into the file (the same AudioSpecificConfig, the same frames) on
+ * this device. `description` replaces the one of the track, to try the encoder's own.
+ */
+export async function probeAudio(audio: Mp4Audio, description?: Uint8Array | null): Promise<AudioProbe> {
+  if (typeof AudioDecoder === 'undefined') throw new Error('Dieser Browser hat keinen AudioDecoder.');
+  let frames = 0;
+  let peak: number | null = null;
+  let failure: Error | null = null;
+  const decoder = new AudioDecoder({
+    output: (data) => {
+      frames += data.numberOfFrames;
+      const level = peakOf(data);
+      if (level !== null) peak = Math.max(peak ?? 0, level);
+      data.close();
+    },
+    error: (error) => {
+      failure = error instanceof Error ? error : new Error(String(error));
+    },
+  });
+  const config: AudioDecoderConfig =
+    audio.codec === 'aac'
+      ? {
+          codec: 'mp4a.40.2',
+          sampleRate: audio.sampleRate,
+          numberOfChannels: audio.channels,
+          description: description ?? aacConfig(audio.description, audio.sampleRate, audio.channels, audio.samples[0]?.data).config,
+        }
+      : { codec: 'opus', sampleRate: audio.sampleRate, numberOfChannels: audio.channels };
+  try {
+    decoder.configure(config);
+    let time = 0;
+    for (const sample of audio.samples) {
+      if (failure) break;
+      const data = audio.codec === 'aac' ? rawAacFrame(sample.data) : sample.data;
+      if (!data.length) continue;
+      decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(time), data }));
+      time += audio.codec === 'aac' ? (AAC_FRAME * 1e6) / audio.sampleRate : sample.duration;
+      while (decoder.decodeQueueSize > 16 && !failure) await pause(1);
+    }
+    if (!failure) await decoder.flush();
+  } catch (error) {
+    failure ??= error instanceof Error ? error : new Error(String(error));
+  } finally {
+    if (decoder.state !== 'closed') decoder.close();
+  }
+  if (failure) throw failure;
+  return { seconds: frames / audio.sampleRate, peak };
 }
 
 /**

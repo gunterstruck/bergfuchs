@@ -31,6 +31,8 @@
 .vlab-caps div, .vlab-result dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 10px; background: #f3f7f8; font-size: .85rem; }
 .vlab-caps dt, .vlab-result dt { color: var(--muted); }
 .vlab-caps dd, .vlab-result dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.vlab-result dl div.vlab-long { display: block; }
+.vlab-result .vlab-long dd { margin-top: 2px; font-weight: 600; text-align: left; overflow-wrap: break-word; }
 .vlab-length { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; border: 0; }
 .vlab-length legend { width: 100%; margin-bottom: 4px; font-size: .78rem; font-weight: 800; color: var(--muted); }
 .vlab-length label, .vlab-check { display: flex; align-items: center; gap: 7px; font-size: .92rem; }
