@@ -160,3 +160,16 @@ Der Service Worker lädt diese Dateien nicht bei der Installation, sondern hält
 Zehn OSM-Stadtmittelpunkte im Ruhrgebiet als Orientierungsziele (© OpenStreetMap-Mitwirkende, ODbL). Sie lassen sich im Debug-Panel einblenden.
 
 Die MIT-Lizenz des Repositorys gilt für den Quellcode, nicht für diese Daten.
+
+## `landscape/osm/local/` – Detailpilot für den Tourflug
+
+Der Knopf „Details · 10 km“ lädt diese Ebene erst bei Bedarf. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das vorhandene gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. Der Pilot verwendet den Sachsen-Auszug; jenseits der Auszugsgrenze kann Detailgeometrie fehlen.
+
+Quelle: © OpenStreetMap-Mitwirkende, ODbL 1.0, über [Geofabrik Sachsen](https://download.geofabrik.de/europe/germany/sachsen.html). Der Datenstand steht im Manifest. Die Rohdatei bleibt außerhalb des Repositorys. Der Bau nutzt dieselben Paketabhängigkeiten wie `scripts/build_landscape_de.py`.
+
+```bash
+python3 scripts/build_landscape_local.py --osm sachsen-latest.osm.pbf \
+  --bbox 13.87 50.84 14.28 51.075 --bbox 13.52 50.93 13.96 51.17 \
+  --out public/data/landscape/osm/local \
+  --source https://download.geofabrik.de/europe/germany/sachsen.html
+```

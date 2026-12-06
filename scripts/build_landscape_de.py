@@ -237,8 +237,8 @@ def zigzag(values):
 class Cell:
     """The entries of one cell, per layer, as varint-ready numbers."""
 
-    def __init__(self, x, y):
-        west, south, _, _ = cell_box(x, y)
+    def __init__(self, x, y, zoom=CELL_ZOOM):
+        west, south, _, _ = cell_box(x, y, zoom)
         self.origin = (math.floor(west * UNITS), math.floor(south * UNITS))
         self.parts = {layer: [] for layer in range(1, 7)}
         self.counts = {layer: 0 for layer in range(1, 7)}
@@ -301,26 +301,28 @@ def simplify(points, metres, closed=False):
 class Details:
     """Reads the OSM extract once and sorts what is drawn into the cells."""
 
-    def __init__(self, cells):
+    def __init__(self, cells, zoom=CELL_ZOOM, margin=MARGIN):
+        self.zoom = zoom
+        self.margin = margin
         self.wanted = cells
         self.cells = {}
         self.skipped = 0
 
     def cell(self, x, y):
         if (x, y) not in self.cells:
-            self.cells[(x, y)] = Cell(x, y)
+            self.cells[(x, y)] = Cell(x, y, self.zoom)
         return self.cells[(x, y)]
 
     def candidates(self, a):
         west, south = a.min(axis=0)
         east, north = a.max(axis=0)
-        xs = range(cell_x(west - MARGIN), cell_x(east + MARGIN) + 1)
-        ys = range(cell_y(north + MARGIN), cell_y(south - MARGIN) + 1)
+        xs = range(cell_x(west - self.margin, self.zoom), cell_x(east + self.margin, self.zoom) + 1)
+        ys = range(cell_y(north + self.margin, self.zoom), cell_y(south - self.margin, self.zoom) + 1)
         return [(x, y) for y in ys for x in xs if (x, y) in self.wanted]
 
     def home(self, lon, lat):
         """The cell a point lies in, if it is one of those built."""
-        cell = (cell_x(lon), cell_y(lat))
+        cell = (cell_x(lon, self.zoom), cell_y(lat, self.zoom))
         return cell if cell in self.wanted else None
 
     def line(self, layer, head, points):
@@ -330,15 +332,15 @@ class Details:
             return
         cells = self.candidates(a)
         if len(cells) == 1:
-            west, south, east, north = cell_box(*cells[0])
+            west, south, east, north = cell_box(*cells[0], self.zoom)
             lo, hi = a.min(axis=0), a.max(axis=0)
-            if lo[0] >= west - MARGIN and hi[0] <= east + MARGIN and lo[1] >= south - MARGIN and hi[1] <= north + MARGIN:
+            if lo[0] >= west - self.margin and hi[0] <= east + self.margin and lo[1] >= south - self.margin and hi[1] <= north + self.margin:
                 self.cell(*cells[0]).add(layer, head, [a])
                 return
         geometry = shapely.LineString(a)
         for x, y in cells:
-            west, south, east, north = cell_box(x, y)
-            part = shapely.clip_by_rect(geometry, west - MARGIN, south - MARGIN, east + MARGIN, north + MARGIN)
+            west, south, east, north = cell_box(x, y, self.zoom)
+            part = shapely.clip_by_rect(geometry, west - self.margin, south - self.margin, east + self.margin, north + self.margin)
             for piece in getattr(part, 'geoms', [part]):
                 if piece.is_empty or piece.geom_type != 'LineString':
                     continue
@@ -356,9 +358,9 @@ class Details:
         if not cells:
             return
         if len(cells) == 1:
-            west, south, east, north = cell_box(*cells[0])
+            west, south, east, north = cell_box(*cells[0], self.zoom)
             lo, hi = outer.min(axis=0), outer.max(axis=0)
-            if lo[0] >= west - MARGIN and hi[0] <= east + MARGIN and lo[1] >= south - MARGIN and hi[1] <= north + MARGIN:
+            if lo[0] >= west - self.margin and hi[0] <= east + self.margin and lo[1] >= south - self.margin and hi[1] <= north + self.margin:
                 self.cell(*cells[0]).add(WATER_AREA, [1 + len(holes)], [outer[:-1]] + [h[:-1] for h in holes])
                 return
         try:
@@ -369,9 +371,9 @@ class Details:
             self.skipped += 1
             return
         for x, y in cells:
-            west, south, east, north = cell_box(x, y)
+            west, south, east, north = cell_box(x, y, self.zoom)
             try:
-                part = shapely.clip_by_rect(polygon, west - MARGIN, south - MARGIN, east + MARGIN, north + MARGIN)
+                part = shapely.clip_by_rect(polygon, west - self.margin, south - self.margin, east + self.margin, north + self.margin)
             except shapely.errors.GEOSException:
                 self.skipped += 1
                 continue

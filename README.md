@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.34: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.35: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -140,7 +140,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Abspann: Am Ziel blendet die Musik über 6 s aus, und für etwa 10 s erscheint über den Knöpfen ein kleiner Abspann: Tourname und Länge, die Musik mit Lizenz, „Höhen: © Mapterhorn u. a.“, mit Landschaft deren Quellen, bei der Beispieltour der Weg (© OpenStreetMap-Mitwirkende, ODbL; bei ihr steht das auch unten im Bild), „Tourflug mit BergFuchs“ und ein Link auf alle Quellen.
 - „Messwerte“ zeigt Bilder pro Sekunde, Auflösung, Punkte und Dreiecke (gezeichnet), Lade- und Rechenzeit, Tourlänge, Flugdauer, Maschenweite, Linienpunkte und die WebGL-Version, für Tests auf echten Handys. Ohne WebGL 2 oder wenn das System die Grafik beendet, erklärt ein Hinweis, was passiert ist.
 - Nicht im Tourblatt der Live-Ansicht: Dort laufen schon Kamera und Sensoren, zusammen mit 3D wäre das zu viel für Akku und Speicher. Von unterwegs geht es über die Startseite.
-- Außerhalb der Partnachklamm fehlen Straßen in Orten, Wege und gewöhnliche Häuser. Den Erinnerungsfilm mit Regie gibt es seit 0.32 als Video (siehe unten).
+- **Details · 10 km (Pilot):** Im Tourflug lassen sich für Bastei und Dresden Ortsstraßen, Wege und gewöhnliche Häuser um die aktuelle Stelle auf der Tour nachladen. Der Mittelpunkt bleibt beim Weiterfliegen fest; aus- und wieder einschalten wählt eine neue Stelle. Nahe Häuser werden als Blöcke, weiter entfernte als Grundrisse gezeichnet. Ohne verfügbare Detailkacheln zeigt der Tourflug seine normale Landschaft. Die Zusatzebene gilt für die laufende 3D-Ansicht. Andere Regionen nutzen die Grunddaten; die Partnachklamm hat ihr eigenes Detailpaket. Den Erinnerungsfilm mit Regie gibt es seit 0.32 als Video (siehe unten).
 
 **Fotos im Tourflug (seit 0.28, Phase 3 als Versuch):** 📷 oben im Tourflug öffnet ein Blatt links unter dem Kopf (`src/scene3d/photoPanel.ts`). Es lässt Schieber und Landschaft frei, damit man beim Zuordnen sieht, wo man ist.
 - Fotos wählen: bis zu drei, über die Dateiauswahl des Geräts (`accept="image/*"`, keine Berechtigungsabfrage). Jedes wird auf dem Gerät dekodiert, so gedreht, wie das Foto es angibt (`imageOrientation: 'from-image'`; mit gedrehten Handyfotos noch nicht geprüft), und als Kopie mit höchstens 1600 Pixeln Kantenlänge in einen Canvas gezeichnet (`src/scene3d/photos.ts`). Gezeigt werden nur diese Pixel; das Original bleibt unverändert. Zeit und Ort aus dem Foto werden seit 0.30 gelesen, um es einzuordnen (siehe unten), und gehen nirgendwohin. Vorschaubilder sind ebenfalls Canvas, keine Bildadressen; die CSP bleibt unverändert. HEIC, das der Browser nicht öffnet, meldet BergFuchs mit der Bitte, das Foto als JPEG zu exportieren.
