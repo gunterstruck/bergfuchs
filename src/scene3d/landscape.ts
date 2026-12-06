@@ -1,9 +1,12 @@
 /**
  * The look of the 3D landscape: colours by height (lowland green, alpine meadow, scree, rock,
  * snow on flat high ground), soft side light, the haze of the panorama with distance, and a sky
- * dome with the panorama's colours. No satellite images: drawn from the height model only.
+ * dome with the panorama's colours. No satellite images. Where the landscape layers are switched
+ * on (src/scene3d/landscapeLayer.ts), two textures replace the colours by height: land cover far
+ * and wide, water, ways and land cover in detail near the tour. Buildings and bridges get the same
+ * light, haze and earth curvature (solidMaterial).
  */
-import { BackSide, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BackSide, DataTexture, DoubleSide, Mesh, RGBAFormat, ShaderMaterial, SphereGeometry, Vector3, Vector4, type Texture } from 'three';
 import { CURVATURE } from '../flight/localFrame';
 
 /** Light from the west-south-west, 35° high: side light for views of the Alps from the north. */
@@ -23,8 +26,10 @@ uniform float curvature;
 varying vec3 vNormal;
 varying float vHeight;
 varying float vDistance;
+varying vec2 vPlace;
 void main() {
   vec3 p = position;
+  vPlace = position.xz;
   vec2 d = p.xz - cameraPosition.xz;
   float d2 = dot(d, d);
   // Earth curvature with refraction, relative to the camera: far ranges sink as they do outside.
@@ -36,11 +41,39 @@ void main() {
 }
 `;
 
+/** The panorama's layers: near dark green, then blue-grey, far pale blue (distanceShade). */
+const HAZE = /* glsl */ `
+vec3 hazeColour(float t) {
+  vec3 a = ${rgb(52, 82, 60)};
+  vec3 b = ${rgb(96, 122, 124)};
+  vec3 c = ${rgb(142, 164, 182)};
+  vec3 d = ${rgb(190, 207, 224)};
+  if (t < 0.42) return mix(a, b, t / 0.42);
+  if (t < 0.75) return mix(b, c, (t - 0.42) / 0.33);
+  return mix(c, d, (t - 0.75) / 0.25);
+}
+vec3 litAndHazy(vec3 colour, vec3 n, float distance) {
+  float sun = max(dot(n, lightDir), 0.0);
+  float sky = 0.55 + 0.45 * n.y;
+  colour *= 0.32 * sky + 0.9 * sun;
+  float t = clamp(log(max(distance, 1000.0) / 1000.0) / log(150.0), 0.0, 1.0);
+  return mix(colour, hazeColour(t), pow(t, 1.5) * 0.9);
+}
+`;
+
 const TERRAIN_FRAGMENT = /* glsl */ `
 uniform vec3 lightDir;
+uniform sampler2D landFar;
+uniform sampler2D landNear;
+/** Where the textures lie: x and z of the north-west corner, 1 / width, 1 / depth (metres). */
+uniform vec4 farRect;
+uniform vec4 nearRect;
+/** 0: colours by height only; 1: land cover where there is some. */
+uniform float landMix;
 varying vec3 vNormal;
 varying float vHeight;
 varying float vDistance;
+varying vec2 vPlace;
 
 /** Meadows in the valleys, forest on the slopes below the tree line, scree and rock above, rock on cliffs. */
 vec3 groundColour(float h, float slope) {
@@ -53,34 +86,95 @@ vec3 groundColour(float h, float slope) {
   return mix(c, ${rgb(238, 241, 244)}, snow * 0.9);
 }
 
-/** The panorama's layers: near dark green, then blue-grey, far pale blue (distanceShade). */
-vec3 hazeColour(float t) {
-  vec3 a = ${rgb(52, 82, 60)};
-  vec3 b = ${rgb(96, 122, 124)};
-  vec3 c = ${rgb(142, 164, 182)};
-  vec3 d = ${rgb(190, 207, 224)};
-  if (t < 0.42) return mix(a, b, t / 0.42);
-  if (t < 0.75) return mix(b, c, (t - 0.42) / 0.33);
-  return mix(c, d, (t - 0.75) / 0.25);
+${HAZE}
+
+/** 1 inside a texture, fading to 0 over the last part w towards its edges. */
+float inside(vec2 uv, float w) {
+  vec2 e = smoothstep(vec2(0.0), vec2(w), uv) * smoothstep(vec2(0.0), vec2(w), 1.0 - uv);
+  return e.x * e.y;
+}
+
+/** The land cover at this place: colour and how much of it to use (0 where there is none). */
+vec4 landColour() {
+  vec2 uf = (vPlace - farRect.xy) * farRect.zw;
+  vec2 un = (vPlace - nearRect.xy) * nearRect.zw;
+  vec4 far = texture2D(landFar, uf);
+  vec4 near = texture2D(landNear, un);
+  far.a *= inside(uf, 0.08);
+  near.a *= inside(un, 0.03);
+  return vec4(mix(far.rgb, near.rgb, near.a), near.a + far.a * (1.0 - near.a));
 }
 
 void main() {
   vec3 n = normalize(vNormal);
   vec3 colour = groundColour(vHeight, 1.0 - n.y);
-  float sun = max(dot(n, lightDir), 0.0);
-  float sky = 0.55 + 0.45 * n.y;
-  colour *= 0.32 * sky + 0.9 * sun;
-  float t = clamp(log(max(vDistance, 1000.0) / 1000.0) / log(150.0), 0.0, 1.0);
-  colour = mix(colour, hazeColour(t), pow(t, 1.5) * 0.9);
-  gl_FragColor = vec4(colour, 1.0);
+  if (landMix > 0.0) {
+    vec4 land = landColour();
+    colour = mix(colour, land.rgb, land.a * landMix);
+  }
+  gl_FragColor = vec4(litAndHazy(colour, n, vDistance), 1.0);
 }
 `;
+
+/** A texture of one transparent pixel: no land cover. */
+function emptyTexture(): Texture {
+  const texture = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat);
+  texture.needsUpdate = true;
+  return texture;
+}
 
 export function terrainMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: TERRAIN_VERTEX,
     fragmentShader: TERRAIN_FRAGMENT,
+    uniforms: {
+      curvature: { value: CURVATURE },
+      lightDir: { value: lightDirection() },
+      landFar: { value: emptyTexture() },
+      landNear: { value: emptyTexture() },
+      farRect: { value: new Vector4(0, 0, 1, 1) },
+      nearRect: { value: new Vector4(0, 0, 1, 1) },
+      landMix: { value: 0 },
+    },
+  });
+}
+
+const SOLID_VERTEX = /* glsl */ `
+uniform float curvature;
+attribute vec3 tint;
+varying vec3 vNormal;
+varying vec3 vTint;
+varying float vDistance;
+void main() {
+  vec3 p = position;
+  vec2 d = p.xz - cameraPosition.xz;
+  float d2 = dot(d, d);
+  p.y -= d2 * curvature;
+  vNormal = normal;
+  vTint = tint;
+  vDistance = sqrt(d2 + (p.y - cameraPosition.y) * (p.y - cameraPosition.y));
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}
+`;
+
+const SOLID_FRAGMENT = /* glsl */ `
+uniform vec3 lightDir;
+varying vec3 vNormal;
+varying vec3 vTint;
+varying float vDistance;
+${HAZE}
+void main() {
+  gl_FragColor = vec4(litAndHazy(vTint, normalize(vNormal), vDistance), 1.0);
+}
+`;
+
+/** Buildings and bridges: their own colours (attribute `tint`), lit and hazed like the ground. */
+export function solidMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    vertexShader: SOLID_VERTEX,
+    fragmentShader: SOLID_FRAGMENT,
     uniforms: { curvature: { value: CURVATURE }, lightDir: { value: lightDirection() } },
+    side: DoubleSide,
   });
 }
 

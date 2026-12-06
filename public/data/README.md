@@ -120,6 +120,29 @@ Herkunft: Die Linie ist aus OpenStreetMap-Daten berechnet (© OpenStreetMap-Mitw
 
 Bis Version 0.25 lag hier `demo/partnachklamm-graseck.gpx`, ein GPX-Export einer Komoot-Tour. Sie war fälschlich als Export des Autors beschrieben, die Tour stammte aber nicht vom Autor. Darum wurde sie durch die selbst berechnete Linie ersetzt.
 
+## `landscape/`
+
+Die Landschaft im Tourflug („Mit Landschaft“): Landbedeckung, Gewässer, Wege, Bahnen, Brücken und Häuser. Erzeugt mit `scripts/build_landscape.py`, Stand 6. Dezember 2026. Derzeit nur für die Gegend der Beispieltour (Version 0.31, ein Versuch); Touren in anderen Gegenden zeigen nur das Relief.
+
+- `manifest.json`: Format `bergfuchs-landscape-v1`, Bauzeitpunkt, Landbedeckung (Zoom, URL-Muster, Bounding Box, Liste der Kacheln, Klassen), die Gebiete mit Details (Bounding Box, Datei, Stand) und die Quellen. Die App lädt es bei jedem Tourflug (4 KB) und holt die übrigen Dateien nur, wenn die Tour in ihr Gebiet fällt.
+- `landcover/13/{x}/{y}.png`: Landbedeckung als Kacheln in Web Mercator, Zoom 13 (etwa 13 m pro Pixel bei Garmisch), 256 × 256, 8-Bit-Grau. Jeder Grauwert ist eine Klasse von ESA WorldCover: 10 Wald, 20 Gebüsch, 30 Grasland, 40 Acker, 50 bebaut, 60 kahl oder spärlich bewachsen (Fels, Geröll), 70 Schnee und Eis, 80 Wasser, 90 Feuchtgebiet, 95 Mangroven, 100 Moose und Flechten; 0 heißt keine Angabe. 72 Kacheln über 10,96–11,28° O und 47,364–47,58° N (etwa 24 × 24 km um die Beispieltour), zusammen 316 KB. Die Farben legt die App fest (`src/flight/landscapeData.ts`).
+- `osm/partnachklamm.json`: Details aus OpenStreetMap über 11,079–11,159° O und 47,438–47,505° N (Beispieltour und 2,5 km Rand, mit Partenkirchen): 175 Bach- und Flussläufe, 39 Wasserflächen, 3 470 Straßen und Wege, 54 Bahnstrecken, 118 Brücken, 6 805 Gebäude. 733 KB, gepackt etwa 280 KB. Koordinaten in Millionstel Grad ab der Südwestecke (`origin`), als Differenzen. Je Gebäude die Höhe in Metern (aus `height` oder `building:levels`, sonst nach Art geschätzt) und eine Art (0 Haus, 1 Kirche, 2 Hütte oder Scheune, 3 Gewerbe). Ohne Namen der Mitwirkenden, Zeitstempel, IDs und andere Merkmale.
+
+Quellen:
+
+1. Landbedeckung: ESA WorldCover 10 m 2021 v200 (© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium), Lizenz CC BY 4.0. Gelesen aus der Kachel `ESA_WorldCover_10m_2021_v200_N45E009_Map.tif` (https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/), Wert des nächsten Pixels je Kachelpixel.
+2. Details: © OpenStreetMap-Mitwirkende, ODbL 1.0 (https://www.openstreetmap.org/copyright), einmal über die OSM-API in neun Ausschnitten geladen (`api/0.6/map`, 6. Dezember 2026). Der Auszug steht ebenfalls unter ODbL.
+
+Neu bauen (Eingaben vorher einmal laden):
+
+```
+python3 -I scripts/build_landscape.py --worldcover ESA_WorldCover_10m_2021_v200_N45E009_Map.tif \
+  --osm cell_*.osm --area partnachklamm --area-name "Partnachklamm und Garmisch-Partenkirchen" \
+  --osm-bbox 11.079,47.438,11.159,47.505 --cover-bbox 10.96,47.364,11.28,47.58 --out public/data/landscape
+```
+
+Der Service Worker lädt diese Dateien nicht bei der Installation, sondern hält sie nach dem ersten Tourflug dort bereit.
+
 ## `test-places.json`
 
 Zehn OSM-Stadtmittelpunkte im Ruhrgebiet als Orientierungsziele (© OpenStreetMap-Mitwirkende, ODbL). Sie lassen sich im Debug-Panel einblenden.

@@ -193,7 +193,7 @@ export class FlightVideo {
         this.world,
         settings.width,
         settings.height,
-        { ...videoTitle(this.tour.name, this.world.line.length, withName), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText) },
+        { ...videoTitle(this.tour.name, this.world.line.length, withName), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape) },
         range,
         photos,
       );

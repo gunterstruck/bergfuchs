@@ -210,7 +210,7 @@ class VideoLab implements VideoLabHandle {
       clip = new FlightClip(world, VIDEO_SETTINGS.width, VIDEO_SETTINGS.height, {
         title: tour.name,
         subtitle: 'Tourflug · Testvideo',
-        credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, tour.creditText),
+        credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, tour.creditText, world.landscape),
       });
       this.flightSeconds = clip.flightSeconds;
       this.$('.vlab-full-seconds').textContent = `(${seconds(clip.flightSeconds)})`;

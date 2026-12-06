@@ -16,6 +16,7 @@ import { parseGpx } from '../tour/gpx';
 import { prepareTrack } from '../tour/tour';
 import type { TimeProfile } from '../tour/timeProfile';
 import { skyDome, terrainMaterial } from './landscape';
+import { buildLandscape, loadLandscape, type LandscapeLayer } from './landscapeLayer';
 import { PhotoLayer } from './photoLayer';
 import { markers, tourLine, type Markers, type TourLine } from './tourLine';
 
@@ -62,6 +63,8 @@ export interface FlightWorld {
   readonly here: Markers;
   /** The photos of the tour: markers on the line, the card of "Ins Bild fliegen". */
   readonly photos: PhotoLayer;
+  /** Land cover, water, ways, buildings and bridges where there are data; null elsewhere. */
+  readonly landscape: LandscapeLayer | null;
   /** Start, and the finish unless the tour ends where it began. */
   readonly endPoints: readonly { x: number; y: number; z: number }[];
   readonly round: boolean;
@@ -85,6 +88,8 @@ export interface FlightWorld {
 export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, cancelled: () => boolean = () => false): Promise<FlightWorld | null> {
   if (tour.points.length < 2) throw new Error('Die Tour hat zu wenige Punkte.');
   const frame = tourFrame(tour.points);
+  // The landscape layers load alongside the heights; without them the flight looks as before.
+  const layers = loadLandscape(frame, cancelled).catch(() => null);
   const { grid, mesh, tiles, timings } = await client.landscape(TERRAIN_URL, frame.center, frame.layout);
   if (cancelled()) return null;
   const t1 = performance.now();
@@ -121,6 +126,17 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
   here.points.visible = false;
   scene.add(here.points);
   const photos = new PhotoLayer(scene, line);
+  const layerData = await layers;
+  if (cancelled()) return null;
+  let landscape: LandscapeLayer | null = null;
+  if (layerData) {
+    try {
+      landscape = buildLandscape(layerData, frame, (east, north) => groundHeight(grid.east, grid.north, grid.heights, east, north), scene, material);
+    } catch {
+      landscape = null;
+      material.uniforms.landMix.value = 0;
+    }
+  }
   const info = {
     vertices: mesh.positions.length / 3,
     triangles: mesh.indices.length / 3,
@@ -139,6 +155,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     ends,
     here,
     photos,
+    landscape,
     endPoints,
     round,
     info,
@@ -168,6 +185,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     },
     dispose() {
       photos.dispose();
+      landscape?.dispose();
       const materials = new Set<Material>();
       scene.traverse((object) => {
         if (object instanceof Mesh) {
