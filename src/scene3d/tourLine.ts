@@ -3,7 +3,7 @@
  * dashed where the terrain hides it (as in the camera view), and round markers for start, finish
  * and the point of the flight. Same earth curvature as the ground shader.
  */
-import { BufferAttribute, BufferGeometry, DoubleSide, GreaterDepth, LessEqualDepth, Mesh, Points, ShaderMaterial, Vector2 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, EqualStencilFunc, GreaterDepth, LessEqualDepth, Mesh, NotEqualStencilFunc, Points, ShaderMaterial, Vector2 } from 'three';
 import type { DrapedLine } from '../flight/drape';
 import { ribbon } from '../flight/drape';
 import { CURVATURE } from '../flight/localFrame';
@@ -84,7 +84,7 @@ export interface TourLine {
   update(width: number, height: number, pixelRatio: number, cameraDistance: number): void;
   /** Draws only this piece of the line (metres along it); null for all of it. */
   setRange(range: LineRange | null): void;
-  /** Draws the continuous route above the photographic surface. */
+  /** Draws the continuous route where the photographic surface wrote to the stencil. */
   setOverlay(on: boolean): void;
   dispose(): void;
 }
@@ -116,8 +116,21 @@ export function tourLine(line: DrapedLine): TourLine {
   hiddenMesh.renderOrder = 1;
   const visibleMesh = new Mesh(geometry, visible);
   visibleMesh.renderOrder = 2;
+  const overlay = new ShaderMaterial({
+    vertexShader: LINE_VERTEX, fragmentShader: LINE_FRAGMENT, uniforms: visible.uniforms,
+    transparent: true, depthTest: false, depthWrite: false, side: DoubleSide,
+    stencilWrite: true, stencilWriteMask: 0, stencilRef: 1, stencilFunc: EqualStencilFunc,
+  });
+  const overlayMesh = new Mesh(geometry, overlay);
+  overlayMesh.renderOrder = 2;
+  overlayMesh.visible = false;
+  for (const material of [visible, hidden]) {
+    material.stencilFunc = NotEqualStencilFunc;
+    material.stencilRef = 1;
+    material.stencilWriteMask = 0;
+  }
   return {
-    meshes: [hiddenMesh, visibleMesh],
+    meshes: [hiddenMesh, visibleMesh, overlayMesh],
     update(width, height, pixelRatio, cameraDistance) {
       for (const material of [visible, hidden]) {
         // Half the buffer size: clip space spans −1…1.
@@ -131,13 +144,15 @@ export function tourLine(line: DrapedLine): TourLine {
       for (const material of [visible, hidden]) material.uniforms.range.value.set(range ? range.from : -1, range ? range.to : Number.MAX_VALUE);
     },
     setOverlay(on) {
-      visible.depthTest = !on;
-      hiddenMesh.visible = !on;
+      visible.stencilWrite = on;
+      hidden.stencilWrite = on;
+      overlayMesh.visible = on;
     },
     dispose() {
       geometry.dispose();
       visible.dispose();
       hidden.dispose();
+      overlay.dispose();
     },
   };
 }

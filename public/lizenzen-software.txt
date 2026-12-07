@@ -9,6 +9,7 @@ BergFuchs selbst steht unter der MIT-Lizenz (siehe /lizenz.html). Mit der App we
 - Workbox (Offline-Betrieb), MIT, Copyright 2018 Google LLC
 - vite-plugin-pwa (Einbindung des Offline-Betriebs), MIT, Copyright (c) 2020-present Anthony Fu
 - three.js 0.187.0 (3D-Landschaft, wird nur beim Öffnen der 3D-Ansicht geladen), MIT, Copyright © 2010-2026 three.js authors
+- Draco (3D-Gebäude entpacken, mit three.js ausgeliefert), Apache License 2.0, Copyright Google LLC
 
 
 ------------------------------------------------------------------------
@@ -130,7 +131,7 @@ THE SOFTWARE.
 
 
 ------------------------------------------------------------------------
-jsQR – Apache License, Version 2.0
+jsQR und Draco – Apache License, Version 2.0
 ------------------------------------------------------------------------
 
                                  Apache License

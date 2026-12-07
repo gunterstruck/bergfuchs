@@ -180,6 +180,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
       material.stencilWriteMask = 0;
       material.stencilFunc = NotEqualStencilFunc;
       material.stencilRef = 1;
+      landscape?.setAerialView(on);
       // The ground route stays fixed as the photograph brings trees and roofs in front of it.
       lineObjects.setOverlay(on);
       ends.points.material.depthTest = !on;

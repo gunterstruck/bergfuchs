@@ -51,7 +51,7 @@ const NEAR_INSET = 2_500;
 /** …but reaches at least this far from the centre. */
 const NEAR_LEAST_HALF = 4_000;
 
-const COVER_CREDIT = {
+export const COVER_CREDIT = {
   text: 'Landbedeckung: © ESA WorldCover 2021 (CC BY 4.0)',
   html: 'Landbedeckung: <a href="https://esa-worldcover.org/" target="_blank" rel="noreferrer">© ESA WorldCover 2021</a> (CC BY 4.0)',
 };
@@ -91,6 +91,7 @@ export interface LandscapeLayer {
   readonly detailed: boolean;
   readonly info: { cells: number; tiles: number; buildings: number; bridges: number; triangles: number; load: number; build: number; near: number; far: number; full: boolean };
   setVisible(on: boolean): void;
+  setAerialView(on: boolean): void;
   loadLocal(centre: DetailCentre, progress: (info: LocalDetailProgress) => void): Promise<void>;
   setLocalVisible(on: boolean): void;
   clearLocal(): void;
@@ -624,6 +625,11 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
 
   const detailed = meshes.length > 0 || nearMetres > 0 || Boolean(data.base);
   let visible = true;
+  let aerialView = false;
+  const updateVisibility = () => {
+    uniforms.landMix.value = visible || aerialView ? 1 : 0;
+    for (const mesh of meshes) mesh.visible = visible && !aerialView;
+  };
   uniforms.landMix.value = 1;
   const info = {
     cells: data.choice.cells.length,
@@ -645,8 +651,11 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     info,
     setVisible(on: boolean) {
       visible = on;
-      uniforms.landMix.value = on ? 1 : 0;
-      for (const mesh of meshes) mesh.visible = on;
+      updateVisibility();
+    },
+    setAerialView(on: boolean) {
+      aerialView = on;
+      updateVisibility();
     },
     loadLocal: local.load,
     clearLocal: local.clear,

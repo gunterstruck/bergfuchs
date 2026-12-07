@@ -1,6 +1,6 @@
 # BergFuchs-Daten
 
-Alle Dateien liefert der eigene Origin aus. Die App ruft zur Laufzeit keine Drittanbieter-API ab, deshalb verrät kein Kachelabruf den Standort an fremde Server. Warum die Daten im Repository liegen und nicht in einem Objektspeicher, begründet [`docs/PLAN-DEUTSCHLAND.md`](../../docs/PLAN-DEUTSCHLAND.md).
+Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. Für „Luftbild-3D“ lädt die App Kacheln des ausgewählten Ausschnitts direkt von Geobasis NRW. Warum die übrigen Daten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
 
 ## `regions.json`
 
@@ -174,10 +174,6 @@ python3 scripts/build_landscape_local.py --osm sachsen-latest.osm.pbf \
   --source https://download.geofabrik.de/europe/germany/sachsen.html
 ```
 
-## `demo/baldeney-mesh.json`
+## `nrw/scene-roots.json`
 
-Kleiner Index für die Luftbild-3D-Vorschau am Baldeneysee. Enthält nur die Kachelnummern, Mittelpunkte und Punktzahlen der ausgewählten I3S-Knoten. Die Geometrie und JPEG-Texturen werden beim Öffnen der Luftbildansicht aus dem öffentlichen [I3S-Dienst von Geobasis NRW](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) geladen (dl-de/zero-2-0). Bei einem neuen Stand des Dienstes lässt sich der Index mit `python3 scripts/build_baldeney_mesh_index.py` neu erzeugen.
-
-## `demo/baldeney-buildings.bin`
-
-Wände und Dachflächen amtlicher LoD2-Gebäudemodelle im 3,1 × 3,1 km großen Ausschnitt am Baldeneysee. Die Datei enthält gzip-komprimierte Dreiecke mit lokalen UTM-Koordinaten und Höhen in Dezimetern. Neuaufbau mit `python3 scripts/build_baldeney_buildings.py` und Shapely 2.1. Ein optionaler Verzeichnispfad speichert die Originalkacheln für weitere Durchläufe. [CityGML-Kacheln von Geobasis NRW](https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/) · [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0)
+Der kleine Index enthält die erste Stufe der I3S-Kachelbäume für das NRW-Luftbild-Mesh und die LoD2-Gebäude. Damit findet die App die Kacheln des gewählten Abschnitts. Geometrie und Texturen kommen beim Antippen direkt von den I3S-Diensten. Beim Wechsel der Datenversion startet die Suche am aktuellen Dienstbaum. Der Schnellindex lässt sich mit `python3 scripts/build_nrw_scene_index.py` aktualisieren. [Luftbild-Mesh](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [3D-Gebäudemodelle](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle) · [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0)
