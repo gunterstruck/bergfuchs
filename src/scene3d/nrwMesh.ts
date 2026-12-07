@@ -29,6 +29,7 @@ export interface NrwMesh {
   readonly buildingFailure: boolean;
   readonly hasBuildings: boolean;
   readonly hasMesh: boolean;
+  readonly coversRoute: boolean;
   prepare(along: number): Promise<void>;
   preload(progress: (status: AerialProgress) => void): Promise<void>;
   dispose(): void;
@@ -359,6 +360,7 @@ export async function fetchNrwMesh(
     get buildingFailure() { return buildingFailure; },
     hasBuildings: Boolean(houseTiles?.tiles.length),
     hasMesh: Boolean(fineTiles?.tiles.length),
+    coversRoute: Boolean(fineTiles && points.every((point) => fineTiles.tiles.some((tile) => tileDistance(tile, point) < 70))),
     prepare,
     async preload(progress) {
       let failed = 0;

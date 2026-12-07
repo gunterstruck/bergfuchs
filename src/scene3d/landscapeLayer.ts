@@ -33,7 +33,6 @@ import {
   type LocalLine,
   type LocalRect,
 } from '../flight/landscapeData';
-import { detailCells, LOCAL_DETAIL_RADIUS, parseDetailIndex, type DetailCentre } from '../flight/localDetails';
 import type { DrapedLine } from '../flight/drape';
 import { gunzip, isGzip } from '../terrain/demCodec';
 import { fromLocal, type GeoPoint } from '../flight/localFrame';
@@ -95,9 +94,6 @@ export interface LandscapeLayer {
   setVisible(on: boolean): void;
   setAerialView(on: boolean): void;
   prepareWays(line: DrapedLine): Promise<void>;
-  loadLocal(centre: DetailCentre, progress: (info: LocalDetailProgress) => void): Promise<void>;
-  setLocalVisible(on: boolean): void;
-  clearLocal(): void;
   dispose(): void;
 }
 
@@ -455,119 +451,6 @@ function solid(mesh: SolidMesh, material: ShaderMaterial): Mesh | null {
   return new Mesh(geometry, material);
 }
 
-const LOCAL_DETAIL_URL = `${LANDSCAPE_URL}osm/local/`;
-const LOCAL_BUILDING_RADIUS = 2_500;
-const LOCAL_BUILDING_LIMIT = 4_000;
-const LOCAL_LANES = 3;
-
-export interface LocalDetailProgress {
-  done: number;
-  loaded: number;
-  total: number;
-  available: number;
-  roads: number;
-  buildings: number;
-}
-
-function localLandscape(frame: TourFrame, ground: GroundAt, scene: Scene, terrain: ShaderMaterial) {
-  const { uniforms } = terrain;
-  let controller: AbortController | null = null;
-  let overlay: { texture: Texture; canvas: HTMLCanvasElement; material: ShaderMaterial; meshes: Mesh[] } | null = null;
-  let visible = false;
-
-  function setVisible(on: boolean): void {
-    visible = on;
-    uniforms.localVisible.value = on && !!overlay;
-    for (const mesh of overlay?.meshes ?? []) mesh.visible = on;
-  }
-
-  function clear(): void {
-    controller?.abort();
-    controller = null;
-    setVisible(false);
-    if (!overlay) return;
-    uniforms.landLocal.value = null;
-    overlay.texture.dispose();
-    overlay.canvas.width = overlay.canvas.height = 0;
-    for (const mesh of overlay.meshes) {
-      mesh.geometry.dispose();
-      scene.remove(mesh);
-    }
-    overlay.material.dispose();
-    overlay = null;
-  }
-
-  async function load(centre: DetailCentre, report: (info: LocalDetailProgress) => void): Promise<void> {
-    clear();
-    const request = new AbortController();
-    controller = request;
-    setVisible(true);
-    const { signal } = request;
-    const response = await fetch(`${LOCAL_DETAIL_URL}manifest.json`, { signal });
-    if (!response.ok) throw new Error('Das Detailpaket ist gerade nicht erreichbar.');
-    const index = parseDetailIndex(await response.json());
-    if (!index) throw new Error('Das Detailpaket ließ sich nicht lesen.');
-    if (signal.aborted) return;
-    const cells = detailCells(frame.center, centre, index.zoom);
-    const available = cells.filter(([x, y]) => index.cells.has(`${x}/${y}`));
-    const progress = { done: 0, loaded: 0, total: cells.length, available: available.length, roads: 0, buildings: 0 };
-    report({ ...progress });
-    if (!available.length) return;
-
-    const radius = LOCAL_DETAIL_RADIUS;
-    const rect = { west: centre.east - radius, east: centre.east + radius, south: centre.north - radius, north: centre.north + radius };
-    const { canvas, ctx, metres, metresY } = canvasFor(rect, 2_048, 3);
-    const image = texture(canvas);
-    const material = solidMaterial();
-    const meshes: Mesh[] = [];
-    overlay = { texture: image, canvas, material, meshes };
-    uniforms.landLocal.value = image;
-    uniforms.localRect.value.set(rect.west, -rect.north, 1 / (2 * radius), 1 / (2 * radius));
-    ctx.setTransform(1 / metres, 0, 0, -1 / metresY, -rect.west / metres, rect.north / metresY);
-    ctx.beginPath();
-    ctx.arc(centre.east, centre.north, radius, 0, 2 * Math.PI);
-    ctx.clip();
-    setVisible(visible);
-
-    let blocks = 0;
-    let drawn = false;
-    for (let cursor = 0; cursor < available.length && !signal.aborted; cursor += LOCAL_LANES) {
-      const wave = available.slice(cursor, cursor + LOCAL_LANES);
-      const parts = await Promise.all(wave.map(([x, y]) =>
-        detailsOfCell(`${LOCAL_DETAIL_URL}${index.zoom}/${x}/${y}.det`, frame.center, signal).catch(() => null)));
-      if (signal.aborted) return;
-      for (const details of parts) {
-        if (!details) continue;
-        progress.loaded += 1;
-        progress.roads += details.roads.length;
-        progress.buildings += details.buildings.length;
-        drawDetails(ctx, details, Math.min(metres, 5));
-        const near = blocks >= LOCAL_BUILDING_LIMIT ? [] : details.buildings.filter(({ ring }) =>
-          Math.hypot(ring[0] - centre.east, ring[1] - centre.north) < LOCAL_BUILDING_RADIUS);
-        const selected = near.slice(0, Math.max(0, LOCAL_BUILDING_LIMIT - blocks));
-        const object = solid(buildingMesh(selected, ground), material);
-        if (object) {
-          blocks += selected.length;
-          meshes.push(object);
-          object.visible = visible;
-          scene.add(object);
-        }
-      }
-      const firstDraw = !drawn && progress.loaded > 0;
-      progress.done += wave.length;
-      // Upload the first detail immediately, then group updates to the 2,048 px texture.
-      if (firstDraw || progress.done % 12 === 0 || progress.done === available.length) {
-        drawn ||= progress.loaded > 0;
-        image.needsUpdate = true;
-        report({ ...progress });
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      }
-    }
-  }
-
-  return { load, clear, setVisible };
-}
-
 /**
  * Draws the landscape layers into the scene: textures on the terrain material, buildings and
  * bridges as meshes. `ground`: height of the drawn ground at east, north.
@@ -584,7 +467,6 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     far.ctx.setTransform(1 / far.metres, 0, 0, -1 / far.metresY, -farRect.west / far.metres, farRect.north / far.metresY);
     drawDetails(far.ctx, data.base, far.metres, true);
   }
-  const local = localLandscape(frame, ground, scene, terrain);
   const uniforms = terrain.uniforms;
   uniforms.landFar.value = texture(far.canvas);
   uniforms.farRect.value.set(farRect.west, -farRect.north, 1 / (farRect.east - farRect.west), 1 / (farRect.north - farRect.south));
@@ -629,7 +511,7 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
   const detailed = meshes.length > 0 || nearMetres > 0 || Boolean(data.base);
   let visible = true;
   let aerialView = false;
-  const wayRequest = new AbortController();
+  const request = new AbortController();
   let wayJob: Promise<void> | null = null;
   let wayLayer: { image: Texture; canvas: HTMLCanvasElement; object: Mesh | null; material: ShaderMaterial } | null = null;
   let wayInfo: LandscapeLayer['wayDetails'] = null;
@@ -642,8 +524,8 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
   async function addWays(line: DrapedLine): Promise<void> {
     const { insideRect, loadMapDetails } = await import('../flight/mapDetails');
     const skip = full ? data.choice.areaRect : null;
-    const result = await loadMapDetails(frame.center, line, skip, wayRequest.signal);
-    if (!result || wayRequest.signal.aborted) return;
+    const result = await loadMapDetails(frame.center, line, skip, request.signal);
+    if (!result || request.signal.aborted) return;
     const { details, points, rect } = result;
     if (!details.roads.length && !details.buildings.length) {
       wayInfo = { roads: 0, buildings: 0, partial: result.partial };
@@ -693,9 +575,7 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     full,
   };
   return {
-    get visible() {
-      return visible;
-    },
+    get visible() { return visible; },
     detailed,
     get wayDetails() { return aerialView ? null : wayInfo; },
     info,
@@ -711,11 +591,8 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
       wayJob ??= addWays(line).catch(() => { wayJob = null; });
       return wayJob;
     },
-    loadLocal: local.load,
-    clearLocal: local.clear,
-    setLocalVisible: local.setVisible,
     dispose() {
-      wayRequest.abort();
+      request.abort();
       if (wayLayer) {
         wayLayer.image.dispose();
         wayLayer.canvas.width = wayLayer.canvas.height = 0;
@@ -726,7 +603,6 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
         wayLayer.material.dispose();
         wayLayer = null;
       }
-      local.clear();
       for (const key of ['landFar', 'landNear'] as const) (uniforms[key].value as Texture).dispose();
       for (const mesh of meshes) {
         mesh.geometry.dispose();

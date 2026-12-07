@@ -1,6 +1,6 @@
 # BergFuchs-Daten
 
-Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. „Luftbild-3D“ ergänzt sie mit Orthophotos und 3D-Kacheln von Geobasis NRW. „Mit Landschaft“ bezieht bei Bedarf weitere OSM-Details aus den vorbereiteten Vektorkacheln von VersaTiles. Warum die Grunddaten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
+Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. „Detailliert“ verwendet in NRW Orthophotos und fotorealistische 3D-Kacheln von Geobasis NRW. „Mit Landschaft“ bezieht bei Bedarf weitere OSM-Details aus den vorbereiteten Vektorkacheln von VersaTiles. Warum die Grunddaten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
 
 ## `regions.json`
 
@@ -167,7 +167,7 @@ Die MIT-Lizenz des Repositorys gilt für den Quellcode, nicht für diese Daten.
 
 ## `landscape/osm/local/` – Detailpilot für den Tourflug
 
-„Mit Landschaft“ lädt passende Zellen dieser Ebene automatisch entlang der Tour. Der Knopf „Details · 10 km“ kann zusätzlich einen festen Umkreis um die aktuelle Stelle laden. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. In der automatischen Landschaft kann VersaTiles Lücken in der vorbereiteten Abdeckung ergänzen.
+„Mit Landschaft“ lädt passende Zellen dieser Ebene automatisch entlang der Tour. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. VersaTiles kann Lücken in der vorbereiteten Abdeckung ergänzen.
 
 Quelle: © OpenStreetMap-Mitwirkende, ODbL 1.0, über [Geofabrik Sachsen](https://download.geofabrik.de/europe/germany/sachsen.html). Der Datenstand steht im Manifest. Die Rohdatei bleibt außerhalb des Repositorys. Der Bau nutzt dieselben Paketabhängigkeiten wie `scripts/build_landscape_de.py`.
 

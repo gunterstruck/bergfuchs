@@ -219,8 +219,8 @@ export class FlightVideo {
     const aerialNote = this.$('.fv-aerial');
     aerialNote.hidden = !this.aerial;
     aerialNote.textContent = this.aerial?.completeCoverage
-      ? 'Das Video übernimmt Luftbild-3D entlang der ganzen Tour.'
-      : 'Das Video verwendet Luftbild-3D, wo NRW-Daten verfügbar sind. Sonst zeigt es die reguläre Landschaft.';
+      ? 'Das Video übernimmt die fotorealistische Detailansicht entlang der Tour.'
+      : 'Das Video zeigt die fotorealistische Detailansicht in Abschnitten mit 3D-Kacheln. Dazwischen zeigt es die reguläre Landschaft.';
     const range = this.shownRange;
     const total = this.photos.photos.length;
     const inside = photosInRange(this.photos.photos, range).length;
@@ -269,7 +269,7 @@ export class FlightVideo {
     try {
       const prepared = aerial ? aerial.ready : this.world.landscape?.visible ? this.world.landscape.prepareWays(this.world.line) : undefined;
       if (prepared) {
-        this.setProgress(0, aerial ? 'Luftbildkacheln für den Film werden vorbereitet …' : 'Wege und Gebäude für den Film werden vorbereitet …');
+        this.setProgress(0, aerial ? '3D-Kacheln für den Film werden vorbereitet …' : 'Wege und Gebäude für den Film werden vorbereitet …');
         await Promise.race([
           prepared,
           new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Cancelled()), { once: true })),
@@ -320,7 +320,7 @@ export class FlightVideo {
       const what = kind === 'Erinnerungsfilm' ? 'Erinnerungsfilm' : 'Tourflug';
       this.showVideo(
         new File([result.blob], kind === 'Erinnerungsfilm' ? FILM_FILE_NAME : VIDEO_FILE_NAME, { type: 'video/mp4' }),
-        `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', Luftbild-3D' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
+        `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', fotorealistische 3D-Ansicht' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
         range !== null,
         photoCount > 0,
         kind === 'Erinnerungsfilm' ? (withName ? 'Name und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)') : null,

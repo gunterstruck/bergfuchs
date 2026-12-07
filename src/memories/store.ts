@@ -15,6 +15,7 @@ export interface Memory {
   photos: { image: Blob; along: number }[];
   transition: PhotoTransition;
   landscape: boolean;
+  detailedLandscape?: boolean;
   choices?: VideoChoices;
   film?: { blob: Blob; name: string };
 }
