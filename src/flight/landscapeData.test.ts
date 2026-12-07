@@ -97,6 +97,7 @@ describe('landscape data', () => {
     expect(served.details.map((d) => d.id)).toContain('base');
     expect(served.details[0].cells.size).toBeGreaterThan(600);
     expect(served.areas.map((a) => a.id)).toContain('partnachklamm');
+    expect(chooseLandscape(served, { lat: 51.4076, lon: 7.0335 }, FRAME)?.area?.features).toBe('osm/baldeneysee.json');
     expect(served.attribution.join(' ')).toMatch(/ESA WorldCover.*CC BY 4\.0/);
     expect(served.attribution.join(' ')).toMatch(/OpenStreetMap.*ODbL/);
     // Göttingen, Berlin, the coast at Kiel and the Zugspitze lie in it.
@@ -291,6 +292,14 @@ describe('landscape data', () => {
     // Nothing but geometry and drawing kinds: no names, ids or times.
     expect(Object.keys(json).sort()).toEqual(['bbox', 'bridges', 'buildings', 'date', 'format', 'origin', 'rail', 'roads', 'scale', 'water', 'waterAreas']);
     expect(JSON.stringify(json)).not.toMatch(/"(name|user|uid|timestamp|id|version)"/);
+  });
+
+  it('decodes mapped footpaths, houses and bridges for the Baldeneysee pilot', () => {
+    const json = JSON.parse(readFileSync('public/data/landscape/osm/baldeneysee.json', 'utf8'));
+    const details = decodeDetails(json, { lat: 51.4076, lon: 7.0335 })!;
+    expect(details.roads.some((road) => road.kind === 3)).toBe(true);
+    expect(details.buildings.length).toBeGreaterThan(3000);
+    expect(details.bridges.length).toBeGreaterThan(10);
   });
 
   it('has a colour for every WorldCover class', () => {

@@ -18,7 +18,7 @@ import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/p
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
-import { COVER_CREDIT, landscapeCredit, type LandscapeLayer, type LocalDetailProgress } from './landscapeLayer';
+import { landscapeCredit, type LandscapeLayer, type LocalDetailProgress } from './landscapeLayer';
 import { canMakeVideo, FlightVideo } from './flightVideo';
 import { drawPhotoFade } from './photoFade';
 import { PhotoPanel } from './photoPanel';
@@ -878,11 +878,11 @@ class TourFlightView implements TourFlightHandle {
           ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Hauptstraßen, Bahn, Brücken und markanten Gebäuden (als Blöcke).`
           : `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Fels und Wasser aus Satellitendaten.`;
     const tourCredit = this.shown?.credit;
-    const shown = on && !photo ? landscapeCredit(layer!, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
+    const shown = layer && (on || photo) ? landscapeCredit(layer, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
     this.root.querySelector('.flight-land-credit')!.innerHTML = photo
       ? ' · <a href="https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5" target="_blank" rel="noreferrer">3D-Mesh © Geobasis NRW</a>' +
         (houses ? ' · <a href="https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle" target="_blank" rel="noreferrer">Gebäude © Geobasis NRW</a>' : '') +
-        ' (dl-de/zero-2-0)' + (layer ? ` · ${COVER_CREDIT.html}` : '')
+        ' (dl-de/zero-2-0)' + (shown.credit ? ` · ${shown.credit}` : '')
       : shown.credit ? ` · ${shown.credit}` : '';
     this.root.querySelector('.flight-tour-credit')!.innerHTML = shown.tour ? ` · ${shown.tour}` : '';
   }

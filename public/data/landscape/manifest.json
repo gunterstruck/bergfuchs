@@ -537,6 +537,18 @@
    ],
    "features": "osm/partnachklamm.json",
    "date": "2026-12-06"
+  },
+  {
+   "id": "baldeneysee",
+   "name": "Baldeneysee und Essen",
+   "bbox": [
+    7.008,
+    51.39,
+    7.056,
+    51.422
+   ],
+   "features": "osm/baldeneysee.json",
+   "date": "2026-12-07"
   }
  ],
  "attribution": [

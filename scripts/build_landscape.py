@@ -7,7 +7,7 @@ WorldCover reader and the tables here. This script adds one area with all detail
 OpenStreetMap (ODbL 1.0): rivers and streams, lakes, roads and paths, railways, bridges and every
 building with a height. Written as `osm/{area}.json` and entered in `manifest.json` (built before by
 build_landscape_de.py). Only geometry and the few tags needed for drawing; no names of mappers, no
-times, no ids. So far one area: the Partnachklamm, the example tour.
+times, no ids. The areas serve the example tours at the Partnachklamm and Baldeneysee.
 
 Input: OSM map data (XML) of the area, e.g. from the OSM API in a few cells (read once):
   https://api.openstreetmap.org/api/0.6/map?bbox=west,south,east,north
