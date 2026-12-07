@@ -174,13 +174,6 @@ void main() {
   vec3 p = position;
   vNormal = normal;
   vTint = tint;
-  #ifdef USE_INSTANCING
-    p = (instanceMatrix * vec4(p, 1.0)).xyz;
-    vNormal = mat3(instanceMatrix) * vNormal;
-  #endif
-  #ifdef USE_INSTANCING_COLOR
-    vTint *= instanceColor;
-  #endif
   vec2 d = p.xz - cameraPosition.xz;
   float d2 = dot(d, d);
   p.y -= d2 * curvature;

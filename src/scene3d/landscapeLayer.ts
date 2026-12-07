@@ -39,7 +39,6 @@ import { fromLocal, type GeoPoint } from '../flight/localFrame';
 import type { TourFrame } from '../flight/tourFrame';
 import { solidMaterial } from './landscape';
 import { bridgeMesh, buildingMesh, type GroundAt, type SolidMesh } from './landscapeMesh';
-import type { VegetationLayer } from './vegetation';
 
 /** How far the far texture reaches beyond the fine part of the grid (m). */
 const FAR_MARGIN = 3_000;
@@ -86,19 +85,15 @@ export interface LandscapeData {
   load: number;
 }
 
-export type LandscapeMode = 'relief' | 'landschaft' | 'details';
-
 export interface LandscapeLayer {
   readonly visible: boolean;
-  readonly mode: LandscapeMode;
   /** Whether there are details (water, ways, buildings) or land cover only. */
   readonly detailed: boolean;
   readonly wayDetails: { roads: number; buildings: number; partial: boolean } | null;
-  readonly vegetation: { trees: number; shrubs: number } | null;
   readonly info: { cells: number; tiles: number; buildings: number; bridges: number; triangles: number; load: number; build: number; near: number; far: number; full: boolean };
-  setMode(mode: LandscapeMode): void;
+  setVisible(on: boolean): void;
   setAerialView(on: boolean): void;
-  prepareDetails(line: DrapedLine): Promise<void>;
+  prepareWays(line: DrapedLine): Promise<void>;
   dispose(): void;
 }
 
@@ -514,43 +509,18 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
   mosaic.canvas.height = 0;
 
   const detailed = meshes.length > 0 || nearMetres > 0 || Boolean(data.base);
-  let mode: LandscapeMode = 'landschaft';
+  let visible = true;
   let aerialView = false;
   const request = new AbortController();
   let wayJob: Promise<void> | null = null;
-  let vegetationJob: Promise<void> | null = null;
-  let vegetation: VegetationLayer | null = null;
   let wayLayer: { image: Texture; canvas: HTMLCanvasElement; object: Mesh | null; material: ShaderMaterial } | null = null;
   let wayInfo: LandscapeLayer['wayDetails'] = null;
   const updateVisibility = () => {
-    const visible = mode !== 'relief';
     uniforms.landMix.value = visible || aerialView ? 1 : 0;
     uniforms.waysVisible.value = visible && !aerialView && !!wayLayer;
     for (const mesh of meshes) mesh.visible = visible && !aerialView;
     if (wayLayer?.object) wayLayer.object.visible = visible && !aerialView;
-    if (vegetation) vegetation.group.visible = mode === 'details' && !aerialView;
   };
-  const coverAt = (east: number, north: number) => {
-    const geo = fromLocal(frame.center, east, north);
-    const point = mercator(geo.lat, geo.lon, zoom);
-    const x = Math.floor(point.x);
-    const y = Math.floor(point.y);
-    const side = TILE / data.choice.step;
-    const column = Math.floor((point.x - x) * side);
-    const row = Math.floor((point.y - y) * side);
-    return data.tiles.get(`${x}/${y}`)?.[row * side + column] ?? 0;
-  };
-  async function addVegetation(line: DrapedLine): Promise<void> {
-    const { buildVegetation } = await import('./vegetation');
-    const next = await buildVegetation(line, coverAt, ground, request.signal);
-    if (request.signal.aborted) {
-      next.dispose();
-      return;
-    }
-    vegetation = next;
-    scene.add(next.group);
-    updateVisibility();
-  }
   async function addWays(line: DrapedLine): Promise<void> {
     const { insideRect, loadMapDetails } = await import('../flight/mapDetails');
     const skip = full ? data.choice.areaRect : null;
@@ -605,34 +575,24 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     full,
   };
   return {
-    get visible() { return mode !== 'relief'; },
-    get mode() { return mode; },
+    get visible() { return visible; },
     detailed,
     get wayDetails() { return aerialView ? null : wayInfo; },
-    get vegetation() { return mode === 'details' && !aerialView ? vegetation : null; },
     info,
-    setMode(next: LandscapeMode) {
-      mode = next;
+    setVisible(on: boolean) {
+      visible = on;
       updateVisibility();
     },
     setAerialView(on: boolean) {
       aerialView = on;
       updateVisibility();
     },
-    prepareDetails(line) {
-      if (mode === 'relief') return Promise.resolve();
+    prepareWays(line) {
       wayJob ??= addWays(line).catch(() => { wayJob = null; });
-      if (mode !== 'details') return wayJob;
-      vegetationJob ??= addVegetation(line).catch((error: unknown) => {
-        vegetationJob = null;
-        if (!request.signal.aborted) throw error;
-      });
-      return Promise.all([wayJob, vegetationJob]).then(() => undefined);
+      return wayJob;
     },
     dispose() {
       request.abort();
-      vegetation?.dispose();
-      vegetation = null;
       if (wayLayer) {
         wayLayer.image.dispose();
         wayLayer.canvas.width = wayLayer.canvas.height = 0;
