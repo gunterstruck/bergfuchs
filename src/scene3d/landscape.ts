@@ -66,11 +66,17 @@ uniform vec3 lightDir;
 uniform sampler2D landFar;
 uniform sampler2D landNear;
 uniform sampler2D landLocal;
+uniform sampler2D landWays;
+uniform sampler2D aerialGround;
 /** Where the textures lie: x and z of the north-west corner, 1 / width, 1 / depth (metres). */
 uniform vec4 farRect;
 uniform vec4 nearRect;
 uniform vec4 localRect;
+uniform vec4 waysRect;
+uniform vec4 aerialRect;
 uniform bool localVisible;
+uniform bool waysVisible;
+uniform bool aerialGroundVisible;
 /** 0: colours by height only; 1: land cover where there is some. */
 uniform float landMix;
 varying vec3 vNormal;
@@ -114,13 +120,26 @@ void main() {
   if (landMix > 0.0) {
     vec4 land = landColour();
     colour = mix(colour, land.rgb, land.a * landMix);
+    if (waysVisible) {
+      vec2 uv = (vPlace - waysRect.xy) * waysRect.zw;
+      vec4 ways = texture2D(landWays, uv);
+      colour = mix(colour, ways.rgb, ways.a * inside(uv, 0.012));
+    }
     if (localVisible) {
       vec2 uv = (vPlace - localRect.xy) * localRect.zw;
       vec4 detail = texture2D(landLocal, uv);
       colour = mix(colour, detail.rgb, detail.a * inside(uv, 0.01));
     }
   }
-  gl_FragColor = vec4(litAndHazy(colour, n, vDistance), 1.0);
+  colour = litAndHazy(colour, n, vDistance);
+  if (aerialGroundVisible) {
+    vec2 uv = (vPlace - aerialRect.xy) * aerialRect.zw;
+    vec4 photo = texture2D(aerialGround, uv);
+    // The photograph already contains shadows. Keep it clear near the flight, with light haze far out.
+    float aerialHaze = 0.25 * smoothstep(4500.0, 25000.0, vDistance);
+    colour = mix(colour, mix(photo.rgb, colour, aerialHaze), photo.a * inside(uv, 0.045));
+  }
+  gl_FragColor = vec4(colour, 1.0);
 }
 `;
 
@@ -141,6 +160,12 @@ export function terrainMaterial(): ShaderMaterial {
       landFar: { value: emptyTexture() },
       landNear: { value: emptyTexture() },
       landLocal: { value: null },
+      landWays: { value: null },
+      waysVisible: { value: false },
+      waysRect: { value: new Vector4(0, 0, 1, 1) },
+      aerialGround: { value: null },
+      aerialGroundVisible: { value: false },
+      aerialRect: { value: new Vector4(0, 0, 1, 1) },
       localRect: { value: new Vector4(0, 0, 1, 1) },
       localVisible: { value: false },
       farRect: { value: new Vector4(0, 0, 1, 1) },

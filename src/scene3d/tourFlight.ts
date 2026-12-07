@@ -128,7 +128,9 @@ interface Transition {
 interface PhotoMeshSession {
   request: AbortController;
   group: Group;
+  groundCoverage: boolean | null;
   data?: NrwMesh;
+  ready?: Promise<void>;
 }
 
 class TourFlightView implements TourFlightHandle {
@@ -312,6 +314,7 @@ class TourFlightView implements TourFlightHandle {
       this.showLandscape();
       // The flight along the tour and the labels of start and finish.
       this.line = world.line;
+      if (world.landscape?.visible) this.prepareWays();
       this.plannedAspect = this.aspect();
       this.plan = planFlight(world.line, this.ground, this.plannedAspect);
       if (this.memory) {
@@ -738,8 +741,11 @@ class TourFlightView implements TourFlightHandle {
     const world = this.world;
     world.landscape?.setLocalVisible(false);
     const aerial = mesh?.data ? {
-      completeCoverage: mesh.data.completeCoverage,
+      completeCoverage: mesh.groundCoverage === true,
+      orthophoto: mesh.groundCoverage !== null,
+      mesh: mesh.data.hasMesh,
       buildings: mesh.data.hasBuildings,
+      ready: mesh.ready,
       prepare: mesh.data.prepare,
     } : undefined;
     this.videoSheet = new FlightVideo(
@@ -825,6 +831,7 @@ class TourFlightView implements TourFlightHandle {
 
   private showStats(): void {
     const renderer = this.renderer;
+    const ways = this.world?.landscape?.wayDetails;
     const fps = this.frameTimes.length > 1 ? Math.round(((this.frameTimes.length - 1) * 1_000) / (this.frameTimes.at(-1)! - this.frameTimes[0])) : 0;
     const number = (value: number) => Math.round(value).toLocaleString('de-DE');
     const size = renderer ? `${this.canvas.width} × ${this.canvas.height} px` : '–';
@@ -836,7 +843,8 @@ class TourFlightView implements TourFlightHandle {
       `Laden ${(this.info.load / 1_000).toFixed(1)} s (${this.info.tiles} Kacheln) · Netz und Flug ${(this.info.build / 1_000).toFixed(1)} s`,
       flight,
       landscapeStats(this.world?.landscape ?? null, number),
-      this.photoMesh?.data ? `Luftbild-3D · ${number(this.photoMesh.data.buildings)} amtliche 3D-Gebäudemodelle · ${this.photoMesh.data.loaded}/${this.photoMesh.data.expected} Luftbildkacheln` : '',
+      this.photoMesh?.data ? `Luftbild-3D · ${number(this.photoMesh.data.buildings)} amtliche 3D-Gebäudemodelle · ${this.photoMesh.data.loaded}/${this.photoMesh.data.expected} 3D-Kacheln` : '',
+      ways ? `Kartendetails · ${number(ways.roads)} Wege und Ortsstraßen · ${number(ways.buildings)} Häuser als Blöcke` : '',
       this.localProgress ? `Details · 10 km: ${this.localProgress.loaded}/${this.localProgress.available} Kacheln · ${number(this.localProgress.roads)} Wege · ${number(this.localProgress.buildings)} Gebäudegrundrisse` : '',
       String(gpu),
     ].filter(Boolean).join('\n');
@@ -846,7 +854,7 @@ class TourFlightView implements TourFlightHandle {
   private showLandscape(): void {
     const layer = this.world?.landscape ?? null;
     const on = Boolean(layer?.visible);
-    const photo = Boolean(this.photoMesh?.group.children.length);
+    const photo = Boolean(this.photoMesh && (this.photoMesh.groundCoverage !== null || this.photoMesh.group.children.length));
     const houses = Boolean(this.photoMesh?.data?.hasBuildings);
     this.root.querySelector('.flight-land-off')!.setAttribute('aria-pressed', String(!on && !photo));
     this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on && !photo));
@@ -856,7 +864,7 @@ class TourFlightView implements TourFlightHandle {
       ? houses ? 'NRW-Luftbild mit amtlichen 3D-Gebäuden.' : 'NRW-Luftbild entlang der Tour.'
       : !on
       ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
-      : layer!.info.full
+      : layer!.info.full || layer!.wayDetails
         ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Wegen und Häusern (als Blöcke).`
         : layer!.detailed
           ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Hauptstraßen, Bahn, Brücken und markanten Gebäuden (als Blöcke).`
@@ -864,7 +872,8 @@ class TourFlightView implements TourFlightHandle {
     const tourCredit = this.shown?.credit;
     const shown = layer && (on || photo) ? landscapeCredit(layer, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
     this.root.querySelector('.flight-land-credit')!.innerHTML = photo
-      ? ' · <a href="https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5" target="_blank" rel="noreferrer">3D-Mesh © Geobasis NRW</a>' +
+      ? (this.photoMesh?.groundCoverage !== null ? ' · <a href="https://www.wmts.nrw.de/geobasis/wmts_nw_dop/1.0.0/WMTSCapabilities.xml" target="_blank" rel="noreferrer">Luftbilder © Geobasis NRW</a>' : '') +
+        (this.photoMesh?.data?.hasMesh || this.photoMesh?.group.children.length ? ' · <a href="https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5" target="_blank" rel="noreferrer">3D-Mesh © Geobasis NRW</a>' : '') +
         (houses ? ' · <a href="https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle" target="_blank" rel="noreferrer">Gebäude © Geobasis NRW</a>' : '') +
         ' (dl-de/zero-2-0)' + (shown.credit ? ` · ${shown.credit}` : '')
       : shown.credit ? ` · ${shown.credit}` : '';
@@ -874,12 +883,23 @@ class TourFlightView implements TourFlightHandle {
   private setLandscape(on: boolean): void {
     this.stopPhotoMesh();
     const layer = this.world?.landscape;
+    if (on && layer) this.prepareWays();
     if (!layer || layer.visible === on) return;
     layer.setVisible(on);
     layer.setLocalVisible(on && this.localActive && !this.videoSheet);
     storeLandscapeChoice(on);
     this.showLandscape();
     this.requestRender();
+  }
+
+  private prepareWays(): void {
+    const world = this.world;
+    if (!world?.landscape) return;
+    void world.landscape.prepareWays(world.line).then(() => {
+      if (this.closed) return;
+      this.showLandscape();
+      this.requestRender();
+    });
   }
 
   private stopPhotoMesh(): void {
@@ -917,18 +937,26 @@ class TourFlightView implements TourFlightHandle {
       world.landscape?.clearLocal();
       this.localButton.setAttribute('aria-pressed', 'false');
     }
-    const mesh: PhotoMeshSession = { request: new AbortController(), group: new Group() };
+    const mesh: PhotoMeshSession = { request: new AbortController(), group: new Group(), groundCoverage: null };
     this.photoMesh = mesh;
     mesh.group.renderOrder = -1;
     world.scene.add(mesh.group);
     this.meshButton.setAttribute('aria-pressed', 'true');
     this.videoButton.disabled = true;
-    this.showLocalStatus('Luftbild und Gebäudedaten entlang der Tour werden gesucht …');
+    this.showLocalStatus('Luftbilder und 3D-Daten werden geladen …');
     const current = () => this.photoMesh === mesh && !this.closed;
     try {
       const { fetchNrwMesh } = await import('./nrwMesh');
       if (!current()) return;
-      const result = await fetchNrwMesh(world.frame.center, world.line, this.along, mesh.request.signal, (tile) => {
+      const { signal } = mesh.request;
+      const ground = world.loadPhotoGround(signal).catch(() => null).then((coverage) => {
+        if (!current() || coverage === null) return;
+        mesh.groundCoverage = coverage;
+        world.setPhotoSurface(true);
+        this.showLandscape();
+        this.requestRender();
+      });
+      const detail = fetchNrwMesh(world.frame.center, world.line, this.along, signal, (tile) => {
         if (!mesh.group.children.length) {
           world.setPhotoSurface(true);
         }
@@ -936,26 +964,30 @@ class TourFlightView implements TourFlightHandle {
         this.showLandscape();
         this.requestRender();
       }, () => this.requestRender());
+      const [, result] = await Promise.all([ground, detail]);
       if (!current()) {
         result.dispose();
         return;
       }
       mesh.data = result;
-      this.videoButton.disabled = false;
+      if (mesh.groundCoverage === null && !result.hasMesh) throw new Error('Für diese Tour sind gerade keine NRW-Luftbilder verfügbar.');
       this.showLandscape();
       const missing = [
-        !result.completeCoverage || result.aerialFailure || result.loaded < result.expected ? 'Wo Luftbildkacheln fehlen, zeigt BergFuchs die reguläre Landschaft.' : '',
+        mesh.groundCoverage !== true ? 'Wo Luftbilder fehlen, zeigt BergFuchs die reguläre Landschaft.' : '',
+        result.aerialFailure && mesh.groundCoverage !== null ? 'Manche 3D-Kacheln fehlen. Dort bleibt das Luftbild sichtbar.' : '',
         result.buildingFailure ? 'Ein Teil der 3D-Gebäudedaten ist derzeit nicht verfügbar.' : '',
       ].filter(Boolean);
       this.showLocalStatus(missing.join(' '));
       this.requestRender();
-      await result.preload(({ done, total, failed }) => {
+      mesh.ready = result.preload(({ done, total, failed }) => {
         if (!current()) return;
         const status = done < total
           ? `Luftbild-Details werden vorbereitet · ${done} / ${total} Dateien`
           : failed > 0 ? 'Einige Detailkacheln werden bei Bedarf erneut geladen.' : '';
         this.showLocalStatus([...missing, status].filter(Boolean).join(' '));
       });
+      this.videoButton.disabled = false;
+      await mesh.ready;
     } catch (error) {
       if (current()) {
         this.stopPhotoMesh();

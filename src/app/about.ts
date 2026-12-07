@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.41';
+export const APP_VERSION = 'Prototyp 0.42';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -96,8 +96,8 @@ export const ABOUT_MARKUP = `
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Der Schieber springt an jede Stelle der Tour. Während des Flugs zeigt ein Tipp auf die Landschaft oder „Steuerung“ die übrigen Bedienelemente. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Weitere Orte und Tourflug“ eine Beispieltour bei Garmisch, berechnet aus Wegen von OpenStreetMap.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Luftbilder gibt es darin nicht; die Farben folgen Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
-          'In ganz Deutschland zeigt „Mit Landschaft“ oben rechts Wald, Wiesen, Äcker, Fels, Gewässer, Hauptstraßen, Bahnstrecken, Brücken und markante Gebäude wie Kirchen, Burgen, Türme und Hütten (als einfache Blöcke); rund um die Partnachklamm und den Baldeneysee kommen die kleineren kartierten Wege und Häuser dazu. Die Landbedeckung stammt aus Satellitendaten der ESA (WorldCover, 10 m), alles andere aus OpenStreetMap. Beides kommt vom BergFuchs-Server und wird erst beim Öffnen geladen, nur für die Gegend der Tour, in Stücken von etwa 25 × 25 km. Die Wahl gilt auch für das Video und bleibt gespeichert. Außerhalb Deutschlands und seiner Ränder bleibt es beim Relief.',
-          'Für deine GPX-Tour in Nordrhein-Westfalen tippst du auf „Luftbild-3D“. BergFuchs lädt Luftbildkacheln entlang der Strecke und bereitet Detailkacheln und amtliche 3D-Gebäude vor. Beim Fliegen oder Springen mit dem Tourregler erscheinen die Details der jeweiligen Umgebung. „Tourflug Baldeneysee“ zeigt die Ansicht mit einer Beispieltour.',
+          '„Mit Landschaft“ zeigt Landbedeckung aus ESA WorldCover sowie Gewässer, Hauptstraßen, Bahnstrecken und Brücken aus OpenStreetMap. Kleinere Wege, Ortsstraßen und Häuser kommen entlang der Tour aus basemap.de. Rund um die Partnachklamm und den Baldeneysee verwendet BergFuchs dafür die lokalen OpenStreetMap-Pakete. Die Ansicht gilt auch für das Video.',
+          'Für deine GPX-Tour in Nordrhein-Westfalen tippst du auf „Luftbild-3D“. Amtliche Luftbilder bilden eine zusammenhängende Umgebung auf dem Gelände. Beim Fliegen oder Springen mit dem Tourregler ergänzen feinere 3D-Kacheln und amtliche 3D-Gebäude die Umgebung. Vor dem Filmexport bereitet BergFuchs die verfügbaren Kacheln vor. „Tourflug Baldeneysee“ zeigt die Ansicht mit einer Beispieltour.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten, mit Landschaft deren Quellen und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Fotos im Tourflug',
@@ -118,7 +118,7 @@ export const ABOUT_MARKUP = `
         <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
-          'Kamerabild, Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen stückweise vom eigenen Server. Beim Öffnen von „Luftbild-3D“ kommen Luftbild- und Gebäudekacheln von Geobasis NRW. Die Server sehen deine IP-Adresse und welche Kacheln du abrufst. Die Tour selbst bleibt auf deinem Gerät.',
+          'Kamerabild, Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf Kartenkacheln von basemap.de. „Luftbild-3D“ lädt Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter sehen deine IP-Adresse und welche Kacheln du abrufst. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
           'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',

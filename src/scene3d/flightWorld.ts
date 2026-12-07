@@ -71,6 +71,7 @@ export interface FlightWorld {
    * and finish markers and the photo markers there are hidden. Null shows everything again.
    */
   setRange(range: LineRange | null): void;
+  loadPhotoGround(signal: AbortSignal): Promise<boolean | null>;
   setPhotoSurface(on: boolean): void;
   dispose(): void;
 }
@@ -136,6 +137,13 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     build: timings.build + (performance.now() - t1),
     linePoints: line.along.length,
   };
+  let photoGround: Awaited<ReturnType<typeof import('./nrwOrthophoto')['loadNrwOrthophoto']>> = null;
+  function clearPhotoGround(): void {
+    material.uniforms.aerialGroundVisible.value = false;
+    material.uniforms.aerialGround.value = null;
+    photoGround?.dispose();
+    photoGround = null;
+  }
 
   return {
     scene,
@@ -174,7 +182,23 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
       ends.points.visible = range === null;
       photos.setRange(range);
     },
+    async loadPhotoGround(signal) {
+      const { loadNrwOrthophoto } = await import('./nrwOrthophoto');
+      const photo = await loadNrwOrthophoto(frame, line, signal);
+      if (signal.aborted || !photo) {
+        photo?.dispose();
+        return null;
+      }
+      clearPhotoGround();
+      photoGround = photo;
+      const { rect } = photo;
+      material.uniforms.aerialGround.value = photo.image;
+      material.uniforms.aerialRect.value.set(rect.west, -rect.north, 1 / (rect.east - rect.west), 1 / (rect.north - rect.south));
+      material.uniforms.aerialGroundVisible.value = true;
+      return photo.complete;
+    },
     setPhotoSurface(on) {
+      if (!on) clearPhotoGround();
       // The textured surface replaces the coarser ground wherever its triangles are visible.
       material.stencilWrite = on;
       material.stencilWriteMask = 0;
@@ -186,6 +210,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
       ends.points.material.depthTest = !on;
     },
     dispose() {
+      clearPhotoGround();
       photos.dispose();
       landscape?.dispose();
       const materials = new Set<Material>();

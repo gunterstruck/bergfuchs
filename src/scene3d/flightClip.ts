@@ -329,9 +329,10 @@ export class FlightClip {
 }
 
 /** The usual lines of sources for a tour flight video, with those of the landscape layers when they show. */
-export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null, kind: 'Tourflug' | 'Erinnerungsfilm' = 'Tourflug', aerial?: { buildings: boolean }): string[] {
+export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null, kind: 'Tourflug' | 'Erinnerungsfilm' = 'Tourflug', aerial?: { orthophoto: boolean; mesh: boolean; buildings: boolean }): string[] {
   const shown = landscape && (landscape.visible || aerial) ? landscapeCredit(landscape, 'text', tourCredit) : { credit: undefined, tour: tourCredit };
-  const source = aerial ? `Luftbild-Mesh${aerial.buildings ? ' und 3D-Gebäude' : ''}: © Geobasis NRW (dl-de/zero-2-0)` : null;
+  const parts = aerial ? [aerial.orthophoto && 'Luftbilder', aerial.mesh && '3D-Mesh', aerial.buildings && '3D-Gebäude'].filter(Boolean) : [];
+  const source = parts.length ? `${parts.join(', ')}: © Geobasis NRW (dl-de/zero-2-0)` : null;
   return [music, [HEIGHTS_CREDIT_TEXT, shown.credit, shown.tour].filter(Boolean).join(' · '), source, `${kind} mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html`].filter(
     (line): line is string => Boolean(line),
   );
