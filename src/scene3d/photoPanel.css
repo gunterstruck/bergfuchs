@@ -38,8 +38,9 @@
 .fp-list li.fp-check { margin-left: -8px; padding-left: 5px; border-left: 3px solid #f59e0b; }
 .fp-thumb { grid-row: span 2; align-self: start; width: 48px; height: 48px; border-radius: 8px; background: #1f3a35; }
 .fp-where { min-width: 0; font-size: .88rem; font-weight: 800; }
-/* How the place was found: under name and buttons, the reason in full. */
-.flight-photos .fp-certainty { grid-column: 2 / -1; font-size: .74rem; line-height: 1.35; color: #c3d8d2; }
+/* The metadata from the file and the result of comparing it with the tour. */
+.fp-certainty, .fp-metadata { grid-column: 2 / -1; font-size: .74rem; line-height: 1.35; color: #c3d8d2; }
+.fp-metadata span { display: block; }
 .fp-certainty[data-certainty="sicher"] { color: #83f1df; }
 .fp-certainty[data-certainty="unsicher"], .fp-certainty[data-certainty="keine"] { color: #fde68a; }
 .flight-photos .fp-result { padding: 7px 10px; border-radius: 10px; background: #12352f; font-size: .8rem; }

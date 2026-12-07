@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { photosInRange } from './flightClip';
-import { fitSize, looksLikeHeic, MAX_PHOTOS, PHOTO_MAX_EDGE, type FlightPhoto } from './photos';
+import { fitSize, MAX_PHOTOS, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
 
 describe('photos', () => {
   it('scales a copy down to 1600 px on the longer side, never up', () => {
@@ -11,10 +11,9 @@ describe('photos', () => {
     expect(fitSize(10_000, 10)).toEqual({ width: 1600, height: 2 });
   });
 
-  it('knows HEIC photos by type or name', () => {
-    expect(looksLikeHeic({ name: 'IMG_0001.HEIC', type: '' })).toBe(true);
-    expect(looksLikeHeic({ name: 'bild', type: 'image/heif' })).toBe(true);
-    expect(looksLikeHeic({ name: 'IMG_0001.jpg', type: 'image/jpeg' })).toBe(false);
+  it('rejects a PNG even when it is offered as JPEG', async () => {
+    const png = new File([Uint8Array.of(0x89, 0x50, 0x4e, 0x47)], 'IMG_0001.jpg', { type: 'image/jpeg' });
+    await expect(readPhoto(png)).rejects.toThrow('„IMG_0001.jpg“ ist kein JPEG');
   });
 
   it('allows a few photos for a first try', () => {
@@ -32,10 +31,10 @@ describe('photos', () => {
 describe('placing summary', () => {
   it('says in one sentence what the photos found', async () => {
     const { placingSummary } = await import('./photoPanel');
-    expect(placingSummary([{ certainty: 'sicher' }, { certainty: 'sicher' }, { certainty: 'unsicher' }])).toBe('Nach Aufnahmezeit und Ort eingeordnet: 2 sicher, 1 bitte prüfen.');
-    expect(placingSummary([{ certainty: 'unsicher' }, { certainty: 'keine' }])).toBe('Nach Aufnahmezeit und Ort eingeordnet: 1 bitte prüfen, 1 nicht zugeordnet.');
-    expect(placingSummary([{ certainty: 'keine' }])).toBe('Zeit und Ort des Fotos helfen hier nicht: bitte mit „Hierher“ setzen.');
-    expect(placingSummary([{ certainty: 'keine' }, { certainty: 'keine' }])).toBe('Zeit und Ort der Fotos helfen hier nicht: bitte mit „Hierher“ setzen.');
+    expect(placingSummary([{ certainty: 'sicher' }, { certainty: 'sicher' }, { certainty: 'unsicher' }])).toBe('Automatische Zuordnung: 2 sicher, 1 bitte prüfen.');
+    expect(placingSummary([{ certainty: 'unsicher' }, { certainty: 'keine' }])).toBe('Automatische Zuordnung: 1 bitte prüfen, 1 nicht zugeordnet.');
+    expect(placingSummary([{ certainty: 'keine' }])).toBe('Bitte mit „Hierher“ an die passende Stelle setzen.');
+    expect(placingSummary([{ certainty: 'keine' }, { certainty: 'keine' }])).toBe('Bitte mit „Hierher“ an die passende Stelle setzen.');
     expect(placingSummary([])).toBe('');
   });
 });

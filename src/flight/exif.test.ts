@@ -89,6 +89,12 @@ describe('EXIF reader', () => {
     expect(readExif(jpegWithExif({}, empty))!.lat).toBeNull();
   });
 
+  it('rejects a position with an invalid direction', () => {
+    const fields = readExif(jpegWithExif(PHONE.exif, { ...PHONE.gps, 0x0001: ascii('E') }))!;
+    expect(fields.lat).toBeNull();
+    expect(fields.lon).toBeNull();
+  });
+
   it('returns null for other files and never reads past the bytes', () => {
     expect(readExif(Uint8Array.from([0x89, 0x50, 0x4e, 0x47]))).toBeNull();
     expect(readExif(Uint8Array.from([0xff, 0xd8, 0xff, 0xda, 0, 2]))).toBeNull();
@@ -126,6 +132,8 @@ describe('time of a photo', () => {
     expect(photoTime(fields({}))).toBeNull();
     expect(cameraTime('0000:00:00 00:00:00')).toBeNull();
     expect(cameraTime('    :  :     :  :  ')).toBeNull();
+    expect(cameraTime('2026:02:29 10:15:07')).toBeNull();
+    expect(photoTime(fields({ gpsDate: '2026:04:31', gpsTime: [9, 0, 0] }))).toBeNull();
     expect(photoTime(fields({ gpsDate: '2026:01:17', gpsTime: [9, 0, 0] }))).toEqual({ time: Date.UTC(2026, 0, 17, 9), source: 'gps' });
   });
 });

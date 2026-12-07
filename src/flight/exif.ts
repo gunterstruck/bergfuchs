@@ -121,11 +121,12 @@ class Tiff {
 }
 
 /** Degrees from degrees, minutes, seconds and N/S/E/W; null if they make no position. */
-function degrees(parts: number[] | null, ref: string | null, negative: string, max: number): number | null {
-  if (!parts || !ref) return null;
+function degrees(parts: number[] | null, ref: string | null, positive: string, negative: string, max: number): number | null {
+  const direction = ref?.toUpperCase();
+  if (!parts || (direction !== positive && direction !== negative)) return null;
   const [d, m, s] = parts;
   if (m >= 60 || s >= 60) return null;
-  const value = (d + m / 60 + s / 3_600) * (ref.toUpperCase().startsWith(negative) ? -1 : 1);
+  const value = (d + m / 60 + s / 3_600) * (direction === negative ? -1 : 1);
   return Number.isFinite(value) && Math.abs(value) <= max ? value : null;
 }
 
@@ -143,8 +144,8 @@ function readTiff(bytes: Uint8Array, base: number, end: number): ExifFields | nu
   const original = tiff.ascii(exif.get(TAG_DATE_ORIGINAL));
   const dateTime = original ?? tiff.ascii(exif.get(TAG_DATE_DIGITIZED));
   const offset = original ? tiff.ascii(exif.get(TAG_OFFSET_ORIGINAL)) : tiff.ascii(exif.get(TAG_OFFSET_DIGITIZED));
-  let lat = degrees(tiff.rationals(gps.get(GPS_LAT), 3), tiff.ascii(gps.get(GPS_LAT_REF)), 'S', 90);
-  let lon = degrees(tiff.rationals(gps.get(GPS_LON), 3), tiff.ascii(gps.get(GPS_LON_REF)), 'W', 180);
+  let lat = degrees(tiff.rationals(gps.get(GPS_LAT), 3), tiff.ascii(gps.get(GPS_LAT_REF)), 'N', 'S', 90);
+  let lon = degrees(tiff.rationals(gps.get(GPS_LON), 3), tiff.ascii(gps.get(GPS_LON_REF)), 'E', 'W', 180);
   // Some cameras write 0° 0° when they had no fix.
   if (lat === null || lon === null || (lat === 0 && lon === 0)) lat = lon = null;
   const time = tiff.rationals(gps.get(GPS_TIME), 3);
@@ -225,20 +226,30 @@ export function zoneOffsetMinutes(utc: number, zone = TOUR_ZONE): number | null 
   }
 }
 
+/** Midnight UTC, rejecting dates that Date.UTC would roll over to a different day. */
+function utcDay(year: number, month: number, day: number): number | null {
+  if (year < 2001 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const start = Date.UTC(year, month - 1, day);
+  return new Date(start).getUTCDate() === day ? start : null;
+}
+
 /** The camera's local time as if it were UTC (ms); null if it is no time. */
 export function cameraTime(text: string | null): number | null {
   const match = /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(text ?? '');
   if (!match) return null;
   const [y, mo, d, h, mi, s] = match.slice(1).map(Number);
-  if (y < 2001 || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 60) return null;
-  return Date.UTC(y, mo - 1, d, h, mi, s);
+  const day = utcDay(y, mo, d);
+  if (day === null || h > 23 || mi > 59 || s > 60) return null;
+  return day + (h * 3_600 + mi * 60 + s) * 1_000;
 }
 
 /** Minutes of an offset like "+01:00" or "-0230"; null otherwise. */
 function offsetMinutes(text: string | null): number | null {
   const match = /^([+-])(\d{2}):?(\d{2})$/.exec(text ?? '');
   if (!match) return null;
-  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  const part = Number(match[3]);
+  if (part > 59) return null;
+  const minutes = Number(match[2]) * 60 + part;
   return minutes <= 14 * 60 ? (match[1] === '-' ? -minutes : minutes) : null;
 }
 
@@ -246,10 +257,10 @@ function offsetMinutes(text: string | null): number | null {
 function gpsClock(fields: ExifFields): number | null {
   const date = /^(\d{4})[:-](\d{2})[:-](\d{2})$/.exec(fields.gpsDate ?? '');
   if (!date || !fields.gpsTime) return null;
+  const day = utcDay(Number(date[1]), Number(date[2]), Number(date[3]));
   const [h, m, s] = fields.gpsTime;
-  if (h >= 24 || m >= 60 || s >= 61) return null;
-  const time = Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3]), 0, 0, 0) + Math.round((h * 3_600 + m * 60 + s) * 1_000);
-  return time >= Date.UTC(2001, 0, 1) ? time : null;
+  if (day === null || h >= 24 || m >= 60 || s >= 61) return null;
+  return day + Math.round((h * 3_600 + m * 60 + s) * 1_000);
 }
 
 /** The GPS clock may lag the shutter by this much (the last fix), and still tell the zone. */

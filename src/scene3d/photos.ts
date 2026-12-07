@@ -1,8 +1,8 @@
 /**
  * Photos in the tour flight (phase 3): read on the device, drawn as a smaller copy into a canvas,
  * and placed at a point of the tour. Only the pixels of the copy are shown; the original file is
- * read, never changed. Its time and place (EXIF, since 0.30) are read only to find its point on the
- * tour, kept in memory and go nowhere: the copy, a picture or a video carry none of it. Only the smaller copy and its position are saved when explicitly added to a memory.
+ * read, never changed. Its time and place (EXIF) are checked against the tour and shown in the
+ * photo panel. Only the smaller copy and its tour position are saved when added to a memory.
  */
 import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
 import type { PhotoClues, PlaceCertainty } from '../flight/photoPlace';
@@ -19,40 +19,22 @@ export interface FlightPhoto {
   canvas: HTMLCanvasElement;
   /** Metres into the tour where the photo was taken. */
   along: number;
-  /** When it was taken (ms, UTC), if the photo says; shown in the photo panel. */
-  taken?: number | null;
+  /** Original metadata when imported in this session. Restored photos carry only pixels. */
+  clues?: PhotoClues;
   /** How the place was found: from the photo (with how sure), or set by hand with "Hierher". */
   place?: { certainty: PlaceCertainty | 'hand'; reason: string };
 }
 
 export interface ReadPhoto {
   canvas: HTMLCanvasElement;
-  /** What the photo says about when and where it was taken (only for placing it). */
+  /** What the photo says about when and where it was taken. */
   clues: PhotoClues;
-}
-
-const NO_CLUES: PhotoClues = { time: null, position: null };
-
-/** Time and place from the EXIF block of a JPEG; nothing for other files or if it does not read. */
-export async function readClues(file: Blob): Promise<PhotoClues> {
-  try {
-    const fields = readExif(new Uint8Array(await file.slice(0, EXIF_BYTES).arrayBuffer()));
-    if (!fields) return NO_CLUES;
-    return { time: photoTime(fields), position: fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null };
-  } catch {
-    return NO_CLUES;
-  }
 }
 
 /** Size of the copy: the photo scaled down (never up) so its longer side is at most `max`. */
 export function fitSize(width: number, height: number, max = PHOTO_MAX_EDGE): { width: number; height: number } {
   const scale = Math.min(1, max / Math.max(width, height, 1));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
-}
-
-/** True for files the way HEIC or HEIF photos (iPhone) are named or typed. */
-export function looksLikeHeic(file: { name: string; type: string }): boolean {
-  return /image\/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
 }
 
 export class PhotoError extends Error {}
@@ -70,8 +52,17 @@ async function decode(file: Blob): Promise<ImageBitmap> {
 
 /** Reads a photo, draws the copy and reads its time and place. Throws a PhotoError with a sentence for the user. */
 export async function readPhoto(file: File): Promise<ReadPhoto> {
+  const header = new Uint8Array(await file.slice(0, EXIF_BYTES).arrayBuffer());
+  if (header[0] !== 0xff || header[1] !== 0xd8 || header[2] !== 0xff) {
+    throw new PhotoError(`„${file.name}“ ist kein JPEG. Bitte eine JPG- oder JPEG-Datei auswählen.`);
+  }
+  const fields = readExif(header);
+  const clues = {
+    time: fields ? photoTime(fields) : null,
+    position: fields && fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null,
+  };
   const canvas = await drawCopy(file);
-  return { canvas, clues: await readClues(file) };
+  return { canvas, clues };
 }
 
 async function drawCopy(file: File): Promise<HTMLCanvasElement> {
@@ -79,11 +70,7 @@ async function drawCopy(file: File): Promise<HTMLCanvasElement> {
   try {
     bitmap = await decode(file);
   } catch {
-    throw new PhotoError(
-      looksLikeHeic(file)
-        ? `„${file.name}“: Dieses Format (HEIC) kann der Browser nicht öffnen – bitte als JPEG exportieren.`
-        : `„${file.name}“ ließ sich nicht als Bild öffnen.`,
-    );
+    throw new PhotoError(`„${file.name}“ ließ sich nicht als Bild öffnen.`);
   }
   try {
     const size = fitSize(bitmap.width, bitmap.height);

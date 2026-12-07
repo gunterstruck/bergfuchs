@@ -30,7 +30,8 @@ export interface PhotoPanelHost {
 
 const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = (time: number) => new Date(time).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-const dayAndClock = (time: number) => new Date(time).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const dayAndClock = (time: number) => new Date(time).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+const coordinate = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 });
 
 /** The words before the reason, per certainty. */
 const CERTAINTY_LABEL = { sicher: 'sicher', unsicher: 'bitte prüfen', keine: 'nicht zugeordnet', hand: 'von Hand gesetzt' } as const;
@@ -43,12 +44,10 @@ export function placingSummary(places: readonly Pick<PhotoPlace, 'certainty'>[])
   const none = count('keine');
   if (!places.length) return '';
   if (none === places.length) {
-    return places.length === 1
-      ? 'Zeit und Ort des Fotos helfen hier nicht: bitte mit „Hierher“ setzen.'
-      : 'Zeit und Ort der Fotos helfen hier nicht: bitte mit „Hierher“ setzen.';
+    return 'Bitte mit „Hierher“ an die passende Stelle setzen.';
   }
   const parts = [sure ? `${sure} sicher` : '', unsure ? `${unsure} bitte prüfen` : '', none ? `${none} nicht zugeordnet` : ''].filter(Boolean);
-  return `Nach Aufnahmezeit und Ort eingeordnet: ${parts.join(', ')}.`;
+  return `Automatische Zuordnung: ${parts.join(', ')}.`;
 }
 
 const MARKUP = `
@@ -56,17 +55,17 @@ const MARKUP = `
     <h2>Fotos im Tourflug</h2>
     <button type="button" class="fp-x" aria-label="Fotos schließen" title="Schließen">✕</button>
   </div>
-  <p class="fp-small">Bis zu ${MAX_PHOTOS} Fotos. Die Originale bleiben unverändert. Mit „Erinnerung speichern“ behältst du die Foto-Kopien und ihre Stellen auf diesem Gerät.</p>
+  <p class="fp-small">Bis zu ${MAX_PHOTOS} JPG- oder JPEG-Fotos. Mit „Erinnerung speichern“ behältst du die Fotokopien und ihre Stellen auf diesem Gerät.</p>
   <p class="fp-small fp-auto"></p>
+  <div class="fp-actions">
+    <label class="fp-pick">📷 JPG-Fotos auswählen<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" multiple /></label>
+    <button type="button" class="fp-watch fp-primary" disabled>▶ Mit Fotos ansehen</button>
+  </div>
+  <p class="fp-error" role="alert" hidden></p>
+  <p class="fp-small fp-busy" role="status" hidden></p>
   <p class="fp-result" role="status" hidden></p>
   <ol class="fp-list"></ol>
   <p class="fp-small fp-how" hidden>Korrigieren: Schieber unten an die Stelle ziehen, an der das Foto entstand, dann beim Foto „Hierher“. <span class="fp-now"></span></p>
-  <p class="fp-error" role="alert" hidden></p>
-  <p class="fp-small fp-busy" role="status" hidden></p>
-  <div class="fp-actions">
-    <label class="fp-pick">📷 Fotos auswählen<input type="file" class="fp-input" accept="image/*" multiple /></label>
-    <button type="button" class="fp-watch fp-primary" disabled>▶ Mit Fotos ansehen</button>
-  </div>
   <fieldset class="fp-transition">
     <legend>Übergang zum Foto (zum Vergleichen)</legend>
     <label><input type="radio" name="fp-transition" value="fly" /> Ins Bild fliegen</label>
@@ -87,8 +86,8 @@ export class PhotoPanel {
     this.root.setAttribute('aria-label', 'Fotos im Tourflug');
     this.root.innerHTML = MARKUP;
     this.$('.fp-auto').textContent = host.hasTimes()
-      ? 'Fotos ordnen sich nach Aufnahmezeit und Ort selbst ein.'
-      : 'Diese Tour hat keine Zeiten (eine geplante Route, oder vor Version 0.30 geladen): Nur Fotos mit Ortsangabe ordnen sich selbst ein.';
+      ? 'BergFuchs gleicht die Aufnahmezeit und den GPS-Ort mit der Tour ab.'
+      : 'Diese Tour hat keine Zeitdaten. Zur automatischen Zuordnung brauchen Fotos einen GPS-Ort.';
     parent.append(this.root);
     this.$('.fp-x').addEventListener('click', () => host.close());
     this.$('.fp-watch').addEventListener('click', () => host.watch());
@@ -121,16 +120,26 @@ export class PhotoPanel {
 
   /** Reads the chosen files one after another (large photos need a lot of memory while decoding). */
   private async add(files: File[]): Promise<void> {
+    const input = this.$<HTMLInputElement>('.fp-input');
+    if (input.disabled || !files.length) return;
     const room = MAX_PHOTOS - this.host.photos().length;
+    if (room <= 0) {
+      this.showError(`Es sind schon ${MAX_PHOTOS} Fotos dabei. Erst eines entfernen.`);
+      return;
+    }
     const errors: string[] = [];
-    if (files.length > room) errors.push(room > 0 ? `Höchstens ${MAX_PHOTOS} Fotos: ${files.length - room} wurden nicht übernommen.` : `Es sind schon ${MAX_PHOTOS} Fotos dabei. Erst eines entfernen.`);
-    const chosen = files.slice(0, Math.max(0, room));
     const busy = this.$<HTMLElement>('.fp-busy');
     const result = this.$<HTMLElement>('.fp-result');
+    input.disabled = true;
+    this.showError('');
     result.hidden = true;
     const read: ReadPhoto[] = [];
-    for (const [i, file] of chosen.entries()) {
-      busy.textContent = `Foto ${i + 1} von ${chosen.length} wird gelesen …`;
+    for (const [i, file] of files.entries()) {
+      if (read.length === room) {
+        errors.push(`Höchstens ${MAX_PHOTOS} Fotos. ${files.length - i} weitere Dateien wurden ausgelassen.`);
+        break;
+      }
+      busy.textContent = `Datei ${i + 1} von ${files.length} wird geprüft …`;
       busy.hidden = false;
       try {
         read.push(await readPhoto(file));
@@ -139,6 +148,7 @@ export class PhotoPanel {
       }
       if (this.closed) return;
     }
+    input.disabled = false;
     busy.hidden = true;
     this.showError(errors.join(' '));
     if (!read.length) return;
@@ -150,7 +160,7 @@ export class PhotoPanel {
     const added: FlightPhoto[] = read.map(({ canvas, clues }, j) => ({
       canvas,
       along: places[j].along ?? (length * (spread += 1)) / (loose + 1),
-      taken: clues.time?.time ?? null,
+      clues,
       place: { certainty: places[j].certainty, reason: places[j].reason },
     }));
     // In the order of the tour, so "Foto 1" comes first in the flight.
@@ -174,7 +184,7 @@ export class PhotoPanel {
         const where = document.createElement('span');
         where.className = 'fp-where';
         const place = document.createElement('small');
-        place.textContent = `bei ${km(photo.along)} km${photo.taken ? ` · ${dayAndClock(photo.taken)}` : ''}`;
+        place.textContent = `bei ${km(photo.along)} km`;
         where.append(`Foto ${i + 1}`, place);
         const certainty = photo.place?.certainty;
         const how = document.createElement('small');
@@ -192,6 +202,7 @@ export class PhotoPanel {
           const position = this.host.position();
           if (position === null) return;
           this.host.setPhotos(this.host.photos().map((p, k) => (k === i ? { ...p, along: position, place: { certainty: 'hand', reason: '' } } : p)));
+          this.$('.fp-result').hidden = true;
           this.render();
         });
         const remove = document.createElement('button');
@@ -202,9 +213,23 @@ export class PhotoPanel {
         remove.title = 'Entfernen';
         remove.addEventListener('click', () => {
           this.host.setPhotos(this.host.photos().filter((_, k) => k !== i));
+          this.$('.fp-result').hidden = true;
           this.render();
         });
         item.append(thumb, where, here, remove);
+        if (photo.clues) {
+          const { time, position } = photo.clues;
+          const metadata = document.createElement('small');
+          metadata.className = 'fp-metadata';
+          const date = document.createElement('span');
+          date.textContent = time
+            ? `Aufnahmezeit: ${dayAndClock(time.time)} Uhr${time.source === 'zone' ? ' (Zeitzone geschätzt)' : ''}`
+            : 'Aufnahmezeit fehlt';
+          const gps = document.createElement('span');
+          gps.textContent = position ? `GPS-Ort: ${coordinate.format(position.lat)}° / ${coordinate.format(position.lon)}°` : 'GPS-Ort fehlt';
+          metadata.append(date, gps);
+          item.append(metadata);
+        }
         if (certainty) item.append(how);
         return item;
       }),
