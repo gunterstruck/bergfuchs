@@ -65,16 +65,13 @@ const TERRAIN_FRAGMENT = /* glsl */ `
 uniform vec3 lightDir;
 uniform sampler2D landFar;
 uniform sampler2D landNear;
-uniform sampler2D landLocal;
 uniform sampler2D landWays;
 uniform sampler2D aerialGround;
 /** Where the textures lie: x and z of the north-west corner, 1 / width, 1 / depth (metres). */
 uniform vec4 farRect;
 uniform vec4 nearRect;
-uniform vec4 localRect;
 uniform vec4 waysRect;
 uniform vec4 aerialRect;
-uniform bool localVisible;
 uniform bool waysVisible;
 uniform bool aerialGroundVisible;
 /** 0: colours by height only; 1: land cover where there is some. */
@@ -125,11 +122,6 @@ void main() {
       vec4 ways = texture2D(landWays, uv);
       colour = mix(colour, ways.rgb, ways.a * inside(uv, 0.012));
     }
-    if (localVisible) {
-      vec2 uv = (vPlace - localRect.xy) * localRect.zw;
-      vec4 detail = texture2D(landLocal, uv);
-      colour = mix(colour, detail.rgb, detail.a * inside(uv, 0.01));
-    }
   }
   colour = litAndHazy(colour, n, vDistance);
   if (aerialGroundVisible) {
@@ -159,15 +151,12 @@ export function terrainMaterial(): ShaderMaterial {
       lightDir: { value: lightDirection() },
       landFar: { value: emptyTexture() },
       landNear: { value: emptyTexture() },
-      landLocal: { value: null },
       landWays: { value: null },
       waysVisible: { value: false },
       waysRect: { value: new Vector4(0, 0, 1, 1) },
       aerialGround: { value: null },
       aerialGroundVisible: { value: false },
       aerialRect: { value: new Vector4(0, 0, 1, 1) },
-      localRect: { value: new Vector4(0, 0, 1, 1) },
-      localVisible: { value: false },
       farRect: { value: new Vector4(0, 0, 1, 1) },
       nearRect: { value: new Vector4(0, 0, 1, 1) },
       landMix: { value: 0 },
@@ -183,11 +172,18 @@ varying vec3 vTint;
 varying float vDistance;
 void main() {
   vec3 p = position;
+  vNormal = normal;
+  vTint = tint;
+  #ifdef USE_INSTANCING
+    p = (instanceMatrix * vec4(p, 1.0)).xyz;
+    vNormal = mat3(instanceMatrix) * vNormal;
+  #endif
+  #ifdef USE_INSTANCING_COLOR
+    vTint *= instanceColor;
+  #endif
   vec2 d = p.xz - cameraPosition.xz;
   float d2 = dot(d, d);
   p.y -= d2 * curvature;
-  vNormal = normal;
-  vTint = tint;
   vDistance = sqrt(d2 + (p.y - cameraPosition.y) * (p.y - cameraPosition.y));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }

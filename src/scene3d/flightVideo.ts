@@ -267,9 +267,13 @@ export class FlightVideo {
     void this.wake.enable();
     let clip: FlightClip | null = null;
     try {
-      const prepared = aerial ? aerial.ready : this.world.landscape?.visible ? this.world.landscape.prepareWays(this.world.line) : undefined;
+      const landscape = this.world.landscape;
+      const prepared = aerial ? aerial.ready : landscape?.visible ? landscape.prepareDetails(this.world.line) : undefined;
       if (prepared) {
-        this.setProgress(0, aerial ? 'Luftbildkacheln für den Film werden vorbereitet …' : 'Wege und Gebäude für den Film werden vorbereitet …');
+        const message = aerial ? 'Luftbildkacheln für den Film werden vorbereitet …'
+          : landscape?.mode === 'details' ? 'Detaillierte Landschaft wird für den Film vorbereitet …'
+            : 'Wege und Gebäude für den Film werden vorbereitet …';
+        this.setProgress(0, message);
         await Promise.race([
           prepared,
           new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Cancelled()), { once: true })),

@@ -167,7 +167,7 @@ Die MIT-Lizenz des Repositorys gilt für den Quellcode, nicht für diese Daten.
 
 ## `landscape/osm/local/` – Detailpilot für den Tourflug
 
-„Mit Landschaft“ lädt passende Zellen dieser Ebene automatisch entlang der Tour. Der Knopf „Details · 10 km“ kann zusätzlich einen festen Umkreis um die aktuelle Stelle laden. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. In der automatischen Landschaft kann VersaTiles Lücken in der vorbereiteten Abdeckung ergänzen.
+„Mit Landschaft“ und „Detailliert“ laden passende Zellen dieser Ebene automatisch entlang der Tour. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. VersaTiles kann Lücken in der vorbereiteten Abdeckung ergänzen. Für 3D-Bäume und Büsche liest „Detailliert“ die Wald- und Gebüschklassen der vorhandenen WorldCover-Kacheln.
 
 Quelle: © OpenStreetMap-Mitwirkende, ODbL 1.0, über [Geofabrik Sachsen](https://download.geofabrik.de/europe/germany/sachsen.html). Der Datenstand steht im Manifest. Die Rohdatei bleibt außerhalb des Repositorys. Der Bau nutzt dieselben Paketabhängigkeiten wie `scripts/build_landscape_de.py`.
 
