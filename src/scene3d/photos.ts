@@ -51,7 +51,7 @@ async function decode(file: Blob): Promise<ImageBitmap> {
 }
 
 /** Reads a photo, draws the copy and reads its time and place. Throws a PhotoError with a sentence for the user. */
-export async function readPhoto(file: File): Promise<ReadPhoto> {
+export async function readPhoto(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<ReadPhoto> {
   const header = new Uint8Array(await file.slice(0, EXIF_BYTES).arrayBuffer());
   if (header[0] !== 0xff || header[1] !== 0xd8 || header[2] !== 0xff) {
     throw new PhotoError(`„${file.name}“ ist kein JPEG. Bitte eine JPG- oder JPEG-Datei auswählen.`);
@@ -61,11 +61,11 @@ export async function readPhoto(file: File): Promise<ReadPhoto> {
     time: fields ? photoTime(fields) : null,
     position: fields && fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null,
   };
-  const canvas = await drawCopy(file);
+  const canvas = await drawCopy(file, maxEdge);
   return { canvas, clues };
 }
 
-async function drawCopy(file: File): Promise<HTMLCanvasElement> {
+async function drawCopy(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<HTMLCanvasElement> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await decode(file);
@@ -73,7 +73,7 @@ async function drawCopy(file: File): Promise<HTMLCanvasElement> {
     throw new PhotoError(`„${file.name}“ ließ sich nicht als Bild öffnen.`);
   }
   try {
-    const size = fitSize(bitmap.width, bitmap.height);
+    const size = fitSize(bitmap.width, bitmap.height, maxEdge);
     const canvas = document.createElement('canvas');
     canvas.width = size.width;
     canvas.height = size.height;

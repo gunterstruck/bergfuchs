@@ -56,7 +56,7 @@ const MARKUP = `
     <h2>Fotos im Tourflug</h2>
     <button type="button" class="fp-x" aria-label="Fotos schließen" title="Schließen">✕</button>
   </div>
-  <p class="fp-small">Bis zu ${MAX_PHOTOS} JPG- oder JPEG-Fotos. Mit „Erinnerung speichern“ behältst du die Fotokopien und ihre Stellen auf diesem Gerät.</p>
+  <p class="fp-small">Bis zu ${MAX_PHOTOS} Fotos pro Flug. Über „Aus Dateien“ kannst du aus einem ZIP mit mehr JPGs auswählen.</p>
   <p class="fp-small fp-auto"></p>
   <div class="fp-actions">
     <label class="fp-pick">📷 JPG auswählen<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" multiple /></label>
@@ -81,6 +81,7 @@ export class PhotoPanel {
   private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector(selector) as T;
   private readonly android = isAndroid();
   private readonly inputs: NodeListOf<HTMLInputElement>;
+  private readonly lifetime = new AbortController();
   private importing = false;
   private shownAt = '';
   private closed = false;
@@ -144,6 +145,13 @@ export class PhotoPanel {
     this.showError('');
     result.hidden = true;
     const read: ReadPhoto[] = [];
+    const addPhoto = async (name: string, original: () => File) => {
+      try {
+        read.push(await readPhoto(original()));
+      } catch (error) {
+        errors.push(error instanceof PhotoError ? error.message : `„${name}“ ließ sich nicht lesen.`);
+      }
+    };
     for (const [i, file] of files.entries()) {
       if (read.length === room) {
         errors.push(`Höchstens ${MAX_PHOTOS} Fotos. ${files.length - i} weitere Dateien wurden ausgelassen.`);
@@ -151,29 +159,32 @@ export class PhotoPanel {
       }
       busy.textContent = `Datei ${i + 1} von ${files.length} wird geprüft …`;
       busy.hidden = false;
-      let candidates = [file];
-      if (/\.zip$/i.test(file.name)) {
+      if (!/\.zip$/i.test(file.name)) {
+        await addPhoto(file.name, () => file);
+      } else {
         try {
-          const { readPhotoArchive } = await import('./photoArchive');
-          const { files: members, skipped, oversized } = await readPhotoArchive(file, room - read.length);
-          if (skipped) errors.push(`Höchstens ${MAX_PHOTOS} Fotos. Weitere JPGs im ZIP wurden ausgelassen.`);
-          if (oversized) errors.push('JPG-Dateien im ZIP dürfen höchstens 24 MB pro Foto groß sein.');
-          candidates = members;
+          const { openPhotoArchive } = await import('./photoArchive');
+          const archive = await openPhotoArchive(file);
+          if (this.closed) return;
+          if (archive.oversized) errors.push('JPG-Dateien im ZIP dürfen höchstens 24 MB pro Foto groß sein.');
+          const remaining = room - read.length;
+          let selected = archive.entries;
+          if (selected.length > remaining) {
+            busy.hidden = true;
+            const { chooseArchivePhotos } = await import('./photoArchiveChoice');
+            selected = await chooseArchivePhotos(archive, remaining, this.lifetime.signal);
+            if (this.closed) return;
+            busy.hidden = !selected.length;
+          }
+          for (const entry of selected) {
+            await addPhoto(entry.name, () => archive.read(entry));
+            if (this.closed) return;
+          }
         } catch (error) {
           errors.push(error instanceof PhotoError ? error.message : `„${file.name}“ ließ sich nicht als ZIP-Datei öffnen.`);
-          if (this.closed) return;
-          continue;
         }
       }
       if (this.closed) return;
-      for (const candidate of candidates) {
-        try {
-          read.push(await readPhoto(candidate));
-        } catch (error) {
-          errors.push(error instanceof PhotoError ? error.message : `„${candidate.name}“ ließ sich nicht lesen.`);
-        }
-        if (this.closed) return;
-      }
     }
     this.importing = false;
     this.inputs.forEach((input) => { input.disabled = false; });
@@ -289,6 +300,7 @@ export class PhotoPanel {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.lifetime.abort();
     this.root.remove();
   }
 }
