@@ -85,7 +85,6 @@
   line-height: 1;
 }
 .flight-land button[aria-pressed="true"] { background: #0d9488; color: #fff; }
-.flight-land button.flight-land-recenter { color: #b6fff1; }
 .flight-status {
   position: absolute;
   left: 50%;
@@ -157,6 +156,10 @@
   box-shadow: 0 4px 14px #0003;
 }
 .flight-bar button[aria-pressed="true"] { background: #0d9488; }
+.flight-bar .flight-land-recenter { color: #b6fff1; }
+
+.flight.is-flying:not(.show-controls) :is(.flight-head, .flight-land, .flight-stats, .flight-note) { display: none; }
+.flight.is-flying:not(.show-controls) .flight-bar button:not(.flight-play, .flight-controls-toggle, .flight-land-recenter) { display: none; }
 .flight-stats {
   position: absolute;
   top: calc(max(12px, env(safe-area-inset-top)) + 58px);
@@ -260,16 +263,6 @@
     top: calc(max(12px, env(safe-area-inset-top)) + 126px);
   }
   .flight-land:has(.flight-land-photo:not([hidden])) ~ .flight-local-status:not([hidden]) ~ .flight-stats {
-    top: calc(max(12px, env(safe-area-inset-top)) + 180px);
-  }
-}
-
-@media (max-width: 500px) {
-  .flight-land:has(.flight-land-recenter:not([hidden])) ~ .flight-local-status,
-  .flight-land:has(.flight-land-recenter:not([hidden])) ~ .flight-stats {
-    top: calc(max(12px, env(safe-area-inset-top)) + 126px);
-  }
-  .flight-land:has(.flight-land-recenter:not([hidden])) ~ .flight-local-status:not([hidden]) ~ .flight-stats {
     top: calc(max(12px, env(safe-area-inset-top)) + 180px);
   }
 }

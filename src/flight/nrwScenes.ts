@@ -7,6 +7,14 @@ export const NRW_SCENES = {
 };
 export const AERIAL_RADIUS = 1550;
 
+/** Whether the whole ground track lies within the area requested for one aerial view. */
+export function trackFitsAerial(positions: Float32Array, center: { x: number; z: number }): boolean {
+  for (let i = 0; i < positions.length; i += 3) {
+    if (Math.abs(positions[i] - center.x) > AERIAL_RADIUS || Math.abs(positions[i + 2] - center.z) > AERIAL_RADIUS) return false;
+  }
+  return positions.length >= 6;
+}
+
 /** Skip trips well outside the state. The service tree determines actual coverage at the border. */
 export function nearNrw({ lat, lon }: GeoPoint): boolean {
   return lat >= 50.29 && lat <= 52.56 && lon >= 5.82 && lon <= 9.49;
