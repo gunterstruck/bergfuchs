@@ -5,11 +5,12 @@
  * Partnachklamm at Garmisch.
  */
 import './tourFlight.css';
-import { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { Group, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import { FilmMusic, MUSIC_CREDIT_HTML } from '../film/audio';
 import { linePoint, type DrapedLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight, portraitScale, type FlightPlan } from '../flight/flightPath';
-import { CURVATURE } from '../flight/localFrame';
+import { CURVATURE, fromLocal } from '../flight/localFrame';
+import type { NrwMesh } from './nrwMesh';
 import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
 import { photoPose } from '../flight/photoPose';
 import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/photoTimeline';
@@ -50,6 +51,7 @@ const MARKUP = `
   <div class="flight-land" role="group" aria-label="Ansicht der Landschaft" hidden>
     <button type="button" class="flight-land-off" aria-pressed="false">Nur Relief</button>
     <button type="button" class="flight-land-on" aria-pressed="true">Mit Landschaft</button>
+    <button type="button" class="flight-land-photo" aria-pressed="false" hidden>Luftbild-3D</button>
     <button type="button" class="flight-land-local" aria-pressed="false" aria-describedby="flight-local-status" hidden>Details · 10 km</button>
   </div>
   <p class="flight-local-status" id="flight-local-status" role="status" hidden></p>
@@ -78,8 +80,8 @@ export interface TourFlightHandle {
 }
 
 /** Opens the tour flight for a tour, or for the example tour without one. */
-export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory }): TourFlightHandle {
-  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory);
+export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory; photoDemo?: boolean }): TourFlightHandle {
+  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory, options.photoDemo);
 }
 
 /** The choice "Nur Relief" / "Mit Landschaft" of the last time, on this device. */
@@ -121,6 +123,13 @@ interface Transition {
   intoFlight?: boolean;
 }
 
+interface PhotoMeshSession {
+  request: AbortController;
+  group: Group;
+  data?: NrwMesh;
+  restoreLandscape?: boolean;
+}
+
 class TourFlightView implements TourFlightHandle {
   private readonly root = document.createElement('section');
   private readonly canvas: HTMLCanvasElement;
@@ -147,6 +156,8 @@ class TourFlightView implements TourFlightHandle {
   private videoChoices?: VideoChoices;
   private readonly photoButton: HTMLButtonElement;
   private readonly photoCanvas: HTMLCanvasElement;
+  private readonly meshButton: HTMLButtonElement;
+  private photoMesh: PhotoMeshSession | null = null;
   private readonly localButton: HTMLButtonElement;
   private readonly localStatus: HTMLElement;
   private localActive = false;
@@ -196,7 +207,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly frameTimes: number[] = [];
   private info = { vertices: 0, triangles: 0, tiles: 0, load: 0, build: 0, linePoints: 0 };
 
-  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory) {
+  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false) {
     this.videoChoices = memory?.choices;
     this.root.className = 'flight';
     this.root.setAttribute('role', 'dialog');
@@ -219,6 +230,7 @@ class TourFlightView implements TourFlightHandle {
     this.videoButton = $('.flight-video-open');
     this.photoButton = $('.flight-photos-open');
     this.photoCanvas = $('.flight-photo-layer');
+    this.meshButton = $('.flight-land-photo');
     this.localButton = $('.flight-land-local');
     this.localStatus = $('.flight-local-status');
     document.body.append(this.root);
@@ -233,13 +245,14 @@ class TourFlightView implements TourFlightHandle {
     $('.flight-land-off').addEventListener('click', () => this.setLandscape(false));
     $('.flight-land-on').addEventListener('click', () => this.setLandscape(true));
     this.localButton.addEventListener('click', () => void this.toggleLocalDetails());
+    this.meshButton.addEventListener('click', () => void this.togglePhotoMesh());
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
     document.addEventListener('visibilitychange', this.onVisibility);
     this.listen();
     try {
-      this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+      this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     } catch {
       this.showStatus('Dieses Gerät oder dieser Browser kann keine 3D-Grafik (WebGL 2) anzeigen.');
       return;
@@ -312,10 +325,12 @@ class TourFlightView implements TourFlightHandle {
       this.state = { ...this.overview, heading: this.overview.heading - 35, pitch: 60, distance: Math.min(ORBIT_LIMITS.maxDistance, this.overview.distance * 4) };
       this.status.hidden = true;
       this.progressRow.hidden = false;
+      this.meshButton.hidden = Math.abs(frame.center.lat - 51.405) > 0.014 || Math.abs(frame.center.lon - 7.03) > 0.022;
+      if (!this.meshButton.hidden) this.root.querySelector<HTMLElement>('.flight-land')!.hidden = false;
       for (const button of [this.playButton, this.restartButton, this.overviewButton]) button.disabled = false;
       this.photoButton.hidden = false;
       const memoryButton = this.root.querySelector<HTMLButtonElement>('.flight-memory')!;
-      memoryButton.hidden = this.tour === null;
+      memoryButton.hidden = this.tour === null || this.photoDemo;
       if (this.memory) memoryButton.textContent = 'Erinnerung aktualisieren';
       this.updateControls();
       // "Video" only where the device has an H.264 encoder for WebCodecs.
@@ -325,6 +340,7 @@ class TourFlightView implements TourFlightHandle {
       // The music comes with the arrival (where the browser allows it without a tap, else ♫ starts it).
       this.music.start();
       // Arrival over the whole tour, a breath, then down into the flight.
+      if (this.photoDemo) void this.togglePhotoMesh();
       this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
         if (!this.transition && !this.playing && !this.started) this.restart();
       }, 700));
@@ -699,6 +715,7 @@ class TourFlightView implements TourFlightHandle {
     this.pause();
     this.hideCredits();
     this.closePhotos();
+    this.stopPhotoMesh();
     this.world.landscape?.setLocalVisible(false);
     this.videoSheet = new FlightVideo(
       this.root, this.world, this.loaded, this.tour === null,
@@ -802,11 +819,14 @@ class TourFlightView implements TourFlightHandle {
   private showLandscape(): void {
     const layer = this.world?.landscape ?? null;
     const on = Boolean(layer?.visible);
-    this.root.querySelector('.flight-land-off')!.setAttribute('aria-pressed', String(!on));
-    this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on));
+    const photo = Boolean(this.photoMesh?.group.children.length);
+    this.root.querySelector('.flight-land-off')!.setAttribute('aria-pressed', String(!on && !photo));
+    this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on && !photo));
     this.localButton.setAttribute('aria-pressed', String(on && this.localActive));
     const grid = this.frame?.layout.spacing ?? 30;
-    this.root.querySelector('.flight-what')!.textContent = !on
+    this.root.querySelector('.flight-what')!.textContent = photo
+      ? 'Luftbild-Mesh im Ausschnitt am Baldeneysee.'
+      : !on
       ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
       : layer!.info.full
         ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Wegen und Häusern (als Blöcke).`
@@ -815,11 +835,14 @@ class TourFlightView implements TourFlightHandle {
           : `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Fels und Wasser aus Satellitendaten.`;
     const tourCredit = this.shown?.credit;
     const shown = on ? landscapeCredit(layer!, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
-    this.root.querySelector('.flight-land-credit')!.innerHTML = shown.credit ? ` · ${shown.credit}` : '';
+    this.root.querySelector('.flight-land-credit')!.innerHTML = photo
+      ? ' · <a href="https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5" target="_blank" rel="noreferrer">3D-Mesh © Geobasis NRW</a> (dl-de/zero-2-0)'
+      : shown.credit ? ` · ${shown.credit}` : '';
     this.root.querySelector('.flight-tour-credit')!.innerHTML = shown.tour ? ` · ${shown.tour}` : '';
   }
 
   private setLandscape(on: boolean): void {
+    this.stopPhotoMesh();
     const layer = this.world?.landscape;
     if (!layer || layer.visible === on) return;
     layer.setVisible(on);
@@ -827,6 +850,74 @@ class TourFlightView implements TourFlightHandle {
     storeLandscapeChoice(on);
     this.showLandscape();
     this.requestRender();
+  }
+
+  private stopPhotoMesh(): void {
+    const mesh = this.photoMesh;
+    if (!mesh) return;
+    this.photoMesh = null;
+    mesh.request.abort();
+    mesh.group.removeFromParent();
+    mesh.data?.dispose();
+    this.world?.maskReliefUnderMesh(false);
+    this.world?.setMeshGround(null);
+    if (mesh.restoreLandscape !== undefined) this.world?.landscape?.setVisible(mesh.restoreLandscape);
+    this.meshButton.setAttribute('aria-pressed', 'false');
+    this.showLocalStatus('');
+    this.showLandscape();
+    this.requestRender();
+  }
+
+  private async togglePhotoMesh(): Promise<void> {
+    if (this.photoMesh) {
+      this.stopPhotoMesh();
+      return;
+    }
+    const world = this.world;
+    if (!world || this.meshButton.hidden) return;
+    if (this.localActive) {
+      this.localRequest += 1;
+      this.localActive = false;
+      this.localProgress = null;
+      world.landscape?.clearLocal();
+      this.localButton.setAttribute('aria-pressed', 'false');
+    }
+    const mesh: PhotoMeshSession = { request: new AbortController(), group: new Group() };
+    this.photoMesh = mesh;
+    mesh.group.renderOrder = -1;
+    world.scene.add(mesh.group);
+    this.meshButton.setAttribute('aria-pressed', 'true');
+    this.showLocalStatus('Amtliche Luftbildkacheln werden geladen …');
+    const point = linePoint(world.line, this.along);
+    const focus = fromLocal(world.frame.center, point.x, -point.z);
+    const current = () => this.photoMesh === mesh && !this.closed;
+    try {
+      const { fetchNrwMesh } = await import('./nrwMesh');
+      if (!current()) return;
+      const result = await fetchNrwMesh(world.frame.center, focus, mesh.request.signal, (tile) => {
+        if (!mesh.group.children.length) {
+          mesh.restoreLandscape = world.landscape?.visible;
+          world.landscape?.setVisible(false);
+          world.maskReliefUnderMesh(true);
+        }
+        mesh.group.add(tile);
+        this.showLandscape();
+        this.requestRender();
+      });
+      if (!current()) {
+        result.dispose();
+        return;
+      }
+      mesh.data = result;
+      world.setMeshGround(result.ground);
+      this.showLocalStatus(result.loaded < result.expected ? 'Ein Teil der Luftbildkacheln fehlt.' : '');
+      this.requestRender();
+    } catch (error) {
+      if (current()) {
+        this.stopPhotoMesh();
+        this.showLocalStatus(error instanceof Error ? error.message : 'Das Luftbild-Mesh konnte nicht geladen werden.');
+      }
+    }
   }
 
   private showLocalStatus(text: string): void {
@@ -1016,6 +1107,7 @@ class TourFlightView implements TourFlightHandle {
     this.frameRequest = 0;
     this.resize.disconnect();
     this.client.terminate();
+    this.stopPhotoMesh();
     this.world?.dispose();
     this.world = null;
     this.line = null;

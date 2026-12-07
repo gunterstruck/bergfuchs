@@ -1,3 +1,4 @@
+import { BALDENEY_DEMO, BALDENEY_DEMO_ID } from './flight/baldeneyDemo';
 import { initMemories } from './memories/gallery';
 import { getMemory } from './memories/store';
 import './styles.css';
@@ -1904,8 +1905,9 @@ const MEMORY_PREFIX = 'erinnerung:';
 async function openFlight(push = true, id: string | null = null): Promise<void> {
   if (flight || flightOpening || state.running) return;
   const memoryId = id?.startsWith(MEMORY_PREFIX) ? id.slice(MEMORY_PREFIX.length) : null;
-  const tour = id && memoryId === null ? tours.store.get(id) : null;
-  if (id && memoryId === null && !tour) {
+  const photoDemo = id === BALDENEY_DEMO_ID;
+  const tour = id && memoryId === null && !photoDemo ? tours.store.get(id) : null;
+  if (id && memoryId === null && !tour && !photoDemo) {
     showToast('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.', 5_000);
     clearFlightHash();
     return;
@@ -1934,7 +1936,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
     // Gone back while loading: do not open after all.
     if (window.location.hash !== hash) return;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight, memory, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
+    flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: photoDemo ? BALDENEY_DEMO : tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
     showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
     clearFlightHash();
@@ -2422,6 +2424,7 @@ if (reloadedFlight !== undefined) {
   void openFlight(false, reloadedFlight);
 }
 byId('flight-demo').addEventListener('click', () => void openFlight());
+byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID));
 initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));
 
 // The video lab (/?labor=video): a test page for real devices, not in the menu; loaded only then.

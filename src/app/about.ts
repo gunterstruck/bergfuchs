@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.35';
+export const APP_VERSION = 'Prototyp 0.36';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -97,6 +97,7 @@ export const ABOUT_MARKUP = `
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. „Pause“, „Neustart“ und „Übersicht“ steuern den Flug, der Schieber springt an jede Stelle der Tour. Ohne eigene Tour zeigt „Tourflug Partnachklamm“ unter „Weitere Orte und Tourflug“ eine Beispieltour bei Garmisch, berechnet aus Wegen von OpenStreetMap.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Luftbilder gibt es darin nicht; die Farben folgen Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
           'In ganz Deutschland zeigt „Mit Landschaft“ oben rechts Wald, Wiesen, Äcker, Fels, Gewässer, Hauptstraßen, Bahnstrecken, Brücken und markante Gebäude wie Kirchen, Burgen, Türme und Hütten (als einfache Blöcke); rund um die Partnachklamm kommen alle Wege und Häuser dazu. Die Landbedeckung stammt aus Satellitendaten der ESA (WorldCover, 10 m), alles andere aus OpenStreetMap. Beides kommt vom BergFuchs-Server und wird erst beim Öffnen geladen, nur für die Gegend der Tour, in Stücken von etwa 25 × 25 km. Die Wahl gilt auch für das Video und bleibt gespeichert. Außerhalb Deutschlands und seiner Ränder bleibt es beim Relief.',
+          '„Tourflug Baldeneysee“ zeigt eine Beispiellinie über dem amtlichen Luftbild-Mesh von Geobasis NRW. Eigene Touren im Ausschnitt können „Luftbild-3D“ einschalten. Die Tourlinie wird auf die Oberfläche aus Gebäuden und Vegetation gelegt.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten, mit Landschaft deren Quellen und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Fotos im Tourflug',
