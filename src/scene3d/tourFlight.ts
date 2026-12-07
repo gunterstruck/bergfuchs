@@ -844,7 +844,7 @@ class TourFlightView implements TourFlightHandle {
       flight,
       landscapeStats(this.world?.landscape ?? null, number),
       this.photoMesh?.data ? `Luftbild-3D · ${number(this.photoMesh.data.buildings)} amtliche 3D-Gebäudemodelle · ${this.photoMesh.data.loaded}/${this.photoMesh.data.expected} 3D-Kacheln` : '',
-      ways ? `Kartendetails · ${number(ways.roads)} Wege und Ortsstraßen · ${number(ways.buildings)} Häuser als Blöcke` : '',
+      ways ? `OSM-Details · ${number(ways.roads)} Wege und Ortsstraßen · ${number(ways.buildings)} Häuser als Blöcke${ways.partial ? ' · teilweise verfügbar' : ''}` : '',
       this.localProgress ? `Details · 10 km: ${this.localProgress.loaded}/${this.localProgress.available} Kacheln · ${number(this.localProgress.roads)} Wege · ${number(this.localProgress.buildings)} Gebäudegrundrisse` : '',
       String(gpu),
     ].filter(Boolean).join('\n');
@@ -860,15 +860,17 @@ class TourFlightView implements TourFlightHandle {
     this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on && !photo));
     this.localButton.setAttribute('aria-pressed', String(on && this.localActive));
     const grid = this.frame?.layout.spacing ?? 30;
-    this.root.querySelector('.flight-what')!.textContent = photo
+    const description = photo
       ? houses ? 'NRW-Luftbild mit amtlichen 3D-Gebäuden.' : 'NRW-Luftbild entlang der Tour.'
       : !on
       ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
-      : layer!.info.full || layer!.wayDetails
+      : layer!.info.full || layer!.wayDetails?.roads || layer!.wayDetails?.buildings
         ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Wegen und Häusern (als Blöcke).`
         : layer!.detailed
           ? `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Gewässern, Hauptstraßen, Bahn, Brücken und markanten Gebäuden (als Blöcke).`
           : `Höhenmodell (Gitter ${grid} m) mit Wald, Wiesen, Fels und Wasser aus Satellitendaten.`;
+    this.root.querySelector('.flight-what')!.textContent =
+      description + (on && !photo && layer?.wayDetails?.partial ? ' OSM-Details sind stellenweise verfügbar.' : '');
     const tourCredit = this.shown?.credit;
     const shown = layer && (on || photo) ? landscapeCredit(layer, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
     this.root.querySelector('.flight-land-credit')!.innerHTML = photo

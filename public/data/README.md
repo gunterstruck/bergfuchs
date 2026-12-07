@@ -1,6 +1,6 @@
 # BergFuchs-Daten
 
-Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. „Luftbild-3D“ ergänzt sie mit Orthophotos und 3D-Kacheln von Geobasis NRW. „Mit Landschaft“ bezieht bei Bedarf Wege und Häuser aus basemap.de. Warum die Grunddaten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
+Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. „Luftbild-3D“ ergänzt sie mit Orthophotos und 3D-Kacheln von Geobasis NRW. „Mit Landschaft“ bezieht bei Bedarf weitere OSM-Details aus den vorbereiteten Vektorkacheln von VersaTiles. Warum die Grunddaten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
 
 ## `regions.json`
 
@@ -132,7 +132,7 @@ Die Zellen sind die Web-Mercator-Kacheln von Zoom 10 (bei 50° Breite etwa 25 ×
 - `osm/partnachklamm.json`: alle Details aus OpenStreetMap über 11,079–11,159° O und 47,438–47,505° N (Beispieltour und 2,5 km Rand, mit Partenkirchen): 175 Bach- und Flussläufe, 39 Wasserflächen, 3 470 Straßen und Wege, 54 Bahnstrecken, 118 Brücken, 6 805 Gebäude. 733 KB, gepackt etwa 280 KB. Koordinaten in Millionstel Grad ab der Südwestecke (`origin`), als Differenzen. Je Gebäude die Höhe in Metern (aus `height` oder `building:levels`, sonst nach Art geschätzt) und eine Art (0 Haus, 1 Kirche, 2 Hütte oder Scheune, 3 Gewerbe). Ohne Namen der Mitwirkenden, Zeitstempel, IDs und andere Merkmale.
 - `osm/baldeneysee.json` verwendet dasselbe Format für 7,008–7,056° O und 51,390–51,422° N. Es enthält 1.832 Straßen- und Wegabschnitte, 3.891 Gebäude und 18 Brücken. Die App lädt das Paket von rund 399 KiB für Touren, deren Karte den Ausschnitt am Baldeneysee überlappt.
 
-Was fehlt und warum: Straßen in Orten, Feld- und Waldwege, Pfade und alle übrigen Gebäude kämen für ganz Deutschland auf weit über ein Gigabyte (gemessen an Göttingen, Leipzig und dem Schwarzwald: zusammen etwa 2,8 KB je km² gegenüber 0,2 KB für die Grunddaten) und passen so nicht in dieses Repository und auf den Server. Sie können später als eigene Ebenen dazukommen (`osm/{ebene}/…`, im Manifest unter `details`), ohne die bestehenden Dateien neu zu schreiben. Am Rand Deutschlands enden die Grunddaten an der Grenze des OpenStreetMap-Auszugs, die Landbedeckung reicht 20 km darüber hinaus.
+Straßen in Orten, Feld- und Waldwege, Pfade und weitere Gebäude ergänzen die Grundkarte als eigene Ebene. BergFuchs bevorzugt seine vorbereiteten OSM-Dateien aus `osm/local`. In weiteren Gebieten lädt der Browser die Details für die Tour direkt aus den OSM-Vektorkacheln von VersaTiles (Shortbread). Bei fehlenden Detailkacheln bleibt die Grundkarte sichtbar. [VersaTiles-Nutzungsbedingungen](https://versatiles.org/terms/)
 
 Quellen:
 
@@ -167,7 +167,7 @@ Die MIT-Lizenz des Repositorys gilt für den Quellcode, nicht für diese Daten.
 
 ## `landscape/osm/local/` – Detailpilot für den Tourflug
 
-Der Knopf „Details · 10 km“ lädt diese Ebene erst bei Bedarf. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das vorhandene gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. Der Pilot verwendet den Sachsen-Auszug; jenseits der Auszugsgrenze kann Detailgeometrie fehlen.
+„Mit Landschaft“ lädt passende Zellen dieser Ebene automatisch entlang der Tour. Der Knopf „Details · 10 km“ kann zusätzlich einen festen Umkreis um die aktuelle Stelle laden. Der Index enthält Zoom-13-Zellen um die Bastei und Dresden. Die Kacheln verwenden das gzip-gepackte BFD-Format und ergänzen Ortsstraßen, Wege und gewöhnliche Gebäude. Die Umgebung der Partnachklamm verwendet ihr eigenes Detailpaket. In der automatischen Landschaft kann VersaTiles Lücken in der vorbereiteten Abdeckung ergänzen.
 
 Quelle: © OpenStreetMap-Mitwirkende, ODbL 1.0, über [Geofabrik Sachsen](https://download.geofabrik.de/europe/germany/sachsen.html). Der Datenstand steht im Manifest. Die Rohdatei bleibt außerhalb des Repositorys. Der Bau nutzt dieselben Paketabhängigkeiten wie `scripts/build_landscape_de.py`.
 
@@ -177,6 +177,8 @@ python3 scripts/build_landscape_local.py --osm sachsen-latest.osm.pbf \
   --out public/data/landscape/osm/local \
   --source https://download.geofabrik.de/europe/germany/sachsen.html
 ```
+
+Für einen eigenen größeren Datenstand dieselbe Ausgabe auf einem statischen Kachelspeicher unter einem versionierten Pfad bereitstellen. `VITE_OSM_DETAILS_PACK` verweist beim App-Build auf diesen Ordner, der `manifest.json` und `13/{x}/{y}.det` enthält. Bei einem eigenen Host müssen CORS und `connect-src` in `vercel.json` den Zugriff erlauben. Die eingebauten Kacheln haben Vorrang. VersaTiles ergänzt die Abdeckung entlang der Route.
 
 ## `nrw/scene-roots.json`
 
