@@ -1,6 +1,6 @@
 # BergFuchs-Daten
 
-Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. Für „Luftbild-3D“ lädt die App Kacheln des ausgewählten Ausschnitts direkt von Geobasis NRW. Warum die übrigen Daten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
+Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. „Luftbild-3D“ ergänzt sie mit Orthophotos und 3D-Kacheln von Geobasis NRW. „Mit Landschaft“ bezieht bei Bedarf Wege und Häuser aus basemap.de. Warum die Grunddaten im Repository liegen, steht im [Deutschland-Plan](../../docs/PLAN-DEUTSCHLAND.md).
 
 ## `regions.json`
 

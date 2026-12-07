@@ -86,6 +86,16 @@ export default defineConfig({
             options: { cacheName: 'bergfuchs-nrw-v1', expiration: { maxEntries: 1000, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true } },
           },
           {
+            urlPattern: ({ url }) => url.hostname === 'www.wmts.nrw.de' && url.pathname.startsWith('/geobasis/wmts_nw_dop/tiles/nw_dop/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bergfuchs-nrw-orthophoto-v1', expiration: { maxEntries: 220, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true } },
+          },
+          {
+            urlPattern: ({ url }) => url.hostname === 'sgx.geodatenzentrum.de' && /^\/gdz_basemapde_vektor\/tiles\/v2\/bm_web_de_3857\/\d+\/\d+\/\d+\.pbf$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'bergfuchs-basemap-de-v1', expiration: { maxEntries: 240, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true } },
+          },
+          {
             // The example tour of the tour flight: kept once opened.
             urlPattern: ({ url }) => url.pathname.startsWith('/data/demo/'),
             handler: 'StaleWhileRevalidate',

@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, EqualStencilFunc, LinearFilter, Mesh, MeshBasicMaterial, NotEqualStencilFunc, RedFormat, ReplaceStencilOp, SRGBColorSpace, Texture, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, EqualStencilFunc, LinearFilter, Mesh, MeshBasicMaterial, RedFormat, ReplaceStencilOp, SRGBColorSpace, Texture, Vector4 } from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import proj4 from 'proj4';
 import { linePoint, type DrapedLine } from '../flight/drape';
@@ -28,7 +28,7 @@ export interface NrwMesh {
   readonly buildings: number;
   readonly buildingFailure: boolean;
   readonly hasBuildings: boolean;
-  readonly completeCoverage: boolean;
+  readonly hasMesh: boolean;
   prepare(along: number): Promise<void>;
   preload(progress: (status: AerialProgress) => void): Promise<void>;
   dispose(): void;
@@ -91,7 +91,7 @@ function corridorMask(points: readonly { x: number; z: number }[], radius: numbe
 }
 
 async function loadAerialTile(
-  tile: SceneTile, frame: GeoPoint, mask: ReturnType<typeof corridorMask>, signal: AbortSignal, overview = false,
+  tile: SceneTile, frame: GeoPoint, mask: ReturnType<typeof corridorMask>, signal: AbortSignal,
 ): Promise<SceneMesh> {
   const [geometryUrl, textureUrl] = aerialFiles(tile);
   const [data, jpg] = await Promise.all([fetchSceneBytes(geometryUrl, signal), fetchSceneBytes(textureUrl, signal)]);
@@ -104,19 +104,7 @@ async function loadAerialTile(
     const dy = position[i + 2];
     project(position, i, de, dn, height + dy);
   }
-  let bitmap = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }));
-  const maxAxis = Math.max(bitmap.width, bitmap.height);
-  if (overview && Math.max(...tile.halfSize) > 850 && maxAxis > 1024) {
-    const original = bitmap;
-    try {
-      bitmap = await createImageBitmap(original, {
-        resizeWidth: Math.max(1, Math.round(original.width * 1024 / maxAxis)),
-        resizeHeight: Math.max(1, Math.round(original.height * 1024 / maxAxis)),
-      });
-    } finally {
-      original.close();
-    }
-  }
+  const bitmap = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }));
   if (signal.aborted) {
     bitmap.close();
     throw new DOMException('Abgebrochen', 'AbortError');
@@ -135,7 +123,6 @@ async function loadAerialTile(
     map: texture, side: DoubleSide, alphaToCoverage: true,
     stencilWrite: true, stencilRef: 1, stencilZPass: ReplaceStencilOp,
   });
-  if (overview) material.stencilFunc = NotEqualStencilFunc;
   material.onBeforeCompile = (shader, renderer) => {
     const gl = renderer.getContext();
     const multisampled = gl.getParameter(gl.SAMPLES) > 1;
@@ -158,9 +145,7 @@ async function loadAerialTile(
     `);
     if (multisampled) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = coverage;');
   };
-  const mesh = new Mesh(geometry, material);
-  mesh.renderOrder = overview ? 1 : 0;
-  return mesh;
+  return new Mesh(geometry, material);
 }
 
 async function loadBuildingTile(
@@ -263,30 +248,9 @@ export async function fetchNrwMesh(
   const index = await loadSceneIndex(signal);
   const pages: ScenePageCache = new Map();
   const close = { points: inNrw, halfSize: 850, pages };
-  const overviewRadius = Math.max(AERIAL_RADIUS, Math.min(3_500, line.length / 14));
-  const wide = { ...close, radius: overviewRadius, halfSize: Math.max(850, line.length / 12) };
   const fine = findSceneTiles('aerial', index.aerial, focus, signal, close).catch(() => null);
   const buildings = findSceneTiles('buildings', index.buildings, focus, signal, close).catch(() => null);
-  let overview = await (wide.halfSize === close.halfSize ? fine : findSceneTiles('aerial', index.aerial, focus, signal, wide).catch(() => null));
-  const MAX_OVERVIEW_TILES = 52;
-  const MAX_OVERVIEW_VERTICES = 2_000_000;
-  for (let pass = 0; overview?.tiles.length && pass < 3; pass += 1) {
-    const within = withinBudget(overview.tiles, MAX_OVERVIEW_TILES, MAX_OVERVIEW_VERTICES);
-    if (within.length === overview.tiles.length) break;
-    wide.halfSize *= 1.8;
-    const coarser = await findSceneTiles('aerial', index.aerial, focus, signal, wide).catch(() => null);
-    if (!coarser?.tiles.length || coarser.tiles.length >= overview.tiles.length) break;
-    overview = coarser;
-  }
-  signal.throwIfAborted();
-  if (!overview || (!overview.tiles.length && overview.incomplete)) {
-    throw new Error('Die Luftbilddaten sind gerade nicht erreichbar. Tippe auf „Luftbild-3D“, um es erneut zu versuchen.');
-  }
-  if (!overview.tiles.length) throw new Error('Für diese Tour gibt es keine Luftbild-3D-Daten aus NRW.');
-
   const mask = corridorMask(samples, AERIAL_RADIUS);
-  const overviewMask = overviewRadius === AERIAL_RADIUS ? mask : corridorMask(samples, overviewRadius);
-  const background = new Map<number, SceneMesh>();
   const detail = new Map<number, SceneMesh>();
   const houses = new Map<number, Mesh<BufferGeometry, ReturnType<typeof solidMaterial>>>();
   const material = solidMaterial(0.23);
@@ -307,33 +271,19 @@ export async function fetchNrwMesh(
   let window = -1;
   let houseCount = 0;
   let buildingFailure = false;
+  let expected = 0;
+  let aerialFailure = false;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const mesh of background.values()) release(mesh);
     for (const mesh of detail.values()) release(mesh);
     for (const mesh of houses.values()) releaseHouse(mesh);
-    background.clear();
     detail.clear();
     houses.clear();
     mask.texture.dispose();
-    if (overviewMask !== mask) overviewMask.texture.dispose();
     material.dispose();
     void active.finally(() => draco.dispose());
   };
-
-  const selected = withinBudget(overview.tiles, MAX_OVERVIEW_TILES, MAX_OVERVIEW_VERTICES);
-  let loaded = 0;
-  try {
-    loaded = await loadTiles(selected, signal, (tile) => loadAerialTile(tile, frame, overviewMask, signal, true), (mesh, tile) => {
-      background.set(tile.geometry, mesh);
-      if (!signal.aborted) attach(mesh);
-    });
-    if (!loaded) throw new Error('Für diese Tour konnten keine Luftbildkacheln geladen werden.');
-  } catch (error) {
-    dispose();
-    throw error;
-  }
 
   function nearby(tiles: SceneTile[], at: readonly number[], radius: number, count: number, vertices: number): SceneTile[] {
     const ordered = tiles.map((tile) => ({ tile, distance: tileDistance(tile, at) }))
@@ -351,7 +301,7 @@ export async function fetchNrwMesh(
       const at = utmAt(frame, linePoint(line, Math.min(line.length, (next + 0.5) * WINDOW_METRES)));
       const [fineTiles, houseTiles] = await Promise.all([fine, buildings]);
       if (signal.aborted || disposed) return;
-      const wanted = nearby(fineTiles?.tiles ?? [], at, AERIAL_RADIUS, 16, 950_000).filter((tile) => !background.has(tile.geometry));
+      const wanted = nearby(fineTiles?.tiles ?? [], at, AERIAL_RADIUS, 16, 950_000);
       const wantedHouses = nearby(houseTiles?.tiles ?? [], at, 950, 10, 800_000);
       const keep = new Set(wanted.map((tile) => tile.geometry));
       const keepHouses = new Set(wantedHouses.map((tile) => tile.geometry));
@@ -373,6 +323,8 @@ export async function fetchNrwMesh(
         detail.set(tile.geometry, mesh);
         attach(mesh);
       });
+      expected = wanted.length;
+      aerialFailure = fineTiles === null || fineTiles.incomplete || detail.size < expected;
       const missingHouses = wantedHouses.filter((tile) => !houses.has(tile.geometry));
       const count = await loadTiles(missingHouses, signal, (tile) => loadBuildingTile(tile, frame, signal, draco, material), (mesh, tile) => {
         if (disposed || signal.aborted) {
@@ -396,17 +348,17 @@ export async function fetchNrwMesh(
     signal.throwIfAborted();
   }
   const files = [...new Set([
-    ...(fineTiles?.tiles ?? []).filter((tile) => !background.has(tile.geometry) && !detail.has(tile.geometry)).flatMap(aerialFiles),
+    ...(fineTiles?.tiles ?? []).filter((tile) => !detail.has(tile.geometry)).flatMap(aerialFiles),
     ...(houseTiles?.tiles ?? []).filter((tile) => !houses.has(tile.geometry)).map(buildingFile),
   ])];
   return {
-    loaded,
-    expected: selected.length,
-    aerialFailure: overview.incomplete || selected.length < overview.tiles.length,
+    get loaded() { return detail.size; },
+    get expected() { return expected; },
+    get aerialFailure() { return aerialFailure; },
     get buildings() { return houseCount; },
     get buildingFailure() { return buildingFailure; },
     hasBuildings: Boolean(houseTiles?.tiles.length),
-    completeCoverage: points.every((point) => selected.some((tile) => background.has(tile.geometry) && tileDistance(tile, point) < 70)),
+    hasMesh: Boolean(fineTiles?.tiles.length),
     prepare,
     async preload(progress) {
       let failed = 0;

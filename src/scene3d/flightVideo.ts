@@ -27,7 +27,10 @@ export type VideoKind = 'Erinnerungsfilm' | 'Tourflug';
 
 export interface VideoAerial {
   completeCoverage: boolean;
+  orthophoto: boolean;
+  mesh: boolean;
   buildings: boolean;
+  ready?: Promise<void>;
   prepare(along: number): Promise<void>;
 }
 
@@ -101,7 +104,7 @@ export class FlightVideo {
     if (!document.hidden) void this.wake.resume();
   };
   private busy = false;
-  private cancelRequested = false;
+  private job: AbortController | null = null;
   private closed = false;
   private url = '';
   private file: File | null = null;
@@ -155,7 +158,7 @@ export class FlightVideo {
     for (const button of this.root.querySelectorAll<HTMLButtonElement>('.fv-close')) button.addEventListener('click', () => this.onClose());
     this.$('.fv-make').addEventListener('click', () => void this.make());
     this.$('.fv-cancel').addEventListener('click', () => {
-      this.cancelRequested = true;
+      this.job?.abort();
     });
     this.$('.fv-again').addEventListener('click', () => this.showSetup());
     this.$('.fv-save').addEventListener('click', () => {
@@ -167,7 +170,7 @@ export class FlightVideo {
     this.root.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      if (this.busy) this.cancelRequested = true;
+      if (this.busy) this.job?.abort();
       else this.onClose();
     });
     this.$<HTMLButtonElement>('.fv-make').focus();
@@ -250,7 +253,8 @@ export class FlightVideo {
   private async make(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    this.cancelRequested = false;
+    this.job = new AbortController();
+    const { signal } = this.job;
     this.onChoices?.(this.choices());
     const withMusic = this.$<HTMLInputElement>('.fv-music').checked;
     const withName = this.$<HTMLInputElement>('.fv-name').checked;
@@ -263,9 +267,17 @@ export class FlightVideo {
     void this.wake.enable();
     let clip: FlightClip | null = null;
     try {
+      const prepared = aerial ? aerial.ready : this.world.landscape?.visible ? this.world.landscape.prepareWays(this.world.line) : undefined;
+      if (prepared) {
+        this.setProgress(0, aerial ? 'Luftbildkacheln für den Film werden vorbereitet …' : 'Wege und Gebäude für den Film werden vorbereitet …');
+        await Promise.race([
+          prepared,
+          new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Cancelled()), { once: true })),
+        ]);
+      }
       const settings = VIDEO_SETTINGS;
       const film: ClipFilm | null = kind === 'Erinnerungsfilm' ? { facts: filmFacts(this.tour.points, this.world.line), logo: await loadFilmLogo() } : null;
-      if (this.cancelRequested || this.closed) throw new Cancelled();
+      if (signal.aborted || this.closed) throw new Cancelled();
       clip = new FlightClip(
         this.world,
         settings.width,
@@ -283,7 +295,7 @@ export class FlightVideo {
         this.setProgress(0, 'Musik wird vorbereitet …');
         music = await renderMusic(FILM_MUSIC_URL, length);
       }
-      if (this.cancelRequested || this.closed) throw new Cancelled();
+      if (signal.aborted || this.closed) throw new Cancelled();
       const frames = Math.round(length * settings.fps);
       const drawClip = clip;
       const result = await makeMp4({
@@ -294,14 +306,14 @@ export class FlightVideo {
           const along = aerial ? drawClip.positionAt(seconds) : null;
           if (!aerial || along === null) return drawClip.draw(seconds, length);
           return aerial.prepare(along).then(() => {
-            if (this.cancelRequested || this.closed) throw new Cancelled();
+            if (signal.aborted || this.closed) throw new Cancelled();
             return drawClip.draw(seconds, length);
           });
         },
         music,
         onPicture: (done) => this.setProgress((done / frames) * 0.97, `Bild ${done} von ${frames}`),
         onSound: () => this.setProgress(0.98, 'Ton wird kodiert …'),
-        cancelled: () => this.cancelRequested || this.closed,
+        cancelled: () => signal.aborted || this.closed,
       });
       if (this.closed) return;
       const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
@@ -320,6 +332,7 @@ export class FlightVideo {
     } finally {
       clip?.dispose();
       this.wake.disable();
+      this.job = null;
       this.busy = false;
     }
   }
@@ -379,7 +392,7 @@ export class FlightVideo {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.cancelRequested = true;
+    this.job?.abort();
     this.wake.disable();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.dropVideo();

@@ -34,6 +34,7 @@ import {
   type LocalRect,
 } from '../flight/landscapeData';
 import { detailCells, LOCAL_DETAIL_RADIUS, parseDetailIndex, type DetailCentre } from '../flight/localDetails';
+import type { DrapedLine } from '../flight/drape';
 import { gunzip, isGzip } from '../terrain/demCodec';
 import { fromLocal, type GeoPoint } from '../flight/localFrame';
 import type { TourFrame } from '../flight/tourFrame';
@@ -59,6 +60,10 @@ const OSM_CREDIT = {
   text: '© OpenStreetMap-Mitwirkende (ODbL)',
   html: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a> (ODbL)',
 };
+const WAY_CREDIT = {
+  text: 'Wege und Gebäude: © GeoBasis-DE / BKG (2026) CC BY 4.0, für 3D aufbereitet',
+  html: 'Wege und Gebäude: © GeoBasis-DE / <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">BKG</a> (2026) <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, für 3D aufbereitet',
+};
 
 /**
  * The sources of the landscape layers, and what is left of the tour's own credit: a tour from
@@ -68,7 +73,8 @@ export function landscapeCredit(layer: LandscapeLayer, format: 'html' | 'text', 
   const cover = COVER_CREDIT[format];
   if (!layer.detailed) return { credit: cover, tour: tourCredit };
   const shared = Boolean(tourCredit?.includes('OpenStreetMap'));
-  return { credit: `${cover} · ${shared ? 'Karte und Weg' : 'Karte'}: ${OSM_CREDIT[format]}`, tour: shared ? undefined : tourCredit };
+  const ways = layer.wayDetails && layer.visible ? ` · ${WAY_CREDIT[format]}` : '';
+  return { credit: `${cover} · ${shared ? 'Karte und Weg' : 'Karte'}: ${OSM_CREDIT[format]}${ways}`, tour: shared ? undefined : tourCredit };
 }
 
 /** The data of the landscape around one tour, loaded but not drawn yet. */
@@ -89,9 +95,11 @@ export interface LandscapeLayer {
   readonly visible: boolean;
   /** Whether there are details (water, ways, buildings) or land cover only. */
   readonly detailed: boolean;
+  readonly wayDetails: { roads: number; buildings: number } | null;
   readonly info: { cells: number; tiles: number; buildings: number; bridges: number; triangles: number; load: number; build: number; near: number; far: number; full: boolean };
   setVisible(on: boolean): void;
   setAerialView(on: boolean): void;
+  prepareWays(line: DrapedLine): Promise<void>;
   loadLocal(centre: DetailCentre, progress: (info: LocalDetailProgress) => void): Promise<void>;
   setLocalVisible(on: boolean): void;
   clearLocal(): void;
@@ -215,7 +223,7 @@ export async function loadLandscape(frame: TourFrame, cancelled: () => boolean =
 }
 
 /** A texture of `rect` with this many metres per pixel at least, and the canvas to draw it on. */
-function canvasFor(rect: LocalRect, maxPixels: number, leastMetres: number) {
+export function canvasFor(rect: LocalRect, maxPixels: number, leastMetres: number) {
   const width = rect.east - rect.west;
   const depth = rect.north - rect.south;
   const metres = Math.max(leastMetres, Math.max(width, depth) / maxPixels);
@@ -265,7 +273,7 @@ const COVER_BLOCK = 384;
  * by an affine map only near a point (over 20 km by some 25 m at the corners), so the texture is
  * drawn in blocks, each with the map at its own middle: well under a pixel everywhere.
  */
-function drawCover(ctx: CanvasRenderingContext2D, width: number, height: number, rect: LocalRect, center: GeoPoint, mosaic: ReturnType<typeof coverMosaic>, zoom: number): void {
+export function drawCover(ctx: CanvasRenderingContext2D, width: number, height: number, rect: LocalRect, center: GeoPoint, mosaic: ReturnType<typeof coverMosaic>, zoom: number): void {
   const columns = Math.max(1, Math.ceil(width / COVER_BLOCK));
   const rows = Math.max(1, Math.ceil(height / COVER_BLOCK));
   for (let row = 0; row < rows; row += 1) {
@@ -428,7 +436,7 @@ function drawDetails(ctx: CanvasRenderingContext2D, details: LandscapeDetails, m
   ctx.fill();
 }
 
-function texture(canvas: HTMLCanvasElement): Texture {
+export function texture(canvas: HTMLCanvasElement): Texture {
   const result = new CanvasTexture(canvas);
   // Row 0 is the north edge, as the shader reads it.
   result.flipY = false;
@@ -626,10 +634,51 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
   const detailed = meshes.length > 0 || nearMetres > 0 || Boolean(data.base);
   let visible = true;
   let aerialView = false;
+  const wayRequest = new AbortController();
+  let wayJob: Promise<void> | null = null;
+  let wayLayer: { image: Texture; canvas: HTMLCanvasElement; object: Mesh | null; material: ShaderMaterial; roads: number; buildings: number } | null = null;
   const updateVisibility = () => {
     uniforms.landMix.value = visible || aerialView ? 1 : 0;
+    uniforms.waysVisible.value = visible && !aerialView && !!wayLayer;
     for (const mesh of meshes) mesh.visible = visible && !aerialView;
+    if (wayLayer?.object) wayLayer.object.visible = visible && !aerialView;
   };
+  async function addWays(line: DrapedLine): Promise<void> {
+    const { insideRect, loadMapDetails } = await import('../flight/mapDetails');
+    const skip = full ? data.choice.areaRect : null;
+    const result = await loadMapDetails(frame.center, line, skip, wayRequest.signal);
+    if (!result || wayRequest.signal.aborted) return;
+    const { details, points, rect } = result;
+    if (!details.roads.length && !details.buildings.length) return;
+    // Keep houses spread over the route even if one of its towns contains thousands of footprints.
+    const counts = new Map<string, number>();
+    const buildings = details.buildings.filter(({ ring: [east, north] }) => {
+      if (skip && insideRect(skip, east, north)) return false;
+      if (!points.some(({ x, z }) => (x - east) ** 2 + (z + north) ** 2 < 1_500 ** 2)) return false;
+      const key = `${Math.floor(east / 600)}/${Math.floor(north / 600)}`;
+      const count = counts.get(key) ?? 0;
+      if (count >= 55) return false;
+      counts.set(key, count + 1);
+      return true;
+    }).slice(0, 4_000);
+    const { canvas, ctx, metres, metresY } = canvasFor(rect, 3_072, 2.5);
+    ctx.setTransform(1 / metres, 0, 0, -1 / metresY, -rect.west / metres, rect.north / metresY);
+    if (skip) {
+      ctx.beginPath();
+      ctx.rect(rect.west, rect.south, rect.east - rect.west, rect.north - rect.south);
+      ctx.rect(skip.west, skip.south, skip.east - skip.west, skip.north - skip.south);
+      ctx.clip('evenodd');
+    }
+    drawDetails(ctx, { ...details, buildings }, Math.min(metres, 6));
+    const material = solidMaterial();
+    const object = solid(buildingMesh(buildings, ground), material);
+    if (object) scene.add(object);
+    const image = texture(canvas);
+    uniforms.landWays.value = image;
+    uniforms.waysRect.value.set(rect.west, -rect.north, 1 / (rect.east - rect.west), 1 / (rect.north - rect.south));
+    wayLayer = { image, canvas, object, material, roads: details.roads.length, buildings: buildings.length };
+    updateVisibility();
+  }
   uniforms.landMix.value = 1;
   const info = {
     cells: data.choice.cells.length,
@@ -648,6 +697,7 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
       return visible;
     },
     detailed,
+    get wayDetails() { return aerialView ? null : wayLayer; },
     info,
     setVisible(on: boolean) {
       visible = on;
@@ -657,10 +707,25 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
       aerialView = on;
       updateVisibility();
     },
+    prepareWays(line) {
+      wayJob ??= addWays(line).catch(() => { wayJob = null; });
+      return wayJob;
+    },
     loadLocal: local.load,
     clearLocal: local.clear,
     setLocalVisible: local.setVisible,
     dispose() {
+      wayRequest.abort();
+      if (wayLayer) {
+        wayLayer.image.dispose();
+        wayLayer.canvas.width = wayLayer.canvas.height = 0;
+        if (wayLayer.object) {
+          scene.remove(wayLayer.object);
+          wayLayer.object.geometry.dispose();
+        }
+        wayLayer.material.dispose();
+        wayLayer = null;
+      }
       local.clear();
       for (const key of ['landFar', 'landNear'] as const) (uniforms[key].value as Texture).dispose();
       for (const mesh of meshes) {
