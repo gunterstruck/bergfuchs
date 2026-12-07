@@ -1,57 +1,24 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, ReplaceStencilOp, SRGBColorSpace, Texture, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, EqualStencilFunc, Mesh, MeshBasicMaterial, ReplaceStencilOp, SRGBColorSpace, Texture } from 'three';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import proj4 from 'proj4';
 import { CURVATURE, toLocal, type GeoPoint } from '../flight/localFrame';
 import { readNrwMesh } from '../flight/nrwMeshData';
-import { gunzip, isGzip } from '../terrain/demCodec';
+import { fetchSceneBytes, findSceneTiles, loadSceneIndex, NRW_SCENES, type SceneTile } from '../flight/nrwScenes';
+import { solidMaterial } from './landscape';
 
-const LAYER = 'https://www.gis.nrw.de/geobasis/3D_mesh/SceneServer/layers/0';
-const INDEX = '/data/demo/baldeney-mesh.json';
 const TO_WGS84 = proj4('+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs', 'WGS84');
-const MAX_VERTICES = 1_600_000;
-const MAX_TILES = 26;
-
-interface Tile {
-  origin: [number, number, number];
-  geometry: number;
-  texture: number;
-  vertices: number;
-}
+const SURFACE_LIFT = 1.5;
 
 export interface NrwMesh {
   readonly loaded: number;
   readonly expected: number;
-  /** Returns the top of the photographic mesh at the route position, where a tile covers it. */
-  ground(x: number, z: number): number | undefined;
+  readonly aerialFailure: boolean;
+  readonly buildings: number;
+  readonly buildingFailure: boolean;
   dispose(): void;
 }
 
-async function download(url: string, signal: AbortSignal): Promise<Uint8Array> {
-  const request = new AbortController();
-  const cancel = () => request.abort();
-  signal.addEventListener('abort', cancel, { once: true });
-  if (signal.aborted) cancel();
-  const timer = setTimeout(cancel, 12_000);
-  try {
-    const response = await fetch(url, { signal: request.signal, credentials: 'omit' });
-    if (!response.ok) throw new Error('Die Luftbilddaten sind gerade nicht erreichbar.');
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    return isGzip(bytes) ? gunzip(bytes) : bytes;
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw new Error('Die Luftbilddaten sind gerade nicht erreichbar.');
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', cancel);
-  }
-}
-
-async function loadTile(tile: Tile, frame: GeoPoint, signal: AbortSignal): Promise<Mesh<BufferGeometry, MeshBasicMaterial>> {
-  const [data, jpg] = await Promise.all([
-    download(`${LAYER}/nodes/${tile.geometry}/geometries/0`, signal),
-    download(`${LAYER}/nodes/${tile.texture}/textures/0`, signal),
-  ]);
-  const { position, uv } = readNrwMesh(data, tile.vertices);
-  const [x, y, height] = tile.origin;
+function projectPatch(frame: GeoPoint, x: number, y: number) {
   const local = (e: number, n: number) => {
     const [lon, lat] = TO_WGS84.forward([e, n]);
     return toLocal(frame, lat, lon);
@@ -64,15 +31,28 @@ async function loadTile(tile: Tile, frame: GeoPoint, signal: AbortSignal): Promi
   const en = (east.north - origin.north) / 100;
   const ne = (north.east - origin.east) / 100;
   const nn = (north.north - origin.north) / 100;
+  return (position: Float32Array, i: number, de: number, dn: number, height: number) => {
+    position[i] = origin.east + de * ee + dn * ne;
+    position[i + 1] = height + SURFACE_LIFT;
+    position[i + 2] = -(origin.north + de * en + dn * nn);
+  };
+}
+
+async function loadAerialTile(tile: SceneTile, frame: GeoPoint, signal: AbortSignal): Promise<Mesh<BufferGeometry, MeshBasicMaterial>> {
+  const [data, jpg] = await Promise.all([
+    fetchSceneBytes(`${NRW_SCENES.aerial}/nodes/${tile.geometry}/geometries/0`, signal),
+    fetchSceneBytes(`${NRW_SCENES.aerial}/nodes/${tile.texture}/textures/0`, signal),
+  ]);
+  const { position, uv } = readNrwMesh(data, tile.vertices);
+  const [x, y, height] = tile.origin;
+  const project = projectPatch(frame, x, y);
   for (let i = 0; i < position.length; i += 3) {
     const de = position[i];
     const dn = position[i + 1];
     const dy = position[i + 2];
-    position[i] = origin.east + de * ee + dn * ne;
-    position[i + 1] = height + dy + 1.5;
-    position[i + 2] = -(origin.north + de * en + dn * nn);
+    project(position, i, de, dn, height + dy);
   }
-  const bitmap = await createImageBitmap(new Blob([new Uint8Array(jpg)], { type: 'image/jpeg' }));
+  const bitmap = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }));
   if (signal.aborted) {
     bitmap.close();
     throw new DOMException('Abgebrochen', 'AbortError');
@@ -85,7 +65,6 @@ async function loadTile(tile: Tile, frame: GeoPoint, signal: AbortSignal): Promi
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute('uv', new BufferAttribute(uv, 2));
-  geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   if (geometry.boundingSphere) geometry.boundingSphere.radius += 40;
   const material = new MeshBasicMaterial({
@@ -102,6 +81,43 @@ async function loadTile(tile: Tile, frame: GeoPoint, signal: AbortSignal): Promi
   return new Mesh(geometry, material);
 }
 
+async function loadBuildingTile(
+  tile: SceneTile, frame: GeoPoint, signal: AbortSignal, draco: DRACOLoader, material: ReturnType<typeof solidMaterial>,
+) {
+  const data = await fetchSceneBytes(`${NRW_SCENES.buildings}/nodes/${tile.geometry}/geometries/1`, signal);
+  const geometry = await new Promise<BufferGeometry>((resolve, reject) => draco.parse(data.buffer, resolve, reject));
+  const position = geometry.getAttribute('position');
+  if (signal.aborted || position.itemSize !== 3 || position.count > tile.vertices || !geometry.index) {
+    geometry.dispose();
+    signal.throwIfAborted();
+    throw new Error('Das Format der Gebäudedaten hat sich geändert.');
+  }
+  const [x, y, height] = tile.origin;
+  const project = projectPatch(frame, x, y);
+  const positions = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i += 1) {
+    project(positions, i * 3, position.getX(i), position.getY(i), height + position.getZ(i));
+  }
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.deleteAttribute('normal');
+  geometry.deleteAttribute('uv');
+  geometry.deleteAttribute('color');
+  geometry.computeVertexNormals();
+  const normals = geometry.getAttribute('normal');
+  const tint = new Float32Array(positions.length);
+  const roof = [0.46, 0.44, 0.42];
+  const wall = [0.79, 0.77, 0.72];
+  for (let i = 0; i < position.count; i += 1) {
+    tint.set(Math.abs(normals.getY(i)) > 0.3 ? roof : wall, i * 3);
+  }
+  geometry.setAttribute('tint', new BufferAttribute(tint, 3));
+  geometry.computeBoundingSphere();
+  if (geometry.boundingSphere) geometry.boundingSphere.radius += 40;
+  const mesh = new Mesh(geometry, material);
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
 function release(mesh: Mesh<BufferGeometry, MeshBasicMaterial>): void {
   mesh.removeFromParent();
   mesh.geometry.dispose();
@@ -111,61 +127,103 @@ function release(mesh: Mesh<BufferGeometry, MeshBasicMaterial>): void {
   mesh.material.dispose();
 }
 
+function withinBudget(ordered: SceneTile[], tileLimit: number, vertexLimit: number): SceneTile[] {
+  const tiles = [];
+  let remaining = vertexLimit;
+  for (const tile of ordered) {
+    if (tiles.length >= tileLimit) break;
+    if (tile.vertices > remaining) continue;
+    tiles.push(tile);
+    remaining -= tile.vertices;
+  }
+  return tiles;
+}
+
+async function loadTiles<T>(
+  tiles: SceneTile[], signal: AbortSignal, load: (tile: SceneTile) => Promise<T>, attach: (mesh: T, tile: SceneTile) => void,
+): Promise<number> {
+  let loaded = 0;
+  for (let cursor = 0; cursor < tiles.length; cursor += 3) {
+    signal.throwIfAborted();
+    const wave = tiles.slice(cursor, cursor + 3);
+    const results = await Promise.allSettled(wave.map(load));
+    results.forEach((result, i) => {
+      if (result.status !== 'fulfilled') return;
+      attach(result.value, wave[i]);
+      loaded += 1;
+    });
+  }
+  signal.throwIfAborted();
+  return loaded;
+}
+
 export async function fetchNrwMesh(
   frame: GeoPoint, focus: GeoPoint, signal: AbortSignal, attach: (mesh: Mesh) => void,
 ): Promise<NrwMesh> {
-  const [manifest, source] = await Promise.all([download(INDEX, signal), download(`${LAYER}?f=json`, signal)]);
-  const decoder = new TextDecoder();
-  const { version, tiles } = JSON.parse(decoder.decode(manifest)) as { version: string; tiles: Tile[] };
-  const layer = JSON.parse(decoder.decode(source)) as { version?: string; spatialReference?: { wkid?: number } };
-  if (layer.version !== version || layer.spatialReference?.wkid !== 25832) {
-    throw new Error('Geobasis NRW hat die Mesh-Daten aktualisiert. Der Baldeneysee-Index muss erneuert werden.');
+  const focusUtm = TO_WGS84.inverse([focus.lon, focus.lat]);
+  const index = await loadSceneIndex(signal);
+  const buildingTiles = findSceneTiles('buildings', index.buildings, focusUtm, signal).catch(() => null);
+  const aerial = await findSceneTiles('aerial', index.aerial, focusUtm, signal).catch(() => null);
+  signal.throwIfAborted();
+  if (!aerial || (!aerial.tiles.length && aerial.incomplete)) {
+    throw new Error('Die Luftbilddaten sind gerade nicht erreichbar. Tippe auf „Luftbild-3D“, um es erneut zu versuchen.');
   }
-  const [x, y] = TO_WGS84.inverse([focus.lon, focus.lat]);
-  const ordered = [...tiles].sort((a, b) => Math.hypot(a.origin[0] - x, a.origin[1] - y) - Math.hypot(b.origin[0] - x, b.origin[1] - y));
-  const selected: Tile[] = [];
-  let budget = MAX_VERTICES;
-  for (const tile of ordered) {
-    if (selected.length >= MAX_TILES || tile.vertices > budget) break;
-    selected.push(tile);
-    budget -= tile.vertices;
-  }
-  const meshes: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
+  if (!aerial.tiles.length) throw new Error('Für diese Tourposition gibt es keine Luftbild-3D-Daten aus NRW.');
+
+  const selected = withinBudget(aerial.tiles, 26, 1_600_000);
+  const photos: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
+  const houses: Mesh<BufferGeometry, ReturnType<typeof solidMaterial>>[] = [];
+  // Soften the deep synthetic shadows where the façades meet the daylight photograph.
+  const material = solidMaterial(0.23);
+  material.stencilWrite = true;
+  material.stencilRef = 1;
+  material.stencilFunc = EqualStencilFunc;
+  material.stencilWriteMask = 0;
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = -1;
+  material.polygonOffsetUnits = -2;
   const dispose = () => {
-    for (const mesh of meshes) release(mesh);
-    meshes.length = 0;
+    for (const mesh of photos) release(mesh);
+    for (const mesh of houses) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+    }
+    photos.length = 0;
+    houses.length = 0;
+    material.dispose();
   };
+  let loaded = 0;
+  let buildings = 0;
+  let buildingFailure = false;
   try {
-    for (let cursor = 0; cursor < selected.length; cursor += 3) {
-      if (signal.aborted) throw new DOMException('Abgebrochen', 'AbortError');
-      const wave = await Promise.allSettled(selected.slice(cursor, cursor + 3).map((tile) => loadTile(tile, frame, signal)));
-      for (const result of wave) {
-        if (result.status !== 'fulfilled') continue;
-        meshes.push(result.value);
-        if (!signal.aborted) attach(result.value);
+    loaded = await loadTiles(selected, signal, (tile) => loadAerialTile(tile, frame, signal), (mesh) => {
+      photos.push(mesh);
+      if (!signal.aborted) attach(mesh);
+    });
+    if (!loaded) throw new Error('Für diesen Ausschnitt konnten keine Luftbildkacheln geladen werden.');
+    const available = await buildingTiles;
+    const buildingsToLoad = withinBudget(available?.tiles ?? [], 12, 1_000_000);
+    buildingFailure = available === null || available.incomplete;
+    if (buildingsToLoad.length) {
+      const draco = new DRACOLoader().setWorkerLimit(2);
+      try {
+        const loadedHouses = await loadTiles(
+          buildingsToLoad, signal, (tile) => loadBuildingTile(tile, frame, signal, draco, material),
+          (mesh, tile) => {
+            houses.push(mesh);
+            buildings += tile.features;
+            if (!signal.aborted) attach(mesh);
+          },
+        );
+        buildingFailure ||= loadedHouses < buildingsToLoad.length;
+      } finally {
+        draco.dispose();
       }
     }
-    if (signal.aborted) throw new DOMException('Abgebrochen', 'AbortError');
-    if (!meshes.length) throw new Error('Für diesen Ausschnitt konnten keine Luftbildkacheln geladen werden.');
+    signal.throwIfAborted();
   } catch (error) {
     dispose();
     throw error;
   }
-  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0), 0, 3_000);
-  return {
-    loaded: meshes.length,
-    expected: selected.length,
-    ground(east, south) {
-      ray.ray.origin.set(east, 2_000, south);
-      let top: number | undefined;
-      for (const mesh of meshes) {
-        const { min, max } = mesh.geometry.boundingBox!;
-        if (east < min.x || east > max.x || south < min.z || south > max.z) continue;
-        const height = ray.intersectObject(mesh, false)[0]?.point.y;
-        if (height !== undefined && (top === undefined || height > top)) top = height;
-      }
-      return top;
-    },
-    dispose,
-  };
+  return { loaded, expected: selected.length, aerialFailure: aerial.incomplete, buildings, buildingFailure, dispose };
 }

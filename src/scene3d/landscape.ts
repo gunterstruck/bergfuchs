@@ -170,21 +170,23 @@ void main() {
 
 const SOLID_FRAGMENT = /* glsl */ `
 uniform vec3 lightDir;
+uniform float fillLight;
 varying vec3 vNormal;
 varying vec3 vTint;
 varying float vDistance;
 ${HAZE}
 void main() {
-  gl_FragColor = vec4(litAndHazy(vTint, normalize(vNormal), vDistance), 1.0);
+  vec3 colour = litAndHazy(vTint, normalize(vNormal), vDistance);
+  gl_FragColor = vec4(mix(colour, vTint, fillLight), 1.0);
 }
 `;
 
 /** Buildings and bridges: their own colours (attribute `tint`), lit and hazed like the ground. */
-export function solidMaterial(): ShaderMaterial {
+export function solidMaterial(fillLight = 0): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: SOLID_VERTEX,
     fragmentShader: SOLID_FRAGMENT,
-    uniforms: { curvature: { value: CURVATURE }, lightDir: { value: lightDirection() } },
+    uniforms: { curvature: { value: CURVATURE }, lightDir: { value: lightDirection() }, fillLight: { value: fillLight } },
     side: DoubleSide,
   });
 }
