@@ -177,3 +177,7 @@ python3 scripts/build_landscape_local.py --osm sachsen-latest.osm.pbf \
 ## `demo/baldeney-mesh.json`
 
 Kleiner Index für die Luftbild-3D-Vorschau am Baldeneysee. Enthält nur die Kachelnummern, Mittelpunkte und Punktzahlen der ausgewählten I3S-Knoten. Die Geometrie und JPEG-Texturen werden beim Öffnen der Luftbildansicht aus dem öffentlichen [I3S-Dienst von Geobasis NRW](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) geladen (dl-de/zero-2-0). Bei einem neuen Stand des Dienstes lässt sich der Index mit `python3 scripts/build_baldeney_mesh_index.py` neu erzeugen.
+
+## `demo/baldeney-buildings.bin`
+
+Wände und Dachflächen amtlicher LoD2-Gebäudemodelle im 3,1 × 3,1 km großen Ausschnitt am Baldeneysee. Die Datei enthält gzip-komprimierte Dreiecke mit lokalen UTM-Koordinaten und Höhen in Dezimetern. Neuaufbau mit `python3 scripts/build_baldeney_buildings.py` und Shapely 2.1. Ein optionaler Verzeichnispfad speichert die Originalkacheln für weitere Durchläufe. [CityGML-Kacheln von Geobasis NRW](https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/) · [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0)

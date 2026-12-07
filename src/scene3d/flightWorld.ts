@@ -71,8 +71,7 @@ export interface FlightWorld {
    * and finish markers and the photo markers there are hidden. Null shows everything again.
    */
   setRange(range: LineRange | null): void;
-  maskReliefUnderMesh(on: boolean): void;
-  setMeshGround(height: ((x: number, z: number) => number | undefined) | null): void;
+  setPhotoSurface(on: boolean): void;
   dispose(): void;
 }
 
@@ -103,8 +102,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
   const ground = (x: number, z: number): number => groundHeight(grid.east, grid.north, grid.heights, x, -z);
   // The tour on the drawn ground and the markers.
   const line = drapeTour(tour.points, frame.center, frame.layout.spacing / 4, (x, n) => groundHeight(grid.east, grid.north, grid.heights, x, n));
-  let shownLine = line;
-  let lineObjects = tourLine(line);
+  const lineObjects = tourLine(line);
   for (const object of lineObjects.meshes) scene.add(object);
   const p = line.positions;
   const n = line.along.length - 1;
@@ -144,7 +142,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     frame,
     grid,
     line,
-    get lineObjects() { return lineObjects; },
+    lineObjects,
     ends,
     here,
     photos,
@@ -165,7 +163,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
       lineObjects.update(renderer.domElement.width, renderer.domElement.height, pixelRatio, state.distance);
       if (along === null) here.points.visible = false;
       else {
-        const point = linePoint(shownLine, along);
+        const point = linePoint(line, along);
         here.set(0, point.x, point.y, point.z);
         here.points.visible = true;
       }
@@ -176,31 +174,15 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
       ends.points.visible = range === null;
       photos.setRange(range);
     },
-    maskReliefUnderMesh(on) {
+    setPhotoSurface(on) {
       // The textured surface replaces the coarser ground wherever its triangles are visible.
       material.stencilWrite = on;
       material.stencilWriteMask = 0;
       material.stencilFunc = NotEqualStencilFunc;
       material.stencilRef = 1;
-    },
-    setMeshGround(height) {
-      if (!height && shownLine === line) return;
-      const positions = height ? line.positions.slice() : line.positions;
-      if (height) {
-        for (let i = 0; i < positions.length; i += 3) {
-          const y = height(positions[i], positions[i + 2]);
-          if (y !== undefined) positions[i + 1] = y + 0.8;
-        }
-      }
-      shownLine = positions === line.positions ? line : { ...line, positions };
-      for (const object of lineObjects.meshes) scene.remove(object);
-      lineObjects.dispose();
-      lineObjects = tourLine(shownLine);
-      for (const object of lineObjects.meshes) scene.add(object);
-      endPoints.forEach((point, i) => {
-        point.y = positions[(i === 0 ? 0 : n * 3) + 1];
-        ends.set(i, point.x, point.y, point.z);
-      });
+      // The ground route stays fixed as the photograph brings trees and roofs in front of it.
+      lineObjects.setOverlay(on);
+      ends.points.material.depthTest = !on;
     },
     dispose() {
       photos.dispose();

@@ -84,6 +84,8 @@ export interface TourLine {
   update(width: number, height: number, pixelRatio: number, cameraDistance: number): void;
   /** Draws only this piece of the line (metres along it); null for all of it. */
   setRange(range: LineRange | null): void;
+  /** Draws the continuous route above the photographic surface. */
+  setOverlay(on: boolean): void;
   dispose(): void;
 }
 
@@ -128,6 +130,10 @@ export function tourLine(line: DrapedLine): TourLine {
     setRange(range) {
       for (const material of [visible, hidden]) material.uniforms.range.value.set(range ? range.from : -1, range ? range.to : Number.MAX_VALUE);
     },
+    setOverlay(on) {
+      visible.depthTest = !on;
+      hiddenMesh.visible = !on;
+    },
     dispose() {
       geometry.dispose();
       visible.dispose();
@@ -161,7 +167,7 @@ void main() {
 `;
 
 export interface Markers {
-  points: Points;
+  points: Points<BufferGeometry, ShaderMaterial>;
   /** Moves marker `index` to a scene point. */
   set(index: number, x: number, y: number, z: number): void;
   resize(pixelRatio: number): void;

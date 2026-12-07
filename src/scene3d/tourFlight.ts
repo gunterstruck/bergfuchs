@@ -810,6 +810,7 @@ class TourFlightView implements TourFlightHandle {
       `Laden ${(this.info.load / 1_000).toFixed(1)} s (${this.info.tiles} Kacheln) · Netz und Flug ${(this.info.build / 1_000).toFixed(1)} s`,
       flight,
       landscapeStats(this.world?.landscape ?? null, number),
+      this.photoMesh?.data ? `Luftbild-3D · ${number(this.photoMesh.data.buildings)} amtliche 3D-Gebäudemodelle` : '',
       this.localProgress ? `Details · 10 km: ${this.localProgress.loaded}/${this.localProgress.available} Kacheln · ${number(this.localProgress.roads)} Wege · ${number(this.localProgress.buildings)} Gebäudegrundrisse` : '',
       String(gpu),
     ].filter(Boolean).join('\n');
@@ -820,12 +821,13 @@ class TourFlightView implements TourFlightHandle {
     const layer = this.world?.landscape ?? null;
     const on = Boolean(layer?.visible);
     const photo = Boolean(this.photoMesh?.group.children.length);
+    const houses = Boolean(this.photoMesh?.data?.buildings);
     this.root.querySelector('.flight-land-off')!.setAttribute('aria-pressed', String(!on && !photo));
     this.root.querySelector('.flight-land-on')!.setAttribute('aria-pressed', String(on && !photo));
     this.localButton.setAttribute('aria-pressed', String(on && this.localActive));
     const grid = this.frame?.layout.spacing ?? 30;
     this.root.querySelector('.flight-what')!.textContent = photo
-      ? 'Luftbild-Mesh im Ausschnitt am Baldeneysee.'
+      ? houses ? 'Luftbild mit 3D-Gebäuden am Baldeneysee.' : 'Luftbild-Mesh im Ausschnitt am Baldeneysee.'
       : !on
       ? `Nur Höhenmodell (Gitter ${grid} m), ohne Bäume, Häuser und Wege.`
       : layer!.info.full
@@ -836,7 +838,9 @@ class TourFlightView implements TourFlightHandle {
     const tourCredit = this.shown?.credit;
     const shown = on ? landscapeCredit(layer!, 'html', tourCredit) : { credit: undefined, tour: tourCredit };
     this.root.querySelector('.flight-land-credit')!.innerHTML = photo
-      ? ' · <a href="https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5" target="_blank" rel="noreferrer">3D-Mesh © Geobasis NRW</a> (dl-de/zero-2-0)'
+      ? ' · <a href="https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5" target="_blank" rel="noreferrer">3D-Mesh © Geobasis NRW</a>' +
+        (houses ? ' · <a href="https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/" target="_blank" rel="noreferrer">Gebäude © Geobasis NRW</a>' : '') +
+        ' (dl-de/zero-2-0)'
       : shown.credit ? ` · ${shown.credit}` : '';
     this.root.querySelector('.flight-tour-credit')!.innerHTML = shown.tour ? ` · ${shown.tour}` : '';
   }
@@ -859,8 +863,7 @@ class TourFlightView implements TourFlightHandle {
     mesh.request.abort();
     mesh.group.removeFromParent();
     mesh.data?.dispose();
-    this.world?.maskReliefUnderMesh(false);
-    this.world?.setMeshGround(null);
+    this.world?.setPhotoSurface(false);
     if (mesh.restoreLandscape !== undefined) this.world?.landscape?.setVisible(mesh.restoreLandscape);
     this.meshButton.setAttribute('aria-pressed', 'false');
     this.showLocalStatus('');
@@ -898,7 +901,7 @@ class TourFlightView implements TourFlightHandle {
         if (!mesh.group.children.length) {
           mesh.restoreLandscape = world.landscape?.visible;
           world.landscape?.setVisible(false);
-          world.maskReliefUnderMesh(true);
+          world.setPhotoSurface(true);
         }
         mesh.group.add(tile);
         this.showLandscape();
@@ -909,8 +912,12 @@ class TourFlightView implements TourFlightHandle {
         return;
       }
       mesh.data = result;
-      world.setMeshGround(result.ground);
-      this.showLocalStatus(result.loaded < result.expected ? 'Ein Teil der Luftbildkacheln fehlt.' : '');
+      this.showLandscape();
+      const missing = [
+        result.loaded < result.expected ? 'Ein Teil der Luftbildkacheln fehlt.' : '',
+        result.buildings === 0 ? '3D-Gebäude konnten nicht geladen werden.' : '',
+      ].filter(Boolean);
+      this.showLocalStatus(missing.join(' '));
       this.requestRender();
     } catch (error) {
       if (current()) {
