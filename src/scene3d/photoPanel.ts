@@ -60,10 +60,10 @@ const MARKUP = `
   <p class="fp-small fp-auto"></p>
   <div class="fp-actions">
     <label class="fp-pick">📷 JPG auswählen<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" multiple /></label>
-    <label class="fp-pick fp-pick-files" hidden>Aus Dateien<input type="file" class="fp-file-input" multiple /></label>
+    <label class="fp-pick">Aus Dateien<input type="file" class="fp-file-input" multiple aria-label="JPG oder ZIP aus Dateien auswählen" /></label>
     <button type="button" class="fp-watch fp-primary" disabled>▶ Mit Fotos ansehen</button>
   </div>
-  <p class="fp-small fp-file-help" hidden>Android kann den GPS-Ort bei der Fotoauswahl ausblenden. Über „Aus Dateien“ kannst du das Original aus dem Gerätespeicher wählen.</p>
+  <p class="fp-small fp-file-help" hidden>Android kann den GPS-Ort ausblenden. Packe die Original-JPGs in eine ZIP-Datei und wähle sie über „Aus Dateien“.</p>
   <p class="fp-error" role="alert" hidden></p>
   <p class="fp-small fp-busy" role="status" hidden></p>
   <p class="fp-result" role="status" hidden></p>
@@ -91,15 +91,14 @@ export class PhotoPanel {
     this.root.setAttribute('aria-modal', 'false');
     this.root.setAttribute('aria-label', 'Fotos im Tourflug');
     this.root.innerHTML = MARKUP;
-    this.$('.fp-pick-files').hidden = !this.android;
     this.$('.fp-auto').textContent = host.hasTimes()
       ? 'BergFuchs gleicht die Aufnahmezeit und den GPS-Ort mit der Tour ab.'
       : 'Diese Tour hat keine Zeitdaten. Zur automatischen Zuordnung brauchen Fotos einen GPS-Ort.';
     parent.append(this.root);
     this.$('.fp-x').addEventListener('click', () => host.close());
     this.$('.fp-watch').addEventListener('click', () => host.watch());
-    // The second input has no image filter so Android offers the document picker.
-    // Both paths check the actual JPEG bytes in readPhoto.
+    // The second input offers the document picker for both JPEG and ZIP files.
+    // The same JPEG signature check applies to photos from either picker or an archive.
     this.inputs = this.root.querySelectorAll('.fp-pick input');
     for (const input of this.inputs) {
       input.addEventListener('change', () => {
@@ -152,12 +151,29 @@ export class PhotoPanel {
       }
       busy.textContent = `Datei ${i + 1} von ${files.length} wird geprüft …`;
       busy.hidden = false;
-      try {
-        read.push(await readPhoto(file));
-      } catch (error) {
-        errors.push(error instanceof PhotoError ? error.message : `„${file.name}“ ließ sich nicht lesen.`);
+      let candidates = [file];
+      if (/\.zip$/i.test(file.name)) {
+        try {
+          const { readPhotoArchive } = await import('./photoArchive');
+          const { files: members, skipped, oversized } = await readPhotoArchive(file, room - read.length);
+          if (skipped) errors.push(`Höchstens ${MAX_PHOTOS} Fotos. Weitere JPGs im ZIP wurden ausgelassen.`);
+          if (oversized) errors.push('JPG-Dateien im ZIP dürfen höchstens 24 MB pro Foto groß sein.');
+          candidates = members;
+        } catch (error) {
+          errors.push(error instanceof PhotoError ? error.message : `„${file.name}“ ließ sich nicht als ZIP-Datei öffnen.`);
+          if (this.closed) return;
+          continue;
+        }
       }
       if (this.closed) return;
+      for (const candidate of candidates) {
+        try {
+          read.push(await readPhoto(candidate));
+        } catch (error) {
+          errors.push(error instanceof PhotoError ? error.message : `„${candidate.name}“ ließ sich nicht lesen.`);
+        }
+        if (this.closed) return;
+      }
     }
     this.importing = false;
     this.inputs.forEach((input) => { input.disabled = false; });

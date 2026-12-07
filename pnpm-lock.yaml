@@ -11,6 +11,9 @@ importers:
       '@mapbox/vector-tile':
         specifier: ^2.0.5
         version: 2.0.5
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       jsqr:
         specifier: 1.4.0
         version: 1.4.0

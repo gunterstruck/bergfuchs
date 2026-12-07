@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@mapbox/vector-tile": "^2.0.5",
+    "fflate": "0.8.3",
     "jsqr": "1.4.0",
     "pbf": "^4.0.2",
     "proj4": "2.19.10",
