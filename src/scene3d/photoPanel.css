@@ -77,7 +77,7 @@
 /* The file input itself is invisible; the label opens the picker and shows the focus. */
 .fp-pick { position: relative; }
 .fp-pick:focus-within { outline: 2px solid #83f1df; outline-offset: 2px; }
-.fp-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.fp-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .fp-pick.fp-full { opacity: .5; }
 .fp-transition { margin: 12px 0 0; padding: 8px 10px 10px; border: 1px solid #2a4a44; border-radius: 12px; }
 .fp-transition legend { padding: 0 4px; font-size: .76rem; color: #c3d8d2; }

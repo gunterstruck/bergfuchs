@@ -5,6 +5,7 @@
  * and the landscape free, so a place can be found while it is open.
  */
 import './photoPanel.css';
+import { isAndroid } from '../app/platform';
 import type { PhotoClues, PhotoPlace } from '../flight/photoPlace';
 import { drawThumb, MAX_PHOTOS, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
 
@@ -58,9 +59,11 @@ const MARKUP = `
   <p class="fp-small">Bis zu ${MAX_PHOTOS} JPG- oder JPEG-Fotos. Mit „Erinnerung speichern“ behältst du die Fotokopien und ihre Stellen auf diesem Gerät.</p>
   <p class="fp-small fp-auto"></p>
   <div class="fp-actions">
-    <label class="fp-pick">📷 JPG-Fotos auswählen<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" multiple /></label>
+    <label class="fp-pick">📷 JPG auswählen<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" multiple /></label>
+    <label class="fp-pick fp-pick-files" hidden>Aus Dateien<input type="file" class="fp-file-input" multiple /></label>
     <button type="button" class="fp-watch fp-primary" disabled>▶ Mit Fotos ansehen</button>
   </div>
+  <p class="fp-small fp-file-help" hidden>Android kann den GPS-Ort bei der Fotoauswahl ausblenden. Über „Aus Dateien“ kannst du das Original aus dem Gerätespeicher wählen.</p>
   <p class="fp-error" role="alert" hidden></p>
   <p class="fp-small fp-busy" role="status" hidden></p>
   <p class="fp-result" role="status" hidden></p>
@@ -76,6 +79,9 @@ const MARKUP = `
 export class PhotoPanel {
   private readonly root = document.createElement('section');
   private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector(selector) as T;
+  private readonly android = isAndroid();
+  private readonly inputs: NodeListOf<HTMLInputElement>;
+  private importing = false;
   private shownAt = '';
   private closed = false;
 
@@ -85,18 +91,23 @@ export class PhotoPanel {
     this.root.setAttribute('aria-modal', 'false');
     this.root.setAttribute('aria-label', 'Fotos im Tourflug');
     this.root.innerHTML = MARKUP;
+    this.$('.fp-pick-files').hidden = !this.android;
     this.$('.fp-auto').textContent = host.hasTimes()
       ? 'BergFuchs gleicht die Aufnahmezeit und den GPS-Ort mit der Tour ab.'
       : 'Diese Tour hat keine Zeitdaten. Zur automatischen Zuordnung brauchen Fotos einen GPS-Ort.';
     parent.append(this.root);
     this.$('.fp-x').addEventListener('click', () => host.close());
     this.$('.fp-watch').addEventListener('click', () => host.watch());
-    const input = this.$<HTMLInputElement>('.fp-input');
-    input.addEventListener('change', () => {
-      const files = [...(input.files ?? [])];
-      input.value = '';
-      void this.add(files);
-    });
+    // The second input has no image filter so Android offers the document picker.
+    // Both paths check the actual JPEG bytes in readPhoto.
+    this.inputs = this.root.querySelectorAll('.fp-pick input');
+    for (const input of this.inputs) {
+      input.addEventListener('change', () => {
+        const files = [...(input.files ?? [])];
+        input.value = '';
+        void this.add(files);
+      });
+    }
     for (const radio of this.root.querySelectorAll<HTMLInputElement>('input[name="fp-transition"]')) {
       radio.checked = radio.value === host.transition();
       radio.addEventListener('change', () => {
@@ -120,8 +131,7 @@ export class PhotoPanel {
 
   /** Reads the chosen files one after another (large photos need a lot of memory while decoding). */
   private async add(files: File[]): Promise<void> {
-    const input = this.$<HTMLInputElement>('.fp-input');
-    if (input.disabled || !files.length) return;
+    if (this.importing || !files.length) return;
     const room = MAX_PHOTOS - this.host.photos().length;
     if (room <= 0) {
       this.showError(`Es sind schon ${MAX_PHOTOS} Fotos dabei. Erst eines entfernen.`);
@@ -130,7 +140,8 @@ export class PhotoPanel {
     const errors: string[] = [];
     const busy = this.$<HTMLElement>('.fp-busy');
     const result = this.$<HTMLElement>('.fp-result');
-    input.disabled = true;
+    this.importing = true;
+    this.inputs.forEach((input) => { input.disabled = true; });
     this.showError('');
     result.hidden = true;
     const read: ReadPhoto[] = [];
@@ -148,7 +159,8 @@ export class PhotoPanel {
       }
       if (this.closed) return;
     }
-    input.disabled = false;
+    this.importing = false;
+    this.inputs.forEach((input) => { input.disabled = false; });
     busy.hidden = true;
     this.showError(errors.join(' '));
     if (!read.length) return;
@@ -235,8 +247,11 @@ export class PhotoPanel {
       }),
     );
     this.$<HTMLElement>('.fp-how').hidden = !photos.length;
+    this.$<HTMLElement>('.fp-file-help').hidden = !this.android || !photos.some((photo) => photo.clues && !photo.clues.position);
     this.$<HTMLButtonElement>('.fp-watch').disabled = !photos.length;
-    this.$<HTMLElement>('.fp-pick').classList.toggle('fp-full', photos.length >= MAX_PHOTOS);
+    for (const picker of this.root.querySelectorAll('.fp-pick')) {
+      picker.classList.toggle('fp-full', photos.length >= MAX_PHOTOS);
+    }
     this.shownAt = '';
     this.update();
   }
