@@ -119,10 +119,11 @@ export class FlightClip {
     range: LineRange | null = null,
     photos: ClipPhotos | null = null,
     private readonly film: ClipFilm | null = null,
+    aerial = false,
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
-    this.renderer = new WebGLRenderer({ canvas: this.glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({ canvas: this.glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance', stencil: aerial });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.camera = new PerspectiveCamera(50, width / height, 10, FAR);
@@ -322,9 +323,10 @@ export class FlightClip {
 }
 
 /** The usual lines of sources for a tour flight video, with those of the landscape layers when they show. */
-export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null, kind: 'Tourflug' | 'Erinnerungsfilm' = 'Tourflug'): string[] {
-  const shown = landscape?.visible ? landscapeCredit(landscape, 'text', tourCredit) : { credit: undefined, tour: tourCredit };
-  return [music, [HEIGHTS_CREDIT_TEXT, shown.credit, shown.tour].filter(Boolean).join(' · '), `${kind} mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html`].filter(
+export function clipCredits(music: string | null, tourCredit: string | undefined, landscape?: LandscapeLayer | null, kind: 'Tourflug' | 'Erinnerungsfilm' = 'Tourflug', aerial?: { buildings: boolean }): string[] {
+  const shown = landscape && (landscape.visible || aerial) ? landscapeCredit(landscape, 'text', tourCredit) : { credit: undefined, tour: tourCredit };
+  const source = aerial ? `Luftbild-Mesh${aerial.buildings ? ' und 3D-Gebäude' : ''}: © Geobasis NRW (dl-de/zero-2-0)` : null;
+  return [music, [HEIGHTS_CREDIT_TEXT, shown.credit, shown.tour].filter(Boolean).join(' · '), source, `${kind} mit BergFuchs · alle Quellen: bergfuchs.vercel.app/lizenz.html`].filter(
     (line): line is string => Boolean(line),
   );
 }

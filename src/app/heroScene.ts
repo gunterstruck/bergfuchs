@@ -1,6 +1,6 @@
 /**
- * The animated start scene: a hiker with a fox walks in, raises the phone towards the peak,
- * the ridge line is drawn and the peak gets its label. Sky by the sun's position (dawn, day,
+ * The animated start scene shows a summit overlay on a real panorama before the hiker and fox.
+ * The illustration's sky follows the sun's position (dawn, day,
  * dusk, night with the moon in its real phase), clothes by season. A few lines of info:
  * greeting, moon phase and, if the location is already allowed, sunrise or sunset.
  * Everything is computed on the device; the start page never asks for the location.
@@ -194,6 +194,17 @@ export const HERO_SCENE_MARKUP = `
             <circle cx="293" cy="95.6" r="1.3" class="hs-lamp-dot" />
           </g>
         </g>
+      </g>
+    </svg>
+    <svg class="hs-panorama" viewBox="0 117 1024 563.2" role="img" aria-label="Beispiel für die Gipfelerkennung mit Alpspitze und Kramerspitz im Foto">
+      <image href="/images/intro-alpen.jpg" width="1024" height="680" />
+      <path class="hs-photo-ridge" pathLength="1" d="M75 447 L88 433 L97 428 L109 425 L119 422 L130 431 L138 444 L156 438 L171 431 L184 437 L194 442 L210 444 L224 452 M481 520 L552 512 L567 495 L587 506 L608 501 L638 512 L650 506 L680 486 L708 468 L737 441 L752 431 L772 437 L796 433 L816 430 L847 438 L868 452 L896 467 L924 475 L945 490 L966 487" />
+      <g class="hs-photo-label">
+        <path d="M119 422V385 M816 430V392" />
+        <rect x="34" y="338" width="184" height="47" rx="14" />
+        <rect x="690" y="345" width="251" height="47" rx="14" />
+        <text x="126" y="370">Alpspitze</text>
+        <text x="815" y="377">Kramerspitz</text>
       </g>
     </svg>
     <p class="hero-info" id="hero-info"><strong id="hero-greeting">Hallo</strong><span id="hero-sun" hidden></span><span id="hero-moon"></span></p>

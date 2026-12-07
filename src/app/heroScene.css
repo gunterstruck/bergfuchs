@@ -41,6 +41,28 @@
 }
 
 .hs-svg { display: block; width: 100%; height: 100%; }
+.hs-panorama {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.hs-photo-ridge,
+.hs-photo-label path { fill: none; stroke: #adfff1; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.hs-photo-ridge { stroke-dasharray: 1; filter: drop-shadow(0 1px 3px #072a3c); }
+.hs-photo-label rect { fill: #102a3be8; stroke: #adfff186; stroke-width: 2; }
+.hs-photo-label text { fill: #f3fffd; font: 700 29px system-ui, sans-serif; text-anchor: middle; }
+.is-playing .hs-panorama { animation: hs-panorama 2.8s ease-in-out both; }
+.is-playing .hs-photo-ridge { animation: hs-draw .7s ease-out .24s both; }
+.is-playing .hs-photo-label { animation: hs-photo-label .28s ease-out .76s both; }
+.is-playing .hero-info { animation: hs-photo-label .3s ease-out 2.6s both; }
+@keyframes hs-panorama {
+  0%, 85% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes hs-photo-label { from { opacity: 0; } to { opacity: 1; } }
 .hs-sky-a { stop-color: var(--sky-a); }
 .hs-sky-b { stop-color: var(--sky-b); }
 .hs-sky-c { stop-color: var(--sky-c); }
@@ -235,4 +257,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-scene *, .hero-scene.is-playing * { animation: none !important; }
+  .hs-panorama { visibility: visible; }
+  .hero-info { padding: 3px 7px; border-radius: 8px; background: #102a3be8; color: #f3fffd; text-shadow: none; }
 }

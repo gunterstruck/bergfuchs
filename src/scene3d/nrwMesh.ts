@@ -1,13 +1,14 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, EqualStencilFunc, Mesh, MeshBasicMaterial, ReplaceStencilOp, SRGBColorSpace, Texture } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, EqualStencilFunc, Mesh, MeshBasicMaterial, ReplaceStencilOp, SRGBColorSpace, Texture, Vector2 } from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import proj4 from 'proj4';
 import { CURVATURE, toLocal, type GeoPoint } from '../flight/localFrame';
 import { readNrwMesh } from '../flight/nrwMeshData';
-import { fetchSceneBytes, findSceneTiles, loadSceneIndex, NRW_SCENES, type SceneTile } from '../flight/nrwScenes';
+import { AERIAL_RADIUS, fetchSceneBytes, findSceneTiles, loadSceneIndex, NRW_SCENES, type SceneTile } from '../flight/nrwScenes';
 import { solidMaterial } from './landscape';
 
 const TO_WGS84 = proj4('+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs', 'WGS84');
 const SURFACE_LIFT = 1.5;
+const AERIAL_FEATHER = 300;
 
 export interface NrwMesh {
   readonly loaded: number;
@@ -38,7 +39,7 @@ function projectPatch(frame: GeoPoint, x: number, y: number) {
   };
 }
 
-async function loadAerialTile(tile: SceneTile, frame: GeoPoint, signal: AbortSignal): Promise<Mesh<BufferGeometry, MeshBasicMaterial>> {
+async function loadAerialTile(tile: SceneTile, frame: GeoPoint, centre: Vector2, signal: AbortSignal): Promise<Mesh<BufferGeometry, MeshBasicMaterial>> {
   const [data, jpg] = await Promise.all([
     fetchSceneBytes(`${NRW_SCENES.aerial}/nodes/${tile.geometry}/geometries/0`, signal),
     fetchSceneBytes(`${NRW_SCENES.aerial}/nodes/${tile.texture}/textures/0`, signal),
@@ -68,15 +69,29 @@ async function loadAerialTile(tile: SceneTile, frame: GeoPoint, signal: AbortSig
   geometry.computeBoundingSphere();
   if (geometry.boundingSphere) geometry.boundingSphere.radius += 40;
   const material = new MeshBasicMaterial({
-    map: texture, side: DoubleSide,
+    map: texture, side: DoubleSide, alphaToCoverage: true,
     stencilWrite: true, stencilRef: 1, stencilZPass: ReplaceStencilOp,
   });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+  material.onBeforeCompile = (shader, renderer) => {
+    const gl = renderer.getContext();
+    const multisampled = gl.getParameter(gl.SAMPLES) > 1;
+    shader.uniforms.aerialCentre = { value: centre };
+    shader.vertexShader = `uniform vec2 aerialCentre; varying vec2 vAerialOffset;\n` + shader.vertexShader.replace('#include <project_vertex>', `
+      vAerialOffset = transformed.xz - aerialCentre;
       vec2 meshOffset = transformed.xz - cameraPosition.xz;
       transformed.y -= dot(meshOffset, meshOffset) * ${CURVATURE.toPrecision(10)};
       #include <project_vertex>
     `);
+    // Leave uncovered samples clear for the relief. On contexts without multisampling the
+    // screen-space mask does the same at pixel resolution.
+    const threshold = multisampled ? '0.0' : 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
+    shader.fragmentShader = `varying vec2 vAerialOffset;\n` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
+      #include <clipping_planes_fragment>
+      float edge = max(abs(vAerialOffset.x), abs(vAerialOffset.y));
+      float coverage = 1.0 - smoothstep(${(AERIAL_RADIUS - AERIAL_FEATHER).toFixed(1)}, ${AERIAL_RADIUS.toFixed(1)}, edge);
+      if (coverage <= ${threshold}) discard;
+    `);
+    if (multisampled) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = coverage;');
   };
   return new Mesh(geometry, material);
 }
@@ -161,6 +176,8 @@ export async function fetchNrwMesh(
   frame: GeoPoint, focus: GeoPoint, signal: AbortSignal, attach: (mesh: Mesh) => void,
 ): Promise<NrwMesh> {
   const focusUtm = TO_WGS84.inverse([focus.lon, focus.lat]);
+  const localFocus = toLocal(frame, focus.lat, focus.lon);
+  const centre = new Vector2(localFocus.east, -localFocus.north);
   const index = await loadSceneIndex(signal);
   const buildingTiles = findSceneTiles('buildings', index.buildings, focusUtm, signal).catch(() => null);
   const aerial = await findSceneTiles('aerial', index.aerial, focusUtm, signal).catch(() => null);
@@ -196,7 +213,7 @@ export async function fetchNrwMesh(
   let buildings = 0;
   let buildingFailure = false;
   try {
-    loaded = await loadTiles(selected, signal, (tile) => loadAerialTile(tile, frame, signal), (mesh) => {
+    loaded = await loadTiles(selected, signal, (tile) => loadAerialTile(tile, frame, centre, signal), (mesh) => {
       photos.push(mesh);
       if (!signal.aborted) attach(mesh);
     });

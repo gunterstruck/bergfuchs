@@ -51,7 +51,7 @@ const NEAR_INSET = 2_500;
 /** …but reaches at least this far from the centre. */
 const NEAR_LEAST_HALF = 4_000;
 
-export const COVER_CREDIT = {
+const COVER_CREDIT = {
   text: 'Landbedeckung: © ESA WorldCover 2021 (CC BY 4.0)',
   html: 'Landbedeckung: <a href="https://esa-worldcover.org/" target="_blank" rel="noreferrer">© ESA WorldCover 2021</a> (CC BY 4.0)',
 };

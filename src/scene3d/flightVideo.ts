@@ -25,6 +25,12 @@ export const FILM_FILE_NAME = 'bergfuchs-film.mp4';
 /** The two kinds of video: the memory film of 30 seconds, or the whole flight. */
 export type VideoKind = 'Erinnerungsfilm' | 'Tourflug';
 
+export interface VideoAerial {
+  coversTour: boolean;
+  buildings: boolean;
+  setVisible(on: boolean): void;
+}
+
 /** Whether this device can make the video: WebCodecs with an H.264 encoder at the video's size. */
 export async function canMakeVideo(): Promise<boolean> {
   try {
@@ -57,6 +63,7 @@ const MARKUP = `
       <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
       <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
       <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
+      <p class="fv-aerial fv-small" hidden></p>
       <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
       <p class="fv-error" role="alert" hidden></p>
       <div class="fv-actions">
@@ -110,6 +117,7 @@ export class FlightVideo {
     choices?: VideoChoices,
     private readonly onChoices?: (choices: VideoChoices) => void,
     private readonly onSaveMemory?: (file: File) => Promise<void>,
+    private readonly aerial?: VideoAerial,
   ) {
     this.root.className = 'flight-video';
     this.root.setAttribute('role', 'dialog');
@@ -194,6 +202,10 @@ export class FlightVideo {
     return this.root.querySelector<HTMLInputElement>('input[name="fv-kind"]:checked')?.value === 'Tourflug' ? 'Tourflug' : 'Erinnerungsfilm';
   }
 
+  private get usesAerial(): boolean {
+    return this.kind === 'Erinnerungsfilm' && Boolean(this.aerial?.coversTour);
+  }
+
   private get shownRange(): LineRange | null {
     return this.$<HTMLInputElement>('.fv-private').checked ? this.range : null;
   }
@@ -205,6 +217,13 @@ export class FlightVideo {
   }
 
   private updateLength(): void {
+    const aerialNote = this.$('.fv-aerial');
+    aerialNote.hidden = !this.aerial;
+    aerialNote.textContent = this.usesAerial
+      ? 'Der Erinnerungsfilm übernimmt deinen Luftbild-3D-Ausschnitt.'
+      : this.aerial?.coversTour
+        ? 'Der ganze Tourflug verwendet die reguläre Landschaft. Luftbild-3D ist im Erinnerungsfilm verfügbar.'
+        : 'Diese Tour reicht über den gewählten Luftbild-Ausschnitt hinaus. Das Video verwendet die reguläre Landschaft.';
     const range = this.shownRange;
     const total = this.photos.photos.length;
     const inside = photosInRange(this.photos.photos, range).length;
@@ -244,6 +263,7 @@ export class FlightVideo {
     const range = this.shownRange;
     const photos = this.chosenPhotos;
     const kind = this.kind;
+    const aerial = this.usesAerial ? this.aerial : undefined;
     this.show('progress');
     this.setProgress(0, 'Video wird vorbereitet …');
     void this.wake.enable();
@@ -252,14 +272,16 @@ export class FlightVideo {
       const settings = VIDEO_SETTINGS;
       const film: ClipFilm | null = kind === 'Erinnerungsfilm' ? { facts: filmFacts(this.tour.points, this.world.line), logo: await loadFilmLogo() } : null;
       if (this.cancelRequested || this.closed) throw new Cancelled();
+      this.aerial?.setVisible(Boolean(aerial));
       clip = new FlightClip(
         this.world,
         settings.width,
         settings.height,
-        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape, kind) },
+        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape, kind, aerial) },
         range,
         photos,
         film,
+        Boolean(aerial),
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;
@@ -285,7 +307,7 @@ export class FlightVideo {
       const what = kind === 'Erinnerungsfilm' ? 'Erinnerungsfilm' : 'Tourflug';
       this.showVideo(
         new File([result.blob], kind === 'Erinnerungsfilm' ? FILM_FILE_NAME : VIDEO_FILE_NAME, { type: 'video/mp4' }),
-        `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
+        `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', Luftbild-3D' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
         range !== null,
         photoCount > 0,
         kind === 'Erinnerungsfilm' ? (withName ? 'Name und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)') : null,
@@ -296,6 +318,7 @@ export class FlightVideo {
       else this.showSetup(`Das Video ließ sich nicht erzeugen: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       clip?.dispose();
+      this.aerial?.setVisible(true);
       this.wake.disable();
       this.busy = false;
     }
