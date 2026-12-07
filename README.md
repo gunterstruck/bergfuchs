@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.40: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.41: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -144,7 +144,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 **Luftbild-3D für eigene Touren in Nordrhein-Westfalen**
 
-Eine GPX-Tour laden, „Tourflug in 3D“ öffnen, den Regler zur gewünschten Stelle ziehen und „Luftbild-3D“ einschalten. Die App lädt die Luftbilder für ungefähr 3 × 3 km und amtliche LoD2-Gebäudemodelle in der näheren Umgebung. „Ausschnitt hier laden“ wechselt auf längeren Touren an die aktuelle Tourposition. Die Tourspur folgt dem Höhenmodell und bleibt über den Baumkronen sichtbar. Am Rand des Luftbild-Ausschnitts blendet die reguläre Landschaft über eine etwa 300 m breite Zone ein. Am Baldeneysee zeigt „Mit Landschaft“ die erfassten Wege und Häuser aus dem lokalen OSM-Paket. Unter „Weitere Orte und Tourflug“ führt „Tourflug Baldeneysee“ direkt in die Ansicht (Direktlink `#tourflug=demo%3Abaldeneysee`). Wenn die Tour in den geladenen Luftbild-Ausschnitt passt, verwendet der 30-Sekunden-Erinnerungsfilm auch Luftbild und 3D-Gebäude. Bei größeren Touren und beim Export des ganzen Tourflugs dient das reguläre Gelände als Kulisse. [Luftbild-Mesh von Geobasis NRW](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [Gebäudemodelle von Geobasis NRW](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle)
+Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Luftbild-3D“ einschalten. BergFuchs sucht die Kacheln entlang der ganzen Strecke in NRW. Die Übersicht zeichnet eine durchgehende Kulisse aus gröberen Kacheln. Detailliertere Luftbilder und amtliche LoD2-Gebäude werden für den Nahbereich des Flugs vorbereitet. Der Browser speichert die geladenen Dateien zwischen. Im Grafikspeicher bleiben die Übersicht und die gerade benötigten Details. Wo NRW-Luftbilder fehlen, erscheint die reguläre Landschaft. Beide Videoformate verwenden die gewählte Luftbildansicht auch mit Tourfotos. Am Baldeneysee zeigt „Mit Landschaft“ die erfassten Wege und Häuser aus dem lokalen OSM-Paket. „Tourflug Baldeneysee“ unter „Weitere Orte und Tourflug“ öffnet die Beispieltour direkt. [Luftbild-Mesh von Geobasis NRW](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [Gebäudemodelle von Geobasis NRW](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle)
 
 **Fotos im Tourflug (seit 0.28, Phase 3 als Versuch):** 📷 oben im Tourflug öffnet ein Blatt links unter dem Kopf (`src/scene3d/photoPanel.ts`). Es lässt Schieber und Landschaft frei, damit man beim Zuordnen sieht, wo man ist.
 - Fotos wählen: bis zu drei, über die Dateiauswahl des Geräts (`accept="image/*"`, keine Berechtigungsabfrage). Jedes wird auf dem Gerät dekodiert, so gedreht, wie das Foto es angibt (`imageOrientation: 'from-image'`; mit gedrehten Handyfotos noch nicht geprüft), und als Kopie mit höchstens 1600 Pixeln Kantenlänge in einen Canvas gezeichnet (`src/scene3d/photos.ts`). Gezeigt werden nur diese Pixel; das Original bleibt unverändert. Zeit und Ort aus dem Foto werden seit 0.30 gelesen, um es einzuordnen (siehe unten), und gehen nirgendwohin. Vorschaubilder sind ebenfalls Canvas, keine Bildadressen; die CSP bleibt unverändert. HEIC, das der Browser nicht öffnet, meldet BergFuchs mit der Bitte, das Foto als JPEG zu exportieren.
@@ -231,7 +231,7 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen, den Regler zur gewünschten S
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
-Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Beim Einschalten von „Luftbild-3D“ erhält Geobasis NRW Anfragen nach den Luftbild- und Gebäudekacheln des gewählten Tourabschnitts. Die Tourdatei und Fotos bleiben auf dem Gerät.
+Kamerabild, Standort und Sensordaten verlassen das Gerät nicht. Die App nutzt keine Spracherkennung im Browser, weil die Web Speech API die Aufnahme an Google oder Apple schickt. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Beim Einschalten von „Luftbild-3D“ erhält Geobasis NRW Anfragen nach den Luftbild- und Gebäudekacheln entlang der ausgewählten Tour. Die Tourdatei und Fotos bleiben auf dem Gerät.
 
 ## iPhone und iPad
 

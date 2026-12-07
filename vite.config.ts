@@ -80,6 +80,12 @@ export default defineConfig({
             options: { cacheName: 'bergfuchs-3d-v1', expiration: { maxEntries: 12, maxAgeSeconds: 180 * 24 * 3600 } },
           },
           {
+            // Keep the compressed NRW files for a selected route. Only nearby tiles are decoded.
+            urlPattern: ({ url }) => url.hostname === 'www.gis.nrw.de' && /^\/geobasis\/(3D_mesh|LOD2)\/SceneServer\/layers\/0\/nodes\/\d+\/(geometries|textures)\/\d+$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'bergfuchs-nrw-v1', expiration: { maxEntries: 1000, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true } },
+          },
+          {
             // The example tour of the tour flight: kept once opened.
             urlPattern: ({ url }) => url.pathname.startsWith('/data/demo/'),
             handler: 'StaleWhileRevalidate',

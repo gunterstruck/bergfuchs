@@ -180,6 +180,12 @@ export class FlightClip {
     return this.count;
   }
 
+  /** Position for loading the aerial tiles before drawing this shot. */
+  positionAt(seconds: number): number | null {
+    const along = this.frameAt(seconds).along;
+    return along === null ? null : along + this.offset;
+  }
+
   /** Paints the moment `seconds` into the flight and returns the picture. */
   draw(seconds: number, clipSeconds: number): HTMLCanvasElement {
     const frame = this.frameAt(seconds);

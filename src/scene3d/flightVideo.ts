@@ -26,9 +26,9 @@ export const FILM_FILE_NAME = 'bergfuchs-film.mp4';
 export type VideoKind = 'Erinnerungsfilm' | 'Tourflug';
 
 export interface VideoAerial {
-  coversTour: boolean;
+  completeCoverage: boolean;
   buildings: boolean;
-  setVisible(on: boolean): void;
+  prepare(along: number): Promise<void>;
 }
 
 /** Whether this device can make the video: WebCodecs with an H.264 encoder at the video's size. */
@@ -202,10 +202,6 @@ export class FlightVideo {
     return this.root.querySelector<HTMLInputElement>('input[name="fv-kind"]:checked')?.value === 'Tourflug' ? 'Tourflug' : 'Erinnerungsfilm';
   }
 
-  private get usesAerial(): boolean {
-    return this.kind === 'Erinnerungsfilm' && Boolean(this.aerial?.coversTour);
-  }
-
   private get shownRange(): LineRange | null {
     return this.$<HTMLInputElement>('.fv-private').checked ? this.range : null;
   }
@@ -219,11 +215,9 @@ export class FlightVideo {
   private updateLength(): void {
     const aerialNote = this.$('.fv-aerial');
     aerialNote.hidden = !this.aerial;
-    aerialNote.textContent = this.usesAerial
-      ? 'Der Erinnerungsfilm übernimmt deinen Luftbild-3D-Ausschnitt.'
-      : this.aerial?.coversTour
-        ? 'Der ganze Tourflug verwendet die reguläre Landschaft. Luftbild-3D ist im Erinnerungsfilm verfügbar.'
-        : 'Diese Tour reicht über den gewählten Luftbild-Ausschnitt hinaus. Das Video verwendet die reguläre Landschaft.';
+    aerialNote.textContent = this.aerial?.completeCoverage
+      ? 'Das Video übernimmt Luftbild-3D entlang der ganzen Tour.'
+      : 'Das Video verwendet Luftbild-3D, wo NRW-Daten verfügbar sind. Sonst zeigt es die reguläre Landschaft.';
     const range = this.shownRange;
     const total = this.photos.photos.length;
     const inside = photosInRange(this.photos.photos, range).length;
@@ -263,7 +257,7 @@ export class FlightVideo {
     const range = this.shownRange;
     const photos = this.chosenPhotos;
     const kind = this.kind;
-    const aerial = this.usesAerial ? this.aerial : undefined;
+    const aerial = this.aerial;
     this.show('progress');
     this.setProgress(0, 'Video wird vorbereitet …');
     void this.wake.enable();
@@ -272,7 +266,6 @@ export class FlightVideo {
       const settings = VIDEO_SETTINGS;
       const film: ClipFilm | null = kind === 'Erinnerungsfilm' ? { facts: filmFacts(this.tour.points, this.world.line), logo: await loadFilmLogo() } : null;
       if (this.cancelRequested || this.closed) throw new Cancelled();
-      this.aerial?.setVisible(Boolean(aerial));
       clip = new FlightClip(
         this.world,
         settings.width,
@@ -296,7 +289,15 @@ export class FlightVideo {
       const result = await makeMp4({
         settings,
         frames,
-        draw: (i) => drawClip.draw(i / settings.fps, length),
+        draw: (i) => {
+          const seconds = i / settings.fps;
+          const along = aerial ? drawClip.positionAt(seconds) : null;
+          if (!aerial || along === null) return drawClip.draw(seconds, length);
+          return aerial.prepare(along).then(() => {
+            if (this.cancelRequested || this.closed) throw new Cancelled();
+            return drawClip.draw(seconds, length);
+          });
+        },
         music,
         onPicture: (done) => this.setProgress((done / frames) * 0.97, `Bild ${done} von ${frames}`),
         onSound: () => this.setProgress(0.98, 'Ton wird kodiert …'),
@@ -318,7 +319,6 @@ export class FlightVideo {
       else this.showSetup(`Das Video ließ sich nicht erzeugen: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       clip?.dispose();
-      this.aerial?.setVisible(true);
       this.wake.disable();
       this.busy = false;
     }
