@@ -60,10 +60,6 @@ const OSM_CREDIT = {
   text: '© OpenStreetMap-Mitwirkende (ODbL)',
   html: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a> (ODbL)',
 };
-const WAY_CREDIT = {
-  text: 'Wege und Gebäude: © GeoBasis-DE / BKG (2026) CC BY 4.0, für 3D aufbereitet',
-  html: 'Wege und Gebäude: © GeoBasis-DE / <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">BKG</a> (2026) <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, für 3D aufbereitet',
-};
 
 /**
  * The sources of the landscape layers, and what is left of the tour's own credit: a tour from
@@ -71,10 +67,9 @@ const WAY_CREDIT = {
  */
 export function landscapeCredit(layer: LandscapeLayer, format: 'html' | 'text', tourCredit: string | undefined): { credit: string; tour: string | undefined } {
   const cover = COVER_CREDIT[format];
-  if (!layer.detailed) return { credit: cover, tour: tourCredit };
+  if (!layer.detailed && !layer.wayDetails?.roads && !layer.wayDetails?.buildings) return { credit: cover, tour: tourCredit };
   const shared = Boolean(tourCredit?.includes('OpenStreetMap'));
-  const ways = layer.wayDetails && layer.visible ? ` · ${WAY_CREDIT[format]}` : '';
-  return { credit: `${cover} · ${shared ? 'Karte und Weg' : 'Karte'}: ${OSM_CREDIT[format]}${ways}`, tour: shared ? undefined : tourCredit };
+  return { credit: `${cover} · ${shared ? 'Karte und Weg' : 'Karte'}: ${OSM_CREDIT[format]}`, tour: shared ? undefined : tourCredit };
 }
 
 /** The data of the landscape around one tour, loaded but not drawn yet. */
@@ -95,7 +90,7 @@ export interface LandscapeLayer {
   readonly visible: boolean;
   /** Whether there are details (water, ways, buildings) or land cover only. */
   readonly detailed: boolean;
-  readonly wayDetails: { roads: number; buildings: number } | null;
+  readonly wayDetails: { roads: number; buildings: number; partial: boolean } | null;
   readonly info: { cells: number; tiles: number; buildings: number; bridges: number; triangles: number; load: number; build: number; near: number; far: number; full: boolean };
   setVisible(on: boolean): void;
   setAerialView(on: boolean): void;
@@ -636,7 +631,8 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
   let aerialView = false;
   const wayRequest = new AbortController();
   let wayJob: Promise<void> | null = null;
-  let wayLayer: { image: Texture; canvas: HTMLCanvasElement; object: Mesh | null; material: ShaderMaterial; roads: number; buildings: number } | null = null;
+  let wayLayer: { image: Texture; canvas: HTMLCanvasElement; object: Mesh | null; material: ShaderMaterial } | null = null;
+  let wayInfo: LandscapeLayer['wayDetails'] = null;
   const updateVisibility = () => {
     uniforms.landMix.value = visible || aerialView ? 1 : 0;
     uniforms.waysVisible.value = visible && !aerialView && !!wayLayer;
@@ -649,7 +645,10 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     const result = await loadMapDetails(frame.center, line, skip, wayRequest.signal);
     if (!result || wayRequest.signal.aborted) return;
     const { details, points, rect } = result;
-    if (!details.roads.length && !details.buildings.length) return;
+    if (!details.roads.length && !details.buildings.length) {
+      wayInfo = { roads: 0, buildings: 0, partial: result.partial };
+      return;
+    }
     // Keep houses spread over the route even if one of its towns contains thousands of footprints.
     const counts = new Map<string, number>();
     const buildings = details.buildings.filter(({ ring: [east, north] }) => {
@@ -676,7 +675,8 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     const image = texture(canvas);
     uniforms.landWays.value = image;
     uniforms.waysRect.value.set(rect.west, -rect.north, 1 / (rect.east - rect.west), 1 / (rect.north - rect.south));
-    wayLayer = { image, canvas, object, material, roads: details.roads.length, buildings: buildings.length };
+    wayLayer = { image, canvas, object, material };
+    wayInfo = { roads: details.roads.length, buildings: buildings.length, partial: result.partial };
     updateVisibility();
   }
   uniforms.landMix.value = 1;
@@ -697,7 +697,7 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
       return visible;
     },
     detailed,
-    get wayDetails() { return aerialView ? null : wayLayer; },
+    get wayDetails() { return aerialView ? null : wayInfo; },
     info,
     setVisible(on: boolean) {
       visible = on;

@@ -91,9 +91,13 @@ export default defineConfig({
             options: { cacheName: 'bergfuchs-nrw-orthophoto-v1', expiration: { maxEntries: 220, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true } },
           },
           {
-            urlPattern: ({ url }) => url.hostname === 'sgx.geodatenzentrum.de' && /^\/gdz_basemapde_vektor\/tiles\/v2\/bm_web_de_3857\/\d+\/\d+\/\d+\.pbf$/.test(url.pathname),
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'bergfuchs-basemap-de-v1', expiration: { maxEntries: 240, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true } },
+            urlPattern: ({ url }) => url.hostname === 'tiles.versatiles.org' && /^\/tiles\/osm-vector\/\d+\/\d+\/\d+$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bergfuchs-osm-vector-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600, purgeOnQuotaError: true },
+            },
           },
           {
             // The example tour of the tour flight: kept once opened.
