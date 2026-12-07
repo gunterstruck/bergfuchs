@@ -156,10 +156,9 @@
   box-shadow: 0 4px 14px #0003;
 }
 .flight-bar button[aria-pressed="true"] { background: #0d9488; }
-.flight-bar .flight-land-recenter { color: #b6fff1; }
 
 .flight.is-flying:not(.show-controls) :is(.flight-head, .flight-land, .flight-stats, .flight-note) { display: none; }
-.flight.is-flying:not(.show-controls) .flight-bar button:not(.flight-play, .flight-controls-toggle, .flight-land-recenter) { display: none; }
+.flight.is-flying:not(.show-controls) .flight-bar button:not(.flight-play, .flight-controls-toggle) { display: none; }
 .flight-stats {
   position: absolute;
   top: calc(max(12px, env(safe-area-inset-top)) + 58px);

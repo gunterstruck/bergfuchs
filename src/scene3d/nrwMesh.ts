@@ -1,14 +1,25 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, EqualStencilFunc, Mesh, MeshBasicMaterial, ReplaceStencilOp, SRGBColorSpace, Texture, Vector2 } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, EqualStencilFunc, LinearFilter, Mesh, MeshBasicMaterial, NotEqualStencilFunc, RedFormat, ReplaceStencilOp, SRGBColorSpace, Texture, Vector4 } from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import proj4 from 'proj4';
-import { CURVATURE, toLocal, type GeoPoint } from '../flight/localFrame';
+import { linePoint, type DrapedLine } from '../flight/drape';
+import { CURVATURE, fromLocal, toLocal, type GeoPoint } from '../flight/localFrame';
 import { readNrwMesh } from '../flight/nrwMeshData';
-import { AERIAL_RADIUS, fetchSceneBytes, findSceneTiles, loadSceneIndex, NRW_SCENES, type SceneTile } from '../flight/nrwScenes';
+import { AERIAL_RADIUS, fetchSceneBytes, findSceneTiles, loadSceneIndex, nearNrw, NRW_SCENES, preloadSceneFile, type ScenePageCache, type SceneTile } from '../flight/nrwScenes';
 import { solidMaterial } from './landscape';
 
 const TO_WGS84 = proj4('+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs', 'WGS84');
 const SURFACE_LIFT = 1.5;
 const AERIAL_FEATHER = 300;
+/** Keep only the tiles near the shot in video memory. */
+const WINDOW_METRES = 1_000;
+
+type SceneMesh = Mesh<BufferGeometry, MeshBasicMaterial>;
+
+export interface AerialProgress {
+  done: number;
+  total: number;
+  failed: number;
+}
 
 export interface NrwMesh {
   readonly loaded: number;
@@ -16,6 +27,10 @@ export interface NrwMesh {
   readonly aerialFailure: boolean;
   readonly buildings: number;
   readonly buildingFailure: boolean;
+  readonly hasBuildings: boolean;
+  readonly completeCoverage: boolean;
+  prepare(along: number): Promise<void>;
+  preload(progress: (status: AerialProgress) => void): Promise<void>;
   dispose(): void;
 }
 
@@ -39,11 +54,47 @@ function projectPatch(frame: GeoPoint, x: number, y: number) {
   };
 }
 
-async function loadAerialTile(tile: SceneTile, frame: GeoPoint, centre: Vector2, signal: AbortSignal): Promise<Mesh<BufferGeometry, MeshBasicMaterial>> {
-  const [data, jpg] = await Promise.all([
-    fetchSceneBytes(`${NRW_SCENES.aerial}/nodes/${tile.geometry}/geometries/0`, signal),
-    fetchSceneBytes(`${NRW_SCENES.aerial}/nodes/${tile.texture}/textures/0`, signal),
-  ]);
+function aerialFiles(tile: SceneTile): [string, string] {
+  const base = `${NRW_SCENES.aerial}/nodes`;
+  return [`${base}/${tile.geometry}/geometries/0?v=${tile.version}`, `${base}/${tile.texture}/textures/0?v=${tile.version}`];
+}
+
+function buildingFile(tile: SceneTile): string {
+  return `${NRW_SCENES.buildings}/nodes/${tile.geometry}/geometries/1?v=${tile.version}`;
+}
+
+function corridorMask(points: readonly { x: number; z: number }[], radius: number) {
+  const west = Math.min(...points.map(({ x }) => x)) - radius;
+  const south = Math.min(...points.map(({ z }) => z)) - radius;
+  const width = Math.max(...points.map(({ x }) => x)) + radius - west;
+  const height = Math.max(...points.map(({ z }) => z)) + radius - south;
+  const step = Math.max(75, width / 512, height / 512);
+  const nx = Math.ceil(width / step);
+  const nz = Math.ceil(height / step);
+  const bytes = new Uint8Array(nx * nz);
+  for (const point of points) {
+    const x = (point.x - west) / step;
+    const z = (point.z - south) / step;
+    const reach = radius / step;
+    for (let j = Math.max(0, Math.floor(z - reach)); j < Math.min(nz, Math.ceil(z + reach)); j += 1) {
+      for (let i = Math.max(0, Math.floor(x - reach)); i < Math.min(nx, Math.ceil(x + reach)); i += 1) {
+        const d = step * Math.hypot(i + 0.5 - x, j + 0.5 - z);
+        const t = Math.max(0, Math.min(1, (radius - d) / AERIAL_FEATHER));
+        bytes[j * nx + i] = Math.max(bytes[j * nx + i], Math.round(255 * t * t * (3 - 2 * t)));
+      }
+    }
+  }
+  const texture = new DataTexture(bytes, nx, nz, RedFormat);
+  texture.minFilter = texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return { texture, rect: new Vector4(west, south, 1 / (nx * step), 1 / (nz * step)) };
+}
+
+async function loadAerialTile(
+  tile: SceneTile, frame: GeoPoint, mask: ReturnType<typeof corridorMask>, signal: AbortSignal, overview = false,
+): Promise<SceneMesh> {
+  const [geometryUrl, textureUrl] = aerialFiles(tile);
+  const [data, jpg] = await Promise.all([fetchSceneBytes(geometryUrl, signal), fetchSceneBytes(textureUrl, signal)]);
   const { position, uv } = readNrwMesh(data, tile.vertices);
   const [x, y, height] = tile.origin;
   const project = projectPatch(frame, x, y);
@@ -53,7 +104,19 @@ async function loadAerialTile(tile: SceneTile, frame: GeoPoint, centre: Vector2,
     const dy = position[i + 2];
     project(position, i, de, dn, height + dy);
   }
-  const bitmap = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }));
+  let bitmap = await createImageBitmap(new Blob([jpg], { type: 'image/jpeg' }));
+  const maxAxis = Math.max(bitmap.width, bitmap.height);
+  if (overview && Math.max(...tile.halfSize) > 850 && maxAxis > 1024) {
+    const original = bitmap;
+    try {
+      bitmap = await createImageBitmap(original, {
+        resizeWidth: Math.max(1, Math.round(original.width * 1024 / maxAxis)),
+        resizeHeight: Math.max(1, Math.round(original.height * 1024 / maxAxis)),
+      });
+    } finally {
+      original.close();
+    }
+  }
   if (signal.aborted) {
     bitmap.close();
     throw new DOMException('Abgebrochen', 'AbortError');
@@ -72,12 +135,14 @@ async function loadAerialTile(tile: SceneTile, frame: GeoPoint, centre: Vector2,
     map: texture, side: DoubleSide, alphaToCoverage: true,
     stencilWrite: true, stencilRef: 1, stencilZPass: ReplaceStencilOp,
   });
+  if (overview) material.stencilFunc = NotEqualStencilFunc;
   material.onBeforeCompile = (shader, renderer) => {
     const gl = renderer.getContext();
     const multisampled = gl.getParameter(gl.SAMPLES) > 1;
-    shader.uniforms.aerialCentre = { value: centre };
-    shader.vertexShader = `uniform vec2 aerialCentre; varying vec2 vAerialOffset;\n` + shader.vertexShader.replace('#include <project_vertex>', `
-      vAerialOffset = transformed.xz - aerialCentre;
+    shader.uniforms.aerialRect = { value: mask.rect };
+    shader.uniforms.aerialMask = { value: mask.texture };
+    shader.vertexShader = `uniform vec4 aerialRect; varying vec2 vAerialUv;\n` + shader.vertexShader.replace('#include <project_vertex>', `
+      vAerialUv = (transformed.xz - aerialRect.xy) * aerialRect.zw;
       vec2 meshOffset = transformed.xz - cameraPosition.xz;
       transformed.y -= dot(meshOffset, meshOffset) * ${CURVATURE.toPrecision(10)};
       #include <project_vertex>
@@ -85,21 +150,23 @@ async function loadAerialTile(tile: SceneTile, frame: GeoPoint, centre: Vector2,
     // Leave uncovered samples clear for the relief. On contexts without multisampling the
     // screen-space mask does the same at pixel resolution.
     const threshold = multisampled ? '0.0' : 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
-    shader.fragmentShader = `varying vec2 vAerialOffset;\n` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
+    shader.fragmentShader = `uniform sampler2D aerialMask; varying vec2 vAerialUv;\n` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
       #include <clipping_planes_fragment>
-      float edge = max(abs(vAerialOffset.x), abs(vAerialOffset.y));
-      float coverage = 1.0 - smoothstep(${(AERIAL_RADIUS - AERIAL_FEATHER).toFixed(1)}, ${AERIAL_RADIUS.toFixed(1)}, edge);
+      if (any(lessThan(vAerialUv, vec2(0.0))) || any(greaterThan(vAerialUv, vec2(1.0)))) discard;
+      float coverage = texture2D(aerialMask, vAerialUv).r;
       if (coverage <= ${threshold}) discard;
     `);
     if (multisampled) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = coverage;');
   };
-  return new Mesh(geometry, material);
+  const mesh = new Mesh(geometry, material);
+  mesh.renderOrder = overview ? 1 : 0;
+  return mesh;
 }
 
 async function loadBuildingTile(
   tile: SceneTile, frame: GeoPoint, signal: AbortSignal, draco: DRACOLoader, material: ReturnType<typeof solidMaterial>,
 ) {
-  const data = await fetchSceneBytes(`${NRW_SCENES.buildings}/nodes/${tile.geometry}/geometries/1`, signal);
+  const data = await fetchSceneBytes(buildingFile(tile), signal);
   const geometry = await new Promise<BufferGeometry>((resolve, reject) => draco.parse(data.buffer, resolve, reject));
   const position = geometry.getAttribute('position');
   if (signal.aborted || position.itemSize !== 3 || position.count > tile.vertices || !geometry.index) {
@@ -129,7 +196,7 @@ async function loadBuildingTile(
   geometry.computeBoundingSphere();
   if (geometry.boundingSphere) geometry.boundingSphere.radius += 40;
   const mesh = new Mesh(geometry, material);
-  mesh.renderOrder = 1;
+  mesh.renderOrder = 2;
   return mesh;
 }
 
@@ -172,25 +239,56 @@ async function loadTiles<T>(
   return loaded;
 }
 
+function tileDistance(tile: SceneTile, point: readonly number[]): number {
+  return Math.hypot(
+    Math.max(0, Math.abs(tile.origin[0] - point[0]) - tile.halfSize[0]),
+    Math.max(0, Math.abs(tile.origin[1] - point[1]) - tile.halfSize[1]),
+  );
+}
+
+function utmAt(frame: GeoPoint, point: { x: number; z: number }): number[] {
+  const { lon, lat } = fromLocal(frame, point.x, -point.z);
+  return TO_WGS84.inverse([lon, lat]);
+}
+
 export async function fetchNrwMesh(
-  frame: GeoPoint, focus: GeoPoint, signal: AbortSignal, attach: (mesh: Mesh) => void,
+  frame: GeoPoint, line: DrapedLine, along: number, signal: AbortSignal, attach: (mesh: Mesh) => void,
+  changed: () => void,
 ): Promise<NrwMesh> {
-  const focusUtm = TO_WGS84.inverse([focus.lon, focus.lat]);
-  const localFocus = toLocal(frame, focus.lat, focus.lon);
-  const centre = new Vector2(localFocus.east, -localFocus.north);
+  const pieces = Math.max(1, Math.min(220, Math.ceil(line.length / 500)));
+  const samples = Array.from({ length: pieces + 1 }, (_, i) => linePoint(line, line.length * i / pieces));
+  const points = samples.map((point) => utmAt(frame, point));
+  const inNrw = points.filter((_, i) => nearNrw(fromLocal(frame, samples[i].x, -samples[i].z)));
+  const focus = utmAt(frame, linePoint(line, along));
   const index = await loadSceneIndex(signal);
-  const buildingTiles = findSceneTiles('buildings', index.buildings, focusUtm, signal).catch(() => null);
-  const aerial = await findSceneTiles('aerial', index.aerial, focusUtm, signal).catch(() => null);
+  const pages: ScenePageCache = new Map();
+  const close = { points: inNrw, halfSize: 850, pages };
+  const overviewRadius = Math.max(AERIAL_RADIUS, Math.min(3_500, line.length / 14));
+  const wide = { ...close, radius: overviewRadius, halfSize: Math.max(850, line.length / 12) };
+  const fine = findSceneTiles('aerial', index.aerial, focus, signal, close).catch(() => null);
+  const buildings = findSceneTiles('buildings', index.buildings, focus, signal, close).catch(() => null);
+  let overview = await (wide.halfSize === close.halfSize ? fine : findSceneTiles('aerial', index.aerial, focus, signal, wide).catch(() => null));
+  const MAX_OVERVIEW_TILES = 52;
+  const MAX_OVERVIEW_VERTICES = 2_000_000;
+  for (let pass = 0; overview?.tiles.length && pass < 3; pass += 1) {
+    const within = withinBudget(overview.tiles, MAX_OVERVIEW_TILES, MAX_OVERVIEW_VERTICES);
+    if (within.length === overview.tiles.length) break;
+    wide.halfSize *= 1.8;
+    const coarser = await findSceneTiles('aerial', index.aerial, focus, signal, wide).catch(() => null);
+    if (!coarser?.tiles.length || coarser.tiles.length >= overview.tiles.length) break;
+    overview = coarser;
+  }
   signal.throwIfAborted();
-  if (!aerial || (!aerial.tiles.length && aerial.incomplete)) {
+  if (!overview || (!overview.tiles.length && overview.incomplete)) {
     throw new Error('Die Luftbilddaten sind gerade nicht erreichbar. Tippe auf „Luftbild-3D“, um es erneut zu versuchen.');
   }
-  if (!aerial.tiles.length) throw new Error('Für diese Tourposition gibt es keine Luftbild-3D-Daten aus NRW.');
+  if (!overview.tiles.length) throw new Error('Für diese Tour gibt es keine Luftbild-3D-Daten aus NRW.');
 
-  const selected = withinBudget(aerial.tiles, 26, 1_600_000);
-  const photos: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
-  const houses: Mesh<BufferGeometry, ReturnType<typeof solidMaterial>>[] = [];
-  // Soften the deep synthetic shadows where the façades meet the daylight photograph.
+  const mask = corridorMask(samples, AERIAL_RADIUS);
+  const overviewMask = overviewRadius === AERIAL_RADIUS ? mask : corridorMask(samples, overviewRadius);
+  const background = new Map<number, SceneMesh>();
+  const detail = new Map<number, SceneMesh>();
+  const houses = new Map<number, Mesh<BufferGeometry, ReturnType<typeof solidMaterial>>>();
   const material = solidMaterial(0.23);
   material.stencilWrite = true;
   material.stencilRef = 1;
@@ -199,48 +297,132 @@ export async function fetchNrwMesh(
   material.polygonOffset = true;
   material.polygonOffsetFactor = -1;
   material.polygonOffsetUnits = -2;
-  const dispose = () => {
-    for (const mesh of photos) release(mesh);
-    for (const mesh of houses) {
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-    }
-    photos.length = 0;
-    houses.length = 0;
-    material.dispose();
+  const draco = new DRACOLoader().setWorkerLimit(2);
+  const releaseHouse = (mesh: Mesh) => {
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
   };
-  let loaded = 0;
-  let buildings = 0;
+  let disposed = false;
+  let active: Promise<void> = Promise.resolve();
+  let window = -1;
+  let houseCount = 0;
   let buildingFailure = false;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    for (const mesh of background.values()) release(mesh);
+    for (const mesh of detail.values()) release(mesh);
+    for (const mesh of houses.values()) releaseHouse(mesh);
+    background.clear();
+    detail.clear();
+    houses.clear();
+    mask.texture.dispose();
+    if (overviewMask !== mask) overviewMask.texture.dispose();
+    material.dispose();
+    void active.finally(() => draco.dispose());
+  };
+
+  const selected = withinBudget(overview.tiles, MAX_OVERVIEW_TILES, MAX_OVERVIEW_VERTICES);
+  let loaded = 0;
   try {
-    loaded = await loadTiles(selected, signal, (tile) => loadAerialTile(tile, frame, centre, signal), (mesh) => {
-      photos.push(mesh);
+    loaded = await loadTiles(selected, signal, (tile) => loadAerialTile(tile, frame, overviewMask, signal, true), (mesh, tile) => {
+      background.set(tile.geometry, mesh);
       if (!signal.aborted) attach(mesh);
     });
-    if (!loaded) throw new Error('Für diesen Ausschnitt konnten keine Luftbildkacheln geladen werden.');
-    const available = await buildingTiles;
-    const buildingsToLoad = withinBudget(available?.tiles ?? [], 12, 1_000_000);
-    buildingFailure = available === null || available.incomplete;
-    if (buildingsToLoad.length) {
-      const draco = new DRACOLoader().setWorkerLimit(2);
-      try {
-        const loadedHouses = await loadTiles(
-          buildingsToLoad, signal, (tile) => loadBuildingTile(tile, frame, signal, draco, material),
-          (mesh, tile) => {
-            houses.push(mesh);
-            buildings += tile.features;
-            if (!signal.aborted) attach(mesh);
-          },
-        );
-        buildingFailure ||= loadedHouses < buildingsToLoad.length;
-      } finally {
-        draco.dispose();
-      }
-    }
-    signal.throwIfAborted();
+    if (!loaded) throw new Error('Für diese Tour konnten keine Luftbildkacheln geladen werden.');
   } catch (error) {
     dispose();
     throw error;
   }
-  return { loaded, expected: selected.length, aerialFailure: aerial.incomplete, buildings, buildingFailure, dispose };
+
+  function nearby(tiles: SceneTile[], at: readonly number[], radius: number, count: number, vertices: number): SceneTile[] {
+    const ordered = tiles.map((tile) => ({ tile, distance: tileDistance(tile, at) }))
+      .filter(({ distance }) => distance <= radius)
+      .sort((a, b) => a.distance - b.distance || a.tile.geometry - b.tile.geometry);
+    return withinBudget(ordered.map(({ tile }) => tile), count, vertices);
+  }
+
+  function prepare(position: number): Promise<void> {
+    const next = Math.floor(position / WINDOW_METRES);
+    if (window === next || signal.aborted || disposed) return active;
+    window = next;
+    active = active.then(async () => {
+      if (window !== next || signal.aborted || disposed) return;
+      const at = utmAt(frame, linePoint(line, Math.min(line.length, (next + 0.5) * WINDOW_METRES)));
+      const [fineTiles, houseTiles] = await Promise.all([fine, buildings]);
+      if (signal.aborted || disposed) return;
+      const wanted = nearby(fineTiles?.tiles ?? [], at, AERIAL_RADIUS, 16, 950_000).filter((tile) => !background.has(tile.geometry));
+      const wantedHouses = nearby(houseTiles?.tiles ?? [], at, 950, 10, 800_000);
+      const keep = new Set(wanted.map((tile) => tile.geometry));
+      const keepHouses = new Set(wantedHouses.map((tile) => tile.geometry));
+      for (const [id, mesh] of detail) {
+        if (keep.has(id)) continue;
+        release(mesh);
+        detail.delete(id);
+      }
+      for (const [id, mesh] of houses) {
+        if (keepHouses.has(id)) continue;
+        releaseHouse(mesh);
+        houses.delete(id);
+      }
+      await loadTiles(wanted.filter((tile) => !detail.has(tile.geometry)), signal, (tile) => loadAerialTile(tile, frame, mask, signal), (mesh, tile) => {
+        if (disposed || signal.aborted) {
+          release(mesh);
+          return;
+        }
+        detail.set(tile.geometry, mesh);
+        attach(mesh);
+      });
+      const missingHouses = wantedHouses.filter((tile) => !houses.has(tile.geometry));
+      const count = await loadTiles(missingHouses, signal, (tile) => loadBuildingTile(tile, frame, signal, draco, material), (mesh, tile) => {
+        if (disposed || signal.aborted) {
+          releaseHouse(mesh);
+          return;
+        }
+        houses.set(tile.geometry, mesh);
+        attach(mesh);
+      });
+      buildingFailure = houseTiles === null || houseTiles.incomplete || count < missingHouses.length;
+      houseCount = wantedHouses.reduce((sum, tile) => sum + (houses.has(tile.geometry) ? tile.features : 0), 0);
+      changed();
+    }).catch(() => undefined);
+    return active;
+  }
+
+  await prepare(along);
+  const [fineTiles, houseTiles] = await Promise.all([fine, buildings]);
+  if (signal.aborted) {
+    dispose();
+    signal.throwIfAborted();
+  }
+  const files = [...new Set([
+    ...(fineTiles?.tiles ?? []).filter((tile) => !background.has(tile.geometry) && !detail.has(tile.geometry)).flatMap(aerialFiles),
+    ...(houseTiles?.tiles ?? []).filter((tile) => !houses.has(tile.geometry)).map(buildingFile),
+  ])];
+  return {
+    loaded,
+    expected: selected.length,
+    aerialFailure: overview.incomplete || selected.length < overview.tiles.length,
+    get buildings() { return houseCount; },
+    get buildingFailure() { return buildingFailure; },
+    hasBuildings: Boolean(houseTiles?.tiles.length),
+    completeCoverage: points.every((point) => selected.some((tile) => background.has(tile.geometry) && tileDistance(tile, point) < 70)),
+    prepare,
+    async preload(progress) {
+      let failed = 0;
+      let reported = 0;
+      for (let cursor = 0; cursor < files.length; cursor += 3) {
+        await active;
+        signal.throwIfAborted();
+        const results = await Promise.allSettled(files.slice(cursor, cursor + 3).map((url) => preloadSceneFile(url, signal)));
+        failed += results.filter((result) => result.status === 'rejected').length;
+        const done = Math.min(files.length, cursor + 3);
+        if (!signal.aborted && (done === files.length || done - reported >= files.length / 20)) {
+          progress({ done, total: files.length, failed });
+          reported = done;
+        }
+      }
+    },
+    dispose,
+  };
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { findSceneTiles, NRW_SCENES, trackFitsAerial } from './nrwScenes';
+import { findSceneTiles, NRW_SCENES } from './nrwScenes';
 
 const position = [360_000, 5_700_000] as const;
 const layer = {
@@ -29,10 +29,17 @@ function node(index: number, east: number) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('selection of NRW scene tiles', () => {
-  it('requires every track point to fit in the aerial patch for the memory film', () => {
-    const center = { x: 200, z: -100 };
-    expect(trackFitsAerial(new Float32Array([200, 80, -100, 1750, 130, -1650]), center)).toBe(true);
-    expect(trackFitsAerial(new Float32Array([200, 80, -100, 200, 120, -1651, 200, 130, 0]), center)).toBe(false);
+  it('selects both ends of a long route without loading tiles away from the track', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(layer)));
+    const index = {
+      version: 'current',
+      nodes: [node(64, position[0]), node(128, position[0] + 8000), node(192, position[0] + 16000)],
+    };
+    const result = await findSceneTiles('aerial', index, position, new AbortController().signal, {
+      points: [position, [position[0] + 16000, position[1]]],
+      halfSize: 850,
+    });
+    expect(result.tiles.map(({ geometry }) => geometry)).toEqual([74, 202]);
   });
 
   it('only follows metadata pages overlapping the chosen position', async () => {

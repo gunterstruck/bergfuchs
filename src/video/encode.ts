@@ -84,7 +84,7 @@ export async function encodeVideo(
   config: VideoEncoderConfig,
   settings: VideoSettings,
   frames: number,
-  draw: (index: number) => HTMLCanvasElement | OffscreenCanvas,
+  draw: (index: number) => HTMLCanvasElement | OffscreenCanvas | Promise<HTMLCanvasElement | OffscreenCanvas>,
   progress: (done: number) => void,
   cancelled: () => boolean,
 ): Promise<{ video: Mp4Video; notes: VideoNotes }> {
@@ -119,7 +119,9 @@ export async function encodeVideo(
     for (let i = 0; i < frames; i += 1) {
       if (cancelled()) throw new Cancelled();
       if (failure) throw failure;
-      const canvas = draw(i);
+      const drawing = draw(i);
+      const canvas = drawing instanceof Promise ? await drawing : drawing;
+      if (cancelled()) throw new Cancelled();
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / settings.fps), duration: Math.round(1e6 / settings.fps) });
       encoder.encode(frame, { keyFrame: i % keyEvery === 0 });
       frame.close();
@@ -227,7 +229,7 @@ export interface Mp4Result {
 export async function makeMp4(options: {
   settings: VideoSettings;
   frames: number;
-  draw: (index: number) => HTMLCanvasElement | OffscreenCanvas;
+  draw: (index: number) => HTMLCanvasElement | OffscreenCanvas | Promise<HTMLCanvasElement | OffscreenCanvas>;
   music: AudioBuffer | null;
   onPicture: (done: number) => void;
   onSound?: () => void;
