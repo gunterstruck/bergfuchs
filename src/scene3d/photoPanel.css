@@ -38,8 +38,9 @@
 .fp-list li.fp-check { margin-left: -8px; padding-left: 5px; border-left: 3px solid #f59e0b; }
 .fp-thumb { grid-row: span 2; align-self: start; width: 48px; height: 48px; border-radius: 8px; background: #1f3a35; }
 .fp-where { min-width: 0; font-size: .88rem; font-weight: 800; }
-/* How the place was found: under name and buttons, the reason in full. */
-.flight-photos .fp-certainty { grid-column: 2 / -1; font-size: .74rem; line-height: 1.35; color: #c3d8d2; }
+/* The metadata from the file and the result of comparing it with the tour. */
+.fp-certainty, .fp-metadata { grid-column: 2 / -1; font-size: .74rem; line-height: 1.35; color: #c3d8d2; }
+.fp-metadata span { display: block; }
 .fp-certainty[data-certainty="sicher"] { color: #83f1df; }
 .fp-certainty[data-certainty="unsicher"], .fp-certainty[data-certainty="keine"] { color: #fde68a; }
 .flight-photos .fp-result { padding: 7px 10px; border-radius: 10px; background: #12352f; font-size: .8rem; }
@@ -76,8 +77,46 @@
 /* The file input itself is invisible; the label opens the picker and shows the focus. */
 .fp-pick { position: relative; }
 .fp-pick:focus-within { outline: 2px solid #83f1df; outline-offset: 2px; }
-.fp-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.fp-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .fp-pick.fp-full { opacity: .5; }
+.fp-archive {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 24px));
+  max-height: min(620px, calc(100dvh - 40px));
+  padding: 18px;
+  border: 1px solid #2a4a44;
+  border-radius: 20px;
+  color: #fff;
+  background: #0c211d;
+}
+.fp-archive[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+.fp-archive::backdrop { background: #071714b3; }
+.fp-archive h2 { margin: 0; font-size: 1.1rem; }
+.fp-archive p { margin: 4px 0 0; color: #c3d8d2; font-size: .85rem; }
+.fp-archive-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.fp-archive-card {
+  position: relative;
+  min-width: 0;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #1f3a35;
+  cursor: pointer;
+  overflow: hidden;
+}
+.fp-archive-card:has(input:checked), .fp-archive-card:focus-within { border-color: #83f1df; }
+.fp-archive-card:has(input:disabled) { opacity: .6; cursor: default; }
+.fp-archive-card input { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; accent-color: #0d9488; }
+.fp-archive-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; background: #162e29; }
+.fp-archive-card span { display: block; padding: 4px 2px 0; overflow-wrap: anywhere; font-size: .72rem; color: #e6f2ef; }
+.fp-archive footer { border-top: 1px solid #2a4a44; padding-top: 8px; }
+.fp-archive .fp-actions { margin-top: 8px; }
 .fp-transition { margin: 12px 0 0; padding: 8px 10px 10px; border: 1px solid #2a4a44; border-radius: 12px; }
 .fp-transition legend { padding: 0 4px; font-size: .76rem; color: #c3d8d2; }
 .fp-transition label { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 0 0; font-size: .88rem; font-weight: 700; }
