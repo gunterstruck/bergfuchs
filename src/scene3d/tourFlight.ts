@@ -770,7 +770,7 @@ class TourFlightView implements TourFlightHandle {
   /** The tour as numbers (length, nearest points), for placing photos; built when first needed. */
   private tourGeometry(): TourGeometry | null {
     if (!this.loaded) return null;
-    this.geometry ??= new TourGeometry(this.loaded.points.map(({ lat, lon }) => ({ lat, lon, ele: null })));
+    this.geometry ??= new TourGeometry(this.loaded.points.map((point) => ({ ...point, ele: null })));
     return this.geometry;
   }
 

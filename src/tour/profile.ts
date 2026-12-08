@@ -1,5 +1,22 @@
 import type { TourGeometry } from './tour';
 
+/** Sample profile sections separately, including the heights on both sides of a gap. */
+export function profileSamples(tour: TourGeometry, from: number, to: number, steps: number): [number, number][][] {
+  return tour.sections.flatMap(({ first, last }) => {
+    const start = Math.max(from, tour.along[first]);
+    const end = Math.min(to, tour.along[last]);
+    if (start >= end) return [];
+    const count = Math.max(2, Math.round(steps * (end - start) / tour.length));
+    const points = Array.from({ length: count + 1 }, (_, i): [number, number] => {
+      const along = i === count ? end : start + (end - start) * i / count;
+      const point = along === tour.along[first] ? tour.points[first]
+        : along === tour.along[last] ? tour.points[last] : tour.at(along);
+      return [along, point.ele!];
+    });
+    return [points];
+  });
+}
+
 /**
  * Height profile of a tour as SVG (viewBox width × height): the part behind you pale, the way ahead
  * in the tour colour, and a marker where you are. Heights are scaled to fit the box.
@@ -12,17 +29,10 @@ export function drawTourProfile(tour: TourGeometry, done: number | null, width =
   const x = (along: number) => pad.side + (along / tour.length) * (width - 2 * pad.side);
   const y = (ele: number) => height - pad.bottom - ((ele - low) / span) * (height - pad.top - pad.bottom);
   const f = (v: number) => v.toFixed(1);
-  const samples = 160;
-  const area = (from: number, to: number) => {
-    if (to - from <= 0) return '';
-    const steps = Math.max(2, Math.round((samples * (to - from)) / tour.length));
-    let d = `M${f(x(from))},${height}`;
-    for (let k = 0; k <= steps; k += 1) {
-      const along = from + ((to - from) * k) / steps;
-      d += ` L${f(x(along))},${f(y(tour.at(along).ele ?? low))}`;
-    }
-    return `${d} L${f(x(to))},${height} Z`;
-  };
+  const area = (from: number, to: number) => profileSamples(tour, from, to, 160).map((points) => {
+    const d = points.map(([along, ele]) => ` L${f(x(along))},${f(y(ele))}`).join('');
+    return `M${f(x(points[0][0]))},${height}${d} L${f(x(points.at(-1)![0]))},${height} Z`;
+  }).join(' ');
   const split = done === null ? 0 : Math.max(0, Math.min(tour.length, done));
   const parts = [
     split > 0 ? `<path class="tour-profile-done" d="${area(0, split)}"/>` : '',

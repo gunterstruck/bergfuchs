@@ -26,7 +26,7 @@ export interface FlightPlan {
   /** Length of the tour (m) and duration of the flight (s). */
   length: number;
   duration: number;
-  /** Metres along the tour of each station, evenly spaced. */
+  /** Metres along the tour of each station. A cut has two stations at the same distance. */
   stations: Float64Array;
   states: OrbitState[];
 }
@@ -46,7 +46,7 @@ export function flightDuration(length: number): number {
 /** Values smoothed with a Gaussian of `sigma` samples (the ends with what is there). */
 export function gaussianSmooth(values: Float64Array, sigma: number): Float64Array {
   if (sigma <= 0) return values.slice();
-  const radius = Math.ceil(sigma * 2.5);
+  const radius = Math.min(values.length - 1, Math.ceil(sigma * 2.5));
   const weights = Array.from({ length: radius * 2 + 1 }, (_, k) => Math.exp(-(((k - radius) / sigma) ** 2) / 2));
   const out = new Float64Array(values.length);
   for (let i = 0; i < values.length; i += 1) {
@@ -114,9 +114,38 @@ export interface FlightOptions {
 export function planFlight(line: DrapedLine, ground: Ground, aspect = 1.6, options: FlightOptions = {}): FlightPlan {
   const length = Math.max(1, line.length);
   const count = Math.round(Math.max(100, Math.min(600, length / 15))) + 1;
+  const distance = options.distance ?? flightDistance(length) * portraitScale(aspect);
+  if (!line.breaks?.length || line.length <= 0) return planSection(line, ground, distance, count, options);
+
+  const stations: number[] = [];
+  const states: OrbitState[] = [];
+  let first = 0;
+  for (const end of [...line.breaks, line.along.length]) {
+    const offset = line.along[first];
+    const finish = end === line.along.length ? line.length : line.along[end - 1];
+    const partLength = finish - offset;
+    if (partLength > 0) {
+      const part = {
+        positions: line.positions.subarray(first * 3, end * 3),
+        along: line.along.subarray(first, end).map((value) => value - offset),
+        length: partLength,
+      };
+      const partCount = Math.max(2, Math.round(count * partLength / length));
+      const plan = planSection(part, ground, distance, partCount, options);
+      for (let i = 0; i < plan.states.length; i += 1) {
+        stations.push(i === plan.states.length - 1 ? finish : offset + plan.stations[i]);
+        states.push(plan.states[i]);
+      }
+    }
+    first = end;
+  }
+  return { length, duration: flightDuration(length), stations: Float64Array.from(stations), states };
+}
+
+function planSection(line: DrapedLine, ground: Ground, distance: number, count: number, options: FlightOptions): FlightPlan {
+  const length = line.length > 0 ? line.length : 1;
   const spacing = length / (count - 1);
   const stations = Float64Array.from({ length: count }, (_, i) => i * spacing);
-  const distance = options.distance ?? flightDistance(length) * portraitScale(aspect);
   // Target: the tour point, smoothed a little (tight zig-zags would make the picture wobble).
   const raw = Array.from(stations, (s) => linePoint(line, s));
   const targetRadius = Math.max(1, Math.round(60 / spacing));
@@ -200,11 +229,19 @@ export function flightTime(plan: FlightPlan, along: number): number {
 /** The camera at `along` metres into the tour (between stations: blended, the short way round). */
 export function cameraAt(plan: FlightPlan, along: number): OrbitState {
   const last = plan.states.length - 1;
-  const position = (Math.max(0, Math.min(plan.length, along)) / plan.length) * last;
-  const i = Math.min(last - 1, Math.floor(position));
-  const t = Math.max(0, Math.min(1, position - i));
-  const a = plan.states[Math.max(0, i)];
-  const b = plan.states[Math.min(last, i + 1)];
+  const distance = Math.max(0, Math.min(plan.length, along));
+  if (distance >= plan.stations[last]) return plan.states[last];
+  let lo = 0;
+  let hi = last;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (plan.stations[mid] <= distance) lo = mid;
+    else hi = mid;
+  }
+  const span = plan.stations[hi] - plan.stations[lo];
+  const t = span > 0 ? Math.max(0, (distance - plan.stations[lo]) / span) : 0;
+  const a = plan.states[lo];
+  const b = plan.states[hi];
   const mix = (u: number, w: number) => u + (w - u) * t;
   const turn = ((b.heading - a.heading + 540) % 360) - 180;
   return {

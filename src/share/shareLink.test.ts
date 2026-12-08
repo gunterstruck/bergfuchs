@@ -10,6 +10,17 @@ import {
   readShared, targetCode, toBase32, tourCode, type SharedTarget,
 } from './shareLink';
 
+it('preserves interrupted tracks when sending them by link or QR code', () => {
+  const points: TourPoint[] = [
+    { lat: 47.49, lon: 11.10, ele: null },
+    { lat: 47.49, lon: 11.11, ele: null },
+    { lat: 47.50, lon: 11.18, ele: null, breakBefore: true },
+    { lat: 47.50, lon: 11.19, ele: null },
+  ];
+  const code = tourCode({ name: 'Fahrt mit Pause', points }, LINK_BYTES)!;
+  expect(decodeTourBytes(fromBase32(code.code)!)?.points).toEqual(points);
+});
+
 const M_PER_LAT = 111_320;
 const COS = Math.cos((47.5 * Math.PI) / 180);
 

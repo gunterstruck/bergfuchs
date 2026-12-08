@@ -10,6 +10,7 @@ export interface TourPoint {
   lon: number;
   /** Height (m); null for the whole tour if the file had no heights. */
   ele: number | null;
+  breakBefore?: true;
 }
 
 export interface Tour {
@@ -32,6 +33,20 @@ const METERS_PER_DEGREE = 111_320;
 export const MAX_TOUR_POINTS = 6_000;
 /** Height changes below this are noise, not climbing (hysteresis for ascent and descent). */
 export const CLIMB_THRESHOLD = 3;
+
+/** Inclusive point ranges along a track. A single point can be a whole section. */
+export function trackSections(points: readonly { breakBefore?: true }[]): { first: number; last: number }[] {
+  if (!points.length) return [];
+  const sections: { first: number; last: number }[] = [];
+  let first = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    if (!points[i].breakBefore) continue;
+    sections.push({ first, last: i - 1 });
+    first = i;
+  }
+  sections.push({ first, last: points.length - 1 });
+  return sections;
+}
 
 interface Planar {
   x: Float64Array;
@@ -60,12 +75,14 @@ function planar(points: readonly { lat: number; lon: number }[]): Planar {
  * height is used. Without any height the tour keeps null everywhere.
  */
 export function fillHeights(points: readonly TrackPoint[]): TourPoint[] {
+  const sections = trackSections(points);
+  if (sections.length > 1) return sections.flatMap(({ first, last }) => fillHeights(points.slice(first, last + 1)));
   const known = points.map((point, i) => (point.ele === null ? -1 : i)).filter((i) => i >= 0);
-  if (known.length === 0) return points.map(({ lat, lon }) => ({ lat, lon, ele: null }));
+  const result: TourPoint[] = points.map(({ lat, lon, ele, breakBefore }) => ({ lat, lon, ele, ...(breakBefore && { breakBefore }) }));
+  if (known.length === 0) return result;
   const { x, y } = planar(points);
   const along = new Float64Array(points.length);
   for (let i = 1; i < points.length; i += 1) along[i] = along[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
-  const result: TourPoint[] = points.map(({ lat, lon, ele }) => ({ lat, lon, ele }));
   let previous = -1;
   for (const next of [...known, -1]) {
     const from = previous + 1;
@@ -96,9 +113,10 @@ export function simplifyIndices(points: readonly TourPoint[], tolerance: number,
   if (points.length <= 2) return points.map((_, i) => i);
   const { x, y } = planar(points);
   const keep = new Uint8Array(points.length);
-  keep[0] = 1;
-  keep[points.length - 1] = 1;
-  const stack: [number, number][] = [[0, points.length - 1]];
+  const stack: [number, number][] = trackSections(points).map(({ first, last }) => {
+    keep[first] = keep[last] = 1;
+    return [first, last];
+  });
   while (stack.length) {
     const [first, last] = stack.pop()!;
     if (last - first < 2) continue;
@@ -144,9 +162,11 @@ export function prepareTrack(points: readonly TrackPoint[], maxPoints = MAX_TOUR
  */
 export function prepareTour(points: readonly TrackPoint[], maxPoints = MAX_TOUR_POINTS, minTimeSpan?: number): { points: TourPoint[]; times: TimeProfile | null } {
   const filled = fillHeights(points);
+  // The endpoints of all sections must survive even a very coarse simplification.
+  const limit = Math.max(maxPoints, trackSections(filled).reduce((count, { first, last }) => count + Math.min(2, last - first + 1), 0));
   let tolerance = 2;
   let kept = simplifyIndices(filled, tolerance);
-  while (kept.length > maxPoints) {
+  while (kept.length > limit) {
     tolerance *= 1.6;
     kept = simplifyIndices(filled, tolerance, 6 * tolerance / 2);
   }
@@ -162,6 +182,8 @@ export interface TourPosition {
   offset: number;
   lat: number;
   lon: number;
+  /** End of this section when another section starts after a recording gap. */
+  sectionEnd?: { along: number; point: TourPoint };
 }
 
 export interface TourRest {
@@ -177,6 +199,7 @@ const SAME_WAY = 25;
 /** Length, heights and positions along one tour. Built once per tour, then cheap per GPS fix. */
 export class TourGeometry {
   readonly points: readonly TourPoint[];
+  readonly sections: ReturnType<typeof trackSections>;
   /** Metres from the start to each point. */
   readonly along: Float64Array;
   readonly length: number;
@@ -192,11 +215,14 @@ export class TourGeometry {
 
   constructor(points: readonly TourPoint[]) {
     this.points = points;
+    this.sections = trackSections(points);
     this.plane = planar(points);
     const { x, y } = this.plane;
     const n = points.length;
     this.along = new Float64Array(n);
-    for (let i = 1; i < n; i += 1) this.along[i] = this.along[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
+    for (let i = 1; i < n; i += 1) {
+      this.along[i] = this.along[i - 1] + (points[i].breakBefore ? 0 : Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]));
+    }
     this.length = n ? this.along[n - 1] : 0;
     this.hasHeights = n > 0 && points.every((point) => point.ele !== null);
     this.ascentTo = new Float64Array(n);
@@ -211,6 +237,7 @@ export class TourGeometry {
         const ele = points[i].ele!;
         min = min === null ? ele : Math.min(min, ele);
         max = max === null ? ele : Math.max(max, ele);
+        if (points[i].breakBefore) reference = ele;
         if (ele - reference >= CLIMB_THRESHOLD) {
           up += ele - reference;
           reference = ele;
@@ -244,6 +271,8 @@ export class TourGeometry {
   at(along: number): TourPoint {
     const n = this.points.length;
     if (n === 0) return { lat: 0, lon: 0, ele: null };
+    if (along <= 0) return this.points[0];
+    if (along >= this.length) return this.points[n - 1];
     const clamped = Math.max(0, Math.min(this.length, along));
     const i = Math.min(this.segmentAt(clamped), Math.max(0, n - 2));
     const a = this.points[i];
@@ -268,21 +297,22 @@ export class TourGeometry {
     const { x, y, lat0, lon0, cos0 } = this.plane;
     const px = (lon - lon0) * METERS_PER_DEGREE * cos0;
     const py = (lat - lat0) * METERS_PER_DEGREE;
-    const offsets = new Float64Array(Math.max(1, n - 1));
-    const alongs = new Float64Array(Math.max(1, n - 1));
+    const offsets = new Float64Array(n).fill(Infinity);
+    const alongs = new Float64Array(n);
+    const fractions = new Float64Array(n);
     let best = Infinity;
-    if (n === 1) {
-      offsets[0] = Math.hypot(px - x[0], py - y[0]);
-      best = offsets[0];
-    }
-    for (let i = 0; i < n - 1; i += 1) {
-      const dx = x[i + 1] - x[i];
-      const dy = y[i + 1] - y[i];
-      const length2 = dx * dx + dy * dy;
-      const t = length2 > 0 ? Math.max(0, Math.min(1, ((px - x[i]) * dx + (py - y[i]) * dy) / length2)) : 0;
-      offsets[i] = Math.hypot(px - (x[i] + t * dx), py - (y[i] + t * dy));
-      alongs[i] = this.along[i] + t * Math.sqrt(length2);
-      if (offsets[i] < best) best = offsets[i];
+    for (const { first, last } of this.sections) {
+      for (let i = first; i <= Math.max(first, last - 1); i += 1) {
+        const j = Math.min(i + 1, last);
+        const dx = x[j] - x[i];
+        const dy = y[j] - y[i];
+        const length2 = dx * dx + dy * dy;
+        const t = length2 > 0 ? Math.max(0, Math.min(1, ((px - x[i]) * dx + (py - y[i]) * dy) / length2)) : 0;
+        offsets[i] = Math.hypot(px - (x[i] + t * dx), py - (y[i] + t * dy));
+        alongs[i] = this.along[i] + t * Math.sqrt(length2);
+        fractions[i] = t;
+        if (offsets[i] < best) best = offsets[i];
+      }
     }
     // Passages: the places where the line comes nearest (the local minima of the distance), if not much
     // farther than the nearest one. With a hint the passage nearest to it wins, where a step on counts
@@ -291,16 +321,22 @@ export class TourGeometry {
     let cost = Infinity;
     for (let i = 0; i < offsets.length; i += 1) {
       if (offsets[i] > best + SAME_WAY) continue;
-      if ((i > 0 && offsets[i - 1] < offsets[i]) || (i < offsets.length - 1 && offsets[i + 1] < offsets[i])) continue;
+      if ((i > 0 && !this.points[i].breakBefore && offsets[i - 1] < offsets[i]) || (i < n - 1 && !this.points[i + 1].breakBefore && offsets[i + 1] < offsets[i])) continue;
       const c = hint === null ? alongs[i] : alongs[i] >= hint ? alongs[i] - hint : 2 * (hint - alongs[i]);
-      if (c < cost) {
+      if (c < cost || (c === cost && offsets[i] < offsets[chosen])) {
         cost = c;
         chosen = i;
       }
     }
-    const along = alongs[chosen];
-    const point = this.at(along);
-    return { along, offset: offsets[chosen], lat: point.lat, lon: point.lon };
+    const a = this.points[chosen];
+    const b = this.points[chosen + 1] ?? a;
+    const t = fractions[chosen];
+    const position: TourPosition = { along: alongs[chosen], offset: offsets[chosen], lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+    if (this.sections.length > 1) {
+      const { last } = this.sections.find((section) => chosen <= section.last)!;
+      if (last < n - 1) position.sectionEnd = { along: this.along[last], point: this.points[last] };
+    }
+    return position;
   }
 
   /** What is left from `along` to the finish. */

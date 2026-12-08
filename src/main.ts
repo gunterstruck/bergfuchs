@@ -35,7 +35,7 @@ import { apparentElevation } from './terrain/geodesy';
 import { skylineAt } from './terrain/horizonProfile';
 import { loadRegions, regionFor, type RegionInfo } from './terrain/regions';
 import { poiTilesAround } from './peaks/loadPeaks';
-import { fetchForOffline, keepStorage, offlinePlan, spotsAlong, TOUR_SPOT_SPACING, type OfflinePlan } from './app/offline';
+import { saveForOffline, keepStorage, offlinePlan, spotsAlong, TOUR_SPOT_SPACING, type OfflinePlan } from './app/offline';
 import { TourGeometry } from './tour/tour';
 import { cleanName, newOwnTargetId, OwnTargetStore, ownTargetToPeak, parseOwnTargets, type OwnTarget } from './peaks/ownTargets';
 import { hasShared, type SharedTarget } from './share/shareLink';
@@ -166,6 +166,7 @@ let scanHold = false;
 const bikePanel = byId<HTMLElement>('bike-panel');
 let bikeOnly = false;
 let viewSession = 0;
+let cameraSession: AbortController | null = null;
 // Bike mode: speed and direction of travel from GPS.
 const courseTracker = new CourseTracker();
 // Sun and moon (switch under ⚙): the bar with the time slider, and the positions for camera and map.
@@ -401,10 +402,12 @@ function pauseCamera(reason: CameraPauseReason): void {
 }
 
 async function resumeCamera(): Promise<void> {
+  const session = cameraSession;
+  if (!session) return;
   cameraStarting = true;
   try {
-    const stream = await startRearCamera(video);
-    if (!state.running || !cameraReady || scanHold) {
+    const stream = await startRearCamera(video, session.signal);
+    if (session.signal.aborted || !state.running || !cameraReady || scanHold) {
       stopCamera(stream);
       return;
     }
@@ -415,11 +418,12 @@ async function resumeCamera(): Promise<void> {
     if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(showLive);
     else window.setTimeout(showLive, 200);
   } catch {
+    if (session.signal.aborted) return;
     cameraRetryAt = performance.now() + 5_000;
     if (!cameraFailShown) showToast('Die Kamera startet gerade nicht. BergFuchs versucht es in ein paar Sekunden noch einmal.', 5_000);
     cameraFailShown = true;
   } finally {
-    cameraStarting = false;
+    if (cameraSession === session) cameraStarting = false;
   }
 }
 
@@ -603,8 +607,12 @@ async function saveOffline(): Promise<void> {
   }
   void keepStorage();
   showToast(`Offline speichern … 0/${plan.urls.length}`);
-  const result = await fetchForOffline(plan.urls, (done, total) => { if (done % 25 === 0) showToast(`Offline speichern … ${done}/${total}`); });
-  showToast(result.failed ? `${result.failed} von ${result.files} Dateien fehlen, bitte mit Netz wiederholen.` : `Umgebung offline gespeichert · ${result.files} Dateien, ${(result.bytes / 1e6).toFixed(1)} MB`);
+  try {
+    const result = await saveForOffline(plan.urls, (done, total) => { if (done % 25 === 0) showToast(`Offline speichern … ${done}/${total}`); });
+    showToast(result.failed ? `${result.failed} von ${result.files} Dateien fehlen, bitte mit Netz wiederholen.` : `Umgebung offline gespeichert · ${result.files} Dateien, ${(result.bytes / 1e6).toFixed(1)} MB`);
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Die Offline-Dateien konnten nicht gespeichert werden.');
+  }
 }
 
 /** The files a tour needs without network: spots every kilometre, each with the full far view if it fits. */
@@ -615,6 +623,9 @@ async function planTourOffline(tour: TourGeometry): Promise<OfflinePlan | string
     return 'Die Übersicht der Daten ließ sich nicht laden. Bitte mit Netz noch einmal versuchen.';
   }
   const spots = spotsAlong(tour.length, (along) => tour.at(along));
+  if (tour.sections.length > 1) {
+    for (const { first, last } of tour.sections) spots.push(tour.points[first], tour.points[last]);
+  }
   const region = spots.map((spot) => regionFor(state.regions, spot)).find((found) => found !== null);
   if (!region) return 'Die Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat.';
   return offlinePlan(region, spots, TOUR_SPOT_SPACING)
@@ -1943,7 +1954,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
     }
     const { openTourFlight } = await import('./scene3d/tourFlight');
     // Gone back while loading: do not open after all.
-    if (window.location.hash !== hash) return;
+    if (flightFromHash(window.location.hash) !== id) return;
     landing.hidden = true;
     flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
@@ -2070,6 +2081,7 @@ async function loadStaticData(): Promise<void> {
 async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
   if (state.running) return;
   const session = ++viewSession;
+  const camera = cameraSession = new AbortController();
   bikeOnly = onlyBike;
   const unsupported = unsupportedBrowser();
   // iOS only asks for the motion sensors inside the tap itself, so ask before anything is awaited.
@@ -2169,12 +2181,8 @@ async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
       },
     );
     if (onlyBike) return;
-    const cameraPromise = startRearCamera(video);
     const allowed = await orientationPermission;
-    if (session !== viewSession) {
-      void cameraPromise.then(stopCamera).catch(() => undefined);
-      return;
-    }
+    if (session !== viewSession) return;
     if (!allowed) {
       throw new Error(isIos()
         ? 'Ohne „Bewegung und Ausrichtung“ kennt BergFuchs die Blickrichtung nicht. Schließe Safari ganz (vom unteren Rand nach oben wischen), öffne BergFuchs erneut und tippe bei der Frage auf „Erlauben“.'
@@ -2184,7 +2192,7 @@ async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
       state.orientation = reading;
       updateSmoothedPose(reading);
     }, () => state.declination ?? 0);
-    const stream = await cameraPromise;
+    const stream = await startRearCamera(video, camera.signal);
     if (session !== viewSession) {
       stopCamera(stream);
       return;
@@ -2201,12 +2209,16 @@ async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
 
 function close(): void {
   viewSession += 1;
+  cameraSession?.abort();
+  cameraSession = null;
   // The start scene may show sunrise or sunset for this place (in memory only).
   if (!state.demo) setHeroPlace(state.location);
   state.running = false;
   cancelAnimationFrame(frameHandle);
   stopCamera(cameraStream);
   cameraStream = null;
+  video.srcObject = null;
+  cameraStarting = false;
   cameraReady = false;
   cameraPaused = null;
   cameraRetryAt = 0;
@@ -2267,8 +2279,8 @@ const ride = new RideUi({
     tours.select(guide);
     void start(null, true);
   },
-  save: (draft, name) => {
-    const saved = tours.store.add({ name, points: draft.points }, '', new Date(draft.started), draft.id);
+  save: async (draft, name) => {
+    const saved = await tours.store.edit(() => tours.store.add({ name, points: draft.points }, '', new Date(draft.started), draft.id));
     tours.select(saved.tour.id);
     return saved;
   },
@@ -2481,17 +2493,13 @@ receiveFromAddress();
 if (window.location.hash === DESK_HASH) {
   const active = tours.active;
   if (active) {
-    history.replaceState({ desk: true }, '', DESK_HASH);
     openDesk(active);
   } else history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
 // Reloaded in the tour flight: open it again.
 const reloadedFlight = flightFromHash(window.location.hash);
-if (reloadedFlight !== undefined) {
-  history.replaceState({ flight: true }, '', window.location.hash);
-  void openFlight(false, reloadedFlight);
-}
+if (reloadedFlight !== undefined) void openFlight(false, reloadedFlight);
 byId('flight-demo').addEventListener('click', () => void openFlight());
 byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID));
 initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));

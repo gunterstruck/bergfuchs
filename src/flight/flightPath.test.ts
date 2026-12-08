@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drapeTour, type DrapedLine } from './drape';
+import { drapeTour, ribbon, sliceLine, type DrapedLine } from './drape';
 import { fromLocal } from './localFrame';
 import { cameraAt, clearView, FLIGHT, flightAlong, flightDistance, flightDuration, flightTime, planFlight, portraitScale } from './flightPath';
 import { cameraPosition } from './orbit';
@@ -14,6 +14,25 @@ function landscape(height: (x: number, north: number) => number) {
 }
 
 describe('tour flight path', () => {
+  it('cuts between recorded sections even in a trimmed film and omits the gap from the ribbon', () => {
+    const { ground, surface } = landscape(() => 300);
+    const points = tourOf([[0, 0], [100, 0], [4_000, 0], [4_100, 0]]);
+    const line = drapeTour([points[0], points[1], { ...points[2], breakBefore: true }, points[3]], center, 10, surface);
+    expect(line.length).toBeCloseTo(200, 3);
+    const piece = sliceLine(line, 30, 180);
+    const gap = piece.breaks![0];
+    expect(piece.along[gap]).toBeCloseTo(70, 3);
+    expect(piece.along[gap]).toBe(piece.along[gap - 1]);
+    const band = ribbon(piece);
+    for (let i = 0; i < band.index.length; i += 3) {
+      const triangle = band.index.subarray(i, i + 3);
+      expect(Math.min(...triangle) < gap * 2 && Math.max(...triangle) >= gap * 2).toBe(false);
+    }
+    const plan = planFlight(piece, ground);
+    expect(cameraAt(plan, 69).target.x).toBeLessThan(110);
+    expect(cameraAt(plan, 71).target.x).toBeGreaterThan(3_990);
+  });
+
   it('follows a straight tour from behind and above, steadily', () => {
     const { ground, surface } = landscape(() => 500);
     const line = drapeTour(tourOf([[0, 0], [6_000, 0]]), center, 10, surface);

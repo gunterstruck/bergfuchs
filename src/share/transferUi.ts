@@ -66,7 +66,7 @@ export interface TransferHost {
   /** The live camera makes way for the scanner (true), and may come back (false). */
   holdCamera(hold: boolean): void;
   /** Takes over a received tour and says how it went. */
-  takeTour(tour: SharedTour): string;
+  takeTour(tour: SharedTour): Promise<string>;
   /** Takes over received own targets and says how it went. */
   takeTargets(targets: SharedTarget[]): string;
   /** A file picked in the scanner: a GPX tour or a file of own targets (reports itself). */
@@ -137,7 +137,7 @@ export class TransferUi {
       const input = byId<HTMLInputElement>('transfer-paste-input');
       if (!this.offer(input.value, false)) this.scanStatus(input.value.trim() ? 'In diesem Text steht kein vollständiger BergFuchs-Link. Vielleicht wurde er beim Kopieren abgeschnitten.' : 'Füge zuerst einen Link ein.');
     });
-    byId('transfer-accept').addEventListener('click', () => this.accept());
+    byId('transfer-accept').addEventListener('click', () => void this.accept());
     byId('transfer-reject').addEventListener('click', () => this.close());
   }
 
@@ -403,11 +403,15 @@ export class TransferUi {
     return true;
   }
 
-  private accept(): void {
+  private async accept(): Promise<void> {
     const content = this.received;
     if (!content) return;
-    const message = content.kind === 'tour' ? this.host.takeTour(content.tour) : this.host.takeTargets(content.targets);
     this.close();
-    this.host.report(message);
+    try {
+      const message = content.kind === 'tour' ? await this.host.takeTour(content.tour) : this.host.takeTargets(content.targets);
+      this.host.report(message);
+    } catch (error) {
+      this.host.report(error instanceof Error ? error.message : 'Die Tour ließ sich nicht übernehmen.');
+    }
   }
 }

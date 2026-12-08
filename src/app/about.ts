@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.55';
+export const APP_VERSION = 'Prototyp 0.56';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -81,7 +81,7 @@ export const ABOUT_MARKUP = `
           'Sobald du fährst, dreht sich die Karte mit der Fahrtrichtung aus dem GPS; im Stand und beim Schieben nimmt BergFuchs den Kompass. Am Lenker stören Rahmen und Motor den Kompass oft, darum ist die Fahrtrichtung verlässlicher. „Beenden“ führt zurück.')}
         ${faq('Eine Fahrt aufzeichnen',
           'Starte auf der Startseite „Freie Fahrt starten“ oder lade eine Tour und wähle „Mit Führung fahren“. Tippe in der Kartenansicht auf „Fahrt aufzeichnen“. Die türkis gestrichelte Linie zeigt die aufgezeichnete Strecke. BergFuchs speichert die Fahrt laufend auf deinem Gerät.',
-          'Beim Sperren des Displays oder beim App-Wechsel pausiert die Aufnahme. Kehre auf die Karte zurück und tippe auf „Fortsetzen“. Nach der Fahrt öffnet „Fahrt speichern“ die Wahl zwischen Tourflug und GPX-Datei mit den Aufnahmezeiten und getrennten Abschnitten an den Pausen.')}
+          'Beim Sperren des Displays oder beim App-Wechsel pausiert die Aufnahme. Kehre auf die Karte zurück und tippe auf „Fortsetzen“. Die Tour behält an Pausen getrennte Abschnitte. Strecke und Höhenmeter zählen nur die aufgezeichneten Teile. Nach „Fahrt speichern“ kannst du den Tourflug ansehen oder die GPX-Datei mit den Aufnahmezeiten sichern.')}
         ${faq('Touren und Ziele aufs andere Handy bringen',
           'Im Tourblatt „Weitergeben · QR-Code“ antippen, für eigene Ziele in der Suche unten „Weitergeben“. Dann erscheint ein QR-Code, den das andere Handy scannt. Plane am Rechner und übertrage so aufs Handy: Tour auf der Startseite laden, „Aufs Handy · QR-Code“. Statt des Codes geht auch ein Link per Nachricht oder eine Datei.',
           'Für den Code wird die Tour vereinfacht, auf wenige Meter genau. Sehr lange Touren passen nicht in einen Code; sie gehen als Link oder als GPX-Datei mit allen Punkten. Doppelte Ziele werden beim Empfang übersprungen.',

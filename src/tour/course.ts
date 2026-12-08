@@ -8,7 +8,7 @@
  */
 import { initialBearing } from '../geo/bearing';
 import { signedAngleDifference } from '../geo/angles';
-import type { TourGeometry, TourPosition } from './tour';
+import { TourGeometry, type TourPosition } from './tour';
 
 const RAD = Math.PI / 180;
 const METERS_PER_DEGREE = 111_320;
@@ -73,6 +73,11 @@ export function turnKind(angle: number, sameWayBack: boolean): TurnKind {
  * turn. Curves within the window count as one turn, wiggles of a few metres do not count at all.
  */
 export function findTurns(tour: TourGeometry, window = TURN_WINDOW, minAngle = TURN_MIN): Turn[] {
+  if (tour.sections.length > 1) {
+    return tour.sections.flatMap(({ first, last }) =>
+      findTurns(new TourGeometry(tour.points.slice(first, last + 1)), window, minAngle)
+        .map((turn) => ({ ...turn, along: tour.along[first] + turn.along })));
+  }
   const n = Math.floor(tour.length / TURN_STEP) + 1;
   const k = Math.round(window / TURN_STEP);
   if (n < 2 * k + 1) return [];
@@ -223,10 +228,10 @@ export class Course {
     if (following && !events.length && this.pending === null) {
       const length = this.tour.length;
       const forward = this.progress() >= FORWARD;
-      if (this.state !== 'arrived' && along >= length - ARRIVE && this.covered >= Math.min(ARRIVE_AFTER, length / 2)) {
+      if (this.state !== 'arrived' && !position.sectionEnd && along >= length - ARRIVE && this.covered >= Math.min(ARRIVE_AFTER, length / 2)) {
         this.state = 'arrived';
         events.push({ kind: 'arrived' });
-      } else if (this.state === 'arrived' && along < length - ARRIVE - 60) {
+      } else if (this.state === 'arrived' && (position.sectionEnd || along < length - ARRIVE - 60)) {
         this.state = 'on';
       } else if (this.state === 'on' && this.peak - along >= WRONG_WAY && !forward) {
         this.state = 'wrong-way';
@@ -244,7 +249,7 @@ export class Course {
       const reach = announceDistance(speed);
       const index = this.turns.findIndex((t) => t.along >= along - 5);
       const next = index >= 0 ? this.turns[index] : null;
-      if (next && next.along < this.tour.length - ARRIVE) {
+      if (next && next.along < (position.sectionEnd?.along ?? this.tour.length - ARRIVE)) {
         const distance = Math.max(0, next.along - along);
         if (distance <= reach + 20) turn = { turn: next, distance };
         if (distance <= reach && index > this.announced) {
@@ -258,7 +263,8 @@ export class Course {
     let bearing: number | null = null;
     if (this.state !== 'arrived') {
       const ahead = this.state === 'approach' || this.state === 'off' ? 20 : lookahead(speed);
-      const target = this.tour.at(along + ahead);
+      const stop = position.sectionEnd;
+      const target = stop && along + ahead >= stop.along ? stop.point : this.tour.at(along + ahead);
       const dx = (target.lon - here.lon) * METERS_PER_DEGREE * Math.cos(here.lat * RAD);
       const dy = (target.lat - here.lat) * METERS_PER_DEGREE;
       if (Math.hypot(dx, dy) >= 3) bearing = initialBearing(here, target);

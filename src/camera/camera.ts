@@ -1,4 +1,4 @@
-export async function startRearCamera(video: HTMLVideoElement): Promise<MediaStream> {
+export async function startRearCamera(video: HTMLVideoElement, signal?: AbortSignal): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Dieser Browser stellt die Kamera nicht über eine sichere Verbindung bereit.');
   }
@@ -11,9 +11,23 @@ export async function startRearCamera(video: HTMLVideoElement): Promise<MediaStr
       height: { ideal: 1080 },
     },
   });
-  video.srcObject = stream;
-  await video.play();
-  return stream;
+  const release = () => {
+    stopCamera(stream);
+    if (video.srcObject === stream) video.srcObject = null;
+  };
+  try {
+    signal?.throwIfAborted();
+    video.srcObject = stream;
+    signal?.addEventListener('abort', release, { once: true });
+    await video.play();
+    signal?.throwIfAborted();
+    return stream;
+  } catch (error) {
+    release();
+    throw error;
+  } finally {
+    signal?.removeEventListener('abort', release);
+  }
 }
 
 export function stopCamera(stream: MediaStream | null): void {

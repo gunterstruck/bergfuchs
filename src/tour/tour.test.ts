@@ -184,6 +184,20 @@ describe('tour store', () => {
     expect(new TourStore(storage).list().map((t) => t.id)).toEqual([a.id]);
   });
 
+  it('applies writes from two tabs to the latest shared list', async () => {
+    const storage = new MemoryStorage();
+    const first = new TourStore(storage);
+    const second = new TourStore(storage);
+    const [a, b] = await Promise.all([
+      first.edit(() => first.add({ ...gpx, name: 'Nord' }).tour),
+      second.edit(() => second.add({ ...gpx, name: 'Süd' }).tour),
+    ]);
+    expect(first.list().map((tour) => tour.name).sort()).toEqual(['Nord', 'Süd']);
+    await first.edit(() => first.remove(a.id));
+    await second.edit(() => second.rename(b.id, 'Südufer'));
+    expect(new TourStore(storage).list().map((tour) => tour.name)).toEqual(['Südufer']);
+  });
+
   it('makes room for a new tour when the limit or the storage is full', () => {
     const storage = new MemoryStorage();
     const store = new TourStore(storage);
