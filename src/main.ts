@@ -1,4 +1,4 @@
-import { BALDENEY_DEMO, BALDENEY_DEMO_ID } from './flight/baldeneyDemo';
+import { BALDENEY_DEMO_ID } from './flight/baldeneyDemo';
 import { initMemories } from './memories/gallery';
 import { getMemory } from './memories/store';
 import './styles.css';
@@ -53,6 +53,7 @@ import { sightSamples, type SightSamples } from './tour/tourSight';
 import { drawTourInCamera } from './render/tourCamera';
 import type { PathSight } from './terrain/pathSight';
 import { bikeLines, directionText, speedText, voiceButton } from './tour/bike';
+import { RideUi } from './tour/rideUi';
 import { CourseTracker } from './sensors/course';
 import { SkyBar } from './sky/skyBar';
 import { ridgeSummits, SkyModel, type SkySnapshot } from './sky/skyModel';
@@ -163,6 +164,8 @@ const transfer = new TransferUi({
 /** The QR scanner has the camera; the live view waits. */
 let scanHold = false;
 const bikePanel = byId<HTMLElement>('bike-panel');
+let bikeOnly = false;
+let viewSession = 0;
 // Bike mode: speed and direction of travel from GPS.
 const courseTracker = new CourseTracker();
 // Sun and moon (switch under ⚙): the bar with the time slider, and the positions for camera and map.
@@ -1075,11 +1078,15 @@ function setBike(on: boolean): void {
     // The tap on „Fahrradmodus“ lets the announcements speak later on iOS.
     tours.voice.unlock();
     showVoiceButton(tours.voice.settings.voice);
+    byId('ride-recorder').hidden = Boolean(state.demo);
     closeSheets();
     stopPlacing();
     mapHintShown = true;
     showToast('Fahrradmodus: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm bleibt an. Beim Fahren dreht sich die Karte mit der Fahrtrichtung.', 7_000);
-  } else state.viewChoice = null;
+  } else {
+    ride.pause();
+    state.viewChoice = null;
+  }
   updateView();
   bikeShown = '';
   updateBikePanel();
@@ -1111,7 +1118,7 @@ function updateBikePanel(): void {
   bikePanel.classList.toggle('warn', course === 'off' || course === 'wrong-way');
   const { main, sub } = bikeLines(tours.text || null);
   const speed = speedText(state.demo ? null : courseTracker.speed(Date.now()));
-  const direction = directionText(state.bikeHeading !== null);
+  const direction = bikeOnly && state.bikeHeading === null ? 'Richtung: Nord' : directionText(state.bikeHeading !== null);
   const key = `${main}|${sub}|${speed}|${direction}`;
   if (key === bikeShown) return;
   bikeShown = key;
@@ -1158,6 +1165,7 @@ function currentMapHeading(): number | null {
     return state.bikeHeading;
   }
   state.bikeHeading = null;
+  if (bikeOnly) return 0;
   const sensor = currentSensorPose();
   if (state.demo || state.mapHeading === null) return sensor ? effectivePose(sensor).heading : null;
   return normalizeDegrees(state.mapHeading + state.alignment.heading + state.autoShown.heading);
@@ -1298,6 +1306,7 @@ function drawMapView(): void {
     target: target && targetGeo ? { name: target.poi.name, lat: target.poi.lat, lon: target.poi.lon, distance: targetGeo.distance } : null,
     accuracy: state.demo ? null : state.location?.accuracy ?? null,
     tour: tours.mapTour(),
+    ride: state.bike && !state.demo ? ride.recentPoints : undefined,
     sky: skyShown,
     fontFamily: screenFont(),
   });
@@ -1936,7 +1945,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
     // Gone back while loading: do not open after all.
     if (window.location.hash !== hash) return;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: photoDemo ? BALDENEY_DEMO : tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
+    flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
     showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
     clearFlightHash();
@@ -2058,10 +2067,13 @@ async function loadStaticData(): Promise<void> {
   if (state.regions.length === 0) [state.regions, state.places] = await Promise.all([loadRegions(), loadReferencePlaces()]);
 }
 
-async function start(demo: DemoSpot | null): Promise<void> {
+async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
+  if (state.running) return;
+  const session = ++viewSession;
+  bikeOnly = onlyBike;
   const unsupported = unsupportedBrowser();
   // iOS only asks for the motion sensors inside the tap itself, so ask before anything is awaited.
-  const orientationPermission = demo || unsupported ? null : requestOrientationPermission().catch(() => false);
+  const orientationPermission = demo || unsupported || onlyBike ? null : requestOrientationPermission().catch(() => false);
   startedAt = performance.now();
   // In the tap: the announcements on the tour may speak later (iOS lets only a tapped player play).
   if (!demo && tours.active) tours.voice.unlock();
@@ -2074,7 +2086,7 @@ async function start(demo: DemoSpot | null): Promise<void> {
   permissionCard.querySelector('.spinner')!.textContent = '';
   state.demo = demo;
   demoCanvas.hidden = !demo;
-  video.hidden = Boolean(demo);
+  video.hidden = Boolean(demo) || onlyBike;
   document.querySelector<HTMLElement>('.demo-only')!.hidden = !demo;
   const view = viewSize();
   state.alignmentKey = screenKey(view.width, view.height);
@@ -2083,12 +2095,13 @@ async function start(demo: DemoSpot | null): Promise<void> {
   state.anchors = [];
   syncAlignmentInputs();
   state.running = true;
+  if (onlyBike) setBike(true);
   cameraPower.reset(performance.now());
   void screenWake.enable();
   lastFrameTime = performance.now();
   frameHandle = requestAnimationFrame(frame);
   attachInteraction();
-  startAligner();
+  if (!onlyBike) startAligner();
   if (DEBUG || demo) {
     debugPanel.hidden = !DEBUG;
     debugToggle.ariaExpanded = String(DEBUG);
@@ -2099,12 +2112,22 @@ async function start(demo: DemoSpot | null): Promise<void> {
     showError(unsupported);
     return;
   }
-  try {
-    await loadStaticData();
-  } catch (error) {
-    showError(error instanceof Error ? error.message : 'Daten konnten nicht geladen werden.');
-    return;
+  if (onlyBike) {
+    // Recording can start even when an offline phone has no cached relief or landmarks.
+    void loadStaticData().then(() => {
+      if (session === viewSession) void maybeUpdateHorizon();
+    }).catch(() => {
+      if (session === viewSession) showToast('Höhen- und Ortsdaten fehlen. Die GPS-Aufnahme ist verfügbar.', 6_000);
+    });
+  } else {
+    try {
+      await loadStaticData();
+    } catch (error) {
+      if (session === viewSession) showError(error instanceof Error ? error.message : 'Daten konnten nicht geladen werden.');
+      return;
+    }
   }
+  if (session !== viewSession) return;
 
   if (demo) {
     demoHeadingInput.value = String(demo.heading);
@@ -2117,21 +2140,26 @@ async function start(demo: DemoSpot | null): Promise<void> {
   }
 
   try {
-    permissionMessage.textContent = 'Bitte erlaube jetzt Kamera, Standort und Bewegungssensoren.';
+    permissionMessage.textContent = onlyBike ? 'Bitte erlaube den Standort für Karte, Führung und Fahrtaufzeichnung.' : 'Bitte erlaube jetzt Kamera, Standort und Bewegungssensoren.';
     stopLocation = watchLocation(
       (reading) => {
+        if (session !== viewSession) return;
         state.location = reading;
         // A fix after a lapse (tunnel, forest): the location is back, the card goes.
-        if (locationLapse) {
+        if (locationLapse || onlyBike) {
           locationLapse = false;
           permissionCard.hidden = true;
         }
         courseTracker.push({ lat: reading.lat, lon: reading.lon, time: reading.timestamp, accuracy: reading.accuracy, speed: reading.speed ?? null, heading: reading.heading ?? null });
+        if (state.bike) ride.updateLocation(reading);
         // A rough fix is plenty for the declination (it changes by ~1° per 100 km).
         updateDeclination(reading);
         void maybeUpdateHorizon();
       },
       (message, code) => {
+        if (session !== viewSession) return;
+        if (state.bike) ride.updateLocation(null);
+        if (onlyBike && code === 1) message = 'Für Führung und Fahrtaufzeichnung braucht BergFuchs den Standort. Erlaube ihn in den Website-Einstellungen.';
         // Denied: nothing works. A lapse after a first fix only gets a hint; the watch keeps trying.
         if (code !== 1 && state.location) showToast(`${message} BergFuchs versucht es weiter.`, 5_000);
         else {
@@ -2140,8 +2168,13 @@ async function start(demo: DemoSpot | null): Promise<void> {
         }
       },
     );
+    if (onlyBike) return;
     const cameraPromise = startRearCamera(video);
     const allowed = await orientationPermission;
+    if (session !== viewSession) {
+      void cameraPromise.then(stopCamera).catch(() => undefined);
+      return;
+    }
     if (!allowed) {
       throw new Error(isIos()
         ? 'Ohne „Bewegung und Ausrichtung“ kennt BergFuchs die Blickrichtung nicht. Schließe Safari ganz (vom unteren Rand nach oben wischen), öffne BergFuchs erneut und tippe bei der Frage auf „Erlauben“.'
@@ -2152,7 +2185,7 @@ async function start(demo: DemoSpot | null): Promise<void> {
       updateSmoothedPose(reading);
     }, () => state.declination ?? 0);
     const stream = await cameraPromise;
-    if (!state.running) {
+    if (session !== viewSession) {
       stopCamera(stream);
       return;
     }
@@ -2162,11 +2195,12 @@ async function start(demo: DemoSpot | null): Promise<void> {
     permissionCard.hidden = true;
     setStatus('Live · warte auf GPS');
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Die benötigten Berechtigungen fehlen.');
+    if (session === viewSession) showError(error instanceof Error ? error.message : 'Die benötigten Berechtigungen fehlen.');
   }
 }
 
 function close(): void {
+  viewSession += 1;
   // The start scene may show sunrise or sunset for this place (in memory only).
   if (!state.demo) setHeroPlace(state.location);
   state.running = false;
@@ -2205,6 +2239,7 @@ function close(): void {
   stopPlacing();
   closeSheets();
   setBike(false);
+  bikeOnly = false;
   courseTracker.reset();
   tiltView = 'camera';
   state.viewChoice = null;
@@ -2225,7 +2260,41 @@ function close(): void {
   tours.update(null, true);
 }
 
+const ride = new RideUi({
+  guide: () => tours.active?.id ?? null,
+  open: (guide) => {
+    if (state.running || flight || flightOpening) return;
+    tours.select(guide);
+    void start(null, true);
+  },
+  save: (draft, name) => {
+    const saved = tours.store.add({ name, points: draft.points }, '', new Date(draft.started), draft.id);
+    tours.select(saved.tour.id);
+    return saved;
+  },
+  leave: close,
+  fly: (id) => void openFlight(true, id),
+});
+
 byId('start').addEventListener('click', () => void start(null));
+const exampleFilm = byId<HTMLDialogElement>('example-film');
+const examplePlayer = exampleFilm.querySelector('video')!;
+byId('example-film-open').addEventListener('click', () => {
+  examplePlayer.poster = '/images/partnachklamm-film.jpg';
+  examplePlayer.src = '/video/partnachklamm-beispiel.mp4';
+  exampleFilm.showModal();
+  void examplePlayer.play().catch(() => undefined);
+});
+byId('example-film-close').addEventListener('click', () => exampleFilm.close());
+byId('example-film-own').addEventListener('click', () => {
+  exampleFilm.close();
+  byId<HTMLInputElement>('tour-file').click();
+});
+exampleFilm.addEventListener('close', () => {
+  examplePlayer.pause();
+  examplePlayer.removeAttribute('src');
+  examplePlayer.load();
+});
 const film = new Film();
 byId('film-start').addEventListener('click', () => film.start());
 initAbout(() => film.start());
@@ -2288,7 +2357,7 @@ byId('own-retry').addEventListener('click', () => {
   startPlacing(name);
 });
 byId('target-clear').addEventListener('click', clearTarget);
-byId('bike-exit').addEventListener('click', () => setBike(false));
+byId('bike-exit').addEventListener('click', () => bikeOnly ? close() : setBike(false));
 byId('bike-voice').addEventListener('click', () => tours.setVoice(!tours.voice.settings.voice));
 mapToggle.innerHTML = MAP_ICON;
 mapToggle.addEventListener('click', () => {

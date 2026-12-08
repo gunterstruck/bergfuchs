@@ -5,9 +5,9 @@
  * and the landscape free, so a place can be found while it is open.
  */
 import './photoPanel.css';
-import { isAndroid } from '../app/platform';
 import type { PhotoClues, PhotoPlace } from '../flight/photoPlace';
 import { MAX_PHOTOS } from '../flight/photoTimeline';
+import { choosePhotos, type PhotoCandidate } from './photoChoice';
 import { assignFlightPhoto, drawThumb, photoCaptureLocation, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
 
 export interface PhotoPanelHost {
@@ -61,9 +61,9 @@ const MARKUP = `
     <p class="fp-error" role="alert" hidden></p>
     <p class="fp-small fp-busy" role="status" hidden></p>
     <p class="fp-result" role="status" hidden></p>
+    <p class="fp-file-help" hidden><strong>Aufnahmezeit oder GPS-Ort fehlt.</strong> Manche Foto-Apps geben eine Kopie ohne diese Daten weiter. Packe die Original-JPGs in eine ZIP-Datei und öffne sie über „Dateien / ZIP“. So kommen die Daten mit, die in den Originalen gespeichert sind.</p>
     <ol class="fp-list"></ol>
     <p class="fp-small fp-auto"></p>
-    <p class="fp-small fp-file-help" hidden>Android kann den GPS-Ort ausblenden. Packe die Original-JPGs in eine ZIP-Datei und wähle sie über „Dateien / ZIP“.</p>
     <p class="fp-small fp-how" hidden>„Hierher“ setzt den Zeitpunkt im Flug am Schieber. Ein Schlussfoto mit GPS wird nach dem Ziel am Aufnahmeort gezeigt. <span class="fp-now"></span></p>
     <fieldset class="fp-transition" hidden>
       <legend>Fotoübergang</legend>
@@ -88,7 +88,6 @@ const MARKUP = `
 export class PhotoPanel {
   private readonly root = document.createElement('section');
   private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector(selector) as T;
-  private readonly android = isAndroid();
   private readonly inputs: NodeListOf<HTMLInputElement>;
   private readonly preview: HTMLDialogElement;
   private readonly lifetime = new AbortController();
@@ -157,45 +156,37 @@ export class PhotoPanel {
     this.inputs.forEach((input) => { input.disabled = true; });
     this.showError('');
     result.hidden = true;
-    const read: ReadPhoto[] = [];
-    const addPhoto = async (name: string, original: () => File) => {
-      try {
-        read.push(await readPhoto(original()));
-      } catch (error) {
-        errors.push(error instanceof PhotoError ? error.message : `„${name}“ ließ sich nicht lesen.`);
-      }
-    };
+    const candidates: PhotoCandidate[] = [];
     for (const [i, file] of files.entries()) {
-      if (read.length === room) {
-        errors.push(`Höchstens ${MAX_PHOTOS} Fotos. ${files.length - i} weitere Dateien wurden ausgelassen.`);
-        break;
-      }
       busy.textContent = `Datei ${i + 1} von ${files.length} wird geprüft …`;
       busy.hidden = false;
-      if (!/\.zip$/i.test(file.name)) {
-        await addPhoto(file.name, () => file);
-      } else {
+      if (!/\.zip$/i.test(file.name)) candidates.push({ name: file.name, read: () => file });
+      else {
         try {
           const { openPhotoArchive } = await import('./photoArchive');
           const archive = await openPhotoArchive(file);
-          if (this.closed) return;
           if (archive.oversized) errors.push('JPG-Dateien im ZIP dürfen höchstens 24 MB pro Foto groß sein.');
-          const remaining = room - read.length;
-          let selected = archive.entries;
-          if (selected.length > remaining) {
-            busy.hidden = true;
-            const { chooseArchivePhotos } = await import('./photoArchiveChoice');
-            selected = await chooseArchivePhotos(archive, remaining, this.lifetime.signal);
-            if (this.closed) return;
-            busy.hidden = !selected.length;
-          }
-          for (const entry of selected) {
-            await addPhoto(entry.name, () => archive.read(entry));
-            if (this.closed) return;
-          }
+          candidates.push(...archive.entries.map((entry) => ({ name: entry.name, read: () => archive.read(entry) })));
         } catch (error) {
           errors.push(error instanceof PhotoError ? error.message : `„${file.name}“ ließ sich nicht als ZIP-Datei öffnen.`);
         }
+      }
+      if (this.closed) return;
+    }
+    let chosen = candidates;
+    if (candidates.length > room) {
+      busy.hidden = true;
+      chosen = await choosePhotos(candidates, room, this.host.length(), (clues) => this.host.place(clues), this.lifetime.signal);
+      if (this.closed) return;
+    }
+    const read: ReadPhoto[] = [];
+    for (const [i, entry] of chosen.entries()) {
+      busy.textContent = `Foto ${i + 1} von ${chosen.length} wird gelesen …`;
+      busy.hidden = false;
+      try {
+        read.push(await readPhoto(entry.read()));
+      } catch (error) {
+        errors.push(error instanceof PhotoError ? error.message : `„${entry.name}“ ließ sich nicht lesen.`);
       }
       if (this.closed) return;
     }
@@ -254,7 +245,8 @@ export class PhotoPanel {
         const preview = document.createElement('button');
         preview.type = 'button';
         preview.className = 'fp-thumb-open';
-        preview.setAttribute('aria-label', `Foto ${i + 1} groß ansehen`);
+        const title = photo.title ?? `Foto ${i + 1}`;
+        preview.setAttribute('aria-label', `${title} groß ansehen`);
         preview.append(thumb);
         const where = document.createElement('span');
         where.className = 'fp-where';
@@ -262,8 +254,8 @@ export class PhotoPanel {
         const location = photoCaptureLocation(photo);
         place.textContent = photo.afterTour ? (location ? 'Nach der Tour · Schlussfoto am GPS-Ort' : 'Nach der Tour · Schlussfoto am Ziel')
           : photo.along <= 1e-6 ? 'Am Start' : this.host.length() - photo.along <= 1e-6 ? 'Am Ziel' : `Unterwegs · ${km(photo.along)} km`;
-        where.append(`Foto ${i + 1}`, place);
-        preview.addEventListener('click', () => this.openPreview(photo, `Foto ${i + 1} · ${place.textContent}`));
+        where.append(title, place);
+        preview.addEventListener('click', () => this.openPreview(photo, `${title} · ${place.textContent}`));
         const certainty = photo.place?.certainty;
         const how = document.createElement('small');
         how.className = 'fp-certainty';
@@ -306,12 +298,13 @@ export class PhotoPanel {
         actions.className = 'fp-photo-actions';
         actions.append(here);
         item.append(preview, where, remove);
-        if (photo.clues || photo.takenAt !== undefined || location) {
+        if (photo.clues || photo.takenAt !== undefined || (location && !photo.title)) {
           const metadata = document.createElement('small');
           metadata.className = 'fp-metadata';
           const date = document.createElement('span');
+          const timeSource = photo.clues?.time?.source;
           date.textContent = photo.takenAt !== undefined
-            ? `Aufnahmezeit: ${dayAndClock(photo.takenAt)} Uhr${photo.clues?.time?.source === 'zone' ? ' (Zeitzone geschätzt)' : ''}`
+            ? `${timeSource === 'filename' ? 'Geschätzte Zeit aus Dateiname' : 'Aufnahmezeit'}: ${dayAndClock(photo.takenAt)} Uhr${timeSource === 'zone' ? ' (Zeitzone geschätzt)' : ''}`
             : 'Aufnahmezeit fehlt';
           const gps = document.createElement('span');
           gps.textContent = location ? `GPS-Ort: ${coordinate.format(location.lat)}° / ${coordinate.format(location.lon)}°` : 'GPS-Ort fehlt';
@@ -334,7 +327,7 @@ export class PhotoPanel {
     );
     this.$<HTMLElement>('.fp-how').hidden = !photos.length;
     this.$<HTMLElement>('.fp-transition').hidden = !photos.length;
-    this.$<HTMLElement>('.fp-file-help').hidden = !this.android || !photos.some((photo) => photo.clues && !photo.clues.position);
+    this.$<HTMLElement>('.fp-file-help').hidden = !photos.some(({ clues }) => clues && (!clues.position || !clues.time || clues.time.source === 'filename'));
     this.$<HTMLButtonElement>('.fp-watch').hidden = !photos.length;
     this.$<HTMLButtonElement>('.fp-watch').disabled = !photos.length;
     for (const picker of this.root.querySelectorAll('.fp-pick')) {

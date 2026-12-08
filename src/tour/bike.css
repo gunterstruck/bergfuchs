@@ -77,3 +77,33 @@
 
 /* Hints appear above the panel, not on it. */
 .bike-mode .toast { bottom: calc(210px + env(safe-area-inset-bottom)); }
+
+.ride-landing {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ride-landing .secondary { width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: .9rem; }
+.ride-recorder { margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff30; }
+.ride-reading { display: flex; justify-content: space-between; gap: 6px; font-size: .83rem; color: #bfe7df; }
+.ride-reading strong { color: #fff; }
+.ride-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ride-actions button {
+  min-height: 44px;
+  padding: 4px 13px;
+  border: 1px solid #617c75;
+  border-radius: 22px;
+  background: #193832;
+  color: #fff;
+  font: 750 .85rem system-ui, sans-serif;
+}
+.ride-actions .ride-primary { background: #0e655c; border-color: #479187; }
+.ride-actions button:disabled { opacity: .58; }
+.bike-mode .toast { bottom: calc(280px + env(safe-area-inset-bottom)); }
+.bike-mode .attribution[open] { bottom: calc(265px + env(safe-area-inset-bottom)); }
+@media (max-width: 380px) {
+  .bike-panel { padding: 10px 12px; }
+  .ride-actions button { padding-inline: 8px; }
+}

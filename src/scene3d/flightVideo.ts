@@ -148,6 +148,7 @@ export class FlightVideo {
     private readonly aerial?: VideoAerial,
     private readonly atmosphere?: VideoAtmosphere,
     private readonly landmarks: readonly FlightLandmark[] = [],
+    private readonly horizon?: { along: number; heading?: number },
   ) {
     this.root.className = 'flight-video';
     this.root.setAttribute('aria-label', 'Tourflug als Video');
@@ -377,7 +378,7 @@ export class FlightVideo {
         photos,
         film,
         Boolean(aerial),
-        { atmosphere, lightMode, time: withTime, weather: withWeather, landmarks },
+        { atmosphere, lightMode, time: withTime, weather: withWeather, landmarks, horizon: this.horizon },
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;

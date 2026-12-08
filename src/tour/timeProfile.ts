@@ -35,7 +35,7 @@ const METERS_PER_DEGREE = 111_320;
  * times. Each raw point is projected onto the stored segment it lies in, so the metres are those of
  * the stored tour.
  */
-export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly number[], stored: readonly { lat: number; lon: number }[]): TimeProfile | null {
+export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly number[], stored: readonly { lat: number; lon: number }[], minSpanSeconds = MIN_SPAN_SECONDS): TimeProfile | null {
   if (raw.length < 2 || kept.length !== stored.length || kept.length < 2) return null;
   const lat0 = stored[0].lat;
   const lon0 = stored[0].lon;
@@ -79,7 +79,7 @@ export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly numb
   }
   if (times.length < 2) return null;
   const span = (times[times.length - 1] - times[0]) / 1_000;
-  if (span < MIN_SPAN_SECONDS || span > MAX_SPAN_SECONDS) return null;
+  if (span < minSpanSeconds || span > MAX_SPAN_SECONDS) return null;
   const start = Math.round(times[0] / 1_000) * 1_000;
   const seconds = times.map((time) => Math.max(0, Math.round((time - start) / 1_000)));
   const along = alongs.map((value) => Math.round(value));

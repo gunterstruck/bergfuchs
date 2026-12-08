@@ -76,6 +76,7 @@ describe('placing a photo on the tour', () => {
     // The rest at the top: there for ten minutes.
     expect(place({ time: at(35) }).along).toBeCloseTo(geometry.locate(47.49 + 200 * STEP, 11.1002)!.along, -2);
     expect(place({ time: at(15, 'zone') })).toMatchObject({ certainty: 'unsicher', reason: 'Zeit passt, Zeitzone geschätzt' });
+    expect(place({ time: at(15, 'filename') })).toMatchObject({ certainty: 'unsicher', reason: 'Geschätzte Zeit aus Dateiname' });
   });
 
   it('places photos before the start and after the finish according to capture time', () => {

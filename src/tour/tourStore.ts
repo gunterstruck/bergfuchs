@@ -173,12 +173,15 @@ export class TourStore {
    * Adds a tour from a GPX file and makes it the active one. If the browser cannot store it, the tour
    * still holds for this session (`stored` false). Beyond MAX_TOURS the oldest tours make room.
    */
-  add(parsed: ParsedGpx, fileName = '', now = new Date()): { tour: Tour; stored: boolean; dropped: number } {
-    const prepared = prepareTour(parsed.points);
-    const tour: Tour = { id: randomId(), name: tourName(parsed, fileName, now), created: now.toISOString(), points: prepared.points };
+  add(parsed: ParsedGpx, fileName = '', now = new Date(), recordingId?: string): { tour: Tour; stored: boolean; dropped: number } {
+    // Imported files can carry near-identical, meaningless times. A recorded ride has a real clock.
+    const prepared = prepareTour(parsed.points, undefined, recordingId ? 2 : undefined);
+    const id = recordingId ?? randomId();
+    const tour: Tour = { id, name: tourName(parsed, fileName, now), created: now.toISOString(), points: prepared.points };
     if (prepared.times) tour.times = prepared.times;
     const entry = encodeTour(tour);
-    let next = [entry, ...this.stored];
+    const others = this.stored.filter((saved) => saved.id !== id);
+    let next = [entry, ...others];
     let dropped = 0;
     while (next.length > MAX_TOURS) {
       next = next.slice(0, -1);
@@ -192,7 +195,7 @@ export class TourStore {
       stored = this.write(next);
     }
     if (!stored) {
-      next = [entry, ...this.stored];
+      next = [entry, ...others];
       dropped = 0;
     }
     this.stored = next;

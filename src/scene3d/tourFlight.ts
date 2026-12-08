@@ -12,6 +12,8 @@ import { cameraAt, flightAlong, flightTime, planFlight, portraitScale, type Flig
 import { nearNrw } from '../flight/nrwScenes';
 import type { NrwMesh } from './nrwMesh';
 import { blend, cameraPosition, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
+import { BALDENEY_DEMO } from '../flight/baldeneyDemo';
+import { horizonView } from '../flight/filmHorizon';
 import { photoPose } from '../flight/photoPose';
 import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/photoTimeline';
 import { afterTourSeconds, photoLocationInScene, planAfterTour } from '../flight/photoEpilogue';
@@ -27,7 +29,7 @@ import { PhotoPanel } from './photoPanel';
 import { placePhoto, type PhotoClues, type PhotoPlace } from '../flight/photoPlace';
 import { TourGeometry } from '../tour/tour';
 import { timeAtAlong } from '../tour/timeProfile';
-import { orderFlightPhotos, photoCaptureLocation, restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
+import { orderFlightPhotos, photoCaptureLocation, readPhoto, restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
 import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
 import { tourAtmosphere, tourClock, weatherLabel, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
@@ -212,6 +214,8 @@ class TourFlightView implements TourFlightHandle {
   private atmospherePanel: FlightAtmospherePanel | null = null;
   private atmosphere: TourAtmosphere | null = null;
   private atmosphereChoice: AtmosphereChoice;
+  private sunsetAlong: number | null = null;
+  private readonly demoAssets = new AbortController();
   private geometry: TourGeometry | null = null;
   private photoTransition: PhotoTransition = 'fly';
   /** Stops along the route, followed by any transfers to the closing photos. */
@@ -263,6 +267,10 @@ class TourFlightView implements TourFlightHandle {
   constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false) {
     this.videoChoices = memory?.choices;
     this.atmosphereChoice = { sunlight: true, ...memory?.atmosphere, archiveWeather: archiveWeatherEnabled() };
+    if (photoDemo) {
+      this.lightMode = 'tour';
+      this.atmosphereChoice.previewTime = BALDENEY_DEMO.sunset.time;
+    }
     this.root.className = 'flight';
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Tourflug in 3D');
@@ -370,7 +378,7 @@ class TourFlightView implements TourFlightHandle {
 
   private async load(): Promise<void> {
     try {
-      const tour = this.tour ?? (await loadDemoTour());
+      const tour = this.tour ?? (await loadDemoTour(this.photoDemo, this.demoAssets.signal));
       if (this.closed) return;
       if (tour.points.length < 2) throw new Error('Die Tour hat zu wenige Punkte.');
       this.root.querySelector('h1')!.textContent = tour.name;
@@ -412,6 +420,13 @@ class TourFlightView implements TourFlightHandle {
         this.setPhotos(photos.flatMap((photo) => photo.status === 'fulfilled' ? [photo.value] : []));
         if (photos.some((photo) => photo.status === 'rejected')) this.memoryStatus('Ein gespeichertes Foto ließ sich nicht öffnen.');
       }
+      if (this.photoDemo) {
+        const { lat, lon } = BALDENEY_DEMO.sunset.position;
+        const sunsetAt = this.tourGeometry()?.locate(lat, lon)?.along;
+        this.sunsetAlong = sunsetAt === undefined ? world.line.length / 2 : sunsetAt * this.tourScale();
+        await this.loadDemoPhotos(world.line.length);
+        if (this.closed) return;
+      }
       this.rebuildTimeline();
       this.addLabels(world);
       this.fit();
@@ -428,7 +443,7 @@ class TourFlightView implements TourFlightHandle {
       this.photoButton.hidden = false;
       this.more.hidden = false;
       this.lightButton.hidden = false;
-      this.root.querySelector('.flight-light-original')!.textContent = tour.times ? 'Tourzeit' : 'Touransicht';
+      this.root.querySelector('.flight-light-original')!.textContent = tour.times ? 'Tourzeit' : this.photoDemo ? 'Abend am See' : 'Touransicht';
       const memoryButton = this.root.querySelector<HTMLButtonElement>('.flight-memory')!;
       memoryButton.hidden = this.tour === null || this.photoDemo;
       if (this.memory) memoryButton.textContent = 'Erinnerung aktualisieren';
@@ -448,6 +463,20 @@ class TourFlightView implements TourFlightHandle {
     } catch (error) {
       if (!this.closed) this.showStatus(`Der Tourflug ließ sich nicht laden: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+
+  private async loadDemoPhotos(length: number): Promise<void> {
+    const photos = await Promise.allSettled(BALDENEY_DEMO.photos.map(async ({ url, title, position, closing }): Promise<FlightPhoto> => {
+      const response = await fetch(url, { signal: this.demoAssets.signal });
+      if (!response.ok) throw new Error(title);
+      const { canvas } = await readPhoto(new File([await response.blob()], `${title}.jpg`, { type: 'image/jpeg' }));
+      const along = closing ? length : this.placePhoto({ time: null, position }).along;
+      return {
+        canvas, title, along: along ?? length / 2,
+        ...(closing ? { afterTour: { position } } : {}),
+      };
+    }));
+    if (!this.closed) this.setPhotos(photos.flatMap((photo) => photo.status === 'fulfilled' ? [photo.value] : []));
   }
 
   private addLabels(world: FlightWorld): void {
@@ -520,13 +549,24 @@ class TourFlightView implements TourFlightHandle {
 
   /** The flight's camera at the current point, with what the user turned and zoomed on top. */
   private flightState(): OrbitState {
-    const state = this.afterFrame()?.state ?? cameraAt(this.plan!, this.along);
+    const after = this.afterFrame();
+    let state = after?.state ?? cameraAt(this.plan!, this.along);
+    if (!after && this.sunsetAlong !== null) {
+      const u = Math.max(0, 1 - Math.abs(this.along - this.sunsetAlong) / 850);
+      state = horizonView(state, this.ground, u * u * (3 - 2 * u), this.sunsetHeading());
+    }
     return {
       ...state,
       heading: normalizeHeading(state.heading + this.offsets.heading),
       pitch: Math.max(ORBIT_LIMITS.minPitch, Math.min(ORBIT_LIMITS.maxPitch, state.pitch + this.offsets.pitch)),
       distance: Math.max(ORBIT_LIMITS.minDistance, Math.min(ORBIT_LIMITS.maxDistance, state.distance * this.offsets.zoom)),
     };
+  }
+
+  private sunsetHeading(): number | undefined {
+    if (this.lightMode === 'golden') return 237;
+    if (this.lightMode !== 'tour' || this.sunsetAlong === null) return undefined;
+    return this.atmosphere?.sample(this.sunsetAlong)?.sun?.azimuth;
   }
 
   private get playbackDuration(): number {
@@ -941,7 +981,7 @@ class TourFlightView implements TourFlightHandle {
       { photos: this.world.photos.photos, transition: this.photoTransition },
       () => this.closeVideo(), this.videoChoices,
       (choices) => { this.videoChoices = choices; },
-      this.tour ? (file) => this.saveAsMemory(file) : undefined,
+      (this.tour || this.photoDemo) ? (file) => this.saveAsMemory(file) : undefined,
       aerial,
       {
         lightMode: this.lightMode,
@@ -953,6 +993,7 @@ class TourFlightView implements TourFlightHandle {
         },
       },
       this.landmarks,
+      this.sunsetAlong === null ? undefined : { along: this.sunsetAlong, heading: this.sunsetHeading() },
     );
     void this.atmospherePanel?.pending?.then(() => {
       if (this.videoSheet === sheet) sheet.updateAtmosphere();
@@ -1034,7 +1075,7 @@ class TourFlightView implements TourFlightHandle {
       this.more.open = false;
       this.hideCredits();
       this.lightView = this.state;
-      const state = { ...this.state, heading: 244, pitch: 6, distance: 2_500 };
+      const state = { ...this.state, heading: (this.photoDemo ? this.sunsetHeading() : undefined) ?? 244, pitch: 6, distance: 2_500 };
       const eye = cameraPosition(state);
       const raise = Math.max(0, this.ground(eye.x, eye.z) + ORBIT_LIMITS.clearance - eye.y);
       this.state = { ...state, target: { ...state.target, y: state.target.y + raise } };
@@ -1357,6 +1398,7 @@ class TourFlightView implements TourFlightHandle {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.demoAssets.abort();
     this.playing = false;
     this.transition = null;
     this.music.dispose();

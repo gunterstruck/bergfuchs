@@ -92,6 +92,8 @@ export interface MapScene {
   target: { name: string; lat: number; lon: number; distance: number } | null;
   /** The active tour, drawn under the points and labels. */
   tour?: MapTour | null;
+  /** Recent recorded fixes, with breaks where recording paused. */
+  ride?: readonly { lat: number; lon: number; segment: number }[];
   /** Sun and moon as a sun path chart around you (switch under ⚙), under everything but the rings. */
   sky?: SkySnapshot | null;
   /** GPS accuracy (m), drawn as a circle; null in the demo. */
@@ -314,6 +316,26 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
     });
     tourPill = drawn.pill;
     tourHits.push(...drawn.hits);
+  }
+  if (scene.ride?.length) {
+    ctx.save();
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.beginPath();
+    let segment = -1;
+    for (const point of scene.ride) {
+      const { x, y } = mapPoint(frame, point.lat, point.lon);
+      if (point.segment === segment) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      segment = point.segment;
+    }
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#071714c9';
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#79f5dd';
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Line to the guided target.

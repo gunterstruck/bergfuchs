@@ -4,7 +4,7 @@
  * read, never changed. Its time and place (EXIF) are checked against the tour and shown in the
  * photo panel. The memory keeps the pixel copy and the information needed for the film.
  */
-import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
+import { EXIF_BYTES, photoTime, photoTimeFromFilename, readExif } from '../flight/exif';
 import type { GeoPoint } from '../flight/localFrame';
 import type { PhotoClues, PhotoPlace, PlaceCertainty } from '../flight/photoPlace';
 import type { SavedTourPhoto } from '../memories/store';
@@ -17,6 +17,8 @@ export type { PhotoTransition } from '../flight/flightTour';
 export interface FlightPhoto {
   /** The copy, at most PHOTO_MAX_EDGE pixels on the longer side. */
   canvas: HTMLCanvasElement;
+  /** Name of a place shown by a demo photo. */
+  title?: string;
   /** Metres into the tour where the photo was taken. */
   along: number;
   takenAt?: number;
@@ -94,19 +96,23 @@ async function decode(file: Blob): Promise<ImageBitmap> {
   }
 }
 
-/** Reads a photo, draws the copy and reads its time and place. Throws a PhotoError with a sentence for the user. */
-export async function readPhoto(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<ReadPhoto> {
+/** Inspect the JPEG header without decoding the image. */
+export async function readPhotoClues(file: File): Promise<PhotoClues> {
   const header = new Uint8Array(await file.slice(0, EXIF_BYTES).arrayBuffer());
   if (header[0] !== 0xff || header[1] !== 0xd8 || header[2] !== 0xff) {
     throw new PhotoError(`„${file.name}“ ist kein JPEG. Bitte eine JPG- oder JPEG-Datei auswählen.`);
   }
   const fields = readExif(header);
-  const clues = {
-    time: fields ? photoTime(fields) : null,
+  return {
+    time: (fields ? photoTime(fields) : null) ?? photoTimeFromFilename(file.name),
     position: fields && fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null,
   };
-  const canvas = await drawCopy(file, maxEdge);
-  return { canvas, clues };
+}
+
+/** Reads a photo and draws the copy. Throws a PhotoError with a sentence for the user. */
+export async function readPhoto(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<ReadPhoto> {
+  const clues = await readPhotoClues(file);
+  return { canvas: await drawCopy(file, maxEdge), clues };
 }
 
 async function drawCopy(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<HTMLCanvasElement> {

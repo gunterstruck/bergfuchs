@@ -180,11 +180,15 @@ export function readExif(bytes: Uint8Array): ExifFields | null {
     const size = (bytes[at + 2] << 8) | bytes[at + 3];
     if (size < 2) return null;
     const start = at + 4;
-    const end = Math.min(length, at + 2 + size);
+    const end = at + 2 + size;
+    if (end > length) return null;
     const isExif = marker === 0xe1 && end - start >= 14
       && bytes[start] === 0x45 && bytes[start + 1] === 0x78 && bytes[start + 2] === 0x69 && bytes[start + 3] === 0x66
       && bytes[start + 4] === 0 && bytes[start + 5] === 0;
-    if (isExif) return readTiff(bytes, start + 6, end);
+    if (isExif) {
+      const fields = readTiff(bytes, start + 6, end);
+      if (fields) return fields;
+    }
     at += 2 + size;
   }
   return null;
@@ -197,7 +201,9 @@ export type PhotoTimeSource =
   /** The zone follows from the GPS clock (UTC) in the photo. */
   | 'gps'
   /** No zone in the photo: read as German time (the tours of BergFuchs lie in that zone). */
-  | 'zone';
+  | 'zone'
+  /** Common camera filename, with no EXIF time. */
+  | 'filename';
 
 export interface PhotoTime {
   /** ms since 1970, UTC. */
@@ -278,13 +284,27 @@ export function photoTime(fields: ExifFields, zone = TOUR_ZONE): PhotoTime | nul
     const quarter = Math.round((local - gps) / 900_000) * 15;
     if (Math.abs(quarter) <= 14 * 60 && Math.abs(local - gps - quarter * 60_000) <= GPS_LAG) return { time: local - quarter * 60_000, source: 'gps' };
   }
-  // German time: the offset of the zone at that moment (summer time included).
+  return localPhotoTime(local, zone, 'zone');
+}
+
+/** Some photo pickers preserve the name even if they hand over a copy without EXIF. */
+export function photoTimeFromFilename(name: string, zone = TOUR_ZONE): PhotoTime | null {
+  const match = /^(?:IMG_)?(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?: \(\d+\))?\.jpe?g$/i.exec(name);
+  if (!match) return null;
+  const [, y, mo, d, h, m, s] = match;
+  const local = cameraTime(`${y}:${mo}:${d} ${h}:${m}:${s}`);
+  if (local === null) return null;
+  return localPhotoTime(local, zone, 'filename');
+}
+
+/** German time: the offset of the zone at that moment (summer time included). */
+function localPhotoTime(local: number, zone: string, source: 'zone' | 'filename'): PhotoTime {
   const guess = zoneOffsetMinutes(local, zone);
   if (guess === null) {
     // A browser without time zone data: the zone of this device.
     const t = new Date(local);
-    return { time: new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds()).getTime(), source: 'zone' };
+    return { time: new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds()).getTime(), source };
   }
   const exact = zoneOffsetMinutes(local - guess * 60_000, zone) ?? guess;
-  return { time: local - exact * 60_000, source: 'zone' };
+  return { time: local - exact * 60_000, source };
 }

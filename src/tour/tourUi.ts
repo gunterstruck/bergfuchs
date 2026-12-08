@@ -71,6 +71,7 @@ export const LANDING_TOUR_MARKUP = `
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
         <div class="landing-tour-row" id="landing-tour-actions" hidden>
           <button type="button" class="tour-landing-offline tour-landing-flight" id="landing-tour-flight">▶ Eigene Tour in 3D fliegen</button>
+          <button type="button" class="tour-landing-offline" id="ride-guided">Mit Führung fahren</button>
           <button type="button" class="tour-landing-offline tour-landing-view" id="landing-tour-view">Karte, Profil, Panorama</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-offline">Für unterwegs offline speichern</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-share">Aufs Handy · QR-Code</button>

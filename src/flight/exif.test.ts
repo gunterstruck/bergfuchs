@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cameraTime, photoTime, readExif, zoneOffsetMinutes, type ExifFields } from './exif';
+import { cameraTime, photoTime, photoTimeFromFilename, readExif, zoneOffsetMinutes, type ExifFields } from './exif';
+
+it('estimates local capture time from a camera filename, including a duplicate suffix', () => {
+  expect(photoTimeFromFilename('20260510_093508 (1).jpg')).toEqual({ time: Date.parse('2026-05-10T07:35:08Z'), source: 'filename' });
+  expect(photoTimeFromFilename('IMG_20261208_190315.JPEG')).toEqual({ time: Date.parse('2026-12-08T18:03:15Z'), source: 'filename' });
+  expect(photoTimeFromFilename('20260230_093508.jpg')).toBeNull();
+  expect(photoTimeFromFilename('image4.jpeg')).toBeNull();
+});
 
 type Value = { type: 2; text: string } | { type: 4; value: number } | { type: 5; values: [number, number][] };
 

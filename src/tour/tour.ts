@@ -142,7 +142,7 @@ export function prepareTrack(points: readonly TrackPoint[], maxPoints = MAX_TOUR
  * the tour passed where (a profile of its own, so that rests stay in it although simplifying drops the
  * points where one stood still).
  */
-export function prepareTour(points: readonly TrackPoint[], maxPoints = MAX_TOUR_POINTS): { points: TourPoint[]; times: TimeProfile | null } {
+export function prepareTour(points: readonly TrackPoint[], maxPoints = MAX_TOUR_POINTS, minTimeSpan?: number): { points: TourPoint[]; times: TimeProfile | null } {
   const filled = fillHeights(points);
   let tolerance = 2;
   let kept = simplifyIndices(filled, tolerance);
@@ -151,7 +151,7 @@ export function prepareTour(points: readonly TrackPoint[], maxPoints = MAX_TOUR_
     kept = simplifyIndices(filled, tolerance, 6 * tolerance / 2);
   }
   const simplified = kept.map((i) => ({ ...filled[i] }));
-  return { points: simplified, times: buildTimeProfile(points, kept, simplified) };
+  return { points: simplified, times: buildTimeProfile(points, kept, simplified, minTimeSpan) };
 }
 
 /** Where a position lies relative to the tour. */
