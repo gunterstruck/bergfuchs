@@ -16,14 +16,17 @@ export interface WeatherHour {
 
 export interface AtmosphereChoice {
   sunlight: boolean;
+  sunny?: boolean;
+  archiveWeather?: boolean;
   previewTime?: number;
   weather?: readonly WeatherHour[];
 }
 
 export interface AtmosphereSample {
-  time: number;
+  time: number | null;
   sun: SkyPosition | null;
   weather: WeatherHour | null;
+  sunny?: boolean;
 }
 
 export interface TourAtmosphere {
@@ -31,6 +34,7 @@ export interface TourAtmosphere {
   hasTime: boolean;
   recorded: boolean;
   hasWeather: boolean;
+  sunny: boolean;
 }
 
 const HOUR = 3_600_000;
@@ -88,17 +92,23 @@ export function tourAtmosphere(
   center: GeoPoint,
   line: DrapedLine,
 ): TourAtmosphere {
-  const weather = choice.weather ?? [];
+  const weather = choice.archiveWeather === false ? [] : choice.weather ?? [];
   return {
     hasTime: Boolean(profile || choice.previewTime !== undefined),
     recorded: Boolean(profile),
     hasWeather: weather.length > 0,
+    sunny: choice.sunny === true,
     sample(along) {
       const time = profile ? timeAtAlong(profile, along / scale) : choice.previewTime;
-      if (time == null) return null;
+      if (time == null) return choice.sunny ? { time: null, sun: null, weather: null, sunny: true } : null;
       const { x, z } = linePoint(line, along);
       const { lat, lon } = fromLocal(center, x, -z);
-      return { time, sun: choice.sunlight ? sunPosition(new Date(time), lat, lon) : null, weather: weather.length ? weatherAt(weather, time) : null };
+      return {
+        time,
+        sun: choice.sunlight ? sunPosition(new Date(time), lat, lon) : null,
+        weather: weather.length ? weatherAt(weather, time) : null,
+        ...(choice.sunny && { sunny: true }),
+      };
     },
   };
 }
@@ -136,7 +146,7 @@ export function readArchive(data: ArchiveResponse): WeatherHour[] {
 
 const utcDate = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
-/** Called only when the user requests archive weather. Send a regional grid point and whole days. */
+/** Send a regional grid point and whole days for archive weather. */
 export function archiveUrl(center: GeoPoint, profile: TimeProfile): URL {
   const url = new URL('https://archive-api.open-meteo.com/v1/archive');
   const end = profile.start + (profile.seconds.at(-1) ?? 0) * 1_000;

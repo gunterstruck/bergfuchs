@@ -241,6 +241,26 @@
 
 .flight.is-flying:not(.show-controls) :is(.flight-head, .flight-land, .flight-stats, .flight-note) { display: none; }
 .flight.is-flying:not(.show-controls) .flight-bar button:not(.flight-play, .flight-controls-toggle) { display: none; }
+.flight.free-view :is(.flight-head, .flight-land, .flight-land-status, .flight-stats, .flight-foot) { display: none; }
+.flight-free-controls button, .flight-free-controls a {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  border: 0;
+  border-radius: 20px;
+  background: #071714c7;
+  color: #fff;
+}
+.flight-free-controls button {
+  top: max(10px, env(safe-area-inset-top));
+  min-height: 44px;
+  padding: 0 13px;
+  font: 750 .8rem system-ui, sans-serif;
+}
+.flight-free-controls a {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  padding: 5px 9px;
+  font-size: .68rem;
+}
 .flight-stats {
   position: absolute;
   top: calc(max(12px, env(safe-area-inset-top)) + 58px);

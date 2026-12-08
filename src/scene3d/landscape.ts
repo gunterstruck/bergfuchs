@@ -37,20 +37,27 @@ export function landscapeLight() {
 export type LandscapeLight = ReturnType<typeof landscapeLight>;
 
 export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereSample | null): void {
-  const sun = sample?.sun;
-  const clouds = (sample?.weather?.cloudCover ?? 0) / 100;
+  const actualSun = sample?.sun;
+  const sunny = sample?.sunny === true;
+  const sun = sunny ? {
+    azimuth: actualSun?.azimuth ?? LIGHT_AZIMUTH,
+    elevation: actualSun ? MathUtils.lerp(LIGHT_ALTITUDE, Math.max(12, actualSun.elevation), MathUtils.smoothstep(actualSun.elevation, -7, 4)) : LIGHT_ALTITUDE,
+  } : actualSun;
+  const weather = sample?.weather;
+  const cloudCover = weather?.cloudCover ?? (weather && weather.code >= 3 ? 90 : 0);
+  const clouds = sunny ? 0 : cloudCover / 100;
   const daylight = sun ? MathUtils.smoothstep(sun.elevation, -9, 6) : 1;
   const warm = sun ? daylight * (1 - MathUtils.smoothstep(sun.elevation, 6, 34)) * (1 - 0.86 * clouds) : 0;
   const direct = sun ? MathUtils.smoothstep(sun.elevation, -1, 5) : 1;
   light.lightDir.value.copy(lightDirection(sun?.azimuth, sun?.elevation));
   light.daylight.value = daylight;
   light.clouds.value = clouds;
-  light.sunStrength.value = (sun ? 1.02 + 0.66 * warm : 0.9) * direct * (1 - 0.86 * clouds);
+  light.sunStrength.value = (sun ? (sunny ? 1.24 : 1.02) + 0.66 * warm : 0.9) * direct * (1 - 0.86 * clouds);
   light.skyStrength.value = MathUtils.lerp(0.13, 0.32 + 0.22 * clouds - 0.08 * warm, daylight);
   light.warmLight.value = warm;
   light.sunDisc.value = sun ? MathUtils.smoothstep(sun.elevation, -0.5, 1) * (1 - clouds) ** 2 : 0;
   // Photographs keep their captured shadows, with a colour grade for time of day and overcast.
-  const exposure = MathUtils.lerp(0.46, 1, daylight) * (1 - 0.12 * clouds);
+  const exposure = MathUtils.lerp(0.46, sunny ? 1.09 : 1, daylight) * (1 - 0.12 * clouds);
   light.photoTint.value.set(1 + 0.23 * warm, 1 - 0.095 * warm, 1 - 0.23 * warm + 0.06 * (1 - daylight)).multiplyScalar(exposure);
 }
 

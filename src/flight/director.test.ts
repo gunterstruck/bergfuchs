@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseHighlight, directFilm, FILM, FILM_MAX_PHOTOS, filmFacts, spread, type FilmScript } from './director';
+import { chooseHighlight, directFilm, FILM, FILM_MAX_PHOTOS, filmFacts, spread, type FilmScript, type MemoryFilmDuration } from './director';
 import { drapeTour } from './drape';
 import { clearView, flightDistance, portraitScale } from './flightPath';
 import { fromLocal } from './localFrame';
@@ -11,15 +11,15 @@ const tourOf = (points: [number, number][]) => points.map(([east, north]) => fro
 /** Portrait, as the video. */
 const ASPECT = 720 / 1280;
 
-function setup(points: [number, number][], height: (x: number, north: number) => number, photos: number[] = []) {
+function setup(points: [number, number][], height: (x: number, north: number) => number, photos: number[] = [], seconds?: MemoryFilmDuration) {
   const ground = (x: number, z: number) => height(x, -z);
   const geo = tourOf(points);
   const line = drapeTour(geo, center, 10, height);
   const overview = overviewState(tourFrame(geo), ground, 200, ASPECT);
-  return { line, ground, script: directFilm({ line, ground, aspect: ASPECT, overview, photos }) };
+  return { line, ground, script: directFilm({ line, ground, aspect: ASPECT, overview, photos, seconds }) };
 }
 
-const frames = (script: FilmScript) => Array.from({ length: FILM.seconds * FILM.fps + 1 }, (_, i) => script.frameAt(i / FILM.fps));
+const frames = (script: FilmScript) => Array.from({ length: script.duration * FILM.fps + 1 }, (_, i) => script.frameAt(i / FILM.fps));
 
 describe('memory film director', () => {
   it('makes 60 seconds with 36 seconds for the two rides', () => {
@@ -38,6 +38,14 @@ describe('memory film director', () => {
     expect(script.highlight.kind).toBe('middle');
     expect(script.highlight.along).toBeCloseTo(3_000, 0);
     expect(length('reise').end - length('reise').start).toBeCloseTo(length('finale').end - length('finale').start, 6);
+  });
+
+  it('fits a compact itinerary and three photo stops into exactly 30 seconds', () => {
+    const { script } = setup([[0, 0], [6_000, 0]], () => 400, [900, 2_500, 5_200], 30);
+    expect(script.duration).toBe(30);
+    expect(script.acts.at(-1)).toMatchObject({ start: 26, end: 30 });
+    const seen = new Set(frames(script).flatMap(({ moment }) => moment?.weight === 1 ? [moment.index] : []));
+    expect([...seen]).toEqual([0, 1, 2]);
   });
 
   it('rides from the start to the high point and on to the finish', () => {

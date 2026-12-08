@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.48';
+export const APP_VERSION = 'Prototyp 0.49';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -102,18 +102,18 @@ export const ABOUT_MARKUP = `
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Tourzeit und Wetter im Tourflug',
           'Bei aufgezeichneten GPX-Touren folgt das Licht der Aufnahmezeit an der jeweiligen Stelle. Über die Sonnenanzeige am Schieber kannst du das Licht umschalten oder für eine Route ohne Aufnahmezeit Datum und Uhrzeit für die Sonnenvorschau wählen.',
-          '„Archivwetter laden“ fragt regionale Modellwerte für die Tourtage bei Open-Meteo ab. Uhrzeit, Temperatur und Wetter stehen im Tourflug und auf Wunsch kurz im Video. Gespeicherte Erinnerungen behalten die geladenen Wetterwerte auf dem Gerät.')}
+          'Bei aufgezeichneten Touren lädt BergFuchs Archivwetter automatisch, soweit Daten vorliegen. Unter „Wetter & Tourzeit“ kannst du das abstellen oder sonniges Licht für Flug und Film wählen. Gespeicherte Erinnerungen behalten die geladenen Wetterwerte auf dem Gerät.')}
         ${faq('Fotos im Tourflug',
           'Über 📷 oben im Tourflug kannst du bis zu drei JPG- oder JPEG-Fotos importieren. BergFuchs zeigt für jedes Foto die Aufnahmezeit und den GPS-Ort aus der Datei an. Die Zeit lässt sich mit einer GPX-Tour mit Zeitdaten abgleichen, der Ort mit jeder Tour. Neben jedem Foto steht, wie sicher die Zuordnung ist. Was zu prüfen ist, ist gelb markiert.',
           'Von Hand setzt du ein Foto so: Schieber unten an den Ort ziehen, an dem es entstand, dann beim Foto „Hierher“. Bei aufgezeichneten Touren zeigt das Blatt dazu die Uhrzeit an dieser Stelle. Fotos ohne passende Zeit und ohne Ort verteilt BergFuchs gleichmäßig über die Tour. Touren, die du vor Version 0.30 geladen hast, haben keine Zeiten; lade die GPX-Datei dafür noch einmal. Planungen (etwa von Komoot vor der Tour) haben nie Zeiten.',
           'Im Flug bremst die Kamera an jedem Foto, das Foto erscheint knapp drei Sekunden, dann geht es weiter. Zum Vergleichen gibt es zwei Übergänge: „Ins Bild fliegen“ (das Foto steht als Karte in der Landschaft, die Kamera fliegt hinein) und „Überblenden“ (die Landschaft wird weich, das Foto blendet ein). Sag gern, welcher dir besser gefällt.',
           'Android kann den GPS-Ort bei der Auswahl eines Fotos ausblenden. Packe die Original-JPGs in eine ZIP-Datei und öffne sie unter „Aus Dateien“. Sind mehr Fotos im ZIP als im Tourflug noch Platz haben, wählst du die gewünschten Bilder aus der Vorschau. BergFuchs liest die Fotos mit ihren Metadaten auf deinem Gerät. Mit „Erinnerung speichern“ bleiben die Bildkopien und ihre Stellen auf der Tour im Browser auf diesem Gerät. Beim Schließen gehen ungespeicherte Fotos verloren.')}
         ${faq('Den Tourflug als Video speichern',
-          '🎬 in der Leiste des Tourflugs macht daraus ein Video im Hochformat (720 × 1280), mit Titel am Anfang und den Quellen am Ende. Der Erinnerungsfilm ist vorgewählt und dauert genau 60 Sekunden. Die Kamera fliegt vom Überblick hinab zum Start, über den Höhepunkt der Tour zum Ziel und zurück in den Überblick. Die Schlusskarte mit Name, Länge, Anstieg und höchstem Punkt steht oberhalb der Bildmitte. Die Kamera folgt festen Regeln und erstellt für dieselbe Tour immer denselben Film. Bei gewähltem „Detailliert“ verwendet das Video die vorbereiteten 3D-Kacheln. Wer lieber die ganze Tour sieht, wählt „Ganzer Tourflug“ (25 bis 80 Sekunden).',
+          '🎬 in der Leiste des Tourflugs macht daraus ein Video im Hochformat (720 × 1280). Für den Erinnerungsfilm kannst du 30 oder 60 Sekunden wählen. „Ganzer Tourflug“ zeigt die gesamte Strecke. Bei beiden Formaten steht die Schlusskarte mit Fuchs, Tourname und Kennzahlen oberhalb der Bildmitte. Bei gewähltem „Detailliert“ verwendet das Video die vorbereiteten 3D-Kacheln.',
           'Wählbar sind außerdem Musik, der Tourname im Bild und „Start und Ziel verbergen“: Dann beginnt und endet die Linie erst 400 m davon entfernt, ohne Markierung, denn Start und Ziel sind oft die eigene Haustür. Bei eigenen Touren ist das vorgewählt. Bei sehr kurzen Touren geht es nicht, weil kaum etwas übrig bliebe; dann sagt BergFuchs, dass Start und Ziel zu sehen sind.',
           'Das Video entsteht nur auf deinem Gerät, Bild für Bild, und dauert etwa so lange wie das Video, auf schnellen Handys kürzer. Danach siehst du es dir an; erst dann gehen „Speichern“ und „Teilen“. Die Datei heißt immer bergfuchs-film.mp4 oder bergfuchs-tourflug.mp4 und enthält weder Ort noch Datum noch Gerät. BergFuchs lädt nichts hoch.',
           'Die Musik darf im Video bleiben, auch auf YouTube oder TikTok: Ihr Urheber erlaubt Videos ausdrücklich und nennt die Namensnennung, die am Ende im Bild steht. Melde das Video aber nicht bei YouTube Content ID oder ähnlichen Systemen an; das verbietet er.',
-          'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ und dem gewählten Übergang ins Video. Jedes Foto macht den ganzen Tourflug gut vier Sekunden länger. Der Erinnerungsfilm dauert auch mit Fotos 60 Sekunden. Bei verborgenem Start und Ziel lässt das Video Fotos in den Privatzonen aus. Sieh dir das Video vor dem Teilen an, denn Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.',
+          'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ und dem gewählten Übergang ins Video. Jedes Foto macht den ganzen Tourflug gut vier Sekunden länger. Der Erinnerungsfilm behält die gewählte Länge. Bei verborgenem Start und Ziel lässt das Video Fotos in den Privatzonen aus. Sieh dir das Video vor dem Teilen an, denn Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.',
           'Den Knopf gibt es nur, wenn der Browser Videos selbst kodieren kann (WebCodecs mit H.264). Geprüft ist es bisher nur mit Chromium am Rechner. Ein Testvideo der Beispieltour lief vorher auf einem Android-Handy und einem iPhone, mit Ton, und ließ sich vom Android-Handy an WhatsApp weiterleiten. Das Video aus dem Tourflug selbst ist auf Handys noch nicht ausprobiert.')}
       </section>
 
@@ -121,7 +121,7 @@ export const ABOUT_MARKUP = `
         <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
-          'Kamerabild, GPS-Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. „Archivwetter laden“ sendet die grobe Tourregion und die Tourtage an Open-Meteo. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
+          'Kamerabild, GPS-Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Für automatisches Archivwetter erhält Open-Meteo die grobe Tourregion und die Tourtage. Du kannst den Abruf unter „Wetter & Tourzeit“ ausschalten. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
           'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',
@@ -134,7 +134,7 @@ export const ABOUT_MARKUP = `
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
           'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
         ${faq('Welche Knöpfe führen zu anderen Diensten?',
-          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. Im Tourflug kannst du außerdem über „Archivwetter laden“ regionale Modellwerte bei Open-Meteo abrufen. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
+          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. Die regionalen Wetterwerte im Tourflug stammen von Open-Meteo. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
           '„Weitergeben“ und „Messpunkt speichern“ erzeugen QR-Codes, Links und Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
       </section>

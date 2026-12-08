@@ -52,4 +52,15 @@ describe('tour atmosphere', () => {
     expect(url.searchParams.get('timeformat')).toBe('unixtime');
     expect(url.searchParams.get('hourly')).toContain('wind_speed_10m,precipitation');
   });
+
+  it('uses archived conditions by default and lets users disable them without affecting tour time', () => {
+    const weather = [{ time: start, temperature: 16, code: 3, cloudCover: 95 }];
+    const scale = line.length / 1_000;
+    expect(tourAtmosphere({ sunlight: true, weather }, profile, scale, center, line).sample(0)?.weather).toBe(weather[0]);
+    const disabled = tourAtmosphere({ sunlight: true, weather, archiveWeather: false }, profile, scale, center, line);
+    expect(disabled.hasWeather).toBe(false);
+    expect(disabled.sample(0)).toMatchObject({ time: start, weather: null });
+    expect(tourAtmosphere({ sunlight: true, sunny: true }, null, scale, center, line).sample(0))
+      .toEqual({ time: null, sun: null, weather: null, sunny: true });
+  });
 });

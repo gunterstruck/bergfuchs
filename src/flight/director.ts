@@ -1,5 +1,5 @@
 /**
- * The director of the memory film: a 60-second film of the tour in five acts.
+ * The director of the memory film: a 30- or 60-second film of the tour in five acts.
  *
  *   Auftakt (6 s)      over the whole tour while the title shows, then down to the start
  *   Reise              along the way to the high point
@@ -54,9 +54,9 @@ export const FILM = {
   approach: 3,
 } as const;
 
-/** Seconds the two rides share. */
-const RIDES = FILM.seconds - FILM.opening - FILM.highlight - FILM.closing;
-const PHOTO_SECONDS = FILM.photoBrake + FILM.photoHold;
+export type MemoryFilmDuration = 30 | 60;
+
+const SHORT_FILM = { seconds: 30, opening: 4, highlight: 8, closing: 4, wideHold: 1.2, rise: 3.4, photoBrake: 0.8, photoHold: 1.8, approach: 2 } as const;
 /** Keep the film to three photo stops, even when there is time for more. */
 export const FILM_MAX_PHOTOS = 3;
 
@@ -91,7 +91,7 @@ export interface FilmFrame {
 }
 
 export interface FilmScript {
-  /** Exactly FILM.seconds. */
+  /** Exactly the selected running time. */
   readonly duration: number;
   readonly highlight: Highlight;
   readonly acts: readonly FilmAct[];
@@ -112,6 +112,7 @@ export interface FilmInput {
   overview: OrbitState;
   /** Metres along `line` of each photo. */
   photos?: readonly number[];
+  seconds?: MemoryFilmDuration;
 }
 
 /** The high point of the film: see `Highlight`. */
@@ -154,12 +155,13 @@ interface Act {
 }
 
 /** A ride along the line from `from` to `to` metres, with stops at the photos on it. */
-function ride(name: ActName, plan: FlightPlan, from: number, to: number, duration: number, photos: readonly { index: number; along: number }[]): Act {
-  const motion = Math.max(0.1, duration - photos.length * PHOTO_SECONDS);
+function ride(name: ActName, plan: FlightPlan, from: number, to: number, duration: number, photos: readonly { index: number; along: number }[], timing: { photoBrake: number; photoHold: number }): Act {
+  const { photoBrake, photoHold } = timing;
+  const motion = Math.max(0.1, duration - photos.length * (photoBrake + photoHold));
   // Speeds up over about a second, never more than a third of the ride.
   const share = Math.min(0.34, 1.2 / motion);
   const length = to - from;
-  const timeline = photoTimeline(motion, photos.map((photo) => rampTime(length, motion, photo.along - from, share)), FILM.photoBrake, FILM.photoHold);
+  const timeline = photoTimeline(motion, photos.map((photo) => rampTime(length, motion, photo.along - from, share)), photoBrake, photoHold);
   const along = (t: number) => from + rampAlong(length, motion, timeline.clockAt(t), share);
   return {
     name,
@@ -192,6 +194,10 @@ function tiltFor(target: { x: number; y: number; z: number }, headings: readonly
 /** Plans the film: acts, camera and photo stops for every moment. */
 export function directFilm(input: FilmInput): FilmScript {
   const { line, ground, aspect, overview } = input;
+  const timing = input.seconds === 30 ? SHORT_FILM : FILM;
+  const { seconds, opening, highlight: highlightSeconds, closing, wideHold, rise, approach } = timing;
+  const rideSeconds = seconds - opening - highlightSeconds - closing;
+  const photoSeconds = timing.photoBrake + timing.photoHold;
   const length = Math.max(1, line.length);
   const highlight = chooseHighlight(line);
   const h = Math.max(0, Math.min(length, highlight.along));
@@ -203,21 +209,19 @@ export function directFilm(input: FilmInput): FilmScript {
   const before = kept.filter((photo) => (photo.along < h || len2 < 1) && len1 >= 1);
   const after = kept.filter((photo) => !before.includes(photo));
   // Time for the rides: the least each needs, the rest by length.
-  const need = (len: number, count: number) => (len >= 1 || count ? FILM.minRide : 0) + count * PHOTO_SECONDS;
+  const need = (len: number, count: number) => (len >= 1 || count ? FILM.minRide : 0) + count * photoSeconds;
   const need1 = need(len1, before.length);
   const need2 = need(len2, after.length);
-  const spare = Math.max(0, RIDES - need1 - need2);
+  const spare = Math.max(0, rideSeconds - need1 - need2);
   const ways = (len1 >= 1 ? len1 : 0) + (len2 >= 1 ? len2 : 0);
   let t1 = need1 + (ways > 0 ? (spare * (len1 >= 1 ? len1 : 0)) / ways : need1 > 0 ? spare : 0);
-  let t2 = RIDES - t1;
   if (need2 === 0 && len2 < 1) {
-    t1 = RIDES;
-    t2 = 0;
+    t1 = rideSeconds;
   }
   if (t1 > 0 && t1 < need1) t1 = need1;
-  t2 = RIDES - t1;
+  const t2 = rideSeconds - t1;
   // The camera of the rides: farther back when the way goes fast, turning calmly.
-  const speed = Math.max(len1 / Math.max(0.1, t1 - before.length * PHOTO_SECONDS), len2 / Math.max(0.1, t2 - after.length * PHOTO_SECONDS));
+  const speed = Math.max(len1 / Math.max(0.1, t1 - before.length * photoSeconds), len2 / Math.max(0.1, t2 - after.length * photoSeconds));
   const base = flightDistance(length) * portraitScale(aspect);
   const peak = speed * 1.5;
   const distance = Math.max(base, Math.min(3 * base, peak / FILM.pace));
@@ -239,23 +243,23 @@ export function directFilm(input: FilmInput): FilmScript {
   const acts: Act[] = [];
   acts.push({
     name: 'auftakt',
-    duration: FILM.opening,
+    duration: opening,
     // The wide view turns slowly towards the way, then sinks to its start.
     state: (t) => {
-      const view = wide(first.heading - FILM.wideTurn + FILM.wideTurn * ease(t / FILM.opening), 1.12 - 0.12 * ease(t / FILM.opening));
-      return t <= FILM.wideHold ? view : blend(view, first, (t - FILM.wideHold) / (FILM.opening - FILM.wideHold));
+      const view = wide(first.heading - FILM.wideTurn + FILM.wideTurn * ease(t / opening), 1.12 - 0.12 * ease(t / opening));
+      return t <= wideHold ? view : blend(view, first, (t - wideHold) / (opening - wideHold));
     },
     along: () => null,
     moment: () => null,
   });
-  if (t1 > 0) acts.push(ride('reise', plan, 0, h, t1, before));
+  if (t1 > 0) acts.push(ride('reise', plan, 0, h, t1, before, timing));
   acts.push({
     name: 'hoehepunkt',
-    duration: FILM.highlight,
+    duration: highlightSeconds,
     state: (t) => {
-      const near = t < FILM.approach ? ease(t / FILM.approach) : t > FILM.highlight - FILM.approach ? ease((FILM.highlight - t) / FILM.approach) : 1;
+      const near = Math.min(ease(t / approach), ease((highlightSeconds - t) / approach));
       const mix = (a: number, b: number) => a + (b - a) * near;
-      const out = (1 - Math.cos(2 * Math.PI * ease(t / FILM.highlight))) / 2;
+      const out = (1 - Math.cos(2 * Math.PI * ease(t / highlightSeconds))) / 2;
       return {
         target: { x: mix(atHigh.target.x, summit.x), y: mix(atHigh.target.y, summit.y), z: mix(atHigh.target.z, summit.z) },
         heading: normalizeHeading(atHigh.heading + FILM.swing * out),
@@ -266,14 +270,14 @@ export function directFilm(input: FilmInput): FilmScript {
     along: () => h,
     moment: () => null,
   });
-  if (t2 > 0) acts.push(ride('finale', plan, h, length, t2, after));
+  if (t2 > 0) acts.push(ride('finale', plan, h, length, t2, after, timing));
   acts.push({
     name: 'abspann',
-    duration: FILM.closing,
+    duration: closing,
     // From the finish back up to the wide view, turning on slowly.
     state: (t) => {
-      const view = wide(last.heading + FILM.wideTurn * ease(t / FILM.closing), 0.92 + 0.12 * ease(t / FILM.closing));
-      return t >= FILM.rise ? view : blend(last, view, t / FILM.rise);
+      const view = wide(last.heading + FILM.wideTurn * ease(t / closing), 0.92 + 0.12 * ease(t / closing));
+      return t >= rise ? view : blend(last, view, t / rise);
     },
     along: () => null,
     moment: () => null,
@@ -288,14 +292,14 @@ export function directFilm(input: FilmInput): FilmScript {
   const shown = [...before, ...after].map((photo) => photo.index);
 
   const raw = (time: number) => {
-    const t = Math.max(0, Math.min(FILM.seconds, time));
+    const t = Math.max(0, Math.min(seconds, time));
     let k = acts.length - 1;
     while (k > 0 && t < starts[k]) k -= 1;
     const local = Math.min(acts[k].duration, t - starts[k]);
     return { act: acts[k], local, state: acts[k].state(local) };
   };
   /** Worked out for every picture, then made to come and go smoothly, never less than a picture needs. */
-  const count = FILM.seconds * FILM.fps + 1;
+  const count = seconds * FILM.fps + 1;
   const sigma = FILM.liftSeconds * FILM.fps;
   const calm = (needed: Float64Array) => {
     const smooth = gaussianSmooth(maxFilter(needed, Math.ceil(sigma * 2.5)), sigma);
@@ -319,13 +323,13 @@ export function directFilm(input: FilmInput): FilmScript {
     }),
   );
   const at = (values: Float64Array, time: number) => {
-    const f = Math.max(0, Math.min(FILM.seconds, time)) * FILM.fps;
+    const f = Math.max(0, Math.min(seconds, time)) * FILM.fps;
     const i = Math.min(count - 2, Math.floor(f));
     return values[i] + (values[i + 1] - values[i]) * (f - i);
   };
 
   return {
-    duration: FILM.seconds,
+    duration: seconds,
     highlight: { ...highlight, along: h },
     acts: acts.map((act, k) => ({ name: act.name, start: starts[k], end: starts[k] + act.duration })),
     photos: shown,

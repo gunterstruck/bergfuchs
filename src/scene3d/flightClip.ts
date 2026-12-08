@@ -4,14 +4,13 @@
  * sources (music, heights, path) at the end burnt in. With photos, the flight stops at each of them
  * as on the screen (photoTimeline).
  *
- * As a memory film (`ClipFilm`), the camera follows the director's script instead (60 seconds in
- * five acts, at most three photos), names the high point while it shows and ends on a card with
- * the logo, the name and the numbers of the tour.
+ * The memory film follows the director's script in five acts and names the high point.
+ * Exported tour flights and memory films end on a card with the logo, name and tour statistics.
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
 import { tourClock, weatherSymbol, type AtmosphereSample, type TourAtmosphere } from '../flight/atmosphere';
-import { chooseHighlight, directFilm, type ActName, type FilmFacts } from '../flight/director';
+import { chooseHighlight, directFilm, type ActName, type FilmFacts, type MemoryFilmDuration } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
 import type { OrbitState } from '../flight/orbit';
@@ -39,11 +38,12 @@ export interface ClipPhotos {
   transition: PhotoTransition;
 }
 
-/** A video as memory film: the numbers of the whole tour and the logo for the card at the end. */
+/** The card at the end of either video format, with the running time for a memory film. */
 export interface ClipFilm {
   facts: FilmFacts;
   /** null: the card without the logo (it did not load). */
   logo: CanvasImageSource | null;
+  seconds?: MemoryFilmDuration;
 }
 
 export interface ClipOverlays {
@@ -94,6 +94,7 @@ const PHONE_WIDTH = 360;
 const TITLE_SECONDS = 3;
 /** The sources show this long at the end (less in very short videos). */
 const CREDITS_SECONDS = 4;
+export const FLIGHT_END_CARD_SECONDS = 4;
 
 export class FlightClip {
   /** The picture to take for the video: the landscape with the text over it. */
@@ -121,8 +122,8 @@ export class FlightClip {
   /**
    * `range`: only this piece of the tour is flown and drawn (start and finish hidden); null for the
    * whole tour. The world shows the piece until `dispose`. `photos`: the flight stops at these
-   * (those inside a privacy zone left out); they must be the world's photos. `film`: a memory film
-   * of 60 seconds instead of the whole flight.
+   * (those inside a privacy zone left out); they must be the world's photos. `film` configures the
+   * closing card and optionally the running time of a memory film.
    */
   constructor(
     private readonly world: FlightWorld,
@@ -152,13 +153,14 @@ export class FlightClip {
     const kept = new Set(photosInRange(photos?.photos ?? [], range));
     const candidates = world.photos.photos.flatMap((photo, index) => (kept.has(photo) ? [{ photo, index }] : []));
     this.transition = photos?.transition ?? 'fly';
-    if (film) {
+    if (film?.seconds !== undefined) {
       const script = directFilm({
         line,
         ground: world.ground,
         aspect,
         overview: overviewState(world.frame, world.ground, undefined, aspect),
         photos: candidates.map(({ photo }) => photo.along - offset),
+        seconds: film.seconds,
       });
       this.duration = script.duration;
       this.frameAt = (seconds) => script.frameAt(seconds);
@@ -171,8 +173,12 @@ export class FlightClip {
     } else {
       const plan = planFlight(line, world.ground, aspect);
       const timeline = photoTimeline(plan.duration, candidates.map(({ photo }) => flightTime(plan, photo.along - offset)));
-      this.duration = timeline.duration;
+      this.duration = timeline.duration + (film ? FLIGHT_END_CARD_SECONDS : 0);
+      const finish = cameraAt(plan, line.length);
       this.frameAt = (seconds) => {
+        if (film && seconds >= timeline.duration) {
+          return { state: finish, along: null, moment: null, act: 'abspann', actTime: seconds - timeline.duration };
+        }
         const time = Math.min(timeline.duration, Math.max(0, seconds));
         const along = flightAlong(plan, timeline.clockAt(time));
         return { state: cameraAt(plan, along), along, moment: timeline.momentAt(time) };
@@ -242,7 +248,7 @@ export class FlightClip {
     const pad = this.width * 0.05;
     const top = this.height * 0.05 + this.width * 0.17;
     const icon = sample.weather ? weatherSymbol(sample.weather, sample.sun) : null;
-    const time = this.overlays.time ? tourClock(sample.time) : '';
+    const time = this.overlays.time && sample.time !== null ? tourClock(sample.time) : '';
     const value = sample.weather ? `${Math.round(sample.weather.temperature)} °C`
       : this.overlays.atmosphere?.recorded === false ? 'Vorschau' : '';
     ctx.save();

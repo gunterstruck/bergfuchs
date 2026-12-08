@@ -8,8 +8,9 @@ const MARKUP = `
     <button type="button" class="flight-atmosphere-close" aria-label="Tourzeit und Wetter schließen">✕</button>
   </div>
   <div class="flight-atmosphere-archive" hidden>
-    <button type="button" class="flight-weather-load" aria-describedby="flight-weather-about">Archivwetter laden</button>
-    <p id="flight-weather-about">Open-Meteo erhält für den Abruf die grobe Tourregion und die Tourtage. Die Wetterwerte sind Modellschätzungen.</p>
+    <label><input type="checkbox" class="flight-weather-enabled" /> Archivwetter automatisch laden und verwenden</label>
+    <p>Open-Meteo erhält dafür die grobe Tourregion und die Tourtage. Die Wetterwerte sind Modellschätzungen.</p>
+    <button type="button" class="flight-weather-load" hidden>Erneut versuchen</button>
     <p class="flight-weather-result" role="status" hidden></p>
     <p class="flight-weather-detail" hidden></p>
   </div>
@@ -18,6 +19,8 @@ const MARKUP = `
     <input type="datetime-local" />
   </label>
   <label class="flight-atmosphere-light"><input type="checkbox" /> Licht nach Tourzeit</label>
+  <label><input type="checkbox" class="flight-sunny" /> Sonnige Lichtstimmung</label>
+  <p>Sonniges Licht hellt Tourflug und Film auch bei bedecktem Archivwetter auf.</p>
   <p class="flight-atmosphere-sun" hidden></p>
 `;
 
@@ -25,10 +28,17 @@ const WEATHER_GLYPH: Record<WeatherSymbol, string> = {
   sun: '☀', partly: '⛅', cloud: '☁', rain: '☂', snow: '❄', fog: '≋', storm: 'ϟ', moon: '☾',
 };
 
+const WEATHER_PREFERENCE = 'bergfuchs.flight.archive-weather';
+
+export function archiveWeatherEnabled(): boolean {
+  try { return localStorage.getItem(WEATHER_PREFERENCE) !== 'off'; } catch { return true; }
+}
+
 export class FlightAtmospherePanel {
   private readonly root = document.createElement('section');
   private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector<T>(selector)!;
-  private readonly request = new AbortController();
+  private request: AbortController | null = null;
+  pending: Promise<void> | null = null;
   private choice: AtmosphereChoice;
   private caption = '';
   private sample: AtmosphereSample | null = null;
@@ -61,6 +71,9 @@ export class FlightAtmospherePanel {
     const sunlight = this.$<HTMLInputElement>('.flight-atmosphere-light input');
     sunlight.checked = choice.sunlight;
     sunlight.addEventListener('change', () => this.setChoice({ ...this.choice, sunlight: sunlight.checked }));
+    const sunny = this.$<HTMLInputElement>('.flight-sunny');
+    sunny.checked = Boolean(choice.sunny);
+    sunny.addEventListener('change', () => this.setChoice({ ...this.choice, sunny: sunny.checked }));
     this.$('.flight-atmosphere-preview').hidden = Boolean(times);
     const preview = this.$<HTMLInputElement>('.flight-atmosphere-preview input');
     if (choice.previewTime !== undefined) {
@@ -73,15 +86,15 @@ export class FlightAtmospherePanel {
     });
     this.$('.flight-atmosphere-archive').hidden = !times;
     this.$('.flight-weather-no-time').hidden = Boolean(times);
-    const load = this.$<HTMLButtonElement>('.flight-weather-load');
-    load.addEventListener('click', () => void this.loadWeather(load));
-    if (choice.weather?.length) {
-      const hasDetails = choice.weather.some(({ windSpeed, precipitation }) => windSpeed !== undefined || precipitation !== undefined);
-      load.hidden = hasDetails;
-      load.textContent = 'Archivwetter aktualisieren';
-      this.$('#flight-weather-about').hidden = hasDetails;
-      this.weatherStatus('Archivwetter ist für Tourflug und Film verfügbar.');
-    }
+    const enabled = this.$<HTMLInputElement>('.flight-weather-enabled');
+    enabled.checked = choice.archiveWeather !== false;
+    enabled.addEventListener('change', () => {
+      try { localStorage.setItem(WEATHER_PREFERENCE, enabled.checked ? 'on' : 'off'); } catch { /* Session choice. */ }
+      this.setChoice({ ...this.choice, archiveWeather: enabled.checked });
+      this.syncWeather();
+    });
+    this.$('.flight-weather-load').addEventListener('click', () => this.loadWeather());
+    this.syncWeather();
   }
 
   private setChoice(choice: AtmosphereChoice): void {
@@ -95,46 +108,60 @@ export class FlightAtmospherePanel {
     text.textContent = message;
   }
 
-  private async loadWeather(button: HTMLButtonElement): Promise<void> {
-    if (!this.times || button.disabled) return;
-    button.disabled = true;
+  private syncWeather(): void {
+    if (!this.times) return;
+    if (this.choice.archiveWeather === false) {
+      this.request?.abort();
+      this.request = null;
+      this.pending = null;
+      this.$('.flight-weather-load').hidden = true;
+      this.weatherStatus('');
+    } else if (this.choice.weather?.length) {
+      this.weatherStatus('Archivwetter ist für Tourflug und Film verfügbar.');
+    } else this.loadWeather();
+  }
+
+  private loadWeather(): void {
+    if (!this.times || this.request || this.choice.archiveWeather === false) return;
+    this.$('.flight-weather-load').hidden = true;
     this.weatherStatus('Archivwetter wird geladen …');
-    const request = new AbortController();
-    const cancel = () => request.abort();
-    this.request.signal.addEventListener('abort', cancel, { once: true });
-    const timeout = window.setTimeout(cancel, 15_000);
+    const request = this.request = new AbortController();
+    this.pending = this.fetchWeather(this.times, request);
+  }
+
+  private async fetchWeather(times: TimeProfile, request: AbortController): Promise<void> {
+    const timeout = window.setTimeout(() => request.abort(), 12_000);
     try {
-      const response = await fetch(archiveUrl(this.center, this.times), { signal: request.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (response.status === 400) {
-        this.weatherStatus('Für diese Tourzeit liegen im Archiv noch keine Daten vor.');
-        return;
-      }
-      if (!response.ok) throw new Error();
-      const weather = readArchive(await response.json());
-      if (this.request.signal.aborted) return;
-      const start = this.times.start;
-      const end = start + (this.times.seconds.at(-1) ?? 0) * 1_000;
+      const response = await fetch(archiveUrl(this.center, times), { signal: request.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!response.ok && response.status !== 400) throw new Error();
+      const weather = response.ok ? readArchive(await response.json()) : [];
+      if (this.request !== request || request.signal.aborted) return;
+      const start = times.start;
+      const end = start + (times.seconds.at(-1) ?? 0) * 1_000;
       const hours = weather.filter(({ time }) => time <= end && time + 3_600_000 > start);
       if (!hours.length) {
         this.weatherStatus('Für diese Tourzeit liegen im Archiv noch keine Daten vor.');
+        this.$('.flight-weather-load').hidden = false;
         return;
       }
       this.setChoice({ ...this.choice, weather: hours });
-      button.hidden = true;
-      this.$('#flight-weather-about').hidden = true;
       this.weatherStatus('Archivwetter ist für Tourflug und Film verfügbar.');
     } catch {
-      if (!this.request.signal.aborted) this.weatherStatus('Archivwetter konnte gerade nicht geladen werden. Versuche es später erneut.');
+      if (this.request !== request) return;
+      this.weatherStatus('Archivwetter konnte gerade nicht geladen werden.');
+      this.$('.flight-weather-load').hidden = false;
     } finally {
       window.clearTimeout(timeout);
-      this.request.signal.removeEventListener('abort', cancel);
-      button.disabled = false;
+      if (this.request === request) {
+        this.request = null;
+        this.pending = null;
+      }
     }
   }
 
   update(sample: AtmosphereSample | null): void {
     this.sample = sample;
-    const caption = sample ? `Wetter & Tourzeit · ${tourClock(sample.time)}` : 'Wetter & Tourzeit';
+    const caption = sample?.time != null ? `Wetter & Tourzeit · ${tourClock(sample.time)}` : 'Wetter & Tourzeit';
     const weather = sample?.weather;
     const glyph = weather ? WEATHER_GLYPH[weatherSymbol(weather, sample.sun)] : '◷';
     const display = `${glyph} ${caption}`;
@@ -177,7 +204,9 @@ export class FlightAtmospherePanel {
   }
 
   close(): void {
-    this.request.abort();
+    this.request?.abort();
+    this.request = null;
+    this.pending = null;
     this.root.remove();
   }
 }

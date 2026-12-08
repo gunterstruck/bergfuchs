@@ -28,7 +28,7 @@ import { restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from 
 import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
 import { tourAtmosphere, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
-import { FlightAtmospherePanel } from './flightAtmospherePanel';
+import { archiveWeatherEnabled, FlightAtmospherePanel } from './flightAtmospherePanel';
 import { MAX_FLIGHT_LANDMARKS, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
 
 export type { FlightTour } from './flightWorld';
@@ -59,6 +59,10 @@ const MARKUP = `
   <p class="flight-land-status" id="flight-land-status" role="status" hidden></p>
   <p class="flight-status" role="status">Tour und Landschaft werden geladen …</p>
   <pre class="flight-stats" hidden></pre>
+  <div class="flight-free-controls" hidden>
+    <button type="button" aria-label="Steuerung einblenden" aria-keyshortcuts="Escape">Steuerung</button>
+    <a href="/lizenz.html" target="_blank" rel="noreferrer">Quellen</a>
+  </div>
   <footer class="flight-foot">
     <div class="flight-credits" hidden></div>
     <button type="button" class="flight-atmosphere-toggle" aria-label="Wetter &amp; Tourzeit" aria-expanded="false" hidden>☀ Wetter &amp; Tourzeit</button>
@@ -162,6 +166,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly photoCanvas: HTMLCanvasElement;
   private readonly meshButton: HTMLButtonElement;
   private readonly controlsButton: HTMLButtonElement;
+  private readonly freeControls: HTMLElement;
   private photoMesh: PhotoMeshSession | null = null;
   private photoSupported = false;
   private readonly landStatus: HTMLElement;
@@ -217,7 +222,7 @@ class TourFlightView implements TourFlightHandle {
 
   constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false) {
     this.videoChoices = memory?.choices;
-    this.atmosphereChoice = memory?.atmosphere ?? { sunlight: true };
+    this.atmosphereChoice = { sunlight: true, ...memory?.atmosphere, archiveWeather: archiveWeatherEnabled() };
     this.root.className = 'flight';
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Tourflug in 3D');
@@ -241,6 +246,7 @@ class TourFlightView implements TourFlightHandle {
     this.photoCanvas = $('.flight-photo-layer');
     this.meshButton = $('.flight-land-photo');
     this.controlsButton = $('.flight-controls-toggle');
+    this.freeControls = $('.flight-free-controls');
     this.landStatus = $('.flight-land-status');
     document.body.append(this.root);
     $('.flight-back').addEventListener('click', () => this.onClose());
@@ -255,6 +261,7 @@ class TourFlightView implements TourFlightHandle {
     $('.flight-land-on').addEventListener('click', () => this.setLandscape(true));
     this.meshButton.addEventListener('click', () => void this.togglePhotoMesh());
     this.controlsButton.addEventListener('click', () => this.toggleControls());
+    this.freeControls.querySelector('button')!.addEventListener('click', () => this.setFreeView(false));
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
@@ -502,7 +509,7 @@ class TourFlightView implements TourFlightHandle {
     void this.photoMesh?.data?.prepare(this.along);
     let state = this.state!;
     // A photo moment: while flying, or held there (paused in it, or just set to this place).
-    const moment = world && this.started && !this.transition ? this.timeline.momentAt(this.time) : null;
+    const moment = world && this.started && !this.transition && !this.root.classList.contains('free-view') ? this.timeline.momentAt(this.time) : null;
     const photo = moment ? world?.photos.photos[moment.index] : undefined;
     const fly = moment && photo && this.photoTransition === 'fly' ? moment : null;
     if (fly && photo) {
@@ -523,6 +530,7 @@ class TourFlightView implements TourFlightHandle {
     this.atmosphereChoice = choice;
     this.atmosphere = tourAtmosphere(choice, this.loaded?.times, this.tourScale(), this.world.frame.center, this.world.line);
     this.root.querySelector<HTMLElement>('.flight-weather-credit')!.hidden = !this.atmosphere.hasWeather;
+    this.videoSheet?.updateAtmosphere();
     this.requestRender();
   }
 
@@ -658,6 +666,7 @@ class TourFlightView implements TourFlightHandle {
   private updateControls(): void {
     const atEnd = this.plan ? this.along >= this.plan.length - 1 : false;
     const flying = this.playing || Boolean(this.transition?.intoFlight);
+    if (flying && !this.freeControls.hidden) this.setFreeView(false);
     this.playButton.textContent = flying ? '⏸ Pause' : this.started && !atEnd ? '▶ Weiter' : '▶ Tourflug';
     this.playButton.setAttribute('aria-pressed', String(flying));
     this.root.classList.toggle('is-flying', flying);
@@ -669,9 +678,25 @@ class TourFlightView implements TourFlightHandle {
   }
 
   private toggleControls(): void {
-    if (!this.root.classList.contains('is-flying')) return;
+    if (!this.plan) return;
+    if (!this.root.classList.contains('is-flying')) {
+      this.setFreeView(!this.root.classList.contains('free-view'));
+      return;
+    }
     const expanded = this.root.classList.toggle('show-controls');
     this.controlsButton.setAttribute('aria-expanded', String(expanded));
+  }
+
+  private setFreeView(show: boolean): void {
+    if (show) {
+      this.closePhotos();
+      this.atmospherePanel?.hide();
+      this.hideCredits();
+    }
+    this.freeControls.hidden = !show;
+    this.root.classList.toggle('free-view', show);
+    (show ? this.canvas : this.overviewButton).focus({ preventScroll: true });
+    this.requestRender();
   }
 
   private togglePlay(): void {
@@ -778,20 +803,26 @@ class TourFlightView implements TourFlightHandle {
       ready: mesh.ready,
       prepare: mesh.data.prepare,
     } : undefined;
-    this.videoSheet = new FlightVideo(
+    const sheet = this.videoSheet = new FlightVideo(
       this.root, this.world, this.loaded, this.tour === null,
       { photos: this.world.photos.photos, transition: this.photoTransition },
       () => this.closeVideo(), this.videoChoices,
       (choices) => { this.videoChoices = choices; },
       this.tour ? (file) => this.saveAsMemory(file) : undefined,
       aerial,
-      this.atmosphere ?? undefined,
-      this.landmarks,
-      () => {
-        this.closeVideo();
-        this.atmospherePanel?.open();
+      {
+        current: () => this.atmosphere ?? undefined,
+        pending: () => this.atmospherePanel?.pending ?? null,
+        open: () => {
+          this.closeVideo();
+          this.atmospherePanel?.open();
+        },
       },
+      this.landmarks,
     );
+    void this.atmospherePanel?.pending?.then(() => {
+      if (this.videoSheet === sheet) sheet.updateAtmosphere();
+    });
   }
 
   private memoryStatus(text: string): void {
@@ -848,6 +879,7 @@ class TourFlightView implements TourFlightHandle {
   private showOverview(): void {
     if (!this.overview) return;
     this.pause();
+    this.setFreeView(true);
     this.offsets = { heading: 0, pitch: 0, zoom: 1 };
     this.startTransition(this.overview, 1_800);
   }
@@ -1133,6 +1165,12 @@ class TourFlightView implements TourFlightHandle {
       this.zoomBy(Math.exp(event.deltaY * 0.0015));
     }, { passive: false });
     canvas.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !this.freeControls.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.setFreeView(false);
+        return;
+      }
       const keys: Record<string, () => void> = {
         ArrowLeft: () => this.turn(-5, 0),
         ArrowRight: () => this.turn(5, 0),

@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.48: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.49: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -145,7 +145,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschalten. Das aus Luftbildern berechnete 3D-Mesh zeigt Gelände, Vegetation und Bebauung. Amtliche LoD2-Gebäudemodelle ergänzen die Ansicht. Digitale Orthophotos bilden den Hintergrund. BergFuchs lädt die 3D-Kacheln um die Tour vor und hält die für den jeweiligen Blick benötigten Kacheln im Grafikspeicher. Beide Videoformate warten vor dem Export auf die Vorbereitung und übernehmen die Ansicht mit den gewählten Tourfotos. Wo Luftbilder fehlen, erscheint die reguläre Landschaft. „Tourflug Baldeneysee“ unter „Weitere Orte und Tourflug“ öffnet die Beispieltour direkt. [Digitale Orthophotos](https://www.wmts.nrw.de/geobasis/wmts_nw_dop/1.0.0/WMTSCapabilities.xml) · [Luftbild-Mesh](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [Gebäudemodelle](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle)
 
-**Tourzeit und Wetter im Tourflug:** Über „Wetter & Tourzeit“ oberhalb des Schiebereglers lässt sich das Licht nach Aufnahmezeit umschalten. Bei geplanten Routen steht eine Sonnenvorschau für Datum und Uhrzeit zur Verfügung. „Archivwetter laden“ ergänzt bei aufgezeichneten Touren stündliche Modellwerte von Open-Meteo, darunter Temperatur, Bewölkung, Wind und Niederschlag. In beiden Videoformaten kannst du Uhrzeit, Wettersymbol mit Temperatur und ausgewählte Sehenswürdigkeiten einblenden. Die Uhrzeit folgt auch bei den Fotos der Tour. Gespeicherte Erinnerungen behalten die Einstellungen und Wetterwerte auf dem Gerät.
+**Tourzeit und Wetter im Tourflug:** BergFuchs lädt für Touren mit GPX-Uhrzeit automatisch verfügbare Modellwerte von Open-Meteo. Unter „Wetter & Tourzeit“ lassen sich der Abruf und die Verwendung ausschalten oder sonniges Licht wählen. Bei geplanten Routen steht eine Sonnenvorschau für Datum und Uhrzeit zur Verfügung. In beiden Videoformaten kannst du Uhrzeit, Wettersymbol mit Temperatur und ausgewählte Sehenswürdigkeiten einblenden. Gespeicherte Erinnerungen behalten die Einstellungen und Wetterwerte auf dem Gerät.
 
 **Fotos im Tourflug (seit 0.28, Phase 3 als Versuch):** 📷 oben im Tourflug öffnet ein Blatt links unter dem Kopf (`src/scene3d/photoPanel.ts`). Es lässt Schieber und Landschaft frei, damit man beim Zuordnen sieht, wo man ist.
 - Bis zu drei JPG- oder JPEG-Fotos lassen sich über die Dateiauswahl importieren. BergFuchs prüft das Dateiformat und liest Aufnahmezeit und GPS-Ort auf dem Gerät. Jedes Foto wird gemäß seiner Orientierung gedreht und als Kopie mit höchstens 1600 Pixeln Kantenlänge in einen Canvas gezeichnet (`src/scene3d/photos.ts`). Kopien und Videos enthalten nur die Bilddaten. Eine gespeicherte Erinnerung hält zusätzlich die Position des Fotos entlang der Tour fest.
@@ -167,7 +167,7 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschal
 **Tourflug als Video (seit 0.27):** 🎬 in der Leiste des Tourflugs (auf schmalen Handys nur das Bild, Name „Als Video speichern“) öffnet eine Karte (`src/scene3d/flightVideo.ts`). Daraus entsteht auf dem Gerät eine MP4-Datei des Flugs, mit Weg A des Videolabors: Bild für Bild gezeichnet und mit WebCodecs kodiert, eigener MP4-Schreiber, keine fremde Bibliothek.
 - Format: 720 × 1280 (Hochformat), 30 Bilder pro Sekunde, Ziel 5 Mbit/s, H.264 mit AAC (sonst Opus). Länge wie der Flug ohne Anflug, 25 bis 80 s (Beispieltour 34 s, etwa 20 MB). Am Anfang drei Sekunden Titel, am Ende die Quellen: Musik mit „gekürzt, ein- und ausgeblendet“, Höhen, mit Landschaft Landbedeckung und Karte, bei der Beispieltour der Weg, „Tourflug mit BergFuchs“ und `bergfuchs.vercel.app/lizenz.html`.
 - Wahl vor dem Erzeugen:
-  - „Welches Video?“: „Erinnerungsfilm, 60 s“ (vorgewählt) oder „Ganzer Tourflug, etwa N s“.
+  - „Welches Video?“ bietet Erinnerungsfilme mit 30 oder 60 Sekunden sowie den ganzen Tourflug. Beide Formate enden mit einer Schlusskarte.
   - „Mit Musik“ (an): der Anfang des Stücks, auf die Länge gekürzt, 0,6 s ein- und 1,5 s ausgeblendet.
   - „Tourname im Bild“ (an): Titel ist der Tourname, darüber „Tourflug · 6,3 km“ (beim Film „Erinnerungsfilm · 6,3 km“). Aus: „Tourflug“ bzw. „Erinnerungsfilm“ mit „BergFuchs · 6,3 km“.
   - „Start und Ziel verbergen“ (bei eigenen Touren an, bei der Beispieltour aus): Die Linie beginnt erst, wo die Tour einen Kreis von 400 m um den Start zum ersten Mal verlässt, und endet, wo sie den Kreis um das Ziel zum letzten Mal betritt. Die Schnittstellen sind genau berechnet, nicht auf Linienpunkte gerundet. Start- und Zielmarke fehlen, und die Kamera fliegt nur dieses Stück. Führt die Tour unterwegs durch einen der Kreise, bleibt das Stück sichtbar. Bleiben weniger als 300 m oder weniger als 30 % der Tour übrig, ist der Schalter gesperrt und sagt, dass Start und Ziel zu sehen sind (`src/flight/privateZone.ts`, mit Tests).
@@ -177,8 +177,8 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschal
 - Den Knopf gibt es nur, wenn der Browser einen H.264-Encoder für dieses Format hat. Weg B (Aufnahme in Echtzeit) gibt es hier nicht; ohne WebCodecs bleibt der Knopf weg.
 - Geprüft in der Arbeitsumgebung (Headless-Chromium mit Software-Grafik, als Handy und am Rechner): Beispieltour 1023 Bilder, 34,1 s, 19,9 MB in 62 s; dieselbe Linie als eigene Tour mit verborgenem Start und Ziel 958 Bilder, 32 s, 18,5 MB; ohne Musik ohne Tonspur. ffprobe und ffmpeg lesen und dekodieren die Dateien fehlerfrei. In Einzelbildern beginnt die Linie ohne Startmarke rund 400 m vom Start. Nach dem Schließen zeigt die Ansicht wieder die ganze Tour mit Marken. Eine echte 0,9-km-Runde liegt fast ganz im 400-m-Kreis: Dort ist das Verbergen gesperrt.
 
-**Erinnerungsfilm:** In der Videokarte ist der Erinnerungsfilm mit 60 Sekunden vorgewählt. Der Regisseur plant die Kamerafahrt nach festen Regeln (`src/flight/director.ts`, mit Tests). Der Film verwendet dieselbe Landschaft, Musik und Privatzone wie das Tourflug-Video (`src/scene3d/flightClip.ts`).
-- Fünf Akte, zusammen genau 60 s (1.800 Bilder):
+**Erinnerungsfilm:** In der Videokarte ist der Erinnerungsfilm mit 60 Sekunden vorgewählt. Die 30-Sekunden-Option schneidet dieselben fünf Akte kompakter. Der Regisseur plant die Kamerafahrt nach festen Regeln (`src/flight/director.ts`, mit Tests). Der Film verwendet dieselbe Landschaft, Musik und Privatzone wie das Tourflug-Video (`src/scene3d/flightClip.ts`).
+- Fünf Akte in der 60-Sekunden-Fassung (1.800 Bilder):
   - **Auftakt** (6 s) zeigt den Überblick mit Titel. Dann sinkt die Kamera zum Start.
   - **Reise**: auf dem Weg vom Start zum Höhepunkt, mit Halt an den Fotos.
   - **Höhepunkt** (12 s) zeigt die Stelle mit einem Kameraschwenk und ihrer Beschriftung.
@@ -233,7 +233,7 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschal
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
-Kamerabild, GPS-Standort und Sensordaten bleiben auf dem Gerät. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Für „Mit Landschaft“ bezieht der Browser bei Bedarf OSM-Vektorkacheln von VersaTiles. Für „Detailliert“ kommen in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Ein Tipp auf „Archivwetter laden“ fragt Open-Meteo mit gerundeten Koordinaten und den Tourtagen ab. Die Tourdatei und Fotos bleiben auf dem Gerät.
+Kamerabild, GPS-Standort und Sensordaten bleiben auf dem Gerät. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Für „Mit Landschaft“ bezieht der Browser bei Bedarf OSM-Vektorkacheln von VersaTiles. Für „Detailliert“ kommen in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Der automatische Archivwetterabruf fragt Open-Meteo mit gerundeten Koordinaten und den Tourtagen ab. Die Tourdatei und Fotos bleiben auf dem Gerät.
 
 ## iPhone und iPad
 
