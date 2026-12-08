@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.47: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.48: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -167,7 +167,7 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschal
 **Tourflug als Video (seit 0.27):** 🎬 in der Leiste des Tourflugs (auf schmalen Handys nur das Bild, Name „Als Video speichern“) öffnet eine Karte (`src/scene3d/flightVideo.ts`). Daraus entsteht auf dem Gerät eine MP4-Datei des Flugs, mit Weg A des Videolabors: Bild für Bild gezeichnet und mit WebCodecs kodiert, eigener MP4-Schreiber, keine fremde Bibliothek.
 - Format: 720 × 1280 (Hochformat), 30 Bilder pro Sekunde, Ziel 5 Mbit/s, H.264 mit AAC (sonst Opus). Länge wie der Flug ohne Anflug, 25 bis 80 s (Beispieltour 34 s, etwa 20 MB). Am Anfang drei Sekunden Titel, am Ende die Quellen: Musik mit „gekürzt, ein- und ausgeblendet“, Höhen, mit Landschaft Landbedeckung und Karte, bei der Beispieltour der Weg, „Tourflug mit BergFuchs“ und `bergfuchs.vercel.app/lizenz.html`.
 - Wahl vor dem Erzeugen:
-  - „Welches Video?“ (seit 0.32): „Erinnerungsfilm, 30 s“ (vorgewählt, siehe unten) oder „Ganzer Tourflug, etwa N s“ wie bisher. Alles Folgende gilt für beide.
+  - „Welches Video?“: „Erinnerungsfilm, 60 s“ (vorgewählt) oder „Ganzer Tourflug, etwa N s“.
   - „Mit Musik“ (an): der Anfang des Stücks, auf die Länge gekürzt, 0,6 s ein- und 1,5 s ausgeblendet.
   - „Tourname im Bild“ (an): Titel ist der Tourname, darüber „Tourflug · 6,3 km“ (beim Film „Erinnerungsfilm · 6,3 km“). Aus: „Tourflug“ bzw. „Erinnerungsfilm“ mit „BergFuchs · 6,3 km“.
   - „Start und Ziel verbergen“ (bei eigenen Touren an, bei der Beispieltour aus): Die Linie beginnt erst, wo die Tour einen Kreis von 400 m um den Start zum ersten Mal verlässt, und endet, wo sie den Kreis um das Ziel zum letzten Mal betritt. Die Schnittstellen sind genau berechnet, nicht auf Linienpunkte gerundet. Start- und Zielmarke fehlen, und die Kamera fliegt nur dieses Stück. Führt die Tour unterwegs durch einen der Kreise, bleibt das Stück sichtbar. Bleiben weniger als 300 m oder weniger als 30 % der Tour übrig, ist der Schalter gesperrt und sagt, dass Start und Ziel zu sehen sind (`src/flight/privateZone.ts`, mit Tests).
@@ -177,19 +177,19 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschal
 - Den Knopf gibt es nur, wenn der Browser einen H.264-Encoder für dieses Format hat. Weg B (Aufnahme in Echtzeit) gibt es hier nicht; ohne WebCodecs bleibt der Knopf weg.
 - Geprüft in der Arbeitsumgebung (Headless-Chromium mit Software-Grafik, als Handy und am Rechner): Beispieltour 1023 Bilder, 34,1 s, 19,9 MB in 62 s; dieselbe Linie als eigene Tour mit verborgenem Start und Ziel 958 Bilder, 32 s, 18,5 MB; ohne Musik ohne Tonspur. ffprobe und ffmpeg lesen und dekodieren die Dateien fehlerfrei. In Einzelbildern beginnt die Linie ohne Startmarke rund 400 m vom Start. Nach dem Schließen zeigt die Ansicht wieder die ganze Tour mit Marken. Eine echte 0,9-km-Runde liegt fast ganz im 400-m-Kreis: Dort ist das Verbergen gesperrt.
 
-**Erinnerungsfilm (seit 0.32, Phase 4 Schritt 2 als Versuch):** In der Videokarte ist „Erinnerungsfilm, 30 s“ vorgewählt. Den Film plant ein Regisseur nach festen Regeln, ohne KI und ohne Zufall: dieselbe Tour gibt immer denselben Film (`src/flight/director.ts`, mit Tests). Gezeichnet wird er wie der Tourflug als Video (`src/scene3d/flightClip.ts`), mit derselben Landschaft, Musik, Privatzone, Pflicht-Vorschau und Datei ohne Metadaten.
-- Fünf Akte, zusammen genau 30 s (900 Bilder):
-  - **Auftakt** (4 s): der Überblick über die ganze Tour, langsam zum Weg gedreht, mit dem Titel; dann sinkt die Kamera zum Start.
+**Erinnerungsfilm:** In der Videokarte ist der Erinnerungsfilm mit 60 Sekunden vorgewählt. Der Regisseur plant die Kamerafahrt nach festen Regeln (`src/flight/director.ts`, mit Tests). Der Film verwendet dieselbe Landschaft, Musik und Privatzone wie das Tourflug-Video (`src/scene3d/flightClip.ts`).
+- Fünf Akte, zusammen genau 60 s (1.800 Bilder):
+  - **Auftakt** (6 s) zeigt den Überblick mit Titel. Dann sinkt die Kamera zum Start.
   - **Reise**: auf dem Weg vom Start zum Höhepunkt, mit Halt an den Fotos.
-  - **Höhepunkt** (8 s): die Kamera kommt näher, schwenkt 60° zur Seite und zurück; unten steht „Höchster Punkt · 893 m“.
+  - **Höhepunkt** (12 s) zeigt die Stelle mit einem Kameraschwenk und ihrer Beschriftung.
   - **Finale**: weiter zum Ziel. Endet die Tour am Gipfel, fällt es weg.
-  - **Abspann** (4 s): zurück in den Überblick; eine Karte mit dem Logo (das App-Symbol vom eigenen Server), dem Tournamen (oder „Erinnerungsfilm“), Länge, Anstieg und höchstem Punkt, darunter die Quellen mit „Erinnerungsfilm mit BergFuchs“.
+  - **Abspann** (6 s) kehrt in den Überblick zurück. Die Karte mit Logo, Tourname und Kennzahlen steht oberhalb der Bildmitte. Die Quellen stehen am unteren Rand.
 - Höhepunkt: der höchste Punkt, wenn er mindestens 60 m über Start oder Ziel liegt. Sonst bei Rundtouren die Stelle, die am weitesten vom Start entfernt ist („Umkehrpunkt · nach 3,2 km“), sonst die Mitte („Halbzeit · 3,1 km“). Liegt der höchste Punkt in der verborgenen Zone um Start oder Ziel, heißt der Gipfel des Films nur „Hoch oben“.
-- Zeit: Reise und Finale teilen sich 14 s nach ihrer Länge; jede mit Weg bekommt mindestens 2,5 s. Bei langen Touren fährt die Kamera weiter hinten (bis zum Dreifachen des Tourflug-Abstands), damit sie pro Sekunde höchstens etwa ein Drittel ihres Abstands zurücklegt, und dreht sich entsprechend ruhiger.
-- Fotos: höchstens drei (so viele nimmt auch das Fotoblatt), jedes mit eigenem Halt, kürzer als im Tourflug: 0,8 s bremsen, 1,8 s halten. Liegen zwei dicht beieinander, rückt der zweite Halt etwas weiter; ein Test hält die Abweichung unter einem Zehntel des Kameraabstands. Übergang wie im Blatt gewählt.
-- Übergänge: Jeder Akt beginnt genau dort, wo der vorige endet. Zwischen Überblick und Weg gleitet die Kamera mit weichem Anfang und Ende; bleibt der Blickpunkt dabei unter einem Berg, wird er weich auf das Gelände gehoben. Wo ein Hang die Sicht nähme, neigt sie sich rechtzeitig und weich steiler, nie weniger als nötig. Tests prüfen über einem künstlichen Gebirge an allen 901 Bildern freie Sicht, Sprünge unter 8 % des Kameraabstands und Drehungen unter 5° pro Bild.
+- Reise und Finale teilen sich 36 s nach ihrer Länge. Jeder Abschnitt mit einem Weg bekommt mindestens 2,5 s Fahrtzeit. Bei langen Touren fährt die Kamera weiter hinten (bis zum Dreifachen des Tourflug-Abstands), damit der Weg ruhiger durchs Bild läuft.
+- An bis zu drei Fotos bremst die Kamera 1,2 s und hält 2,8 s. Bei dicht beieinanderliegenden Fotos verschiebt sich der zweite Halt leicht. Der Film verwendet den im Fotoblatt gewählten Übergang.
+- Jeder Akt beginnt genau dort, wo der vorige endet. Zwischen Überblick und Weg gleitet die Kamera sanft. Wo ein Hang den Blick verdecken würde, neigt sie sich rechtzeitig steiler. Tests prüfen über einem künstlichen Gebirge freie Sicht und gleichmäßige Bewegung für jeden Zeitpunkt zwischen dem ersten und letzten Bild.
 - Zahlen im Abspann: Länge der ganzen Tour; Anstieg und höchster Punkt aus den Höhen der GPX-Datei, gezählt wie im Tourblatt (Schwelle 3 m); ohne Höhen in der Datei aus dem Gelände. Mit verborgenem Start und Ziel bleiben es die Zahlen der ganzen Tour; Orte oder Zeiten stehen nicht darin.
-- Geprüft in der Arbeitsumgebung (Headless-Chromium mit Software-Grafik, als Galaxy S24): Beispieltour 900 Bilder, 30,0 s, 18,2 MB in 126 s; mit drei Testbildern und verborgenem Start und Ziel 17,9 MB. Einzelbilder angesehen: Titel, Abstieg zum Start, Fotos, Gipfel mit Beschriftung, Abspannkarte, Quellen. Auf Handys noch nicht geprüft.
+- Frühere Messung mit dem 30-Sekunden-Format in Headless-Chromium mit Software-Grafik: 18,2 MB in 126 s für die Beispieltour und 17,9 MB mit drei Testfotos und verborgenem Start und Ziel.
 - Noch nicht dabei: weitere Musikstücke, eine Korrektur für eine falsch gehende Kamerauhr und eine Wahl der Filmlänge.
 
 **Meine Erinnerungen (seit 0.34):** Im eigenen Tourflug speichert „Erinnerung speichern“ die Tour, Foto-Kopien mit ihren Stellen, den Fotoübergang und gewählte Filmeinstellungen im Browser (IndexedDB). Nach dem Starten der Videovorschau fügt „Zu Erinnerungen“ auch die fertige MP4 hinzu. Auf der Startseite lassen sich gespeicherte Tourflüge weiterbearbeiten und Filme offline ohne Neuberechnung ansehen oder als Datei exportieren. Der Browser verwaltet den lokalen Speicher. Beim Löschen der Website-Daten gehen die Erinnerungen verloren.

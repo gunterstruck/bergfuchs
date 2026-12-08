@@ -1,7 +1,7 @@
 import type { VideoChoices } from '../memories/store';
 /**
  * "Als Video": the tour flight as an MP4 file made on the device, picture by picture (path A of the
- * video lab). The user chooses a memory film of 30 seconds or the whole flight, music, the tour name
+ * video lab). The user chooses a 60-second memory film or the whole flight, music, the tour name
  * in the picture and a privacy zone around start and finish, watches the video, and only then can
  * save or share it. No GPS, date or device metadata is written into the file.
  */
@@ -24,7 +24,7 @@ import type { FlightTour, FlightWorld } from './flightWorld';
 export const VIDEO_FILE_NAME = 'bergfuchs-tourflug.mp4';
 export const FILM_FILE_NAME = 'bergfuchs-film.mp4';
 
-/** The two kinds of video: the memory film of 30 seconds, or the whole flight. */
+/** The two kinds of video: the memory film or the whole flight. */
 export type VideoKind = 'Erinnerungsfilm' | 'Tourflug';
 
 export interface VideoAerial {

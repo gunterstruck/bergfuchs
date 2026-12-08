@@ -1,14 +1,13 @@
 /**
- * The director of the memory film: from the tour on the landscape a film of exactly 30 seconds in
- * five acts, as the plan has them (docs/PLAN-3D-ERINNERUNG.md, section 10):
+ * The director of the memory film: a 60-second film of the tour in five acts.
  *
- *   Auftakt (4 s)      over the whole tour while the title shows, then down to the start
+ *   Auftakt (6 s)      over the whole tour while the title shows, then down to the start
  *   Reise              along the way to the high point
- *   Höhepunkt (8 s)    in close to the high point, swinging out to the side and back
+ *   Höhepunkt (12 s)   in close to the high point, swinging out to the side and back
  *   Finale             on to the finish
- *   Abspann (4 s)      up again to the wide view, the numbers and the sources show
+ *   Abspann (6 s)      up again to the wide view, the numbers and the sources show
  *
- * The two rides share 14 seconds by their length; each photo on the way gets a short stop (as in the
+ * The two rides share 36 seconds by their length; each photo on the way gets a short stop (as in the
  * tour flight, only shorter). Each act begins where the one before ends, so the camera never jumps,
  * and at every picture it stands above the ground with a free view of the point it looks at. Pure maths, no three.js.
  */
@@ -21,20 +20,20 @@ import { photoTimeline, type PhotoMoment } from './photoTimeline';
 type Ground = (x: number, z: number) => number;
 
 export const FILM = {
-  seconds: 30,
+  seconds: 60,
   fps: 30,
-  opening: 4,
-  highlight: 8,
-  closing: 4,
+  opening: 6,
+  highlight: 12,
+  closing: 6,
   /** Seconds the wide view holds at the start before the camera sinks to the start of the way. */
-  wideHold: 1.2,
+  wideHold: 1.8,
   /** Seconds of the end in which the camera rises from the finish back to the wide view. */
-  rise: 3.4,
+  rise: 5,
   /** Degrees the wide views turn while they show. */
   wideTurn: 20,
   /** A photo on the way: braking and holding, in seconds. */
-  photoBrake: 0.8,
-  photoHold: 1.8,
+  photoBrake: 1.2,
+  photoHold: 2.8,
   /** Least seconds of moving in a ride that has a way to go. */
   minRide: 2.5,
   /** The highest point is the high point of the film when it stands this much above start or finish. */
@@ -52,14 +51,14 @@ export const FILM = {
    * tour flight's, and the seconds it takes to come in close and to go back. */
   swing: 60,
   orbitDistance: 0.75,
-  approach: 2,
+  approach: 3,
 } as const;
 
 /** Seconds the two rides share. */
 const RIDES = FILM.seconds - FILM.opening - FILM.highlight - FILM.closing;
 const PHOTO_SECONDS = FILM.photoBrake + FILM.photoHold;
-/** As many photos as fit into the rides beside their least moving. */
-export const FILM_MAX_PHOTOS = Math.floor((RIDES - 2 * FILM.minRide) / PHOTO_SECONDS);
+/** Keep the film to three photo stops, even when there is time for more. */
+export const FILM_MAX_PHOTOS = 3;
 
 export type HighlightKind = 'summit' | 'turn' | 'middle';
 
@@ -190,7 +189,7 @@ function tiltFor(target: { x: number; y: number; z: number }, headings: readonly
   return pitch;
 }
 
-/** Plans the film: acts, camera and photo stops for every moment of the 30 seconds. */
+/** Plans the film: acts, camera and photo stops for every moment. */
 export function directFilm(input: FilmInput): FilmScript {
   const { line, ground, aspect, overview } = input;
   const length = Math.max(1, line.length);

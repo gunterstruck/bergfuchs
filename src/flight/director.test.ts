@@ -22,17 +22,18 @@ function setup(points: [number, number][], height: (x: number, north: number) =>
 const frames = (script: FilmScript) => Array.from({ length: FILM.seconds * FILM.fps + 1 }, (_, i) => script.frameAt(i / FILM.fps));
 
 describe('memory film director', () => {
-  it('makes 30 seconds in five acts', () => {
+  it('makes 60 seconds with 36 seconds for the two rides', () => {
     const { script } = setup([[0, 0], [6_000, 0]], () => 400);
-    expect(script.duration).toBe(30);
+    expect(script.duration).toBe(60);
     expect(script.acts.map((act) => act.name)).toEqual(['auftakt', 'reise', 'hoehepunkt', 'finale', 'abspann']);
     expect(script.acts[0].start).toBe(0);
-    expect(script.acts.at(-1)!.end).toBeCloseTo(30, 9);
+    expect(script.acts.at(-1)!.end).toBeCloseTo(60, 9);
     for (let k = 1; k < script.acts.length; k += 1) expect(script.acts[k].start).toBeCloseTo(script.acts[k - 1].end, 9);
     const length = (name: string) => script.acts.find((act) => act.name === name)!;
     expect(length('auftakt').end - length('auftakt').start).toBe(FILM.opening);
     expect(length('hoehepunkt').end - length('hoehepunkt').start).toBe(FILM.highlight);
     expect(length('abspann').end - length('abspann').start).toBe(FILM.closing);
+    expect(length('finale').end - length('reise').start - FILM.highlight).toBeCloseTo(36, 9);
     // Flat and one way: the middle; both rides equally long.
     expect(script.highlight.kind).toBe('middle');
     expect(script.highlight.along).toBeCloseTo(3_000, 0);
@@ -50,7 +51,7 @@ describe('memory film director', () => {
     expect(at(finale.end - 1e-6).along).toBeCloseTo(6_000, 0);
     // No marker over the wide views.
     expect(at(1).along).toBeNull();
-    expect(at(29).along).toBeNull();
+    expect(at(59).along).toBeNull();
     // Onwards only.
     let last = -1;
     for (let t = reise.start; t < finale.end; t += 0.1) {
@@ -82,7 +83,7 @@ describe('memory film director', () => {
     const { script } = setup([[0, 0], [4_000, 0]], climb);
     expect(script.highlight.kind).toBe('summit');
     expect(script.acts.map((act) => act.name)).toEqual(['auftakt', 'reise', 'hoehepunkt', 'abspann']);
-    expect(script.acts[1].end - script.acts[1].start).toBeCloseTo(14, 9);
+    expect(script.acts[1].end - script.acts[1].start).toBeCloseTo(36, 9);
   });
 
   it('keeps the camera above the ground with a free view, and moves it smoothly', () => {

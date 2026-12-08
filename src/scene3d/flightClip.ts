@@ -4,7 +4,7 @@
  * sources (music, heights, path) at the end burnt in. With photos, the flight stops at each of them
  * as on the screen (photoTimeline).
  *
- * As a memory film (`ClipFilm`), the camera follows the director's script instead (30 seconds in
+ * As a memory film (`ClipFilm`), the camera follows the director's script instead (60 seconds in
  * five acts, at most three photos), names the high point while it shows and ends on a card with
  * the logo, the name and the numbers of the tour.
  */
@@ -122,7 +122,7 @@ export class FlightClip {
    * `range`: only this piece of the tour is flown and drawn (start and finish hidden); null for the
    * whole tour. The world shows the piece until `dispose`. `photos`: the flight stops at these
    * (those inside a privacy zone left out); they must be the world's photos. `film`: a memory film
-   * of 30 seconds instead of the whole flight.
+   * of 60 seconds instead of the whole flight.
    */
   constructor(
     private readonly world: FlightWorld,
@@ -187,7 +187,7 @@ export class FlightClip {
     this.context = this.canvas.getContext('2d')!;
   }
 
-  /** Seconds of the whole flight, with the stops at the photos (a memory film: exactly 30). */
+  /** Seconds of the whole flight, with the stops at the photos. */
   get flightSeconds(): number {
     return this.duration;
   }
@@ -326,16 +326,23 @@ export class FlightClip {
     if (time < from) return;
     const ctx = this.context;
     const w = this.width;
-    const logo = film.logo ? w * 0.2 : 0;
-    const titleSize = Math.round(w * 0.06);
+    const logo = film.logo ? w * 0.17 : 0;
+    const titleSize = Math.round(w * 0.05);
     const factSize = Math.round(w * 0.04);
     const lines = filmFactLines(film.facts);
-    const pad = w * 0.06;
-    const boxHeight = pad + (logo ? logo + pad * 0.6 : 0) + titleSize * 1.3 + lines.length * factSize * 1.4 + pad * 0.8;
-    const boxWidth = w * 0.8;
-    const top = this.height * 0.3;
+    const pad = w * 0.045;
+    const boxWidth = w * 0.84;
+    const textWidth = boxWidth - 2 * pad;
     const middle = w / 2;
     ctx.save();
+    ctx.font = `800 ${titleSize}px system-ui, sans-serif`;
+    const title = wrap(ctx, this.text.title, textWidth);
+    if (title.length > 3) title.splice(2, title.length - 2, `${title[2]}…`);
+    const titleLine = titleSize * 1.22;
+    const factLine = factSize * 1.35;
+    const boxHeight = 2 * pad + (logo ? logo + pad * 0.6 : 0) + title.length * titleLine + pad * 0.35 + lines.length * factLine;
+    // Exported players can place their own replay button in the centre of the video.
+    const top = this.height * 0.40 - boxHeight;
     ctx.globalAlpha = Math.min(1, (time - from) / 0.6);
     ctx.fillStyle = 'rgba(7, 23, 20, 0.66)';
     roundRect(ctx, (w - boxWidth) / 2, top, boxWidth, boxHeight, w * 0.04);
@@ -348,14 +355,16 @@ export class FlightClip {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${titleSize}px system-ui, sans-serif`;
-    ctx.fillText(this.text.title, middle, y, boxWidth - pad);
-    y += titleSize * 1.3;
+    for (const line of title) {
+      ctx.fillText(line, middle, y, textWidth);
+      y += titleLine;
+    }
+    y += pad * 0.35;
     ctx.fillStyle = '#83f1df';
     ctx.font = `700 ${factSize}px system-ui, sans-serif`;
     for (const line of lines) {
-      ctx.fillText(line, middle, y, boxWidth - pad);
-      y += factSize * 1.4;
+      ctx.fillText(line, middle, y, textWidth);
+      y += factLine;
     }
     ctx.restore();
   }
