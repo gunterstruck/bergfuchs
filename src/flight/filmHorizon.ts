@@ -33,8 +33,8 @@ export function horizonView(
   return { ...state, heading, pitch, distance, target };
 }
 
-/** Find a stretch around half the filmed route where the view is clear of photo overlays. */
-function horizonWindow(positions: readonly (number | null)[], middle: number, duration: number) {
+/** Find a stretch near the desired point where the view is clear of photo overlays. */
+function horizonWindow(positions: readonly (number | null)[], desired: number, duration: number) {
   const slots = Math.round(duration * SAMPLE_RATE);
   let best: { start: number; end: number; score: number } | null = null;
   let free = 0;
@@ -44,7 +44,7 @@ function horizonWindow(positions: readonly (number | null)[], middle: number, du
     if (free < slots + 3) continue;
     const start = k - slots - 1;
     const center = start + Math.floor(slots / 2);
-    const distance = Math.abs(positions[center]! - middle) / Math.max(1, middle);
+    const distance = Math.abs(positions[center]! - desired) / Math.max(1, desired);
     const offCenter = Math.abs(center / positions.length - 0.5);
     const score = distance + 0.03 * offCenter;
     if (best && score >= best.score) continue;

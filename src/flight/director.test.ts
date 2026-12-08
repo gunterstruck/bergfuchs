@@ -201,6 +201,18 @@ describe('memory film director', () => {
     expect(withHorizon(30)).toEqual(frameAt(30));
   });
 
+  it('reserves the highlight for a far viewpoint even in a short film with closing photos', () => {
+    const geo = tourOf([[0, 0], [9_100, 0]]);
+    const ground = () => 50;
+    const line = drapeTour(geo, center, 10, ground);
+    const overview = overviewState(tourFrame(geo), ground, 200, ASPECT);
+    const script = directFilm({ line, ground, aspect: ASPECT, overview, photos: [500, 5_200], seconds: 30, afterSeconds: 4, viewpoint: 8_300 });
+    const view = withFilmHorizon(script.frameAt, script.acts.at(-1)!.start, line.length, ground, { along: 8_300, heading: 302 });
+    const ready = frames(script).map((_, i) => view(i / FILM.fps)).filter(({ along, state, moment }) =>
+      along === 8_300 && state.pitch < 8 && Math.abs(state.heading - 302) < 6 && !moment);
+    expect(ready.length).toBeGreaterThan(FILM.fps / 2);
+  });
+
   it('spreads a choice over the whole list', () => {
     expect(spread([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([1, 4, 7]);
     expect(spread([1, 2], 3)).toEqual([1, 2]);

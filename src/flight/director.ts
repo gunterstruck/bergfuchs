@@ -57,10 +57,10 @@ export const FILM = {
 export type MemoryFilmDuration = 30 | 60;
 
 const SHORT_FILM = { seconds: 30, opening: 4, highlight: 8, closing: 4, wideHold: 1.2, rise: 3.4, photoBrake: 0.8, photoHold: 1.8, approach: 2 } as const;
-export type HighlightKind = 'summit' | 'turn' | 'middle';
+export type HighlightKind = 'summit' | 'turn' | 'middle' | 'view';
 
 export interface Highlight {
-  /** The highest point, the far end of a round tour, or the middle of a flat one-way tour. */
+  /** A chosen viewpoint, the highest point, the far end, or the middle of the tour. */
   kind: HighlightKind;
   along: number;
   /** Height of the drawn ground there (m). */
@@ -112,6 +112,8 @@ export interface FilmInput {
   seconds?: MemoryFilmDuration;
   /** Seconds reserved for photos from after the recording. */
   afterSeconds?: number;
+  /** Metres along the filmed line for a landscape shot at a particular place. */
+  viewpoint?: number;
 }
 
 /** The high point of the film: see `Highlight`. */
@@ -201,7 +203,9 @@ export function directFilm(input: FilmInput): FilmScript {
   const highlightSeconds = timing.highlight - 0.2 * reserved;
   const rideSeconds = seconds - opening - highlightSeconds - closing;
   const length = Math.max(1, line.length);
-  const highlight = chooseHighlight(line);
+  const highlight: Highlight = input.viewpoint === undefined ? chooseHighlight(line) : {
+    kind: 'view', along: input.viewpoint, height: linePoint(line, input.viewpoint).y,
+  };
   const h = Math.max(0, Math.min(length, highlight.along));
   const len1 = h;
   const len2 = length - h;

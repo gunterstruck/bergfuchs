@@ -10,7 +10,7 @@
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
 import { tourClock, weatherSymbol, type AtmosphereSample, type TourAtmosphere } from '../flight/atmosphere';
-import { chooseHighlight, directFilm, type ActName, type FilmFacts, type MemoryFilmDuration } from '../flight/director';
+import { chooseHighlight, directFilm, type ActName, type FilmFacts, type HighlightKind, type MemoryFilmDuration } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
 import { withFilmHorizon } from '../flight/filmHorizon';
@@ -82,8 +82,9 @@ export function filmFactLines(facts: FilmFacts): string[] {
  * The caption over the high point of a memory film. `top`: whether the film's summit is the highest
  * point of the whole tour (not hidden in a privacy zone); then it carries the tour's own number.
  */
-export function highlightCaption(kind: 'summit' | 'turn' | 'middle', height: number, along: number, facts: FilmFacts, top: boolean): string {
+export function highlightCaption(kind: HighlightKind, height: number, along: number, facts: FilmFacts, top: boolean): string {
   if (kind === 'summit') return top ? `Höchster Punkt · ${number(facts.highest)} m` : `Hoch oben · ${number(height)} m`;
+  if (kind === 'view') return `Weitblick · ${km(along)} km`;
   return kind === 'turn' ? `Umkehrpunkt · nach ${km(along)} km` : `Halbzeit · ${km(along)} km`;
 }
 
@@ -167,6 +168,10 @@ export class FlightClip {
     this.offset = offset;
     const line = range ? sliceLine(world.line, range.from, range.to) : world.line;
     this.endAlong = offset + line.length;
+    const horizon = overlays.horizon;
+    const shot = horizon && horizon.along >= offset && horizon.along <= this.endAlong
+      ? { ...horizon, along: horizon.along - offset }
+      : undefined;
     this.showEnds = range === null;
     this.landmarks = range && overlays.landmarks ? landmarksOutsidePrivateZones(overlays.landmarks, world.line) : overlays.landmarks ?? [];
     const aspect = width / height;
@@ -189,6 +194,7 @@ export class FlightClip {
         photos: candidates.map(({ photo }) => photo.along - offset),
         seconds: film.seconds,
         afterSeconds,
+        viewpoint: shot?.along,
       });
       this.duration = film.seconds;
       routeFrame = (seconds) => script.frameAt(seconds);
@@ -214,13 +220,7 @@ export class FlightClip {
       };
       this.count = indexed.length;
     }
-    if (film) {
-      const horizon = overlays.horizon;
-      const shot = horizon && horizon.along >= offset && horizon.along <= this.endAlong
-        ? { ...horizon, along: horizon.along - offset }
-        : undefined;
-      routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground, shot);
-    }
+    if (film) routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground, shot);
     if (later.length) {
       const spots = later.map(({ photo }) => {
         const location = photoCaptureLocation(photo);
