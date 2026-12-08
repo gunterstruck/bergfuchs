@@ -10,6 +10,7 @@
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
+import { tourClock, weatherChanged, weatherLabel, type TourAtmosphere } from '../flight/atmosphere';
 import { chooseHighlight, directFilm, type ActName, type FilmFacts } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
@@ -95,6 +96,7 @@ export class FlightClip {
   private readonly ratio: number;
   /** Metres along the tour where the flight of the video begins (0, or the end of a privacy zone). */
   private readonly offset: number;
+  private readonly endAlong: number;
   /** Seconds of the video's flight, and the camera, the point on the way and the photo at a moment. */
   private readonly duration: number;
   private readonly frameAt: (seconds: number) => { state: OrbitState; along: number | null; moment: PhotoMoment | null; act?: ActName; actTime?: number; actDuration?: number };
@@ -103,6 +105,7 @@ export class FlightClip {
   private readonly count: number;
   private readonly transition: PhotoTransition;
   private readonly caption: string = '';
+  private readonly weatherCues: { start: number; text: string }[] = [];
   private creditLines: string[] = [];
 
   /**
@@ -120,6 +123,8 @@ export class FlightClip {
     photos: ClipPhotos | null = null,
     private readonly film: ClipFilm | null = null,
     aerial = false,
+    private readonly atmosphere?: TourAtmosphere,
+    private readonly withWeather = false,
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
@@ -130,6 +135,7 @@ export class FlightClip {
     const offset = range ? range.from : 0;
     this.offset = offset;
     const line = range ? sliceLine(world.line, range.from, range.to) : world.line;
+    this.endAlong = offset + line.length;
     const aspect = width / height;
     world.setRange(range);
     const kept = new Set(photosInRange(photos?.photos ?? [], range));
@@ -168,6 +174,22 @@ export class FlightClip {
     world.here.resize(this.ratio);
     world.photos.resize(this.ratio);
     this.context = this.canvas.getContext('2d')!;
+    if (withWeather && atmosphere?.hasWeather) {
+      const start = atmosphere.sample(this.offset);
+      if (start?.weather) {
+        this.weatherCues.push({ start: 0.4, text: `${tourClock(start.time)} · ${weatherLabel(start.weather)}` });
+        // A second cue only on a visible travel segment, away from the title, photos and credits.
+        for (let second = 7; second < this.duration - 5; second += 0.5) {
+          const frame = this.frameAt(second);
+          if (frame.along === null || frame.moment || frame.act === 'hoehepunkt' || frame.act === 'abspann') continue;
+          const sample = atmosphere.sample(this.offset + frame.along);
+          if (sample?.weather && weatherChanged(start.weather, sample.weather)) {
+            this.weatherCues.push({ start: second, text: `${tourClock(sample.time)} · ${weatherLabel(sample.weather)}` });
+            break;
+          }
+        }
+      }
+    }
   }
 
   /** Seconds of the whole flight, with the stops at the photos (a memory film: exactly 30). */
@@ -201,15 +223,40 @@ export class FlightClip {
     this.world.ends.resize(this.ratio);
     this.world.here.resize(this.ratio);
     this.world.photos.resize(this.ratio);
-    this.world.render(this.renderer, this.camera, state, frame.along === null ? null : this.offset + frame.along, this.ratio);
+    const along = frame.along === null ? null : this.offset + frame.along;
+    const atmosphere = this.atmosphere?.sample(along ?? (frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
+    const light = atmosphere && !this.withWeather ? { ...atmosphere, weather: null } : atmosphere;
+    this.world.render(this.renderer, this.camera, state, along, this.ratio, light);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);
     this.drawTitle(seconds);
+    if (!shown && frame.act !== 'hoehepunkt' && frame.act !== 'abspann') this.drawWeather(seconds);
     if (frame.act === 'hoehepunkt') this.drawCaption(frame.actTime ?? 0, frame.actDuration ?? 0);
     if (this.film && frame.act === 'abspann') this.drawEndCard(frame.actTime ?? 0, this.film);
     this.drawCredits(seconds, clipSeconds);
     return this.canvas;
+  }
+
+  private drawWeather(seconds: number): void {
+    const cue = this.weatherCues.find(({ start }) => seconds >= start && seconds < start + 2.5);
+    if (!cue) return;
+    const ctx = this.context;
+    const size = Math.round(this.width * 0.034);
+    const pad = this.width * 0.05;
+    const top = this.height * 0.15;
+    const local = seconds - cue.start;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, local / 0.3, (2.5 - local) / 0.45);
+    ctx.font = `700 ${size}px system-ui, sans-serif`;
+    const width = Math.min(this.width - 2 * pad, ctx.measureText(cue.text).width + size * 1.4);
+    ctx.fillStyle = 'rgba(7, 23, 20, 0.68)';
+    roundRect(ctx, pad, top, width, size * 1.85, size * 0.8);
+    ctx.fill();
+    ctx.fillStyle = '#e6f4f0';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cue.text, pad + size * 0.7, top + size * 0.96, width - size * 1.4);
+    ctx.restore();
   }
 
   /** The name of the high point while the film is there: a band low in the picture. */

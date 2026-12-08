@@ -2,7 +2,7 @@
 
 **Welcher Berg ist das?** BergFuchs ist ein installierbarer Local-first-PWA-Prototyp. Er legt eine sehr transparente Gratlinie aus dem Höhenmodell über das Kamerabild. Sichtbare Gipfel, Hügel, Türme und Burgen bekommen ihr Namensschild genau an ihrer Spitze. Die Ausrichtung lässt sich von Hand korrigieren. Bei klarer Sicht rastet die Linie automatisch an der echten Silhouette ein. Auf Wunsch zeigt BergFuchs auch Sonne und Mond und sagt, wann die Sonne hinter welchem Grat verschwindet. Ab der Dämmerung kommen die hellen Sterne, die Sternbilder und die Planeten dazu.
 
-> Prototyp 0.45: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
+> Prototyp 0.46: eine Orientierungshilfe zum Erkunden, kein Sicherheitswerkzeug.
 
 ## Abdeckung
 
@@ -30,7 +30,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Höhe, Entfernung, Richtung und den Höhenunterschied zu dir
 - ob das Ziel frei, knapp oder gar nicht sichtbar ist, dazu einen Geländeschnitt mit der Sichtlinie
 - Links zu Wikipedia (deutscher Artikel, falls vorhanden) und OpenStreetMap
-- „Sicht und Wolken beim DWD“: Dunst, Nebel und Wolken kennt das Höhenmodell nicht. Der Link führt zur Wetterseite des Deutschen Wetterdienstes (Vorhersage, Satellitenbild, Wetterkameras). Er öffnet sich nur auf Tipp, immer dieselbe Seite, ohne Standort und ohne Ziel. BergFuchs fragt selbst kein Wetter ab.
+- „Sicht und Wolken beim DWD“ im Info-Blatt eines Ziels öffnet die Wetterseite des Deutschen Wetterdienstes. Dort findest du Vorhersage, Satellitenbild und Wetterkameras.
 
 **Suche und Zielführung:** Die Lupe durchsucht alle Ziele im Umkreis von 100 km.
 - Diktieren geht über die Mikrofontaste der Tastatur. Ganze Sätze („Ich möchte gerne die Zugspitze sehen“), Klangähnlichkeit (Kölner Phonetik) und Tippfehler sind kein Problem.
@@ -145,6 +145,8 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 
 Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschalten. Das aus Luftbildern berechnete 3D-Mesh zeigt Gelände, Vegetation und Bebauung. Amtliche LoD2-Gebäudemodelle ergänzen die Ansicht. Digitale Orthophotos bilden den Hintergrund. BergFuchs lädt die 3D-Kacheln um die Tour vor und hält die für den jeweiligen Blick benötigten Kacheln im Grafikspeicher. Beide Videoformate warten vor dem Export auf die Vorbereitung und übernehmen die Ansicht mit den gewählten Tourfotos. Wo Luftbilder fehlen, erscheint die reguläre Landschaft. „Tourflug Baldeneysee“ unter „Weitere Orte und Tourflug“ öffnet die Beispieltour direkt. [Digitale Orthophotos](https://www.wmts.nrw.de/geobasis/wmts_nw_dop/1.0.0/WMTSCapabilities.xml) · [Luftbild-Mesh](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [Gebäudemodelle](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle)
 
+**Tourzeit und Wetter im Tourflug:** Über die Sonnenanzeige am Schieber lässt sich das Licht nach Aufnahmezeit umschalten. Bei geplanten Routen kann ein Datum mit Uhrzeit als Sonnenvorschau gewählt werden. „Archivwetter laden“ ergänzt auf Wunsch stündliche Modellwerte von Open-Meteo. In beiden Videoformaten kann Archivwetter kurz am Anfang und bei einer deutlichen Änderung im Bild erscheinen. Sonnenlicht und Wetter folgen dabei der Tourzeit an der gezeigten Stelle. Gespeicherte Erinnerungen behalten die Einstellungen und Wetterwerte auf dem Gerät.
+
 **Fotos im Tourflug (seit 0.28, Phase 3 als Versuch):** 📷 oben im Tourflug öffnet ein Blatt links unter dem Kopf (`src/scene3d/photoPanel.ts`). Es lässt Schieber und Landschaft frei, damit man beim Zuordnen sieht, wo man ist.
 - Bis zu drei JPG- oder JPEG-Fotos lassen sich über die Dateiauswahl importieren. BergFuchs prüft das Dateiformat und liest Aufnahmezeit und GPS-Ort auf dem Gerät. Jedes Foto wird gemäß seiner Orientierung gedreht und als Kopie mit höchstens 1600 Pixeln Kantenlänge in einen Canvas gezeichnet (`src/scene3d/photos.ts`). Kopien und Videos enthalten nur die Bilddaten. Eine gespeicherte Erinnerung hält zusätzlich die Position des Fotos entlang der Tour fest.
 - Über „Aus Dateien“ lassen sich JPGs direkt oder in einer ZIP-Datei wählen. Ein ZIP hilft, wenn Android den GPS-Ort bei der Auswahl einzelner Fotos ausblendet. Enthält das ZIP mehr JPGs als freie Fotoplätze, lässt BergFuchs die gewünschten Fotos anhand von Vorschaubildern auswählen. Die Original-JPGs und ihre Metadaten werden lokal gelesen. Ein ZIP darf bis zu 64 MB und ein darin enthaltenes JPG bis zu 24 MB groß sein.
@@ -231,7 +233,7 @@ Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschal
 
 Begründungen: [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md).
 
-Kamerabild, Standort und Sensordaten bleiben auf dem Gerät. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Für „Mit Landschaft“ bezieht der Browser bei Bedarf OSM-Vektorkacheln von VersaTiles. Für „Detailliert“ kommen in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Die Tourdatei und Fotos bleiben auf dem Gerät.
+Kamerabild, GPS-Standort und Sensordaten bleiben auf dem Gerät. Höhen- und Gipfeldaten kommen vom BergFuchs-Server. Für „Mit Landschaft“ bezieht der Browser bei Bedarf OSM-Vektorkacheln von VersaTiles. Für „Detailliert“ kommen in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Ein Tipp auf „Archivwetter laden“ fragt Open-Meteo mit gerundeten Koordinaten und den Tourtagen ab. Die Tourdatei und Fotos bleiben auf dem Gerät.
 
 ## iPhone und iPad
 

@@ -6,7 +6,8 @@
  * and wide, water, ways and land cover in detail near the tour. Buildings and bridges get the same
  * light, haze and earth curvature (solidMaterial).
  */
-import { BackSide, DataTexture, DoubleSide, Mesh, RGBAFormat, ShaderMaterial, SphereGeometry, Vector3, Vector4, type Texture } from 'three';
+import { BackSide, DataTexture, DoubleSide, MathUtils, Mesh, RGBAFormat, ShaderMaterial, SphereGeometry, Vector3, Vector4, type Texture } from 'three';
+import type { AtmosphereSample } from '../flight/atmosphere';
 import { CURVATURE } from '../flight/localFrame';
 
 /** Light from the west-south-west, 35° high: side light for views of the Alps from the north. */
@@ -17,6 +18,34 @@ export function lightDirection(azimuth = LIGHT_AZIMUTH, altitude = LIGHT_ALTITUD
   const a = (azimuth * Math.PI) / 180;
   const h = (altitude * Math.PI) / 180;
   return new Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
+}
+
+/** Shared uniforms keep the ground, ordinary buildings and sky in the same light. */
+export function landscapeLight() {
+  return {
+    lightDir: { value: lightDirection() },
+    sunStrength: { value: 0.9 },
+    skyStrength: { value: 0.32 },
+    warmLight: { value: 0 },
+    daylight: { value: 1 },
+    clouds: { value: 0 },
+    sunDisc: { value: 0 },
+  };
+}
+
+export type LandscapeLight = ReturnType<typeof landscapeLight>;
+
+export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereSample | null): void {
+  const sun = sample?.sun;
+  const clouds = (sample?.weather?.cloudCover ?? 0) / 100;
+  const daylight = sun ? MathUtils.smoothstep(sun.elevation, -9, 6) : 1;
+  light.lightDir.value.copy(lightDirection(sun?.azimuth, sun?.elevation));
+  light.daylight.value = daylight;
+  light.clouds.value = clouds;
+  light.sunStrength.value = 0.9 * daylight * (1 - 0.82 * clouds);
+  light.skyStrength.value = MathUtils.lerp(0.17, 0.32 + 0.17 * clouds, daylight);
+  light.warmLight.value = sun ? daylight * (1 - MathUtils.smoothstep(sun.elevation, 3, 21)) * (1 - 0.7 * clouds) : 0;
+  light.sunDisc.value = sun ? MathUtils.smoothstep(sun.elevation, -0.5, 1) * (1 - clouds) ** 2 : 0;
 }
 
 const rgb = (r: number, g: number, b: number) => `vec3(${(r / 255).toFixed(4)}, ${(g / 255).toFixed(4)}, ${(b / 255).toFixed(4)})`;
@@ -43,6 +72,10 @@ void main() {
 
 /** The panorama's layers: near dark green, then blue-grey, far pale blue (distanceShade). */
 const HAZE = /* glsl */ `
+uniform float sunStrength;
+uniform float skyStrength;
+uniform float warmLight;
+uniform float daylight;
 vec3 hazeColour(float t) {
   vec3 a = ${rgb(52, 82, 60)};
   vec3 b = ${rgb(96, 122, 124)};
@@ -55,9 +88,10 @@ vec3 hazeColour(float t) {
 vec3 litAndHazy(vec3 colour, vec3 n, float distance) {
   float sun = max(dot(n, lightDir), 0.0);
   float sky = 0.55 + 0.45 * n.y;
-  colour *= 0.32 * sky + 0.9 * sun;
+  vec3 tint = mix(vec3(1.0), vec3(1.18, 0.95, 0.78), warmLight);
+  colour *= skyStrength * sky + sunStrength * sun * tint;
   float t = clamp(log(max(distance, 1000.0) / 1000.0) / log(150.0), 0.0, 1.0);
-  return mix(colour, hazeColour(t), pow(t, 1.5) * 0.9);
+  return mix(colour, hazeColour(t) * mix(0.32, 1.0, daylight), pow(t, 1.5) * 0.9);
 }
 `;
 
@@ -142,13 +176,13 @@ function emptyTexture(): Texture {
   return texture;
 }
 
-export function terrainMaterial(): ShaderMaterial {
+export function terrainMaterial(light = landscapeLight()): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: TERRAIN_VERTEX,
     fragmentShader: TERRAIN_FRAGMENT,
     uniforms: {
       curvature: { value: CURVATURE },
-      lightDir: { value: lightDirection() },
+      ...light,
       landFar: { value: emptyTexture() },
       landNear: { value: emptyTexture() },
       landWays: { value: null },
@@ -196,11 +230,11 @@ void main() {
 `;
 
 /** Buildings and bridges: their own colours (attribute `tint`), lit and hazed like the ground. */
-export function solidMaterial(fillLight = 0): ShaderMaterial {
+export function solidMaterial(fillLight = 0, light = landscapeLight()): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: SOLID_VERTEX,
     fragmentShader: SOLID_FRAGMENT,
-    uniforms: { curvature: { value: CURVATURE }, lightDir: { value: lightDirection() }, fillLight: { value: fillLight } },
+    uniforms: { curvature: { value: CURVATURE }, ...light, fillLight: { value: fillLight } },
     side: DoubleSide,
   });
 }
@@ -216,22 +250,35 @@ void main() {
 /** The panorama's sky: pale at the horizon, blue above. */
 const SKY_FRAGMENT = /* glsl */ `
 varying vec3 vDirection;
+uniform vec3 lightDir;
+uniform float daylight;
+uniform float warmLight;
+uniform float clouds;
+uniform float sunDisc;
 void main() {
-  float e = max(normalize(vDirection).y, 0.0);
+  vec3 direction = normalize(vDirection);
+  float e = max(direction.y, 0.0);
   vec3 horizon = ${rgb(227, 238, 246)};
   vec3 middle = ${rgb(169, 203, 233)};
   vec3 top = ${rgb(95, 151, 208)};
   vec3 colour = mix(horizon, middle, smoothstep(0.0, 0.18, e));
   colour = mix(colour, top, smoothstep(0.18, 0.75, e));
+  colour = mix(colour, vec3(0.72, 0.76, 0.78), clouds * 0.7);
+  colour = mix(vec3(0.06, 0.095, 0.17), colour, daylight);
+  float towardSun = dot(direction, lightDir);
+  colour = mix(colour, vec3(1.0, 0.72, 0.51), warmLight * (1.0 - smoothstep(0.0, 0.42, e)) * smoothstep(0.0, 1.0, towardSun));
+  float glow = 0.26 * smoothstep(0.993, 1.0, towardSun);
+  float disc = 0.8 * smoothstep(0.99997, 0.999993, towardSun);
+  colour = mix(colour, vec3(1.0, 0.95, 0.79), sunDisc * min(1.0, glow + disc));
   gl_FragColor = vec4(colour, 1.0);
 }
 `;
 
 /** A sky dome that follows the camera (set its position every frame). */
-export function skyDome(radius: number): Mesh {
+export function skyDome(radius: number, light = landscapeLight()): Mesh {
   const dome = new Mesh(
     new SphereGeometry(radius, 32, 16),
-    new ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, side: BackSide, depthWrite: false }),
+    new ShaderMaterial({ vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, uniforms: light, side: BackSide, depthWrite: false }),
   );
   dome.frustumCulled = false;
   dome.renderOrder = -1;

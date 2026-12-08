@@ -28,6 +28,8 @@ import { timeAtAlong } from '../tour/timeProfile';
 import { restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
 import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
+import { tourAtmosphere, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
+import { FlightAtmospherePanel } from './flightAtmospherePanel';
 
 export type { FlightTour } from './flightWorld';
 
@@ -59,6 +61,7 @@ const MARKUP = `
   <pre class="flight-stats" hidden></pre>
   <footer class="flight-foot">
     <div class="flight-credits" hidden></div>
+    <button type="button" class="flight-atmosphere-toggle" aria-label="Tourzeit und Wetter" aria-expanded="false" hidden>☀ Tourzeit und Wetter</button>
     <div class="flight-progress-row" hidden>
       <input type="range" class="flight-progress" min="0" max="1000" step="1" value="0" aria-label="Stelle der Tour" />
       <span class="flight-km"></span>
@@ -72,7 +75,7 @@ const MARKUP = `
       <button type="button" class="flight-memory" hidden>Erinnerung speichern</button>
       <button type="button" class="flight-video-open" aria-label="Als Video speichern" title="Als Video speichern" hidden>🎬<span class="flight-video-word"> Video</span></button>
     </div>
-    <p class="flight-note">Ziehen dreht, zwei Finger zoomen. <span class="flight-what">Nur Höhenmodell (Gitter 30 m), ohne Bäume, Häuser und Wege.</span> Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-land-credit"></span><span class="flight-tour-credit"></span></p>
+    <p class="flight-note">Ziehen dreht, zwei Finger zoomen. <span class="flight-what">Nur Höhenmodell (Gitter 30 m), ohne Bäume, Häuser und Wege.</span> Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-land-credit"></span><span class="flight-tour-credit"></span><span class="flight-weather-credit" hidden> · Archivwetter: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</span></p>
   </footer>
 `;
 
@@ -163,6 +166,9 @@ class TourFlightView implements TourFlightHandle {
   private photoSupported = false;
   private readonly landStatus: HTMLElement;
   private photoPanel: PhotoPanel | null = null;
+  private atmospherePanel: FlightAtmospherePanel | null = null;
+  private atmosphere: TourAtmosphere | null = null;
+  private atmosphereChoice: AtmosphereChoice;
   private geometry: TourGeometry | null = null;
   private photoTransition: PhotoTransition = 'fly';
   /** The flight with a stop at each photo; `time` is the time into it. */
@@ -209,6 +215,7 @@ class TourFlightView implements TourFlightHandle {
 
   constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false) {
     this.videoChoices = memory?.choices;
+    this.atmosphereChoice = memory?.atmosphere ?? { sunlight: true };
     this.root.className = 'flight';
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-label', 'Tourflug in 3D');
@@ -309,6 +316,12 @@ class TourFlightView implements TourFlightHandle {
       if (world.landscape?.visible) this.prepareWays();
       this.plannedAspect = this.aspect();
       this.plan = planFlight(world.line, this.ground, this.plannedAspect);
+      this.atmospherePanel = new FlightAtmospherePanel(
+        this.root, this.root.querySelector<HTMLButtonElement>('.flight-atmosphere-toggle')!, tour.times,
+        frame.center, this.atmosphereChoice, (choice) => this.setAtmosphere(choice),
+        () => { this.closePhotos(); this.hideCredits(); },
+      );
+      this.setAtmosphere(this.atmosphereChoice);
       if (this.memory) {
         this.photoTransition = this.memory.transition;
         const photos = await Promise.allSettled(this.memory.photos.map(restorePhoto));
@@ -482,10 +495,20 @@ class TourFlightView implements TourFlightHandle {
       state = pose.state;
       world!.photos.showCard(fly.index, pose.card);
     } else world?.photos.hideCard();
-    world?.render(renderer, this.camera, state, this.started ? this.along : null, renderer.getPixelRatio());
+    const atmosphere = this.atmosphere?.sample(this.along);
+    world?.render(renderer, this.camera, state, this.started ? this.along : null, renderer.getPixelRatio(), atmosphere);
+    this.atmospherePanel?.update(atmosphere ?? null);
     this.drawFade(moment && photo && this.photoTransition === 'fade' ? { moment, photo } : null);
     this.photoShowing = Boolean(moment && photo && moment.weight > 0.2);
     this.placeLabels();
+  }
+
+  private setAtmosphere(choice: AtmosphereChoice): void {
+    if (!this.world) return;
+    this.atmosphereChoice = choice;
+    this.atmosphere = tourAtmosphere(choice, this.loaded?.times, this.tourScale(), this.world.frame.center, this.world.line);
+    this.root.querySelector<HTMLElement>('.flight-weather-credit')!.hidden = !this.atmosphere.hasWeather;
+    this.requestRender();
   }
 
   /** "Überblenden": the photo over the landscape, drawn right after the landscape (same frame). */
@@ -523,6 +546,7 @@ class TourFlightView implements TourFlightHandle {
 
   private openPhotos(): void {
     if (!this.world || this.photoPanel) return;
+    this.atmospherePanel?.hide();
     this.hideCredits();
     this.photoPanel = new PhotoPanel(this.root, {
       photos: () => this.world?.photos.photos ?? [],
@@ -731,6 +755,7 @@ class TourFlightView implements TourFlightHandle {
     this.pause();
     this.hideCredits();
     this.closePhotos();
+    this.atmospherePanel?.hide();
     const aerial = mesh?.data ? {
       completeCoverage: mesh.groundCoverage === true && mesh.data.coversRoute,
       orthophoto: mesh.groundCoverage !== null,
@@ -746,6 +771,7 @@ class TourFlightView implements TourFlightHandle {
       (choices) => { this.videoChoices = choices; },
       this.tour ? (file) => this.saveAsMemory(file) : undefined,
       aerial,
+      this.atmosphere ?? undefined,
     );
   }
 
@@ -771,6 +797,7 @@ class TourFlightView implements TourFlightHandle {
       transition: this.photoTransition,
       landscape: this.world.landscape?.visible ?? false,
       detailedLandscape: Boolean(this.photoMesh?.data?.hasMesh),
+      atmosphere: this.atmosphereChoice,
       choices: this.videoChoices,
       film: file ? { blob: file, name: file.name } : this.memory?.film,
     };
@@ -1113,6 +1140,8 @@ class TourFlightView implements TourFlightHandle {
     this.videoSheet = null;
     this.photoPanel?.close();
     this.photoPanel = null;
+    this.atmospherePanel?.close();
+    this.atmospherePanel = null;
     window.clearTimeout(this.creditsTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     for (const id of this.timers) window.clearTimeout(id);

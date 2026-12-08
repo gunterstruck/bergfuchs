@@ -3,12 +3,13 @@ import type { VideoChoices } from '../memories/store';
  * "Als Video": the tour flight as an MP4 file made on the device, picture by picture (path A of the
  * video lab). The user chooses a memory film of 30 seconds or the whole flight, music, the tour name
  * in the picture and a privacy zone around start and finish, watches the video, and only then can
- * save or share it. Nothing is uploaded; the file holds no place, time or device.
+ * save or share it. No GPS, date or device metadata is written into the file.
  */
 import './flightVideo.css';
 import { canShareFiles, downloadFile } from '../app/shareFile';
 import { ScreenWake } from '../app/screenWake';
 import { FILM_MUSIC_URL } from '../film/audio';
+import { WEATHER_CREDIT, type TourAtmosphere } from '../flight/atmosphere';
 import { FILM, FILM_MAX_PHOTOS, filmFacts } from '../flight/director';
 import { flightDuration } from '../flight/flightPath';
 import { PHOTO_MOMENT } from '../flight/photoTimeline';
@@ -65,6 +66,7 @@ const MARKUP = `
       <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
       <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
       <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
+      <label class="fv-check fv-weather-row" hidden><input type="checkbox" class="fv-weather" checked /> <span>Archivwetter im Film<small>Uhrzeit und regionales Wetter erscheinen kurz im Bild.</small></span></label>
       <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
       <p class="fv-aerial fv-small" hidden></p>
       <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
@@ -121,6 +123,7 @@ export class FlightVideo {
     private readonly onChoices?: (choices: VideoChoices) => void,
     private readonly onSaveMemory?: (file: File) => Promise<void>,
     private readonly aerial?: VideoAerial,
+    private readonly atmosphere?: TourAtmosphere,
   ) {
     this.root.className = 'flight-video';
     this.root.setAttribute('role', 'dialog');
@@ -139,6 +142,7 @@ export class FlightVideo {
     }
     const count = photos.photos.length;
     this.$<HTMLElement>('.fv-photos-row').hidden = count === 0;
+    this.$<HTMLElement>('.fv-weather-row').hidden = !atmosphere?.hasWeather;
     this.$<HTMLInputElement>('.fv-photos').addEventListener('change', () => this.updateLength());
     privacy.addEventListener('change', () => this.updateLength());
     for (const radio of this.root.querySelectorAll<HTMLInputElement>('input[name="fv-kind"]')) radio.addEventListener('change', () => this.updateLength());
@@ -148,6 +152,7 @@ export class FlightVideo {
       this.$<HTMLInputElement>('.fv-music').checked = choices.music;
       this.$<HTMLInputElement>('.fv-name').checked = choices.name;
       this.$<HTMLInputElement>('.fv-photos').checked = choices.photos;
+      this.$<HTMLInputElement>('.fv-weather').checked = choices.weather ?? true;
       if (!privacy.disabled) privacy.checked = choices.privacy;
     }
     this.root.addEventListener('change', () => this.onChoices?.(this.choices()));
@@ -183,6 +188,7 @@ export class FlightVideo {
       name: this.$<HTMLInputElement>('.fv-name').checked,
       photos: this.$<HTMLInputElement>('.fv-photos').checked,
       privacy: this.shownRange !== null,
+      weather: this.$<HTMLInputElement>('.fv-weather').checked,
     };
   }
 
@@ -262,6 +268,7 @@ export class FlightVideo {
     const photos = this.chosenPhotos;
     const kind = this.kind;
     const aerial = this.aerial;
+    const withWeather = Boolean(this.atmosphere?.hasWeather && this.$<HTMLInputElement>('.fv-weather').checked);
     this.show('progress');
     this.setProgress(0, 'Video wird vorbereitet …');
     void this.wake.enable();
@@ -278,15 +285,19 @@ export class FlightVideo {
       const settings = VIDEO_SETTINGS;
       const film: ClipFilm | null = kind === 'Erinnerungsfilm' ? { facts: filmFacts(this.tour.points, this.world.line), logo: await loadFilmLogo() } : null;
       if (signal.aborted || this.closed) throw new Cancelled();
+      const credits = clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape, kind, aerial);
+      if (withWeather) credits.push(WEATHER_CREDIT);
       clip = new FlightClip(
         this.world,
         settings.width,
         settings.height,
-        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind), credits: clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape, kind, aerial) },
+        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind), credits },
         range,
         photos,
         film,
         Boolean(aerial),
+        this.atmosphere,
+        withWeather,
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;

@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.45';
+export const APP_VERSION = 'Prototyp 0.46';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -51,7 +51,7 @@ export const ABOUT_MARKUP = `
           'Fehlt dir etwas, leg es selbst an: Lupe, Namen eingeben, „selbst anlegen“ und die Kuppe im Bild antippen. Eigene Ziele haben einen Stern.')}
         ${faq('Sieht man heute die Alpen?',
           'BergFuchs rechnet mit dem Gelände, nicht mit dem Wetter. „Frei sichtbar“ im Info-Blatt heißt: Kein Hang steht davor. Ob Dunst, Hochnebel oder Wolken den Blick nehmen oder der Gipfel in Wolken steckt, weiß BergFuchs nicht.',
-          'Darum steht im Info-Blatt jedes Ziels der Link „Sicht und Wolken beim DWD“. Er führt zur Seite des Deutschen Wetterdienstes mit Vorhersage, Satellitenbild und Wetterkameras. Er öffnet sich erst, wenn du ihn antippst, und nimmt weder deinen Standort noch das Ziel mit. Eine eigene Wetterabfrage macht BergFuchs nicht, so bleibt dein Standort auf dem Gerät.')}
+          'Darum steht im Info-Blatt jedes Ziels der Link „Sicht und Wolken beim DWD“. Er führt zur Seite des Deutschen Wetterdienstes mit Vorhersage, Satellitenbild und Wetterkameras. Er öffnet sich erst, wenn du ihn antippst, und nimmt weder deinen Standort noch das Ziel mit.')}
         ${faq('Einen Berg suchen und hinfinden',
           'Die Lupe durchsucht alle Ziele im Umkreis von 100 km. Du kannst auch über das Mikrofon deiner Tastatur sprechen, ganze Sätze und ungefähre Aussprache sind kein Problem.',
           'Tippst du einen Treffer an, zeigt ein Pfeil am Bildrand, wohin du dich drehen musst. Unter Android vibriert das Handy, sobald das Ziel im Bild ist.')}
@@ -100,6 +100,9 @@ export const ABOUT_MARKUP = `
           '„Detailliert“ zeigt für Touren in Nordrhein-Westfalen das fotorealistische 3D-Mesh von Geobasis NRW. Das Mesh bildet Gebäude und Vegetation aus Luftbildern ab. BergFuchs bereitet die 3D-Kacheln entlang der Tour vor und hält die für den jeweiligen Blick benötigten Kacheln im Grafikspeicher. Beide Filmformate verwenden die gewählte Landschaft. „Tourflug Baldeneysee“ zeigt die Ansicht mit einer Beispieltour.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten, mit Landschaft deren Quellen und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
+        ${faq('Tourzeit und Wetter im Tourflug',
+          'Bei aufgezeichneten GPX-Touren folgt das Licht der Aufnahmezeit an der jeweiligen Stelle. Über die Sonnenanzeige am Schieber kannst du das Licht umschalten oder für eine Route ohne Aufnahmezeit Datum und Uhrzeit für die Sonnenvorschau wählen.',
+          '„Archivwetter laden“ fragt regionale Modellwerte für die Tourtage bei Open-Meteo ab. Uhrzeit, Temperatur und Wetter stehen im Tourflug und auf Wunsch kurz im Video. Gespeicherte Erinnerungen behalten die geladenen Wetterwerte auf dem Gerät.')}
         ${faq('Fotos im Tourflug',
           'Über 📷 oben im Tourflug kannst du bis zu drei JPG- oder JPEG-Fotos importieren. BergFuchs zeigt für jedes Foto die Aufnahmezeit und den GPS-Ort aus der Datei an. Die Zeit lässt sich mit einer GPX-Tour mit Zeitdaten abgleichen, der Ort mit jeder Tour. Neben jedem Foto steht, wie sicher die Zuordnung ist. Was zu prüfen ist, ist gelb markiert.',
           'Von Hand setzt du ein Foto so: Schieber unten an den Ort ziehen, an dem es entstand, dann beim Foto „Hierher“. Bei aufgezeichneten Touren zeigt das Blatt dazu die Uhrzeit an dieser Stelle. Fotos ohne passende Zeit und ohne Ort verteilt BergFuchs gleichmäßig über die Tour. Touren, die du vor Version 0.30 geladen hast, haben keine Zeiten; lade die GPX-Datei dafür noch einmal. Planungen (etwa von Komoot vor der Tour) haben nie Zeiten.',
@@ -118,7 +121,7 @@ export const ABOUT_MARKUP = `
         <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
-          'Kamerabild, Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
+          'Kamerabild, GPS-Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. „Archivwetter laden“ sendet die grobe Tourregion und die Tourtage an Open-Meteo. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
           'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',
@@ -131,7 +134,7 @@ export const ABOUT_MARKUP = `
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
           'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
         ${faq('Welche Knöpfe führen zu anderen Diensten?',
-          'Nur Links, die du selbst antippst: Wikipedia, OpenStreetMap und „Sicht und Wolken beim DWD“ (Deutscher Wetterdienst) im Info-Blatt eines Ziels, die Quellenangaben, GitHub und E-Mail. Ab dann gelten die Regeln des jeweiligen Anbieters.',
+          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. Im Tourflug kannst du außerdem über „Archivwetter laden“ regionale Modellwerte bei Open-Meteo abrufen. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
           '„Weitergeben“ und „Messpunkt speichern“ erzeugen QR-Codes, Links und Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
       </section>
