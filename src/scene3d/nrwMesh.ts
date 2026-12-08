@@ -5,7 +5,7 @@ import { linePoint, type DrapedLine } from '../flight/drape';
 import { CURVATURE, fromLocal, toLocal, type GeoPoint } from '../flight/localFrame';
 import { readNrwMesh } from '../flight/nrwMeshData';
 import { AERIAL_RADIUS, fetchSceneBytes, findSceneTiles, loadSceneIndex, nearNrw, NRW_SCENES, preloadSceneFile, type ScenePageCache, type SceneTile } from '../flight/nrwScenes';
-import { solidMaterial } from './landscape';
+import { solidMaterial, type LandscapeLight } from './landscape';
 
 const TO_WGS84 = proj4('+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs', 'WGS84');
 const SURFACE_LIFT = 1.5;
@@ -92,7 +92,7 @@ function corridorMask(points: readonly { x: number; z: number }[], radius: numbe
 }
 
 async function loadAerialTile(
-  tile: SceneTile, frame: GeoPoint, mask: ReturnType<typeof corridorMask>, signal: AbortSignal,
+  tile: SceneTile, frame: GeoPoint, mask: ReturnType<typeof corridorMask>, signal: AbortSignal, light: LandscapeLight,
 ): Promise<SceneMesh> {
   const [geometryUrl, textureUrl] = aerialFiles(tile);
   const [data, jpg] = await Promise.all([fetchSceneBytes(geometryUrl, signal), fetchSceneBytes(textureUrl, signal)]);
@@ -129,6 +129,7 @@ async function loadAerialTile(
     const multisampled = gl.getParameter(gl.SAMPLES) > 1;
     shader.uniforms.aerialRect = { value: mask.rect };
     shader.uniforms.aerialMask = { value: mask.texture };
+    shader.uniforms.photoTint = light.photoTint;
     shader.vertexShader = `uniform vec4 aerialRect; varying vec2 vAerialUv;\n` + shader.vertexShader.replace('#include <project_vertex>', `
       vAerialUv = (transformed.xz - aerialRect.xy) * aerialRect.zw;
       vec2 meshOffset = transformed.xz - cameraPosition.xz;
@@ -138,12 +139,12 @@ async function loadAerialTile(
     // Leave uncovered samples clear for the relief. On contexts without multisampling the
     // screen-space mask does the same at pixel resolution.
     const threshold = multisampled ? '0.0' : 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
-    shader.fragmentShader = `uniform sampler2D aerialMask; varying vec2 vAerialUv;\n` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
+    shader.fragmentShader = `uniform sampler2D aerialMask; uniform vec3 photoTint; varying vec2 vAerialUv;\n` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
       #include <clipping_planes_fragment>
       if (any(lessThan(vAerialUv, vec2(0.0))) || any(greaterThan(vAerialUv, vec2(1.0)))) discard;
       float coverage = texture2D(aerialMask, vAerialUv).r;
       if (coverage <= ${threshold}) discard;
-    `);
+    `).replace('#include <opaque_fragment>', 'outgoingLight *= photoTint * photoTint;\n#include <opaque_fragment>');
     if (multisampled) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = coverage;');
   };
   return new Mesh(geometry, material);
@@ -239,7 +240,7 @@ function utmAt(frame: GeoPoint, point: { x: number; z: number }): number[] {
 
 export async function fetchNrwMesh(
   frame: GeoPoint, line: DrapedLine, along: number, signal: AbortSignal, attach: (mesh: Mesh) => void,
-  changed: () => void,
+  changed: () => void, light: LandscapeLight,
 ): Promise<NrwMesh> {
   const pieces = Math.max(1, Math.min(220, Math.ceil(line.length / 500)));
   const samples = Array.from({ length: pieces + 1 }, (_, i) => linePoint(line, line.length * i / pieces));
@@ -254,7 +255,7 @@ export async function fetchNrwMesh(
   const mask = corridorMask(samples, AERIAL_RADIUS);
   const detail = new Map<number, SceneMesh>();
   const houses = new Map<number, Mesh<BufferGeometry, ReturnType<typeof solidMaterial>>>();
-  const material = solidMaterial(0.23);
+  const material = solidMaterial(0.23, light);
   material.stencilWrite = true;
   material.stencilRef = 1;
   material.stencilFunc = EqualStencilFunc;
@@ -316,7 +317,7 @@ export async function fetchNrwMesh(
         releaseHouse(mesh);
         houses.delete(id);
       }
-      await loadTiles(wanted.filter((tile) => !detail.has(tile.geometry)), signal, (tile) => loadAerialTile(tile, frame, mask, signal), (mesh, tile) => {
+      await loadTiles(wanted.filter((tile) => !detail.has(tile.geometry)), signal, (tile) => loadAerialTile(tile, frame, mask, signal, light), (mesh, tile) => {
         if (disposed || signal.aborted) {
           release(mesh);
           return;

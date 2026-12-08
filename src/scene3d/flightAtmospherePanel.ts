@@ -1,4 +1,4 @@
-import { archiveUrl, readArchive, sunLabel, tourClock, weatherLabel, type AtmosphereChoice, type AtmosphereSample } from '../flight/atmosphere';
+import { archiveUrl, readArchive, sunLabel, tourClock, weatherLabel, weatherSymbol, type AtmosphereChoice, type AtmosphereSample, type WeatherSymbol } from '../flight/atmosphere';
 import type { GeoPoint } from '../flight/localFrame';
 import type { TimeProfile } from '../tour/timeProfile';
 
@@ -7,17 +7,23 @@ const MARKUP = `
     <h2>Tourzeit und Wetter</h2>
     <button type="button" class="flight-atmosphere-close" aria-label="Tourzeit und Wetter schließen">✕</button>
   </div>
+  <div class="flight-atmosphere-archive" hidden>
+    <button type="button" class="flight-weather-load" aria-describedby="flight-weather-about">Archivwetter laden</button>
+    <p id="flight-weather-about">Open-Meteo erhält für den Abruf die grobe Tourregion und die Tourtage. Die Wetterwerte sind Modellschätzungen.</p>
+    <p class="flight-weather-result" role="status" hidden></p>
+    <p class="flight-weather-detail" hidden></p>
+  </div>
+  <p class="flight-weather-no-time" hidden>Archivwetter gibt es für GPX-Touren mit aufgezeichneter Uhrzeit.</p>
   <label class="flight-atmosphere-preview" hidden>Datum und Uhrzeit der Sonnenvorschau
     <input type="datetime-local" />
   </label>
   <label class="flight-atmosphere-light"><input type="checkbox" /> Licht nach Tourzeit</label>
   <p class="flight-atmosphere-sun" hidden></p>
-  <div class="flight-atmosphere-archive" hidden>
-    <p>Für Archivwetter erhält <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> die grobe Tourregion und die Kalendertage. Die Werte sind Modellschätzungen für die Region.</p>
-    <button type="button" class="flight-weather-load">Archivwetter laden</button>
-    <p class="flight-weather-result" role="status" hidden></p>
-  </div>
 `;
+
+const WEATHER_GLYPH: Record<WeatherSymbol, string> = {
+  sun: '☀', partly: '⛅', cloud: '☁', rain: '☂', snow: '❄', fog: '≋', storm: 'ϟ', moon: '☾',
+};
 
 export class FlightAtmospherePanel {
   private readonly root = document.createElement('section');
@@ -34,7 +40,7 @@ export class FlightAtmospherePanel {
     private readonly center: GeoPoint,
     choice: AtmosphereChoice,
     private readonly change: (choice: AtmosphereChoice) => void,
-    beforeOpen: () => void,
+    private readonly beforeOpen: () => void,
   ) {
     this.choice = choice;
     this.root.className = 'flight-atmosphere-panel';
@@ -45,13 +51,8 @@ export class FlightAtmospherePanel {
     parent.append(this.root);
     this.button.hidden = false;
     this.button.addEventListener('click', () => {
-      if (this.root.hidden) {
-        beforeOpen();
-        this.root.hidden = false;
-        this.button.setAttribute('aria-expanded', 'true');
-        this.update(this.sample);
-        this.$<HTMLButtonElement>('.flight-atmosphere-close').focus();
-      } else this.hide();
+      if (this.root.hidden) this.open();
+      else this.hide();
     });
     this.$('.flight-atmosphere-close').addEventListener('click', () => this.hide(true));
     this.root.addEventListener('keydown', (event) => {
@@ -71,10 +72,16 @@ export class FlightAtmospherePanel {
       this.setChoice({ ...this.choice, previewTime: Number.isFinite(time) ? time : undefined });
     });
     this.$('.flight-atmosphere-archive').hidden = !times;
+    this.$('.flight-weather-no-time').hidden = Boolean(times);
     const load = this.$<HTMLButtonElement>('.flight-weather-load');
-    load.hidden = Boolean(choice.weather?.length);
     load.addEventListener('click', () => void this.loadWeather(load));
-    if (choice.weather?.length) this.weatherStatus('Archivwetter ist auf diesem Gerät gespeichert.');
+    if (choice.weather?.length) {
+      const hasDetails = choice.weather.some(({ windSpeed, precipitation }) => windSpeed !== undefined || precipitation !== undefined);
+      load.hidden = hasDetails;
+      load.textContent = 'Archivwetter aktualisieren';
+      this.$('#flight-weather-about').hidden = hasDetails;
+      this.weatherStatus('Archivwetter ist für Tourflug und Film verfügbar.');
+    }
   }
 
   private setChoice(choice: AtmosphereChoice): void {
@@ -114,6 +121,7 @@ export class FlightAtmospherePanel {
       }
       this.setChoice({ ...this.choice, weather: hours });
       button.hidden = true;
+      this.$('#flight-weather-about').hidden = true;
       this.weatherStatus('Archivwetter ist für Tourflug und Film verfügbar.');
     } catch {
       if (!this.request.signal.aborted) this.weatherStatus('Archivwetter konnte gerade nicht geladen werden. Versuche es später erneut.');
@@ -126,19 +134,39 @@ export class FlightAtmospherePanel {
 
   update(sample: AtmosphereSample | null): void {
     this.sample = sample;
-    const caption = sample
-      ? `${tourClock(sample.time)}${sample.weather ? ` · ${weatherLabel(sample.weather)}` : ''}`
-      : 'Tourzeit und Wetter';
-    if (caption !== this.caption) {
-      this.button.textContent = `☀ ${caption}`;
-      this.button.setAttribute('aria-label', sample ? `Tourzeit und Wetter · ${caption}` : caption);
-      this.caption = caption;
+    const caption = sample ? `Wetter & Tourzeit · ${tourClock(sample.time)}` : 'Wetter & Tourzeit';
+    const weather = sample?.weather;
+    const glyph = weather ? WEATHER_GLYPH[weatherSymbol(weather, sample.sun)] : '◷';
+    const display = `${glyph} ${caption}`;
+    if (display !== this.caption) {
+      this.button.textContent = display;
+      this.caption = display;
     }
+    const label = weather ? `${caption} · ${weatherLabel(weather)}` : caption;
+    if (this.button.getAttribute('aria-label') !== label) this.button.setAttribute('aria-label', label);
     if (this.root.hidden) return;
     const sun = this.$('.flight-atmosphere-sun');
     const text = sample?.sun ? sunLabel(sample.sun) : '';
     if (sun.textContent !== text) sun.textContent = text;
     sun.hidden = !text;
+    const detail = this.$('.flight-weather-detail');
+    const values = weather && [
+      weatherLabel(weather),
+      weather.cloudCover !== null && `${Math.round(weather.cloudCover)} % Wolken`,
+      weather.windSpeed !== undefined && `Wind ${Math.round(weather.windSpeed)} km/h`,
+      weather.precipitation !== undefined && `${weather.precipitation.toLocaleString('de-DE')} mm Niederschlag in der Stunde`,
+    ].filter(Boolean).join(' · ');
+    if (detail.textContent !== (values || '')) detail.textContent = values || '';
+    detail.hidden = !values;
+  }
+
+  open(): void {
+    if (!this.root.hidden) return;
+    this.beforeOpen();
+    this.root.hidden = false;
+    this.button.setAttribute('aria-expanded', 'true');
+    this.update(this.sample);
+    this.$<HTMLButtonElement>('.flight-atmosphere-close').focus();
   }
 
   hide(focus = false): void {

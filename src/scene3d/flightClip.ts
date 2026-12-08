@@ -10,7 +10,7 @@
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
-import { tourClock, weatherChanged, weatherLabel, type TourAtmosphere } from '../flight/atmosphere';
+import { tourClock, weatherSymbol, type AtmosphereSample, type TourAtmosphere } from '../flight/atmosphere';
 import { chooseHighlight, directFilm, type ActName, type FilmFacts } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
@@ -22,6 +22,8 @@ import { overviewState } from '../flight/tourFrame';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
 import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
 import { drawPhotoFade } from './photoFade';
+import { landmarksOutsidePrivateZones, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
+import { drawWeatherIcon } from './flightWeatherIcon';
 import type { FlightPhoto, PhotoTransition } from './photos';
 
 export interface ClipText {
@@ -42,6 +44,13 @@ export interface ClipFilm {
   facts: FilmFacts;
   /** null: the card without the logo (it did not load). */
   logo: CanvasImageSource | null;
+}
+
+export interface ClipOverlays {
+  atmosphere?: TourAtmosphere;
+  time?: boolean;
+  weather?: boolean;
+  landmarks?: readonly FlightLandmark[];
 }
 
 /** The logo on the card at the end of a memory film: the app's icon, from the app's own origin. */
@@ -105,7 +114,8 @@ export class FlightClip {
   private readonly count: number;
   private readonly transition: PhotoTransition;
   private readonly caption: string = '';
-  private readonly weatherCues: { start: number; text: string }[] = [];
+  private readonly landmarks: readonly FlightLandmark[];
+  private readonly showEnds: boolean;
   private creditLines: string[] = [];
 
   /**
@@ -123,8 +133,7 @@ export class FlightClip {
     photos: ClipPhotos | null = null,
     private readonly film: ClipFilm | null = null,
     aerial = false,
-    private readonly atmosphere?: TourAtmosphere,
-    private readonly withWeather = false,
+    private readonly overlays: ClipOverlays = {},
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
@@ -136,6 +145,8 @@ export class FlightClip {
     this.offset = offset;
     const line = range ? sliceLine(world.line, range.from, range.to) : world.line;
     this.endAlong = offset + line.length;
+    this.showEnds = range === null;
+    this.landmarks = range && overlays.landmarks ? landmarksOutsidePrivateZones(overlays.landmarks, world.line) : overlays.landmarks ?? [];
     const aspect = width / height;
     world.setRange(range);
     const kept = new Set(photosInRange(photos?.photos ?? [], range));
@@ -174,22 +185,6 @@ export class FlightClip {
     world.here.resize(this.ratio);
     world.photos.resize(this.ratio);
     this.context = this.canvas.getContext('2d')!;
-    if (withWeather && atmosphere?.hasWeather) {
-      const start = atmosphere.sample(this.offset);
-      if (start?.weather) {
-        this.weatherCues.push({ start: 0.4, text: `${tourClock(start.time)} · ${weatherLabel(start.weather)}` });
-        // A second cue only on a visible travel segment, away from the title, photos and credits.
-        for (let second = 7; second < this.duration - 5; second += 0.5) {
-          const frame = this.frameAt(second);
-          if (frame.along === null || frame.moment || frame.act === 'hoehepunkt' || frame.act === 'abspann') continue;
-          const sample = atmosphere.sample(this.offset + frame.along);
-          if (sample?.weather && weatherChanged(start.weather, sample.weather)) {
-            this.weatherCues.push({ start: second, text: `${tourClock(sample.time)} · ${weatherLabel(sample.weather)}` });
-            break;
-          }
-        }
-      }
-    }
   }
 
   /** Seconds of the whole flight, with the stops at the photos (a memory film: exactly 30). */
@@ -224,38 +219,83 @@ export class FlightClip {
     this.world.here.resize(this.ratio);
     this.world.photos.resize(this.ratio);
     const along = frame.along === null ? null : this.offset + frame.along;
-    const atmosphere = this.atmosphere?.sample(along ?? (frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
-    const light = atmosphere && !this.withWeather ? { ...atmosphere, weather: null } : atmosphere;
+    const atmosphere = this.overlays.atmosphere?.sample(shown?.photo.along ?? along
+      ?? (frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
+    const light = atmosphere && !this.overlays.weather ? { ...atmosphere, weather: null } : atmosphere;
     this.world.render(this.renderer, this.camera, state, along, this.ratio, light);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);
     this.drawTitle(seconds);
-    if (!shown && frame.act !== 'hoehepunkt' && frame.act !== 'abspann') this.drawWeather(seconds);
+    if (!shown && frame.act !== 'abspann') this.drawLandmarks();
+    if (light && frame.act !== 'abspann') this.drawTimeAndWeather(light);
     if (frame.act === 'hoehepunkt') this.drawCaption(frame.actTime ?? 0, frame.actDuration ?? 0);
     if (this.film && frame.act === 'abspann') this.drawEndCard(frame.actTime ?? 0, this.film);
     this.drawCredits(seconds, clipSeconds);
     return this.canvas;
   }
 
-  private drawWeather(seconds: number): void {
-    const cue = this.weatherCues.find(({ start }) => seconds >= start && seconds < start + 2.5);
-    if (!cue) return;
+  private drawTimeAndWeather(sample: AtmosphereSample): void {
+    if (!this.overlays.time && !sample.weather) return;
     const ctx = this.context;
     const size = Math.round(this.width * 0.034);
     const pad = this.width * 0.05;
-    const top = this.height * 0.15;
-    const local = seconds - cue.start;
+    const top = this.height * 0.05 + this.width * 0.17;
+    const icon = sample.weather ? weatherSymbol(sample.weather, sample.sun) : null;
+    const time = this.overlays.time ? tourClock(sample.time) : '';
+    const value = sample.weather ? `${Math.round(sample.weather.temperature)} °C`
+      : this.overlays.atmosphere?.recorded === false ? 'Vorschau' : '';
     ctx.save();
-    ctx.globalAlpha = Math.min(1, local / 0.3, (2.5 - local) / 0.45);
     ctx.font = `700 ${size}px system-ui, sans-serif`;
-    const width = Math.min(this.width - 2 * pad, ctx.measureText(cue.text).width + size * 1.4);
-    ctx.fillStyle = 'rgba(7, 23, 20, 0.68)';
-    roundRect(ctx, pad, top, width, size * 1.85, size * 0.8);
+    const timeWidth = ctx.measureText(time).width;
+    const height = size * 1.9;
+    const inset = size * 0.67;
+    const width = 2 * inset + timeWidth + (time && value ? size * 0.55 : 0)
+      + (icon ? size * 1.63 : 0) + ctx.measureText(value).width;
+    ctx.fillStyle = 'rgba(7, 23, 20, 0.83)';
+    roundRect(ctx, pad, top, width, height, size * 0.55);
     ctx.fill();
     ctx.fillStyle = '#e6f4f0';
     ctx.textBaseline = 'middle';
-    ctx.fillText(cue.text, pad + size * 0.7, top + size * 0.96, width - size * 1.4);
+    let left = pad + inset;
+    if (time) {
+      ctx.fillText(time, left, top + height / 2);
+      left += timeWidth + size * 0.55;
+    }
+    if (icon) {
+      drawWeatherIcon(ctx, icon, left, top + size * 0.28, size * 1.33);
+      left += size * 1.63;
+    }
+    if (value) ctx.fillText(value, left, top + height / 2);
+    ctx.restore();
+  }
+
+  private drawLandmarks(): void {
+    if (!this.landmarks.length) return;
+    const scale = this.ratio;
+    const height = this.height / scale;
+    const ground = this.world.ground;
+    const anchors = this.showEnds ? this.world.endPoints.flatMap((p) => projectFlightLabel(p, this.camera, ground, PHONE_WIDTH, height) ?? []) : [];
+    const placed = placeFlightLandmarks(this.landmarks, this.camera, ground, PHONE_WIDTH, height, anchors, height * 0.78);
+    if (!placed.length) return;
+    const ctx = this.context;
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.font = '650 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#d5f3e7';
+    for (const { x, y, title, boxCenter, boxBottom, boxWidth } of placed) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, boxBottom);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(16, 43, 38, 0.91)';
+      roundRect(ctx, boxCenter - boxWidth / 2, boxBottom - 21, boxWidth, 21, 5);
+      ctx.fill();
+      ctx.fillStyle = '#effbf7';
+      ctx.fillText(title, boxCenter, boxBottom - 10.5, boxWidth - 10);
+    }
     ctx.restore();
   }
 

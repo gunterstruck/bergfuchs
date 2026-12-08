@@ -10,6 +10,8 @@ export interface WeatherHour {
   temperature: number;
   code: number;
   cloudCover: number | null;
+  windSpeed?: number;
+  precipitation?: number;
 }
 
 export interface AtmosphereChoice {
@@ -26,6 +28,8 @@ export interface AtmosphereSample {
 
 export interface TourAtmosphere {
   sample(along: number): AtmosphereSample | null;
+  hasTime: boolean;
+  recorded: boolean;
   hasWeather: boolean;
 }
 
@@ -56,8 +60,16 @@ export function weatherLabel(weather: WeatherHour): string {
   return `${Math.round(weather.temperature)} °C · ${condition(weather.code)}`;
 }
 
-export function weatherChanged(first: WeatherHour, next: WeatherHour): boolean {
-  return Math.abs(first.temperature - next.temperature) >= 4 || condition(first.code) !== condition(next.code);
+export type WeatherSymbol = 'sun' | 'partly' | 'cloud' | 'rain' | 'snow' | 'fog' | 'storm' | 'moon';
+
+export function weatherSymbol(weather: WeatherHour, sun: SkyPosition | null): WeatherSymbol {
+  const { code } = weather;
+  if (code === 0) return sun && sun.elevation < 0 ? 'moon' : 'sun';
+  if (code < 3) return 'partly';
+  if (code === 3) return 'cloud';
+  if (code < 50) return 'fog';
+  if (code >= 95) return 'storm';
+  return (code >= 70 && code < 80) || code >= 85 ? 'snow' : 'rain';
 }
 
 function weatherAt(hours: readonly WeatherHour[], time: number): WeatherHour | null {
@@ -78,6 +90,8 @@ export function tourAtmosphere(
 ): TourAtmosphere {
   const weather = choice.weather ?? [];
   return {
+    hasTime: Boolean(profile || choice.previewTime !== undefined),
+    recorded: Boolean(profile),
     hasWeather: weather.length > 0,
     sample(along) {
       const time = profile ? timeAtAlong(profile, along / scale) : choice.previewTime;
@@ -90,8 +104,18 @@ export function tourAtmosphere(
 }
 
 interface ArchiveResponse {
-  hourly?: { time?: unknown[]; temperature_2m?: unknown[]; weather_code?: unknown[]; cloud_cover?: unknown[] };
+  hourly?: {
+    time?: unknown[];
+    temperature_2m?: unknown[];
+    weather_code?: unknown[];
+    cloud_cover?: unknown[];
+    wind_speed_10m?: unknown[];
+    precipitation?: unknown[];
+  };
 }
+
+const measurement = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 
 /** Hours are UTC. Keep only complete observations and accept missing cloud cover. */
 export function readArchive(data: ArchiveResponse): WeatherHour[] {
@@ -104,7 +128,9 @@ export function readArchive(data: ArchiveResponse): WeatherHour[] {
     if (typeof time !== 'number' || !Number.isFinite(time) || typeof temperature !== 'number' || !Number.isFinite(temperature)
       || typeof code !== 'number' || !Number.isInteger(code) || code < 0 || code > 99) return [];
     const cloudCover = typeof cloud === 'number' && Number.isFinite(cloud) ? Math.min(100, Math.max(0, cloud)) : null;
-    return [{ time: time * 1_000, temperature, code, cloudCover }];
+    const windSpeed = measurement(hours.wind_speed_10m?.[index]);
+    const precipitation = measurement(hours.precipitation?.[index]);
+    return [{ time: time * 1_000, temperature, code, cloudCover, ...(windSpeed !== undefined && { windSpeed }), ...(precipitation !== undefined && { precipitation }) }];
   });
 }
 
@@ -119,7 +145,7 @@ export function archiveUrl(center: GeoPoint, profile: TimeProfile): URL {
     longitude: center.lon.toFixed(1),
     start_date: utcDate(profile.start),
     end_date: utcDate(end),
-    hourly: 'temperature_2m,weather_code,cloud_cover',
+    hourly: 'temperature_2m,weather_code,cloud_cover,wind_speed_10m,precipitation',
     timeformat: 'unixtime',
     timezone: 'GMT',
   }).toString();

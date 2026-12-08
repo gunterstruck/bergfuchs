@@ -30,6 +30,7 @@ export function landscapeLight() {
     daylight: { value: 1 },
     clouds: { value: 0 },
     sunDisc: { value: 0 },
+    photoTint: { value: new Vector3(1, 1, 1) },
   };
 }
 
@@ -39,13 +40,18 @@ export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereS
   const sun = sample?.sun;
   const clouds = (sample?.weather?.cloudCover ?? 0) / 100;
   const daylight = sun ? MathUtils.smoothstep(sun.elevation, -9, 6) : 1;
+  const warm = sun ? daylight * (1 - MathUtils.smoothstep(sun.elevation, 6, 34)) * (1 - 0.86 * clouds) : 0;
+  const direct = sun ? MathUtils.smoothstep(sun.elevation, -1, 5) : 1;
   light.lightDir.value.copy(lightDirection(sun?.azimuth, sun?.elevation));
   light.daylight.value = daylight;
   light.clouds.value = clouds;
-  light.sunStrength.value = 0.9 * daylight * (1 - 0.82 * clouds);
-  light.skyStrength.value = MathUtils.lerp(0.17, 0.32 + 0.17 * clouds, daylight);
-  light.warmLight.value = sun ? daylight * (1 - MathUtils.smoothstep(sun.elevation, 3, 21)) * (1 - 0.7 * clouds) : 0;
+  light.sunStrength.value = (sun ? 1.02 + 0.66 * warm : 0.9) * direct * (1 - 0.86 * clouds);
+  light.skyStrength.value = MathUtils.lerp(0.13, 0.32 + 0.22 * clouds - 0.08 * warm, daylight);
+  light.warmLight.value = warm;
   light.sunDisc.value = sun ? MathUtils.smoothstep(sun.elevation, -0.5, 1) * (1 - clouds) ** 2 : 0;
+  // Photographs keep their captured shadows, with a colour grade for time of day and overcast.
+  const exposure = MathUtils.lerp(0.46, 1, daylight) * (1 - 0.12 * clouds);
+  light.photoTint.value.set(1 + 0.23 * warm, 1 - 0.095 * warm, 1 - 0.23 * warm + 0.06 * (1 - daylight)).multiplyScalar(exposure);
 }
 
 const rgb = (r: number, g: number, b: number) => `vec3(${(r / 255).toFixed(4)}, ${(g / 255).toFixed(4)}, ${(b / 255).toFixed(4)})`;
@@ -86,12 +92,14 @@ vec3 hazeColour(float t) {
   return mix(c, d, (t - 0.75) / 0.25);
 }
 vec3 litAndHazy(vec3 colour, vec3 n, float distance) {
-  float sun = max(dot(n, lightDir), 0.0);
+  float facing = dot(n, lightDir);
+  float sun = mix(max(facing, 0.0), max((facing + 0.19) / 1.19, 0.0), warmLight);
   float sky = 0.55 + 0.45 * n.y;
-  vec3 tint = mix(vec3(1.0), vec3(1.18, 0.95, 0.78), warmLight);
+  vec3 tint = mix(vec3(1.0), vec3(1.42, 1.00, 0.62), warmLight);
   colour *= skyStrength * sky + sunStrength * sun * tint;
   float t = clamp(log(max(distance, 1000.0) / 1000.0) / log(150.0), 0.0, 1.0);
-  return mix(colour, hazeColour(t) * mix(0.32, 1.0, daylight), pow(t, 1.5) * 0.9);
+  vec3 haze = hazeColour(t) * mix(0.32, 1.0, daylight) * mix(vec3(1.0), vec3(1.13, 0.96, 0.80), warmLight);
+  return mix(colour, haze, pow(t, 1.5) * 0.9);
 }
 `;
 
@@ -101,6 +109,7 @@ uniform sampler2D landFar;
 uniform sampler2D landNear;
 uniform sampler2D landWays;
 uniform sampler2D aerialGround;
+uniform vec3 photoTint;
 /** Where the textures lie: x and z of the north-west corner, 1 / width, 1 / depth (metres). */
 uniform vec4 farRect;
 uniform vec4 nearRect;
@@ -163,7 +172,7 @@ void main() {
     vec4 photo = texture2D(aerialGround, uv);
     // The photograph already contains shadows. Keep it clear near the flight, with light haze far out.
     float aerialHaze = 0.25 * smoothstep(4500.0, 25000.0, vDistance);
-    colour = mix(colour, mix(photo.rgb, colour, aerialHaze), photo.a * inside(uv, 0.045));
+    colour = mix(colour, mix(photo.rgb * photoTint, colour, aerialHaze), photo.a * inside(uv, 0.045));
   }
   gl_FragColor = vec4(colour, 1.0);
 }
@@ -266,9 +275,9 @@ void main() {
   colour = mix(colour, vec3(0.72, 0.76, 0.78), clouds * 0.7);
   colour = mix(vec3(0.06, 0.095, 0.17), colour, daylight);
   float towardSun = dot(direction, lightDir);
-  colour = mix(colour, vec3(1.0, 0.72, 0.51), warmLight * (1.0 - smoothstep(0.0, 0.42, e)) * smoothstep(0.0, 1.0, towardSun));
-  float glow = 0.26 * smoothstep(0.993, 1.0, towardSun);
-  float disc = 0.8 * smoothstep(0.99997, 0.999993, towardSun);
+  colour = mix(colour, vec3(1.0, 0.62, 0.36), warmLight * (1.0 - smoothstep(0.0, 0.55, e)) * (0.18 + 0.72 * smoothstep(-0.2, 1.0, towardSun)));
+  float glow = 0.36 * smoothstep(0.974, 1.0, towardSun);
+  float disc = 0.93 * smoothstep(0.99982, 0.99994, towardSun);
   colour = mix(colour, vec3(1.0, 0.95, 0.79), sunDisc * min(1.0, glow + disc));
   gl_FragColor = vec4(colour, 1.0);
 }

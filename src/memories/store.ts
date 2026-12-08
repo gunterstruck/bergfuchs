@@ -8,6 +8,8 @@ export interface VideoChoices {
   photos: boolean;
   privacy: boolean;
   weather?: boolean;
+  time?: boolean;
+  landmarks?: boolean;
 }
 
 export interface Memory {

@@ -36,11 +36,11 @@
   pointer-events: auto;
   flex: none;
   margin-left: auto;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   border-radius: 18px;
   border: 0;
-  background: #071714c7;
+  background: #123b34f2;
   color: #fff;
   font-size: .8rem;
   font-weight: 750;
@@ -169,7 +169,7 @@
   border-radius: 7px;
   font: inherit;
 }
-.flight-atmosphere-archive { margin-top: 12px; border-top: 1px solid #33544a; }
+.flight-atmosphere-archive { margin: 10px 0 12px; padding-bottom: 4px; border-bottom: 1px solid #33544a; }
 .flight-atmosphere-panel .flight-weather-load { background: #0d766d; }
 .flight-weather-load:disabled { opacity: .6; }
 .flight-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -205,6 +205,27 @@
   box-shadow: 0 2px 8px #0004;
 }
 .flight-label-finish { background: #b91c1c; }
+.flight-landmark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -100%;
+  padding: 3px 8px;
+  border: 1px solid #c1e0d97a;
+  border-radius: 6px;
+  background: #102b26e8;
+  color: #effbf7;
+  font: 650 .76rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.flight-landmark::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% + var(--flight-landmark-anchor, 0px));
+  height: 9px;
+  border-left: 1px solid #d5f3e7;
+}
 .flight-bar button {
   min-height: 44px;
   padding: 0 16px;
