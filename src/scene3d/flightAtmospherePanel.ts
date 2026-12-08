@@ -43,6 +43,10 @@ export class FlightAtmospherePanel {
   private caption = '';
   private sample: AtmosphereSample | null = null;
 
+  get isOpen(): boolean {
+    return !this.root.hidden;
+  }
+
   constructor(
     parent: HTMLElement,
     private readonly button: HTMLButtonElement,
@@ -200,7 +204,10 @@ export class FlightAtmospherePanel {
     if (this.root.hidden) return;
     this.root.hidden = true;
     this.button.setAttribute('aria-expanded', 'false');
-    if (focus) this.button.focus();
+    if (focus) {
+      const collapsed = this.button.closest('details:not([open])');
+      (collapsed?.querySelector('summary') ?? this.button).focus();
+    }
   }
 
   close(): void {

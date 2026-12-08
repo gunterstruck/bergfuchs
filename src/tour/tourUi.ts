@@ -64,14 +64,14 @@ export const TOUR_SHEET_MARKUP = `
 export const LANDING_TOUR_MARKUP = `
       <div class="landing-tour">
         <div class="landing-tour-row">
-          <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Tour aus GPX-Datei laden</span></button>
+          <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Eigene GPX-Tour laden</span></button>
           <button type="button" class="tour-landing-load tour-landing-scan" id="landing-tour-scan">${SCAN_ICON}<span>QR-Code scannen</span></button>
         </div>
         <p class="landing-drop-hint">Am Rechner: GPX-Datei einfach auf diese Seite ziehen.</p>
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
         <div class="landing-tour-row" id="landing-tour-actions" hidden>
-          <button type="button" class="tour-landing-offline tour-landing-view" id="landing-tour-view">Ansehen: Karte, Profil, Panorama</button>
-          <button type="button" class="tour-landing-offline tour-landing-flight" id="landing-tour-flight">🏔 Tourflug in 3D</button>
+          <button type="button" class="tour-landing-offline tour-landing-flight" id="landing-tour-flight">▶ Eigene Tour in 3D fliegen</button>
+          <button type="button" class="tour-landing-offline tour-landing-view" id="landing-tour-view">Karte, Profil, Panorama</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-offline">Für unterwegs offline speichern</button>
           <button type="button" class="tour-landing-offline" id="landing-tour-share">Aufs Handy · QR-Code</button>
         </div>
@@ -348,7 +348,7 @@ export class TourUi {
       }
       if (files.length) await this.importFiles(files, 'landing');
       else this.renderLanding(failed
-        ? 'Die geteilte Datei ließ sich nicht annehmen. Lade sie hier mit „Tour aus GPX-Datei laden“.'
+        ? 'Die geteilte Datei ließ sich nicht annehmen. Lade sie hier mit „Eigene GPX-Tour laden“.'
         : 'Es kam keine Datei an. Teile eine GPX-Datei, zum Beispiel aus der Dateien-App.');
     } catch {
       this.renderLanding('Die geteilte Datei ließ sich nicht lesen.');

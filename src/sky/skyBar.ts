@@ -77,6 +77,7 @@ export class SkyBar {
   private shown = '';
   private readonly bar = byId<HTMLElement>('sky-bar');
   private readonly toggle = byId<HTMLInputElement>('show-sky');
+  private readonly shortcut = byId<HTMLButtonElement>('sky-open');
   private readonly slider = byId<HTMLInputElement>('sky-time');
   private readonly output = byId<HTMLOutputElement>('sky-time-output');
   private readonly now = byId<HTMLButtonElement>('sky-now');
@@ -85,8 +86,13 @@ export class SkyBar {
   constructor() {
     this.enabled = readSkyChoice();
     this.toggle.checked = this.enabled;
+    this.shortcut.setAttribute('aria-pressed', String(this.enabled));
+    this.shortcut.addEventListener('click', () => this.setEnabled(!this.enabled));
     this.toggle.addEventListener('change', () => this.setEnabled(this.toggle.checked));
-    byId('sky-close').addEventListener('click', () => this.setEnabled(false));
+    byId('sky-close').addEventListener('click', () => {
+      this.setEnabled(false);
+      this.shortcut.focus();
+    });
     this.slider.addEventListener('input', () => {
       this.minutes = Number(this.slider.value);
     });
@@ -98,6 +104,7 @@ export class SkyBar {
   setEnabled(on: boolean): void {
     this.enabled = on;
     this.toggle.checked = on;
+    this.shortcut.setAttribute('aria-pressed', String(on));
     writeSkyChoice(on);
     if (!on) this.minutes = null;
   }

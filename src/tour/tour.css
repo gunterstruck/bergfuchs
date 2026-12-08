@@ -139,6 +139,7 @@
   font-size: .92rem;
 }
 .tour-landing-load svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.landing-tour .tour-landing-load { min-height: 44px; }
 .landing-tour-note {
   margin: 0;
   padding: 10px 14px;
@@ -159,6 +160,12 @@
   font-size: .84rem;
 }
 .tour-landing-offline:disabled { opacity: .55; }
+.landing-tour .tour-landing-flight {
+  min-height: 44px;
+  border-color: #0e655c;
+  background: #0e655c;
+  color: #fff;
+}
 :where(.dark) .tour-landing-load { color: #5eead4; }
 :where(.dark) .tour-landing-offline { background: transparent; border-color: #7a2149; color: #ffc2d9; }
 :where(.dark) .landing-tour-note { background: #3a0d22; border-color: #7a2149; color: #ffe4ee; }

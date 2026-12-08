@@ -54,27 +54,35 @@ export function placingSummary(places: readonly Pick<PhotoPlace, 'certainty'>[])
 
 const MARKUP = `
   <div class="fp-top">
-    <h2>Fotos im Tourflug</h2>
+    <h2>Fotos im Tourflug <span class="fp-count" hidden></span></h2>
     <button type="button" class="fp-x" aria-label="Fotos schließen" title="Schließen">✕</button>
   </div>
-  <p class="fp-small">Bis zu ${MAX_PHOTOS} Fotos pro Flug. Über „Aus Dateien“ kannst du aus einem ZIP mit mehr JPGs auswählen.</p>
-  <p class="fp-small fp-auto"></p>
-  <div class="fp-actions">
-    <label class="fp-pick">📷 JPG auswählen<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" multiple /></label>
-    <label class="fp-pick">Aus Dateien<input type="file" class="fp-file-input" multiple aria-label="JPG oder ZIP aus Dateien auswählen" /></label>
-    <button type="button" class="fp-watch fp-primary" disabled>▶ Mit Fotos ansehen</button>
+  <div class="fp-content">
+    <p class="fp-error" role="alert" hidden></p>
+    <p class="fp-small fp-busy" role="status" hidden></p>
+    <p class="fp-result" role="status" hidden></p>
+    <ol class="fp-list"></ol>
+    <p class="fp-small fp-auto"></p>
+    <p class="fp-small fp-file-help" hidden>Android kann den GPS-Ort ausblenden. Packe die Original-JPGs in eine ZIP-Datei und wähle sie über „Dateien / ZIP“.</p>
+    <p class="fp-small fp-how" hidden>„Hierher“ setzt den Zeitpunkt im Flug am Schieber. Ein Schlussfoto mit GPS wird nach dem Ziel am Aufnahmeort gezeigt. <span class="fp-now"></span></p>
+    <fieldset class="fp-transition" hidden>
+      <legend>Fotoübergang</legend>
+      <label><input type="radio" name="fp-transition" value="fly" /> Ins Bild fliegen</label>
+      <label><input type="radio" name="fp-transition" value="fade" /> Überblenden</label>
+    </fieldset>
   </div>
-  <p class="fp-small fp-file-help" hidden>Android kann den GPS-Ort ausblenden. Packe die Original-JPGs in eine ZIP-Datei und wähle sie über „Aus Dateien“.</p>
-  <p class="fp-error" role="alert" hidden></p>
-  <p class="fp-small fp-busy" role="status" hidden></p>
-  <p class="fp-result" role="status" hidden></p>
-  <ol class="fp-list"></ol>
-  <p class="fp-small fp-how" hidden>„Hierher“ setzt den Zeitpunkt im Flug am Schieber. Ein Schlussfoto mit GPS wird nach dem Ziel am Aufnahmeort gezeigt. <span class="fp-now"></span></p>
-  <fieldset class="fp-transition">
-    <legend>Übergang zum Foto (zum Vergleichen)</legend>
-    <label><input type="radio" name="fp-transition" value="fly" /> Ins Bild fliegen</label>
-    <label><input type="radio" name="fp-transition" value="fade" /> Überblenden</label>
-  </fieldset>
+  <div class="fp-actions">
+    <label class="fp-pick">JPG<input type="file" class="fp-input" accept=".jpg,.jpeg,image/jpeg" aria-label="JPG-Fotos auswählen" multiple /></label>
+    <label class="fp-pick">Dateien / ZIP<input type="file" class="fp-file-input" multiple aria-label="JPG oder ZIP aus Dateien auswählen" /></label>
+    <button type="button" class="fp-watch fp-primary" hidden>▶ Mit Fotos ansehen</button>
+  </div>
+  <dialog class="fp-preview" aria-labelledby="fp-preview-title">
+    <header class="fp-top">
+      <h2 id="fp-preview-title"></h2>
+      <button type="button" class="fp-x" aria-label="Großes Foto schließen">✕</button>
+    </header>
+    <canvas role="img"></canvas>
+  </dialog>
 `;
 
 export class PhotoPanel {
@@ -82,6 +90,7 @@ export class PhotoPanel {
   private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector(selector) as T;
   private readonly android = isAndroid();
   private readonly inputs: NodeListOf<HTMLInputElement>;
+  private readonly preview: HTMLDialogElement;
   private readonly lifetime = new AbortController();
   private importing = false;
   private shownAt = '';
@@ -93,11 +102,14 @@ export class PhotoPanel {
     this.root.setAttribute('aria-modal', 'false');
     this.root.setAttribute('aria-label', 'Fotos im Tourflug');
     this.root.innerHTML = MARKUP;
-    this.$('.fp-auto').textContent = host.hasTimes()
-      ? 'BergFuchs gleicht die Aufnahmezeit und den GPS-Ort mit der Tour ab.'
-      : 'Diese Tour hat keine Zeitdaten. Zur automatischen Zuordnung brauchen Fotos einen GPS-Ort.';
+    this.$('.fp-auto').textContent = `Bis zu ${MAX_PHOTOS} Fotos. ${host.hasTimes()
+      ? 'BergFuchs ordnet sie nach Aufnahmezeit und GPS-Ort ein.'
+      : 'Diese Tour hat keine Zeitdaten. Für die automatische Zuordnung brauchen Fotos einen GPS-Ort.'}`;
     parent.append(this.root);
     this.$('.fp-x').addEventListener('click', () => host.close());
+    this.preview = this.$('.fp-preview');
+    this.$('.fp-preview button').addEventListener('click', () => this.preview.close());
+    this.preview.addEventListener('close', () => { this.$<HTMLCanvasElement>('.fp-preview canvas').width = 0; });
     this.$('.fp-watch').addEventListener('click', () => host.watch());
     // The second input offers the document picker for both JPEG and ZIP files.
     // The same JPEG signature check applies to photos from either picker or an archive.
@@ -116,7 +128,7 @@ export class PhotoPanel {
       });
     }
     this.root.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || this.preview.open) return;
       event.preventDefault();
       host.close();
     });
@@ -211,26 +223,47 @@ export class PhotoPanel {
     result.textContent = placingSummary(places);
     result.hidden = false;
     this.render();
+    this.$<HTMLButtonElement>('.fp-thumb-open')?.focus({ preventScroll: true });
+    this.$('.fp-content').scrollTop = 0;
+  }
+
+  private openPreview(photo: FlightPhoto, title: string): void {
+    const canvas = this.$<HTMLCanvasElement>('.fp-preview canvas');
+    canvas.width = photo.canvas.width;
+    canvas.height = photo.canvas.height;
+    canvas.getContext('2d')?.drawImage(photo.canvas, 0, 0);
+    canvas.setAttribute('aria-label', title);
+    this.$('#fp-preview-title').textContent = title;
+    this.preview.showModal();
   }
 
   /** Builds the list again (after adding, removing, or setting a photo to its place). */
   render(): void {
     const list = this.$<HTMLOListElement>('.fp-list');
     const photos = this.host.photos();
+    const count = this.$('.fp-count');
+    count.textContent = `${photos.length} / ${MAX_PHOTOS}`;
+    count.hidden = !photos.length;
     list.replaceChildren(
       ...photos.map((photo, i) => {
         const item = document.createElement('li');
         const thumb = document.createElement('canvas');
         thumb.className = 'fp-thumb';
         thumb.setAttribute('aria-hidden', 'true');
-        drawThumb(thumb, photo.canvas, 48);
+        drawThumb(thumb, photo.canvas, 72);
+        const preview = document.createElement('button');
+        preview.type = 'button';
+        preview.className = 'fp-thumb-open';
+        preview.setAttribute('aria-label', `Foto ${i + 1} groß ansehen`);
+        preview.append(thumb);
         const where = document.createElement('span');
         where.className = 'fp-where';
         const place = document.createElement('small');
         const location = photoCaptureLocation(photo);
-        place.textContent = photo.afterTour ? (location ? 'Schlussfoto am GPS-Ort' : 'Schlussfoto am Ziel')
-          : photo.along <= 1e-6 ? 'am Start' : this.host.length() - photo.along <= 1e-6 ? 'am Ziel' : `bei ${km(photo.along)} km`;
+        place.textContent = photo.afterTour ? (location ? 'Nach der Tour · Schlussfoto am GPS-Ort' : 'Nach der Tour · Schlussfoto am Ziel')
+          : photo.along <= 1e-6 ? 'Am Start' : this.host.length() - photo.along <= 1e-6 ? 'Am Ziel' : `Unterwegs · ${km(photo.along)} km`;
         where.append(`Foto ${i + 1}`, place);
+        preview.addEventListener('click', () => this.openPreview(photo, `Foto ${i + 1} · ${place.textContent}`));
         const certainty = photo.place?.certainty;
         const how = document.createElement('small');
         how.className = 'fp-certainty';
@@ -244,9 +277,12 @@ export class PhotoPanel {
         here.className = 'fp-here';
         here.textContent = 'Hierher';
         const assign = (position: number, closing = false) => {
-          this.host.setPhotos(this.host.photos().map((p, k) => k === i ? assignFlightPhoto(p, position, this.host.length(), closing) : p));
+          const photos = this.host.photos();
+          this.host.setPhotos(photos.map((p, k) => k === i ? assignFlightPhoto(p, position, this.host.length(), closing) : p));
           this.$('.fp-result').hidden = true;
           this.render();
+          const index = this.host.photos().findIndex((p) => p.canvas === photo.canvas);
+          this.root.querySelectorAll<HTMLButtonElement>('.fp-thumb-open')[index]?.focus();
         };
         here.addEventListener('click', () => {
           const position = this.host.position();
@@ -263,8 +299,13 @@ export class PhotoPanel {
           this.host.setPhotos(this.host.photos().filter((_, k) => k !== i));
           this.$('.fp-result').hidden = true;
           this.render();
+          const buttons = this.root.querySelectorAll<HTMLButtonElement>('.fp-thumb-open');
+          (buttons[Math.min(i, buttons.length - 1)] ?? this.inputs[0]).focus();
         });
-        item.append(thumb, where, here, remove);
+        const actions = document.createElement('div');
+        actions.className = 'fp-photo-actions';
+        actions.append(here);
+        item.append(preview, where, remove);
         if (photo.clues || photo.takenAt !== undefined || location) {
           const metadata = document.createElement('small');
           metadata.className = 'fp-metadata';
@@ -285,13 +326,16 @@ export class PhotoPanel {
           end.textContent = 'Als Schlussfoto';
           end.setAttribute('aria-label', `Foto ${i + 1} als Schlussfoto`);
           end.addEventListener('click', () => assign(this.host.length(), true));
-          item.append(end);
+          actions.append(end);
         }
+        item.append(actions);
         return item;
       }),
     );
     this.$<HTMLElement>('.fp-how').hidden = !photos.length;
+    this.$<HTMLElement>('.fp-transition').hidden = !photos.length;
     this.$<HTMLElement>('.fp-file-help').hidden = !this.android || !photos.some((photo) => photo.clues && !photo.clues.position);
+    this.$<HTMLButtonElement>('.fp-watch').hidden = !photos.length;
     this.$<HTMLButtonElement>('.fp-watch').disabled = !photos.length;
     for (const picker of this.root.querySelectorAll('.fp-pick')) {
       picker.classList.toggle('fp-full', photos.length >= MAX_PHOTOS);
@@ -318,6 +362,7 @@ export class PhotoPanel {
     if (this.closed) return;
     this.closed = true;
     this.lifetime.abort();
+    if (this.preview.open) this.preview.close();
     this.root.remove();
   }
 }

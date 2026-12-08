@@ -1,5 +1,5 @@
 /**
- * The animated start scene shows a summit overlay on a real panorama before the hiker and fox.
+ * The hiker and fox reveal a tour line, followed by a short lift and a real panorama.
  * The illustration's sky follows the sun's position (dawn, day,
  * dusk, night with the moon in its real phase), clothes by season. A few lines of info:
  * greeting, moon phase and, if the location is already allowed, sunrise or sunset.
@@ -18,7 +18,7 @@ const FIGURE_KEY = 'bergfuchs.figur.v1';
 
 /** Roughly the middle of Germany, for the sky colours while the location is unknown. */
 const GERMANY_CENTRE = { lat: 51.16, lon: 10.45 };
-const INTRO_MS = 4_600;
+const INTRO_MS = 5_200;
 
 const STARS: Array<[number, number, number]> = [
   [18, 22, 1.1], [44, 58, 0.8], [70, 14, 1.3], [158, 18, 0.9], [184, 74, 1], [236, 16, 0.8], [262, 66, 1.2],
@@ -34,6 +34,7 @@ export const HERO_SCENE_MARKUP = `
   <div class="hero-scene" id="hero-scene" data-phase="day" data-season="mild" data-figure="m">
     <svg class="hs-svg" viewBox="0 0 400 220" aria-hidden="true" focusable="false">
       <defs>
+        <path id="hs-tour-path" pathLength="1" d="M380 210 C350 212 330 195 300 181 S245 200 215 198 S162 178 184 169 S229 166 232 156 S206 150 178 153 S136 143 149 134 L169 125" />
         <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="hs-sky-a" /><stop offset=".62" class="hs-sky-b" /><stop offset="1" class="hs-sky-c" />
         </linearGradient>
@@ -81,6 +82,10 @@ export const HERO_SCENE_MARKUP = `
       <path class="hs-ground" d="M0 182C80 172 160 176 230 178S340 172 400 176V220H0Z" />
       <path class="hs-ground-b" d="M0 200C90 192 190 198 260 196S360 190 400 194V220H0Z" />
       <g class="hs-tufts"><path d="M60 184l3-7 2 7 3-5 1 5z" /><path d="M196 186l2-6 2 6 3-4 1 4z" /><path d="M372 186l2-6 2 6 3-5 1 5z" /></g>
+      <g class="hs-route">
+        <use href="#hs-tour-path" />
+        <use href="#hs-tour-path" class="hs-route-line" />
+      </g>
       <g class="hs-fox">
         <path class="hs-tail" d="M361 166Q373 160 372 148Q378 156 374 166Q370 172 361 170Z" />
         <path class="hs-tail-tip" d="M372 148Q376 152 376.5 157Q372 154 370.5 151.5Z" />
@@ -329,9 +334,10 @@ export function initHeroScene(): void {
   if (!scene) return;
   scene.dataset.figure = nextFigure(localStore());
   render(scene);
-  // The intro plays once per visit; afterwards only the quiet loops run.
-  scene.classList.add('is-playing');
-  window.setTimeout(() => scene.classList.remove('is-playing'), INTRO_MS);
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    scene.classList.add('is-playing');
+    window.setTimeout(() => scene.classList.remove('is-playing'), INTRO_MS);
+  }
   window.setInterval(() => { if (!document.hidden) render(scene); }, 5 * 60_000);
   void lookUpPlaceIfAllowed((place) => {
     knownPlace = place;
