@@ -13,7 +13,8 @@ import { CURVATURE } from '../flight/localFrame';
 /** Light from the west-south-west, 35° high: side light for views of the Alps from the north. */
 export const LIGHT_AZIMUTH = 250;
 export const LIGHT_ALTITUDE = 35;
-export type LightPreview = 'tour' | 'golden' | 'moon';
+export const FLIGHT_LIGHT_LABELS = { golden: 'Goldene Stunde', moon: 'Mondlicht' } as const;
+export type FlightLightMode = 'tour' | keyof typeof FLIGHT_LIGHT_LABELS;
 
 export function lightDirection(azimuth = LIGHT_AZIMUTH, altitude = LIGHT_ALTITUDE): Vector3 {
   const a = (azimuth * Math.PI) / 180;
@@ -38,9 +39,9 @@ export function landscapeLight() {
 
 export type LandscapeLight = ReturnType<typeof landscapeLight>;
 
-export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereSample | null, preview: LightPreview = 'tour'): void {
-  light.moonDisc.value = Number(preview === 'moon');
-  if (preview === 'moon') {
+export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereSample | null, mode: FlightLightMode = 'tour'): void {
+  light.moonDisc.value = Number(mode === 'moon');
+  if (mode === 'moon') {
     light.lightDir.value.copy(lightDirection(248, 12));
     light.sunStrength.value = 0.28;
     light.skyStrength.value = 0.23;
@@ -51,7 +52,7 @@ export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereS
     light.photoTint.value.set(0.39, 0.49, 0.68);
     return;
   }
-  if (preview === 'golden') {
+  if (mode === 'golden') {
     light.lightDir.value.copy(lightDirection(237, 7));
     light.sunStrength.value = 1.65;
     light.skyStrength.value = 0.3;

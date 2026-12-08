@@ -21,6 +21,7 @@ import { positionInPrivateZone, type LineRange } from '../flight/privateZone';
 import { overviewState } from '../flight/tourFrame';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
 import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
+import type { FlightLightMode } from './landscape';
 import { drawPhotoFade } from './photoFade';
 import { landmarksOutsidePrivateZones, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
 import { drawWeatherIcon } from './flightWeatherIcon';
@@ -49,6 +50,7 @@ export interface ClipFilm {
 
 export interface ClipOverlays {
   atmosphere?: TourAtmosphere;
+  lightMode?: FlightLightMode;
   time?: boolean;
   weather?: boolean;
   landmarks?: readonly FlightLandmark[];
@@ -269,7 +271,7 @@ export class FlightClip {
     const atmosphere = this.overlays.atmosphere?.sample(shown?.photo.along ?? along
       ?? (frame.afterTour || frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
     const light = atmosphere && !this.overlays.weather ? { ...atmosphere, weather: null } : atmosphere;
-    this.world.render(this.renderer, this.camera, state, along, this.ratio, light);
+    this.world.render(this.renderer, this.camera, state, along, this.ratio, light, this.overlays.lightMode);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);
