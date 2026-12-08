@@ -8,6 +8,7 @@ import './photoPanel.css';
 import { isAndroid } from '../app/platform';
 import type { PhotoClues, PhotoPlace } from '../flight/photoPlace';
 import { MAX_PHOTOS } from '../flight/photoTimeline';
+import { choosePhotos, type PhotoCandidate } from './photoChoice';
 import { assignFlightPhoto, drawThumb, photoCaptureLocation, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
 
 export interface PhotoPanelHost {
@@ -157,45 +158,37 @@ export class PhotoPanel {
     this.inputs.forEach((input) => { input.disabled = true; });
     this.showError('');
     result.hidden = true;
-    const read: ReadPhoto[] = [];
-    const addPhoto = async (name: string, original: () => File) => {
-      try {
-        read.push(await readPhoto(original()));
-      } catch (error) {
-        errors.push(error instanceof PhotoError ? error.message : `„${name}“ ließ sich nicht lesen.`);
-      }
-    };
+    const candidates: PhotoCandidate[] = [];
     for (const [i, file] of files.entries()) {
-      if (read.length === room) {
-        errors.push(`Höchstens ${MAX_PHOTOS} Fotos. ${files.length - i} weitere Dateien wurden ausgelassen.`);
-        break;
-      }
       busy.textContent = `Datei ${i + 1} von ${files.length} wird geprüft …`;
       busy.hidden = false;
-      if (!/\.zip$/i.test(file.name)) {
-        await addPhoto(file.name, () => file);
-      } else {
+      if (!/\.zip$/i.test(file.name)) candidates.push({ name: file.name, read: () => file });
+      else {
         try {
           const { openPhotoArchive } = await import('./photoArchive');
           const archive = await openPhotoArchive(file);
-          if (this.closed) return;
           if (archive.oversized) errors.push('JPG-Dateien im ZIP dürfen höchstens 24 MB pro Foto groß sein.');
-          const remaining = room - read.length;
-          let selected = archive.entries;
-          if (selected.length > remaining) {
-            busy.hidden = true;
-            const { chooseArchivePhotos } = await import('./photoArchiveChoice');
-            selected = await chooseArchivePhotos(archive, remaining, this.lifetime.signal);
-            if (this.closed) return;
-            busy.hidden = !selected.length;
-          }
-          for (const entry of selected) {
-            await addPhoto(entry.name, () => archive.read(entry));
-            if (this.closed) return;
-          }
+          candidates.push(...archive.entries.map((entry) => ({ name: entry.name, read: () => archive.read(entry) })));
         } catch (error) {
           errors.push(error instanceof PhotoError ? error.message : `„${file.name}“ ließ sich nicht als ZIP-Datei öffnen.`);
         }
+      }
+      if (this.closed) return;
+    }
+    let chosen = candidates;
+    if (candidates.length > room) {
+      busy.hidden = true;
+      chosen = await choosePhotos(candidates, room, this.host.length(), (clues) => this.host.place(clues), this.lifetime.signal);
+      if (this.closed) return;
+    }
+    const read: ReadPhoto[] = [];
+    for (const [i, entry] of chosen.entries()) {
+      busy.textContent = `Foto ${i + 1} von ${chosen.length} wird gelesen …`;
+      busy.hidden = false;
+      try {
+        read.push(await readPhoto(entry.read()));
+      } catch (error) {
+        errors.push(error instanceof PhotoError ? error.message : `„${entry.name}“ ließ sich nicht lesen.`);
       }
       if (this.closed) return;
     }

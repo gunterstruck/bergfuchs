@@ -152,9 +152,12 @@
 }
 .fp-archive-card:has(input:checked), .fp-archive-card:focus-within { border-color: #83f1df; }
 .fp-archive-card:has(input:disabled) { opacity: .6; cursor: default; }
-.fp-archive-card input { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; accent-color: #0d9488; }
+.fp-archive-preview { display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; cursor: zoom-in; }
 .fp-archive-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; background: #162e29; }
-.fp-archive-card span { display: block; padding: 4px 2px 0; overflow-wrap: anywhere; font-size: .72rem; color: #e6f2ef; }
+.fp-archive-card label { display: flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; }
+.fp-archive-card input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: #0d9488; }
+.fp-archive-card span { overflow-wrap: anywhere; font-size: .72rem; color: #e6f2ef; }
+.fp-candidate-picture { min-height: 0; }
 .fp-archive footer { border-top: 1px solid #2a4a44; padding-top: 8px; }
 .fp-archive .fp-actions { margin-top: 8px; }
 .fp-transition { margin: 12px 0 0; padding: 8px 10px 10px; border: 1px solid #2a4a44; border-radius: 12px; }

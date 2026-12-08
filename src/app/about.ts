@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.53';
+export const APP_VERSION = 'Prototyp 0.54';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -79,6 +79,9 @@ export const ABOUT_MARKUP = `
         ${faq('Mit dem Fahrrad unterwegs',
           'Im Tourblatt „Fahrradmodus“ wählen. Dann bleibt die Karte, auch wenn das Handy am Lenker kippt, die Kamera ist aus und der Bildschirm bleibt an. Unten stehen groß der Rest der Tour, die Höhenmeter und deine Geschwindigkeit, dazu ein großer Pfeil zum Weiterweg und vor Kurven „In 40 m links“. 🔊 schaltet Thorstens Ansagen aus und ein. Das Handy gehört in eine Halterung.',
           'Sobald du fährst, dreht sich die Karte mit der Fahrtrichtung aus dem GPS; im Stand und beim Schieben nimmt BergFuchs den Kompass. Am Lenker stören Rahmen und Motor den Kompass oft, darum ist die Fahrtrichtung verlässlicher. „Beenden“ führt zurück.')}
+        ${faq('Eine Fahrt aufzeichnen',
+          'Starte auf der Startseite „Freie Fahrt starten“ oder lade eine Tour und wähle „Mit Führung fahren“. Tippe in der Kartenansicht auf „Fahrt aufzeichnen“. Die türkis gestrichelte Linie zeigt die aufgezeichnete Strecke. BergFuchs speichert die Fahrt laufend auf deinem Gerät.',
+          'Beim Sperren des Displays oder beim App-Wechsel pausiert die Aufnahme. Kehre auf die Karte zurück und tippe auf „Fortsetzen“. Nach der Fahrt öffnet „Fahrt speichern“ die Wahl zwischen Tourflug und GPX-Datei mit den Aufnahmezeiten und getrennten Abschnitten an den Pausen.')}
         ${faq('Touren und Ziele aufs andere Handy bringen',
           'Im Tourblatt „Weitergeben · QR-Code“ antippen, für eigene Ziele in der Suche unten „Weitergeben“. Dann erscheint ein QR-Code, den das andere Handy scannt. Plane am Rechner und übertrage so aufs Handy: Tour auf der Startseite laden, „Aufs Handy · QR-Code“. Statt des Codes geht auch ein Link per Nachricht oder eine Datei.',
           'Für den Code wird die Tour vereinfacht, auf wenige Meter genau. Sehr lange Touren passen nicht in einen Code; sie gehen als Link oder als GPX-Datei mit allen Punkten. Doppelte Ziele werden beim Empfang übersprungen.',
@@ -107,7 +110,7 @@ export const ABOUT_MARKUP = `
           'Über 📷 oben im Tourflug kannst du bis zu fünf JPG- oder JPEG-Fotos importieren. BergFuchs zeigt für jedes Foto die Aufnahmezeit und den GPS-Ort aus der Datei an. Die Zeit lässt sich mit einer GPX-Tour mit Zeitdaten abgleichen, der Ort mit jeder Tour. Neben jedem Foto steht, wie sicher die Zuordnung ist. Was zu prüfen ist, ist gelb markiert.',
           'Zieh den Schieber an die gewünschte Stelle und tippe beim Foto auf „Hierher“. Am Ziel bleibt der Aufnahmeort eines GPS-Fotos erhalten. „Als Schlussfoto“ setzt ein GPS-Foto direkt hinter die Tour, und die Kamera fliegt von dort zum Aufnahmeort. Bei aufgezeichneten Touren zeigt das Blatt die Uhrzeit an der gewählten Stelle.',
           'Im Flug bremst die Kamera an jedem Foto, das Foto erscheint knapp drei Sekunden, dann geht es weiter. Zum Vergleichen gibt es zwei Übergänge: „Ins Bild fliegen“ (das Foto steht als Karte in der Landschaft, die Kamera fliegt hinein) und „Überblenden“ (die Landschaft wird weich, das Foto blendet ein). Sag gern, welcher dir besser gefällt.',
-          'Android kann den GPS-Ort bei der Auswahl eines Fotos ausblenden. Packe die Original-JPGs in eine ZIP-Datei und öffne sie unter „Aus Dateien“. Sind mehr Fotos im ZIP als im Tourflug noch Platz haben, wählst du die gewünschten Bilder aus der Vorschau. BergFuchs liest die Fotos mit ihren Metadaten auf deinem Gerät. Mit „Erinnerung speichern“ bleiben die Bildkopien und ihre Stellen auf der Tour im Browser auf diesem Gerät. Beim Schließen gehen ungespeicherte Fotos verloren.')}
+          'Android kann den GPS-Ort bei der Auswahl eines Fotos ausblenden. Packe die Original-JPGs in eine ZIP-Datei und öffne sie über „Dateien / ZIP“. Bei mehr Fotos als freien Plätzen öffnet sich die Auswahl. „Vorschlag wählen“ verteilt Bilder über die Strecke und berücksichtigt ein späteres Schlussfoto. Du kannst die Auswahl ändern. Mit „Erinnerung speichern“ bleiben die Bildkopien und ihre Stellen auf der Tour auf diesem Gerät.')}
         ${faq('Den Tourflug als Video speichern',
           '🎬 in der Leiste des Tourflugs macht daraus ein Video im Hochformat (720 × 1280). Für den Erinnerungsfilm kannst du 30 oder 60 Sekunden wählen. „Ganzer Tourflug“ zeigt die gesamte Strecke. Bei beiden Formaten steht die Schlusskarte mit Fuchs, Tourname und Kennzahlen oberhalb der Bildmitte. Bei gewähltem „Detailliert“ verwendet das Video die vorbereiteten 3D-Kacheln.',
           'Wählbar sind außerdem Musik, der Tourname im Bild und „Start und Ziel verbergen“: Dann beginnt und endet die Linie erst 400 m davon entfernt, ohne Markierung, denn Start und Ziel sind oft die eigene Haustür. Bei eigenen Touren ist das vorgewählt. Bei sehr kurzen Touren geht es nicht, weil kaum etwas übrig bliebe; dann sagt BergFuchs, dass Start und Ziel zu sehen sind.',

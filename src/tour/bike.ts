@@ -19,6 +19,17 @@ export const BIKE_PANEL_MARKUP = `
         <button type="button" class="bike-voice" id="bike-voice" aria-pressed="true" aria-label="Ansagen aus">🔊</button>
         <button type="button" class="bike-exit" id="bike-exit">Beenden</button>
       </div>
+      <div class="ride-recorder" id="ride-recorder">
+        <div class="ride-reading">
+          <strong id="ride-record-status" role="status"></strong>
+          <span id="ride-record-distance"></span>
+        </div>
+        <div class="ride-actions">
+          <button type="button" class="ride-primary" id="ride-record-toggle">Fahrt aufzeichnen</button>
+          <button type="button" id="ride-record-save" hidden>Fahrt speichern</button>
+          <button type="button" id="ride-record-discard" hidden>Verwerfen</button>
+        </div>
+      </div>
     </section>`;
 
 export const BIKE_START_MARKUP = `

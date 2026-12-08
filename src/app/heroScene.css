@@ -12,6 +12,24 @@
 }
 .hero-actions button { width: 100%; margin: 0; padding: 8px 10px; font-size: .94rem; }
 .hero-actions small { display: block; margin-top: 2px; font-size: .7rem; font-weight: 650; }
+.hero .example-film-button { min-height: 44px; margin-top: 8px; padding: 6px 12px; font-size: .88rem; }
+.example-film-player { max-width: min(460px, calc(100vw - 24px)); }
+.example-film-player video {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #000;
+}
+.example-film-player .ride-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: .8rem;
+}
 .demo-spots .demo-wide { grid-column: 1 / -1; }
 #sky-open[aria-pressed="true"] { background: #0e655c; color: #fff3ae; }
 .hero-scene {

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import type { LocationReading } from '../sensors/location';
+import { parseGpx, writeGpx } from './gpx';
+import { RideRecorder } from './rideRecorder';
+import { TourStore } from './tourStore';
+
+function storage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() { return values.size; },
+    key: (i) => [...values.keys()][i] ?? null,
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => { values.set(key, value); },
+    removeItem: (key) => { values.delete(key); },
+    clear: () => { values.clear(); },
+  };
+}
+
+const start = Date.UTC(2026, 6, 17, 8);
+const fix = (offset: number, dist: number, accuracy = 8): LocationReading => ({
+  lat: 47.48, lon: 11.12 + dist * .000015, altitude: 700, altitudeAccuracy: 10, timestamp: start + offset, accuracy,
+});
+
+describe('ride recording', () => {
+  it('keeps only usable fixes and saves separate segments through a pause and reload', () => {
+    const drive = storage();
+    let ride = new RideRecorder(drive);
+    const guide = 'tour:guide';
+    expect(ride.push(fix(0, 0))).toBe(false);
+    ride.resume(guide, start);
+    expect(ride.push(fix(0, 0))).toBe(true);
+    expect(ride.push(fix(900, 0))).toBe(false);
+    expect(ride.push(fix(3_000, 4))).toBe(false);
+    expect(ride.push(fix(5_000, 99, 150))).toBe(false);
+    expect(ride.push(fix(7_000, 25))).toBe(true);
+    ride.pause();
+    expect(ride.push(fix(10_000, 30))).toBe(false);
+    ride = new RideRecorder(drive);
+    expect(ride.draft?.guide).toBe(guide);
+    expect(ride.recording).toBe(false);
+    ride.resume(null);
+    ride.push(fix(80_000, 200));
+    ride.push(fix(90_000, 220));
+    const points = ride.draft!.points;
+    expect(points.map((point) => point.segment)).toEqual([0, 0, 1, 1]);
+    expect(ride.distance).toBeLessThan(60);
+    expect(ride.canSave).toBe(true);
+    const gpx = writeGpx('Probefahrt', points, { timestamps: true, breaks: new Set([2]) });
+    expect(gpx.match(/<trkseg>/g)).toHaveLength(2);
+    expect(parseGpx(gpx).points.map((point) => point.time)).toEqual(points.map((point) => point.time));
+  });
+
+  it('can retry storing a ride under the same id without replacing the planned tour', () => {
+    const drive = storage();
+    const tours = new TourStore(drive);
+    const points = [fix(0, 0), fix(10_000, 30)].map(({ lat, lon, timestamp, altitude }) => ({ lat, lon, time: timestamp, ele: altitude ?? null }));
+    const guide = tours.add({ name: 'Plan', points }).tour;
+    const id = 'tour:fahrt-1';
+    tours.add({ name: 'Fahrt', points }, '', new Date(start), id);
+    tours.add({ name: 'Fahrt', points }, '', new Date(start), id);
+    expect(new TourStore(drive).list().map((tour) => tour.id)).toEqual([id, guide.id]);
+    expect(tours.get(id)?.times?.start).toBe(start);
+  });
+});

@@ -134,11 +134,14 @@ function escapeXml(text: string): string {
 }
 
 /** A GPX 1.1 file with one track, for passing a tour on as a file (Komoot, Garmin and BergFuchs read it). */
-export function writeGpx(name: string, points: readonly TrackPoint[]): string {
+export function writeGpx(name: string, points: readonly TrackPoint[], options?: { timestamps: boolean; breaks: ReadonlySet<number> }): string {
   const safe = escapeXml(name);
-  const lines = points.map((point) => {
+  const lines = points.map((point, index) => {
     const position = `lat="${point.lat.toFixed(6)}" lon="${point.lon.toFixed(6)}"`;
-    return point.ele === null ? `<trkpt ${position}/>` : `<trkpt ${position}><ele>${point.ele.toFixed(1)}</ele></trkpt>`;
+    const height = point.ele === null ? '' : `<ele>${point.ele.toFixed(1)}</ele>`;
+    const time = options?.timestamps && point.time !== undefined ? `<time>${new Date(point.time).toISOString()}</time>` : '';
+    const start = index && options?.breaks.has(index) ? '</trkseg><trkseg>\n' : '';
+    return start + (height || time ? `<trkpt ${position}>${height}${time}</trkpt>` : `<trkpt ${position}/>`);
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="BergFuchs" xmlns="http://www.topografix.com/GPX/1/1">

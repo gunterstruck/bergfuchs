@@ -94,19 +94,23 @@ async function decode(file: Blob): Promise<ImageBitmap> {
   }
 }
 
-/** Reads a photo, draws the copy and reads its time and place. Throws a PhotoError with a sentence for the user. */
-export async function readPhoto(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<ReadPhoto> {
+/** Inspect the JPEG header without decoding the image. */
+export async function readPhotoClues(file: File): Promise<PhotoClues> {
   const header = new Uint8Array(await file.slice(0, EXIF_BYTES).arrayBuffer());
   if (header[0] !== 0xff || header[1] !== 0xd8 || header[2] !== 0xff) {
     throw new PhotoError(`„${file.name}“ ist kein JPEG. Bitte eine JPG- oder JPEG-Datei auswählen.`);
   }
   const fields = readExif(header);
-  const clues = {
+  return {
     time: fields ? photoTime(fields) : null,
     position: fields && fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null,
   };
-  const canvas = await drawCopy(file, maxEdge);
-  return { canvas, clues };
+}
+
+/** Reads a photo and draws the copy. Throws a PhotoError with a sentence for the user. */
+export async function readPhoto(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<ReadPhoto> {
+  const clues = await readPhotoClues(file);
+  return { canvas: await drawCopy(file, maxEdge), clues };
 }
 
 async function drawCopy(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<HTMLCanvasElement> {

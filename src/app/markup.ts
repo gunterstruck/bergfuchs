@@ -20,7 +20,12 @@ export const APP_MARKUP = `
         <button class="secondary" id="start" type="button">Berge erkennen</button>
         <button class="primary" id="flight-demo" type="button">▶ 3D-Tour ausprobieren<small>Partnachklamm · ohne Standort</small></button>
       </div>
+      <button class="secondary example-film-button" id="example-film-open" type="button">▶ 30-Sekunden-Beispielfilm mit Fotos</button>
       ${LANDING_TOUR_MARKUP}
+      <div class="ride-landing">
+        <button type="button" class="secondary" id="ride-free">Freie Fahrt starten</button>
+        <button type="button" class="secondary" id="ride-recover" hidden>Aufnahme fortsetzen</button>
+      </div>
       <p class="lead">Erkenne Gipfel mit der Kamera oder mach aus deiner Tour einen Film mit eigenen Fotos.</p>
       <details class="demo-picker">
         <summary class="demo-more">Weitere Beispiele ohne Standort</summary>
@@ -33,12 +38,25 @@ export const APP_MARKUP = `
       <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
-      <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamerabild, Standort und Sensordaten werden weder hochgeladen noch gespeichert. Höhendaten kommen nur vom eigenen Server.</p></div>
+      <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamera, Standort und Sensordaten verarbeitet BergFuchs lokal. Deine Strecke speichert es, wenn du die Fahrtaufzeichnung startest.</p></div>
       <p class="dedication">Für meinen lieben Freund<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>
     </section>
     <footer><span class="landing-legal"><button type="button" class="link-button" data-about="about-imprint-section">Impressum</button> · <a href="/datenschutz.html" target="_blank">Datenschutz</a> · <a href="/lizenz.html" target="_blank">Lizenz</a></span><br />Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
     ${ABOUT_MARKUP}
   </main>
+  <dialog class="about example-film-player" id="example-film" aria-labelledby="example-film-title">
+    <header class="about-head">
+      <h2 id="example-film-title">Partnachklamm in 30 Sekunden</h2>
+      <button type="button" class="about-close" id="example-film-close">Schließen</button>
+    </header>
+    <div class="about-body">
+      <video controls playsinline preload="none" aria-label="Tourfilm Partnachklamm mit drei Fotos"></video>
+      <div class="ride-actions">
+        <button type="button" class="ride-primary" id="example-film-own">Mit eigener Tour ausprobieren</button>
+        <a href="/lizenz.html#beispielfilm">Foto- und Musikquellen</a>
+      </div>
+    </div>
+  </dialog>
   ${DESK_MARKUP.trim()}
   <main class="camera-screen" id="camera-screen" hidden>
     <video id="camera" autoplay muted playsinline></video>
