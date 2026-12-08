@@ -1,6 +1,8 @@
 import type { FlightTour, PhotoTransition } from '../flight/flightTour';
 import type { AtmosphereChoice } from '../flight/atmosphere';
 import type { MemoryFilmDuration } from '../flight/director';
+import type { PhotoPlace } from '../flight/photoPlace';
+import type { GeoPoint } from '../flight/localFrame';
 
 export interface VideoChoices {
   kind: 'Erinnerungsfilm' | 'Tourflug';
@@ -14,11 +16,21 @@ export interface VideoChoices {
   landmarks?: boolean;
 }
 
+export interface SavedTourPhoto {
+  image: Blob;
+  along: number;
+  takenAt?: number;
+  captureLocation?: GeoPoint;
+  afterTour?: PhotoPlace['afterTour'];
+  privateCapture?: boolean;
+  assignedByHand?: boolean;
+}
+
 export interface Memory {
   id: string;
   updated: number;
   tour: FlightTour;
-  photos: { image: Blob; along: number }[];
+  photos: SavedTourPhoto[];
   transition: PhotoTransition;
   landscape: boolean;
   detailedLandscape?: boolean;

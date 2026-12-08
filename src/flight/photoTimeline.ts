@@ -6,6 +6,7 @@
 
 /** Seconds of braking (and of moving off again), and of holding at a photo. */
 export const PHOTO_MOMENT = { brake: 1.6, hold: 2.8 };
+export const MAX_PHOTOS = 5;
 
 export interface PhotoMoment {
   /** Index of the photo in the list given to `photoTimeline`. */
@@ -43,65 +44,90 @@ const smooth = (u: number) => {
 /**
  * `flightSeconds`: duration of the plain flight. `clocks`: flight clock of each photo
  * (`flightTime(plan, along)`). Photos too close to each other are moved apart so each gets its stop;
- * photos at the very start or end are moved in so the braking fits.
+ * photos at the start or end fade while the camera stands at the endpoint.
  */
 export function photoTimeline(flightSeconds: number, clocks: readonly number[], brake = PHOTO_MOMENT.brake, hold = PHOTO_MOMENT.hold): PhotoTimeline {
-  // Braking from full speed to standstill in `brake` seconds covers half of that in flight time.
-  const half = brake / 2;
   const extra = brake + hold;
-  const low = Math.min(half, flightSeconds / 2);
-  const high = Math.max(low, flightSeconds - half);
-  const sorted = clocks
-    .map((clock, index) => ({ index, clock: Math.max(low, Math.min(high, Number.isFinite(clock) ? clock : 0)) }))
+  const ordered = clocks
+    .map((clock, index) => {
+      const time = Math.max(0, Math.min(flightSeconds, Number.isFinite(clock) ? clock : 0));
+      return { index, clock: time < 1e-6 ? 0 : flightSeconds - time < 1e-6 ? flightSeconds : time };
+    })
     .sort((a, b) => a.clock - b.clock || a.index - b.index);
+  const first = ordered.filter(({ clock }) => clock === 0);
+  const last = ordered.filter(({ clock }) => clock > 0 && clock === flightSeconds);
+  const moving = ordered.filter(({ clock }) => clock > 0 && clock < flightSeconds);
+  // Leave room between all braking intervals, even when several photos share a very short ride.
+  const easeTime = moving.length ? Math.min(brake, flightSeconds / moving.length) : brake;
+  const half = easeTime / 2;
+  const high = flightSeconds - half;
+  for (const stop of moving) stop.clock = Math.max(half, Math.min(high, stop.clock));
   // Apart by at least one braking distance, first forwards, then back from the end.
-  for (let k = 1; k < sorted.length; k += 1) sorted[k].clock = Math.max(sorted[k].clock, sorted[k - 1].clock + brake);
-  for (let k = sorted.length - 1; k >= 0; k -= 1) {
-    const next = k + 1 < sorted.length ? sorted[k + 1].clock - brake : high;
-    sorted[k].clock = Math.max(low, Math.min(sorted[k].clock, next));
+  for (let k = 1; k < moving.length; k += 1) moving[k].clock = Math.max(moving[k].clock, moving[k - 1].clock + easeTime);
+  for (let k = moving.length - 1; k >= 0; k -= 1) {
+    const next = k + 1 < moving.length ? moving[k + 1].clock - easeTime : high;
+    moving[k].clock = Math.max(half, Math.min(moving[k].clock, next));
   }
-  const stops: Stop[] = sorted.map((stop, k) => ({ ...stop, start: stop.clock - half + k * extra }));
-  const length = 2 * brake + hold;
-  const duration = flightSeconds + stops.length * extra;
+  const stops: Stop[] = moving.map((stop, k) => ({ ...stop, start: stop.clock - half + k * extra }));
+  const length = easeTime + extra;
+  const firstSpan = first.length * extra;
+  const lastStart = firstSpan + flightSeconds + stops.length * extra;
+  const duration = lastStart + last.length * extra;
 
-  const stopAt = (time: number): { stop: Stop; s: number; before: number } | null => {
-    let before = 0;
+  const stopAt = (time: number): { stop: Stop; s: number } | null => {
     for (const stop of stops) {
       if (time < stop.start) break;
       const s = time - stop.start;
-      if (s < length) return { stop, s, before };
-      before += 1;
+      if (s < length) return { stop, s };
     }
     return null;
   };
   const passed = (time: number): number => stops.filter((stop) => time >= stop.start + length).length;
 
+  const fade = brake / 2;
+  const endpointMoment = (photos: typeof first, time: number): PhotoMoment | null => {
+    const slot = Math.floor(time / extra);
+    const photo = photos[slot];
+    if (!photo) return null;
+    const local = time - slot * extra;
+    const weight = smooth(Math.min(local, extra - local) / fade);
+    return weight > 0 ? { index: photo.index, weight, progress: local / extra } : null;
+  };
+
   return {
     duration,
     clockAt(time) {
-      const t = Math.max(0, Math.min(duration, time));
+      if (time <= firstSpan) return 0;
+      if (time >= lastStart) return flightSeconds;
+      const t = time - firstSpan;
       const inside = stopAt(t);
       if (!inside) return Math.min(flightSeconds, t - passed(t) * extra);
       const { stop, s } = inside;
-      if (s < brake) return stop.clock - half + s - (s * s) / (2 * brake);
-      if (s < brake + hold) return stop.clock;
-      const u = s - brake - hold;
-      return stop.clock + (u * u) / (2 * brake);
+      if (s < easeTime) return stop.clock - half + s - (s * s) / (2 * easeTime);
+      if (s < extra) return stop.clock;
+      const u = s - extra;
+      return stop.clock + (u * u) / (2 * easeTime);
     },
     momentAt(time) {
-      const inside = stopAt(Math.max(0, Math.min(duration, time)));
+      const t = Math.max(0, Math.min(duration, time));
+      if (t === duration) return null;
+      if (t < firstSpan) return endpointMoment(first, t);
+      if (t >= lastStart) return endpointMoment(last, t - lastStart);
+      const inside = stopAt(t - firstSpan);
       if (!inside) return null;
       const { stop, s } = inside;
       let weight: number;
-      if (s < brake) weight = smooth((s - brake * 0.3) / (brake * 0.7));
-      else if (s < brake + hold) weight = 1;
-      else weight = 1 - smooth((s - brake - hold) / (brake * 0.7));
+      if (s < easeTime) weight = smooth((s - easeTime * 0.3) / (easeTime * 0.7));
+      else if (s < extra) weight = 1;
+      else weight = 1 - smooth((s - extra) / (easeTime * 0.7));
       if (weight <= 0) return null;
       return { index: stop.index, weight, progress: s / length };
     },
     timeAt(clock) {
       const c = Math.max(0, Math.min(flightSeconds, clock));
-      let shift = 0;
+      if (c === 0 && first.length) return fade + hold / 2;
+      if (c === flightSeconds && last.length) return lastStart + fade + hold / 2;
+      let shift = firstSpan;
       for (const stop of stops) {
         if (c >= stop.clock + half) {
           shift += extra;
@@ -111,9 +137,9 @@ export function photoTimeline(flightSeconds: number, clocks: readonly number[], 
         // Inside the braking or the moving off of this stop.
         if (c <= stop.clock) {
           const d = c - (stop.clock - half);
-          return stop.start + brake - Math.sqrt(Math.max(0, brake * brake - 2 * brake * d));
+          return firstSpan + stop.start + easeTime - Math.sqrt(Math.max(0, easeTime * easeTime - 2 * easeTime * d));
         }
-        return stop.start + brake + hold + Math.sqrt(2 * brake * (c - stop.clock));
+        return firstSpan + stop.start + extra + Math.sqrt(2 * easeTime * (c - stop.clock));
       }
       return c + shift;
     },

@@ -1,5 +1,5 @@
 /**
- * The photo panel of the tour flight: choose up to three photos; each finds its place on the tour
+ * The photo panel of the tour flight: choose photos; each finds its place on the tour
  * from its time and place where it can (photoPlace), says how sure that is, and can be set by hand
  * (slider, then "Hierher"). Remove them, pick the transition to compare. The panel leaves the slider
  * and the landscape free, so a place can be found while it is open.
@@ -7,7 +7,8 @@
 import './photoPanel.css';
 import { isAndroid } from '../app/platform';
 import type { PhotoClues, PhotoPlace } from '../flight/photoPlace';
-import { drawThumb, MAX_PHOTOS, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
+import { MAX_PHOTOS } from '../flight/photoTimeline';
+import { assignFlightPhoto, drawThumb, photoCaptureLocation, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
 
 export interface PhotoPanelHost {
   photos(): readonly FlightPhoto[];
@@ -68,7 +69,7 @@ const MARKUP = `
   <p class="fp-small fp-busy" role="status" hidden></p>
   <p class="fp-result" role="status" hidden></p>
   <ol class="fp-list"></ol>
-  <p class="fp-small fp-how" hidden>Korrigieren: Schieber unten an die Stelle ziehen, an der das Foto entstand, dann beim Foto „Hierher“. <span class="fp-now"></span></p>
+  <p class="fp-small fp-how" hidden>„Hierher“ setzt den Zeitpunkt im Flug am Schieber. Ein Schlussfoto mit GPS wird nach dem Ziel am Aufnahmeort gezeigt. <span class="fp-now"></span></p>
   <fieldset class="fp-transition">
     <legend>Übergang zum Foto (zum Vergleichen)</legend>
     <label><input type="radio" name="fp-transition" value="fly" /> Ins Bild fliegen</label>
@@ -199,11 +200,14 @@ export class PhotoPanel {
     const added: FlightPhoto[] = read.map(({ canvas, clues }, j) => ({
       canvas,
       along: places[j].along ?? (length * (spread += 1)) / (loose + 1),
+      takenAt: clues.time?.time,
+      captureLocation: clues.position ?? undefined,
+      afterTour: places[j].afterTour,
       clues,
       place: { certainty: places[j].certainty, reason: places[j].reason },
     }));
     // In the order of the tour, so "Foto 1" comes first in the flight.
-    this.host.setPhotos([...this.host.photos(), ...added].sort((a, b) => a.along - b.along));
+    this.host.setPhotos([...this.host.photos(), ...added]);
     result.textContent = placingSummary(places);
     result.hidden = false;
     this.render();
@@ -223,7 +227,9 @@ export class PhotoPanel {
         const where = document.createElement('span');
         where.className = 'fp-where';
         const place = document.createElement('small');
-        place.textContent = `bei ${km(photo.along)} km`;
+        const location = photoCaptureLocation(photo);
+        place.textContent = photo.afterTour ? (location ? 'Schlussfoto am GPS-Ort' : 'Schlussfoto am Ziel')
+          : photo.along <= 1e-6 ? 'am Start' : this.host.length() - photo.along <= 1e-6 ? 'am Ziel' : `bei ${km(photo.along)} km`;
         where.append(`Foto ${i + 1}`, place);
         const certainty = photo.place?.certainty;
         const how = document.createElement('small');
@@ -237,12 +243,15 @@ export class PhotoPanel {
         here.type = 'button';
         here.className = 'fp-here';
         here.textContent = 'Hierher';
+        const assign = (position: number, closing = false) => {
+          this.host.setPhotos(this.host.photos().map((p, k) => k === i ? assignFlightPhoto(p, position, this.host.length(), closing) : p));
+          this.$('.fp-result').hidden = true;
+          this.render();
+        };
         here.addEventListener('click', () => {
           const position = this.host.position();
           if (position === null) return;
-          this.host.setPhotos(this.host.photos().map((p, k) => (k === i ? { ...p, along: position, place: { certainty: 'hand', reason: '' } } : p)));
-          this.$('.fp-result').hidden = true;
-          this.render();
+          assign(position);
         });
         const remove = document.createElement('button');
         remove.type = 'button';
@@ -256,20 +265,28 @@ export class PhotoPanel {
           this.render();
         });
         item.append(thumb, where, here, remove);
-        if (photo.clues) {
-          const { time, position } = photo.clues;
+        if (photo.clues || photo.takenAt !== undefined || location) {
           const metadata = document.createElement('small');
           metadata.className = 'fp-metadata';
           const date = document.createElement('span');
-          date.textContent = time
-            ? `Aufnahmezeit: ${dayAndClock(time.time)} Uhr${time.source === 'zone' ? ' (Zeitzone geschätzt)' : ''}`
+          date.textContent = photo.takenAt !== undefined
+            ? `Aufnahmezeit: ${dayAndClock(photo.takenAt)} Uhr${photo.clues?.time?.source === 'zone' ? ' (Zeitzone geschätzt)' : ''}`
             : 'Aufnahmezeit fehlt';
           const gps = document.createElement('span');
-          gps.textContent = position ? `GPS-Ort: ${coordinate.format(position.lat)}° / ${coordinate.format(position.lon)}°` : 'GPS-Ort fehlt';
+          gps.textContent = location ? `GPS-Ort: ${coordinate.format(location.lat)}° / ${coordinate.format(location.lon)}°` : 'GPS-Ort fehlt';
           metadata.append(date, gps);
           item.append(metadata);
         }
         if (certainty) item.append(how);
+        if (!photo.afterTour && location) {
+          const end = document.createElement('button');
+          end.type = 'button';
+          end.className = 'fp-after';
+          end.textContent = 'Als Schlussfoto';
+          end.setAttribute('aria-label', `Foto ${i + 1} als Schlussfoto`);
+          end.addEventListener('click', () => assign(this.host.length(), true));
+          item.append(end);
+        }
         return item;
       }),
     );

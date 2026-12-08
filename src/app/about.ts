@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.49';
+export const APP_VERSION = 'Prototyp 0.50';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -104,8 +104,8 @@ export const ABOUT_MARKUP = `
           'Bei aufgezeichneten GPX-Touren folgt das Licht der Aufnahmezeit an der jeweiligen Stelle. Über die Sonnenanzeige am Schieber kannst du das Licht umschalten oder für eine Route ohne Aufnahmezeit Datum und Uhrzeit für die Sonnenvorschau wählen.',
           'Bei aufgezeichneten Touren lädt BergFuchs Archivwetter automatisch, soweit Daten vorliegen. Unter „Wetter & Tourzeit“ kannst du das abstellen oder sonniges Licht für Flug und Film wählen. Gespeicherte Erinnerungen behalten die geladenen Wetterwerte auf dem Gerät.')}
         ${faq('Fotos im Tourflug',
-          'Über 📷 oben im Tourflug kannst du bis zu drei JPG- oder JPEG-Fotos importieren. BergFuchs zeigt für jedes Foto die Aufnahmezeit und den GPS-Ort aus der Datei an. Die Zeit lässt sich mit einer GPX-Tour mit Zeitdaten abgleichen, der Ort mit jeder Tour. Neben jedem Foto steht, wie sicher die Zuordnung ist. Was zu prüfen ist, ist gelb markiert.',
-          'Von Hand setzt du ein Foto so: Schieber unten an den Ort ziehen, an dem es entstand, dann beim Foto „Hierher“. Bei aufgezeichneten Touren zeigt das Blatt dazu die Uhrzeit an dieser Stelle. Fotos ohne passende Zeit und ohne Ort verteilt BergFuchs gleichmäßig über die Tour. Touren, die du vor Version 0.30 geladen hast, haben keine Zeiten; lade die GPX-Datei dafür noch einmal. Planungen (etwa von Komoot vor der Tour) haben nie Zeiten.',
+          'Über 📷 oben im Tourflug kannst du bis zu fünf JPG- oder JPEG-Fotos importieren. BergFuchs zeigt für jedes Foto die Aufnahmezeit und den GPS-Ort aus der Datei an. Die Zeit lässt sich mit einer GPX-Tour mit Zeitdaten abgleichen, der Ort mit jeder Tour. Neben jedem Foto steht, wie sicher die Zuordnung ist. Was zu prüfen ist, ist gelb markiert.',
+          'Zieh den Schieber an die gewünschte Stelle und tippe beim Foto auf „Hierher“. Am Ziel bleibt der Aufnahmeort eines GPS-Fotos erhalten. „Als Schlussfoto“ setzt ein GPS-Foto direkt hinter die Tour, und die Kamera fliegt von dort zum Aufnahmeort. Bei aufgezeichneten Touren zeigt das Blatt die Uhrzeit an der gewählten Stelle.',
           'Im Flug bremst die Kamera an jedem Foto, das Foto erscheint knapp drei Sekunden, dann geht es weiter. Zum Vergleichen gibt es zwei Übergänge: „Ins Bild fliegen“ (das Foto steht als Karte in der Landschaft, die Kamera fliegt hinein) und „Überblenden“ (die Landschaft wird weich, das Foto blendet ein). Sag gern, welcher dir besser gefällt.',
           'Android kann den GPS-Ort bei der Auswahl eines Fotos ausblenden. Packe die Original-JPGs in eine ZIP-Datei und öffne sie unter „Aus Dateien“. Sind mehr Fotos im ZIP als im Tourflug noch Platz haben, wählst du die gewünschten Bilder aus der Vorschau. BergFuchs liest die Fotos mit ihren Metadaten auf deinem Gerät. Mit „Erinnerung speichern“ bleiben die Bildkopien und ihre Stellen auf der Tour im Browser auf diesem Gerät. Beim Schließen gehen ungespeicherte Fotos verloren.')}
         ${faq('Den Tourflug als Video speichern',
@@ -113,7 +113,7 @@ export const ABOUT_MARKUP = `
           'Wählbar sind außerdem Musik, der Tourname im Bild und „Start und Ziel verbergen“: Dann beginnt und endet die Linie erst 400 m davon entfernt, ohne Markierung, denn Start und Ziel sind oft die eigene Haustür. Bei eigenen Touren ist das vorgewählt. Bei sehr kurzen Touren geht es nicht, weil kaum etwas übrig bliebe; dann sagt BergFuchs, dass Start und Ziel zu sehen sind.',
           'Das Video entsteht nur auf deinem Gerät, Bild für Bild, und dauert etwa so lange wie das Video, auf schnellen Handys kürzer. Danach siehst du es dir an; erst dann gehen „Speichern“ und „Teilen“. Die Datei heißt immer bergfuchs-film.mp4 oder bergfuchs-tourflug.mp4 und enthält weder Ort noch Datum noch Gerät. BergFuchs lädt nichts hoch.',
           'Die Musik darf im Video bleiben, auch auf YouTube oder TikTok: Ihr Urheber erlaubt Videos ausdrücklich und nennt die Namensnennung, die am Ende im Bild steht. Melde das Video aber nicht bei YouTube Content ID oder ähnlichen Systemen an; das verbietet er.',
-          'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ und dem gewählten Übergang ins Video. Jedes Foto macht den ganzen Tourflug gut vier Sekunden länger. Der Erinnerungsfilm behält die gewählte Länge. Bei verborgenem Start und Ziel lässt das Video Fotos in den Privatzonen aus. Sieh dir das Video vor dem Teilen an, denn Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.',
+          'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ und dem gewählten Übergang ins Video. Bei GPX-Touren mit Uhrzeiten folgen sie der Aufnahmezeit. Fotos von nach der Aufzeichnung erscheinen im Abschnitt „Nach der Tour“. Liegt ihr GPS-Ort im geladenen Gelände, fliegt die Kamera dorthin. Der Erinnerungsfilm behält die gewählte Länge. Bei verborgenem Start und Ziel bleiben spätere Fotos mit unbekanntem Ort oder einem Ort in einer Privatzone ausgeblendet.',
           'Den Knopf gibt es nur, wenn der Browser Videos selbst kodieren kann (WebCodecs mit H.264). Geprüft ist es bisher nur mit Chromium am Rechner. Ein Testvideo der Beispieltour lief vorher auf einem Android-Handy und einem iPhone, mit Ton, und ließ sich vom Android-Handy an WhatsApp weiterleiten. Das Video aus dem Tourflug selbst ist auf Handys noch nicht ausprobiert.')}
       </section>
 

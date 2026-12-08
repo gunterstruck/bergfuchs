@@ -4,6 +4,7 @@
  * it last enters the circle around the finish. A pass through a circle in between stays visible.
  */
 import type { DrapedLine } from './drape';
+import { toLocal, type GeoPoint } from './localFrame';
 
 /** Radius of the circles around start and finish, metres. */
 export const PRIVATE_RADIUS = 400;
@@ -19,6 +20,11 @@ const MIN_SHOWN = 300;
 const MIN_SHARE = 0.3;
 
 const point = (line: DrapedLine, i: number) => ({ x: line.positions[i * 3], z: line.positions[i * 3 + 2] });
+
+export function positionInPrivateZone(position: GeoPoint, center: GeoPoint, line: DrapedLine): boolean {
+  const { east, north } = toLocal(center, position.lat, position.lon);
+  return [point(line, 0), point(line, line.along.length - 1)].some(({ x, z }) => Math.hypot(x - east, z + north) <= PRIVATE_RADIUS);
+}
 
 /**
  * Where the segment a→b crosses the circle of `radius` around c, as metres along it from a; a lies

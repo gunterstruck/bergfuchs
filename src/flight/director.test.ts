@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseHighlight, directFilm, FILM, FILM_MAX_PHOTOS, filmFacts, spread, type FilmScript, type MemoryFilmDuration } from './director';
+import { chooseHighlight, directFilm, FILM, filmFacts, spread, type FilmScript, type MemoryFilmDuration } from './director';
 import { drapeTour } from './drape';
 import { clearView, flightDistance, portraitScale } from './flightPath';
 import { fromLocal } from './localFrame';
@@ -116,18 +116,17 @@ describe('memory film director', () => {
 
   it('stops at each photo once, in the order of the way, on the rides', () => {
     const hill = (x: number) => 600 + 450 * Math.exp(-(((x - 3_000) / 700) ** 2));
-    // Given out of order, four of them: three fit, spread over the way (the first, the third, the last).
+    // Photos come in out of order.
     const photos = [5_000, 1_000, 2_900, 4_000];
     const { script } = setup([[0, 0], [6_000, 0]], hill, photos);
-    expect(FILM_MAX_PHOTOS).toBe(3);
-    expect(script.photos).toEqual([1, 3, 0]);
+    expect(script.photos).toEqual([1, 2, 3, 0]);
     const full = new Map<number, number>();
     for (const frame of frames(script)) {
       if (!frame.moment) continue;
       expect(['reise', 'finale']).toContain(frame.act);
       if (frame.moment.weight === 1 && !full.has(frame.moment.index)) full.set(frame.moment.index, frame.actTime);
     }
-    expect([...full.keys()].sort()).toEqual([0, 1, 3]);
+    expect([...full.keys()]).toEqual([1, 2, 3, 0]);
     // While a photo shows fully, the film stands at its place; photos close to each other are moved
     // apart a little so that each gets its stop, by far less than the camera's distance.
     const distance = script.plan.states[0].distance;
@@ -139,6 +138,18 @@ describe('memory film director', () => {
     const near = setup([[0, 0], [6_000, 0]], hill, [2_900]).script;
     const time = frames(near).findIndex((frame) => frame.moment?.weight === 1) / FILM.fps;
     expect(Math.abs(near.frameAt(time).along! - 2_900)).toBeLessThan(60);
+  });
+
+  it.each([30, 60] as const)('shows all five photos with exact endpoint stops in a %i-second film', (seconds) => {
+    const { script, line } = setup([[0, 0], [6_000, 0]], () => 400, [0, 800, 1_600, 2_500, 7_000], seconds);
+    const holds = new Map<number, number | null>();
+    for (const { moment, along } of frames(script)) {
+      if (moment?.weight === 1 && !holds.has(moment.index)) holds.set(moment.index, along);
+    }
+    expect(script.duration).toBe(seconds);
+    expect([...holds.keys()]).toEqual([0, 1, 2, 3, 4]);
+    expect(holds.get(0)).toBe(0);
+    expect(holds.get(4)).toBe(line.length);
   });
 
   it('spreads a choice over the whole list', () => {

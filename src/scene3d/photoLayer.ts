@@ -76,7 +76,8 @@ export class PhotoLayer {
       this.dots.dispose();
       this.dots = null;
     }
-    const shown = this.items.filter((item) => !this.range || (item.along >= this.range.from && item.along <= this.range.to));
+    const shown = this.items.filter((item) => !item.afterTour
+      && (!this.range || (!item.privateCapture && item.along >= this.range.from && item.along <= this.range.to)));
     if (!shown.length) return;
     this.dots = markers(shown.map(() => MARKER_COLOUR), MARKER_SIZE, false);
     shown.forEach((item, i) => {
