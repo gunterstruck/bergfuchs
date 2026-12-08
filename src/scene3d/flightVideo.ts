@@ -10,9 +10,9 @@ import { canShareFiles, downloadFile } from '../app/shareFile';
 import { ScreenWake } from '../app/screenWake';
 import { FILM_MUSIC_URL } from '../film/audio';
 import { WEATHER_CREDIT, type TourAtmosphere } from '../flight/atmosphere';
-import { FILM, FILM_MAX_PHOTOS, filmFacts, type MemoryFilmDuration } from '../flight/director';
+import { FILM, filmFacts, type MemoryFilmDuration } from '../flight/director';
 import { flightDuration } from '../flight/flightPath';
-import { PHOTO_MOMENT } from '../flight/photoTimeline';
+import { MAX_PHOTOS, PHOTO_MOMENT } from '../flight/photoTimeline';
 import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZone';
 import { AVC_CODECS } from '../video/capabilities';
 import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } from '../video/encode';
@@ -267,8 +267,10 @@ export class FlightVideo {
     const inside = photosInRange(this.photos.photos, range).length;
     const shown = this.chosenPhotos ? inside : 0;
     const way = this.photos.transition === 'fly' ? 'Ins Bild fliegen' : 'Überblenden';
-    const film = this.kind === 'Erinnerungsfilm' && inside > FILM_MAX_PHOTOS ? `; der Erinnerungsfilm zeigt ${FILM_MAX_PHOTOS} davon, über die Tour verteilt` : '';
-    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“${inside < total ? `; ${total - inside === 1 ? '1 davon liegt in der Privatzone und fehlt' : `${total - inside} davon liegen in der Privatzone und fehlen`}` : ''}${film}. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
+    const film = this.kind === 'Erinnerungsfilm' && inside > MAX_PHOTOS ? ` Der Erinnerungsfilm zeigt ${MAX_PHOTOS} davon, über die Tour verteilt.` : '';
+    const omitted = total - inside;
+    const privacy = omitted ? ` ${omitted === 1 ? 'Ein Foto liegt' : `${omitted} Fotos liegen`} in der Privatzone. Schalte „Start und Ziel verbergen“ aus, um ${omitted === 1 ? 'es' : 'sie'} zu zeigen.` : '';
+    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“.${privacy}${film} Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
     this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + shown * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold) + FLIGHT_END_CARD_SECONDS);
   }
 

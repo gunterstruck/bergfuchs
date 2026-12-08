@@ -7,8 +7,6 @@
 import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
 import type { PhotoClues, PlaceCertainty } from '../flight/photoPlace';
 
-/** At most this many photos per flight (phase 3: a first try with a few photos). */
-export const MAX_PHOTOS = 3;
 /** The longer side of the copy. */
 export const PHOTO_MAX_EDGE = 1_600;
 

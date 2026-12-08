@@ -66,10 +66,35 @@ describe('photoTimeline', () => {
     expect(seen).toEqual([2, 0, 1]);
   });
 
-  it('moves a photo at the very end in, so the braking fits', () => {
-    const line = photoTimeline(30, [30]);
-    expect(line.clockAt(line.duration)).toBeCloseTo(30);
-    const holdAt = line.timeAt(30 - brake / 2);
-    expect(line.momentAt(holdAt)!.weight).toBe(1);
+  it('shows five photos, including repeated stops at the exact start and finish', () => {
+    const line = photoTimeline(30, [0, 0, 12, 30, 30]);
+    expect(line.duration).toBeCloseTo(30 + 5 * (brake + hold));
+    for (const [clock, index] of [[0, 0], [30, 3]]) {
+      const time = line.timeAt(clock);
+      expect(line.momentAt(time)).toMatchObject({ index, weight: 1 });
+      expect(line.clockAt(time)).toBe(clock);
+    }
+    const seen = new Map<number, number>();
+    for (let t = 0; t < line.duration; t += 0.02) {
+      const photo = line.momentAt(t);
+      if (photo?.weight === 1 && !seen.has(photo.index)) seen.set(photo.index, line.clockAt(t));
+    }
+    expect([...seen]).toEqual([[0, 0], [1, 0], [2, 12], [3, 30], [4, 30]]);
+    expect(line.momentAt(line.duration)).toBeNull();
+  });
+
+  it('fits distinct stops when many photos are close together on a short ride', () => {
+    const line = photoTimeline(1.5, [0.2, 0.2, 0.2, 0.3, 0.3]);
+    const seen = new Set<number>();
+    let previous = 0;
+    for (let t = 0; t <= line.duration; t += 0.02) {
+      const photo = line.momentAt(t);
+      if (photo?.weight === 1) seen.add(photo.index);
+      const clock = line.clockAt(t);
+      expect(clock).toBeGreaterThanOrEqual(previous - 1e-8);
+      expect(clock).toBeLessThanOrEqual(previous + 0.02 + 1e-8);
+      previous = clock;
+    }
+    expect([...seen]).toEqual([0, 1, 2, 3, 4]);
   });
 });

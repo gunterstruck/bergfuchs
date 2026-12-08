@@ -7,7 +7,8 @@
 import './photoPanel.css';
 import { isAndroid } from '../app/platform';
 import type { PhotoClues, PhotoPlace } from '../flight/photoPlace';
-import { drawThumb, MAX_PHOTOS, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
+import { MAX_PHOTOS } from '../flight/photoTimeline';
+import { drawThumb, PhotoError, readPhoto, type FlightPhoto, type PhotoTransition, type ReadPhoto } from './photos';
 
 export interface PhotoPanelHost {
   photos(): readonly FlightPhoto[];
@@ -223,7 +224,7 @@ export class PhotoPanel {
         const where = document.createElement('span');
         where.className = 'fp-where';
         const place = document.createElement('small');
-        place.textContent = `bei ${km(photo.along)} km`;
+        place.textContent = photo.along <= 1e-6 ? 'am Start' : this.host.length() - photo.along <= 1e-6 ? 'am Ziel' : `bei ${km(photo.along)} km`;
         where.append(`Foto ${i + 1}`, place);
         const certainty = photo.place?.certainty;
         const how = document.createElement('small');

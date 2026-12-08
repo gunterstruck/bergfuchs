@@ -15,7 +15,7 @@ import { CLIMB_THRESHOLD } from '../tour/tour';
 import { linePoint, type DrapedLine } from './drape';
 import { cameraAt, clearView, FLIGHT, flightDistance, gaussianSmooth, maxFilter, planFlight, portraitScale, rampAlong, rampTime, type FlightPlan } from './flightPath';
 import { blend, cameraPosition, normalizeHeading, type OrbitState } from './orbit';
-import { photoTimeline, type PhotoMoment } from './photoTimeline';
+import { MAX_PHOTOS, photoTimeline, type PhotoMoment } from './photoTimeline';
 
 type Ground = (x: number, z: number) => number;
 
@@ -57,9 +57,6 @@ export const FILM = {
 export type MemoryFilmDuration = 30 | 60;
 
 const SHORT_FILM = { seconds: 30, opening: 4, highlight: 8, closing: 4, wideHold: 1.2, rise: 3.4, photoBrake: 0.8, photoHold: 1.8, approach: 2 } as const;
-/** Keep the film to three photo stops, even when there is time for more. */
-export const FILM_MAX_PHOTOS = 3;
-
 export type HighlightKind = 'summit' | 'turn' | 'middle';
 
 export interface Highlight {
@@ -197,7 +194,6 @@ export function directFilm(input: FilmInput): FilmScript {
   const timing = input.seconds === 30 ? SHORT_FILM : FILM;
   const { seconds, opening, highlight: highlightSeconds, closing, wideHold, rise, approach } = timing;
   const rideSeconds = seconds - opening - highlightSeconds - closing;
-  const photoSeconds = timing.photoBrake + timing.photoHold;
   const length = Math.max(1, line.length);
   const highlight = chooseHighlight(line);
   const h = Math.max(0, Math.min(length, highlight.along));
@@ -205,7 +201,11 @@ export function directFilm(input: FilmInput): FilmScript {
   const len2 = length - h;
   // The photos that fit, each to the ride it lies on.
   const all = (input.photos ?? []).map((along, index) => ({ index, along: Math.max(0, Math.min(length, along)) }));
-  const kept = spread(all.sort((a, b) => a.along - b.along || a.index - b.index), FILM_MAX_PHOTOS);
+  const kept = spread(all.sort((a, b) => a.along - b.along || a.index - b.index), MAX_PHOTOS);
+  // Give all photos a stop, tightening the stops in a busy 30-second film.
+  const regularStop = timing.photoBrake + timing.photoHold;
+  const photoSeconds = Math.min(regularStop, (rideSeconds - 2 * FILM.minRide) / Math.max(1, kept.length));
+  const photoTiming = { photoBrake: timing.photoBrake * photoSeconds / regularStop, photoHold: timing.photoHold * photoSeconds / regularStop };
   const before = kept.filter((photo) => (photo.along < h || len2 < 1) && len1 >= 1);
   const after = kept.filter((photo) => !before.includes(photo));
   // Time for the rides: the least each needs, the rest by length.
@@ -252,7 +252,7 @@ export function directFilm(input: FilmInput): FilmScript {
     along: () => null,
     moment: () => null,
   });
-  if (t1 > 0) acts.push(ride('reise', plan, 0, h, t1, before, timing));
+  if (t1 > 0) acts.push(ride('reise', plan, 0, h, t1, before, photoTiming));
   acts.push({
     name: 'hoehepunkt',
     duration: highlightSeconds,
@@ -270,7 +270,7 @@ export function directFilm(input: FilmInput): FilmScript {
     along: () => h,
     moment: () => null,
   });
-  if (t2 > 0) acts.push(ride('finale', plan, h, length, t2, after, timing));
+  if (t2 > 0) acts.push(ride('finale', plan, h, length, t2, after, photoTiming));
   acts.push({
     name: 'abspann',
     duration: closing,

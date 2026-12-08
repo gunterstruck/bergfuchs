@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { photosInRange } from './flightClip';
-import { fitSize, MAX_PHOTOS, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
+import { MAX_PHOTOS } from '../flight/photoTimeline';
+import { fitSize, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
 
 describe('photos', () => {
   it('scales a copy down to 1600 px on the longer side, never up', () => {
@@ -16,13 +17,13 @@ describe('photos', () => {
     await expect(readPhoto(png)).rejects.toThrow('„IMG_0001.jpg“ ist kein JPEG');
   });
 
-  it('allows a few photos for a first try', () => {
-    expect(MAX_PHOTOS).toBe(3);
+  it('allows five tour photos', () => {
+    expect(MAX_PHOTOS).toBe(5);
   });
 
   it('leaves photos inside a privacy zone out of a video', () => {
     const photo = (along: number) => ({ along, canvas: {} as HTMLCanvasElement }) satisfies FlightPhoto;
-    const photos = [photo(100), photo(500), photo(2_000), photo(2_900)];
+    const photos = [photo(0), photo(100), photo(500), photo(2_000), photo(3_000)];
     expect(photosInRange(photos, null)).toEqual(photos);
     expect(photosInRange(photos, { from: 400, to: 2_600 }).map((p) => p.along)).toEqual([500, 2_000]);
   });

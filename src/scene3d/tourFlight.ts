@@ -490,7 +490,7 @@ class TourFlightView implements TourFlightHandle {
         this.showCredits();
         // At the finish: up and back to the whole tour.
         this.later(() => {
-          if (!this.playing && !this.transition && this.overview && this.plan && this.along >= this.plan.length - 1) this.startTransition(this.overview, 3_500);
+          if (!this.playing && !this.transition && this.overview && this.time >= this.timeline.duration) this.startTransition(this.overview, 3_500);
         }, 900);
       }
     }
@@ -564,6 +564,7 @@ class TourFlightView implements TourFlightHandle {
   private setPhotos(photos: FlightPhoto[]): void {
     this.world?.photos.setPhotos(photos);
     this.rebuildTimeline();
+    this.updateControls();
     this.requestRender();
   }
 
@@ -664,7 +665,7 @@ class TourFlightView implements TourFlightHandle {
   }
 
   private updateControls(): void {
-    const atEnd = this.plan ? this.along >= this.plan.length - 1 : false;
+    const atEnd = this.time >= this.timeline.duration;
     const flying = this.playing || Boolean(this.transition?.intoFlight);
     if (flying && !this.freeControls.hidden) this.setFreeView(false);
     this.playButton.textContent = flying ? '⏸ Pause' : this.started && !atEnd ? '▶ Weiter' : '▶ Tourflug';
@@ -702,7 +703,7 @@ class TourFlightView implements TourFlightHandle {
   private togglePlay(): void {
     if (!this.plan) return;
     if (this.playing || this.transition?.intoFlight) this.pause();
-    else if (!this.started || this.along >= this.plan.length - 1) this.restart();
+    else if (!this.started || this.time >= this.timeline.duration) this.restart();
     else this.resume();
   }
 
