@@ -176,6 +176,17 @@ describe('memory film director', () => {
     expect(Math.min(...lowered.map((along) => Math.abs(along - line.length / 2)))).toBeLessThan(line.length * 0.22);
   });
 
+  it('uses a shorter view at halfway when photos would push the longer view much farther away', () => {
+    const frameAt = (seconds: number) => ({
+      along: seconds * 100,
+      state: { target: { x: seconds * 100, y: 0, z: 0 }, heading: 90, pitch: 30, distance: 800 },
+      moment: (seconds >= 26 && seconds <= 29) || (seconds >= 32 && seconds <= 35) ? { index: 0, weight: 1, progress: 0.5 } : null,
+    });
+    const withHorizon = withFilmHorizon(frameAt, 60, 6_000, () => 0);
+    expect(withHorizon(30.5).state.pitch).toBeLessThan(9);
+    for (const t of [0, 20, 27, 33, 40, 60]) expect(withHorizon(t)).toEqual(frameAt(t));
+  });
+
   it('spreads a choice over the whole list', () => {
     expect(spread([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([1, 4, 7]);
     expect(spread([1, 2], 3)).toEqual([1, 2]);

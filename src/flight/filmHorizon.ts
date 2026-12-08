@@ -12,8 +12,7 @@ const SAMPLE_RATE = 10;
 /** Find a stretch around half the filmed route where the view is clear of photo overlays. */
 function horizonWindow(positions: readonly (number | null)[], middle: number, duration: number) {
   const slots = Math.round(duration * SAMPLE_RATE);
-  let best: { start: number; end: number } | null = null;
-  let error = Infinity;
+  let best: { start: number; end: number; score: number } | null = null;
   let free = 0;
   for (let k = 0; k < positions.length; k += 1) {
     free = positions[k] === null ? 0 : free + 1;
@@ -24,9 +23,8 @@ function horizonWindow(positions: readonly (number | null)[], middle: number, du
     const distance = Math.abs(positions[center]! - middle) / Math.max(1, middle);
     const offCenter = Math.abs(center / positions.length - 0.5);
     const score = distance + 0.03 * offCenter;
-    if (score >= error) continue;
-    error = score;
-    best = { start: start / SAMPLE_RATE, end: (start + slots) / SAMPLE_RATE };
+    if (best && score >= best.score) continue;
+    best = { start: start / SAMPLE_RATE, end: (start + slots) / SAMPLE_RATE, score };
   }
   return best;
 }
@@ -42,8 +40,10 @@ export function withFilmHorizon<T extends RouteFrame>(
     const frame = frameAt(k / SAMPLE_RATE);
     return frame.moment ? null : frame.along;
   });
-  const window = horizonWindow(positions, length / 2, routeSeconds < 35 ? 3.4 : 4.6)
-    ?? horizonWindow(positions, length / 2, 2.4);
+  const longer = horizonWindow(positions, length / 2, routeSeconds < 35 ? 3.4 : 4.6);
+  const short = horizonWindow(positions, length / 2, 2.4);
+  // A shorter look is better if the longer shot would be more than about 3% of the route farther away.
+  const window = short && (!longer || short.score + 0.06 < longer.score) ? short : longer;
   if (!window) return frameAt;
   const easeSeconds = Math.min(1.35, (window.end - window.start) / 2.6);
   return (seconds) => {
