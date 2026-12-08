@@ -15,7 +15,7 @@ import { parseGpx } from '../tour/gpx';
 import { prepareTrack } from '../tour/tour';
 import type { FlightTour } from '../flight/flightTour';
 import type { AtmosphereSample } from '../flight/atmosphere';
-import { landscapeLight, skyDome, terrainMaterial, updateLandscapeLight, type LandscapeLight, type LightPreview } from './landscape';
+import { landscapeLight, skyDome, terrainMaterial, updateLandscapeLight, type FlightLightMode, type LandscapeLight } from './landscape';
 import { buildLandscape, loadLandscape, type LandscapeLayer } from './landscapeLayer';
 import { loadFlightLandmarks, type FlightLandmark } from './flightLandmarks';
 import { PhotoLayer } from './photoLayer';
@@ -69,7 +69,7 @@ export interface FlightWorld {
    * Places the camera for a view and draws one picture. `along`: metres into the tour for the
    * current-point marker, null to hide it. `pixelRatio` sizes the line and the markers.
    */
-  render(renderer: WebGLRenderer, camera: PerspectiveCamera, state: OrbitState, along: number | null, pixelRatio: number, atmosphere?: AtmosphereSample | null, lightPreview?: LightPreview): void;
+  render(renderer: WebGLRenderer, camera: PerspectiveCamera, state: OrbitState, along: number | null, pixelRatio: number, atmosphere?: AtmosphereSample | null, lightMode?: FlightLightMode): void;
   /**
    * Shows only this piece of the tour (privacy zone of a video): the line outside it, the start
    * and finish markers and the photo markers there are hidden. Null shows everything again.
@@ -167,8 +167,8 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
     round,
     info,
     ground,
-    render(renderer, camera, state, along, pixelRatio, atmosphere, lightPreview) {
-      updateLandscapeLight(light, atmosphere, lightPreview);
+    render(renderer, camera, state, along, pixelRatio, atmosphere, lightMode) {
+      updateLandscapeLight(light, atmosphere, lightMode);
       const eye = safeCameraPosition(state, ground);
       camera.position.set(eye.x, eye.y, eye.z);
       camera.lookAt(state.target.x, state.target.y, state.target.z);

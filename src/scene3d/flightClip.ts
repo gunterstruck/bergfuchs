@@ -13,6 +13,7 @@ import { tourClock, weatherSymbol, type AtmosphereSample, type TourAtmosphere } 
 import { chooseHighlight, directFilm, type ActName, type FilmFacts, type MemoryFilmDuration } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
+import { withFilmHorizon } from '../flight/filmHorizon';
 import type { OrbitState } from '../flight/orbit';
 import { afterTourSeconds, photoLocationInScene, planAfterTour } from '../flight/photoEpilogue';
 import { photoPose } from '../flight/photoPose';
@@ -21,6 +22,7 @@ import { positionInPrivateZone, type LineRange } from '../flight/privateZone';
 import { overviewState } from '../flight/tourFrame';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
 import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
+import type { FlightLightMode } from './landscape';
 import { drawPhotoFade } from './photoFade';
 import { landmarksOutsidePrivateZones, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
 import { drawWeatherIcon } from './flightWeatherIcon';
@@ -49,6 +51,7 @@ export interface ClipFilm {
 
 export interface ClipOverlays {
   atmosphere?: TourAtmosphere;
+  lightMode?: FlightLightMode;
   time?: boolean;
   weather?: boolean;
   landmarks?: readonly FlightLandmark[];
@@ -210,6 +213,7 @@ export class FlightClip {
       };
       this.count = indexed.length;
     }
+    if (film) routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground);
     if (later.length) {
       const spots = later.map(({ photo }) => {
         const location = photoCaptureLocation(photo);
@@ -269,7 +273,7 @@ export class FlightClip {
     const atmosphere = this.overlays.atmosphere?.sample(shown?.photo.along ?? along
       ?? (frame.afterTour || frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
     const light = atmosphere && !this.overlays.weather ? { ...atmosphere, weather: null } : atmosphere;
-    this.world.render(this.renderer, this.camera, state, along, this.ratio, light);
+    this.world.render(this.renderer, this.camera, state, along, this.ratio, light, this.overlays.lightMode);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);

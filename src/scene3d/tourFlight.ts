@@ -20,7 +20,7 @@ import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFr
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
 import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
-import type { LightPreview } from './landscape';
+import { FLIGHT_LIGHT_LABELS, type FlightLightMode } from './landscape';
 import { canMakeVideo, FlightVideo } from './flightVideo';
 import { drawPhotoFade } from './photoFade';
 import { PhotoPanel } from './photoPanel';
@@ -50,7 +50,7 @@ const MARKUP = `
   <header class="flight-head">
     <button type="button" class="flight-back" aria-label="Zurück">←</button>
     <div class="flight-title"><p>Tourflug · Vorschau</p><h1>Tour wird geladen</h1></div>
-    <button type="button" class="flight-light-open" aria-label="Lichtstimmung vergleichen" aria-controls="flight-light-preview" aria-expanded="false" hidden>☀ Licht</button>
+    <button type="button" class="flight-light-open" aria-label="Licht für den Tourflug wählen" aria-controls="flight-light-preview" aria-expanded="false" hidden>☀ Licht</button>
   </header>
   <p class="flight-land-status" id="flight-land-status" role="status" hidden></p>
   <p class="flight-status" role="status">Tour und Landschaft werden geladen …</p>
@@ -62,11 +62,11 @@ const MARKUP = `
   <footer class="flight-foot">
     <div class="flight-credits" hidden></div>
     <fieldset class="flight-light-preview" id="flight-light-preview" hidden>
-      <legend>Lichtstimmung · Vorschau</legend>
+      <legend>Lichtstimmung für Flug und Film</legend>
       <div class="flight-light-options">
         <label><input type="radio" name="flight-light" value="tour" checked /> <span class="flight-light-original">Touransicht</span></label>
-        <label><input type="radio" name="flight-light" value="golden" /> Goldene Stunde</label>
-        <label><input type="radio" name="flight-light" value="moon" /> Mondlicht</label>
+        <label><input type="radio" name="flight-light" value="golden" /> ${FLIGHT_LIGHT_LABELS.golden}</label>
+        <label><input type="radio" name="flight-light" value="moon" /> ${FLIGHT_LIGHT_LABELS.moon}</label>
       </div>
       <p class="flight-light-weather" hidden></p>
     </fieldset>
@@ -114,6 +114,17 @@ export function openTourFlight(options: { onClose: () => void; tour?: FlightTour
 }
 
 const LANDSCAPE_KEY = 'bergfuchs.flight.landscape';
+const FLIGHT_LIGHT_KEY = 'bergfuchs.flight.light';
+
+function readLightMode(): FlightLightMode {
+  try {
+    const stored = localStorage.getItem(FLIGHT_LIGHT_KEY);
+    if (stored === 'golden' || stored === 'moon') return stored;
+  } catch {
+    // The flight also works without local storage.
+  }
+  return 'tour';
+}
 
 function readLandscapeChoice(): boolean {
   try {
@@ -191,7 +202,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly lightButton: HTMLButtonElement;
   private readonly lightPanel: HTMLFieldSetElement;
   private readonly lightWeather: HTMLElement;
-  private lightMode: LightPreview = 'tour';
+  private lightMode = readLightMode();
   private lightView: OrbitState | null = null;
   private readonly freeControls: HTMLElement;
   private photoMesh: PhotoMeshSession | null = null;
@@ -304,10 +315,21 @@ class TourFlightView implements TourFlightHandle {
       this.moreButton.focus();
     });
     this.lightButton.addEventListener('click', () => this.showLightPreview(Boolean(this.lightPanel.hidden)));
-    this.lightPanel.addEventListener('change', (event) => {
-      this.lightMode = (event.target as HTMLInputElement).value as LightPreview;
-      this.requestRender();
-    });
+    for (const input of this.lightPanel.querySelectorAll<HTMLInputElement>('input[name="flight-light"]')) {
+      const mode = input.value as FlightLightMode;
+      input.checked = mode === this.lightMode;
+      input.addEventListener('change', () => {
+        this.lightMode = mode;
+        try {
+          localStorage.setItem(FLIGHT_LIGHT_KEY, mode);
+        } catch {
+          // Keep the new setting for this flight.
+        }
+        this.updateLightButton();
+        this.requestRender();
+      });
+    }
+    this.updateLightButton();
     this.lightPanel.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       this.showLightPreview(false);
@@ -922,6 +944,7 @@ class TourFlightView implements TourFlightHandle {
       this.tour ? (file) => this.saveAsMemory(file) : undefined,
       aerial,
       {
+        lightMode: this.lightMode,
         current: () => this.atmosphere ?? undefined,
         pending: () => this.atmospherePanel?.pending ?? null,
         open: () => {
@@ -995,7 +1018,13 @@ class TourFlightView implements TourFlightHandle {
     this.startTransition(this.overview, 1_800);
   }
 
-  /** Compare the same stretch of horizon. The light preview is local to this view. */
+  private updateLightButton(): void {
+    const mode = this.lightMode;
+    this.lightButton.textContent = mode === 'tour' ? '☀ Licht' : FLIGHT_LIGHT_LABELS[mode];
+    this.lightButton.setAttribute('aria-label', mode === 'tour' ? 'Licht für den Tourflug wählen' : `Lichtstimmung · ${FLIGHT_LIGHT_LABELS[mode]}`);
+  }
+
+  /** Compare the same stretch of horizon, then restore the camera with the chosen lighting. */
   private showLightPreview(open: boolean): void {
     if (open === !this.lightPanel.hidden || !this.state) return;
     if (open) {
@@ -1012,8 +1041,6 @@ class TourFlightView implements TourFlightHandle {
     } else {
       this.state = this.lightView ?? this.state;
       this.lightView = null;
-      this.lightMode = 'tour';
-      this.lightPanel.querySelector<HTMLInputElement>('input')!.checked = true;
     }
     this.lightPanel.hidden = !open;
     this.lightButton.setAttribute('aria-expanded', String(open));

@@ -20,7 +20,7 @@ const MARKUP = `
   </label>
   <label class="flight-atmosphere-light"><input type="checkbox" /> Licht nach Tourzeit</label>
   <label><input type="checkbox" class="flight-sunny" /> Sonnige Lichtstimmung</label>
-  <p>Sonniges Licht hellt Tourflug und Film auch bei bedecktem Archivwetter auf.</p>
+  <p>In der Touransicht hellt sonniges Licht auch bei bedecktem Archivwetter auf.</p>
   <p class="flight-atmosphere-sun" hidden></p>
 `;
 

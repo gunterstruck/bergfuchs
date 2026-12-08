@@ -19,6 +19,7 @@ import { AVC_CODECS } from '../video/capabilities';
 import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } from '../video/encode';
 import { clipCredits, FlightClip, FLIGHT_END_CARD_SECONDS, loadFilmLogo, MUSIC_CREDIT_VIDEO, photosInRange, type ClipFilm, type ClipPhotos } from './flightClip';
 import { LANDMARK_CREDIT, type FlightLandmark } from './flightLandmarks';
+import { FLIGHT_LIGHT_LABELS, type FlightLightMode } from './landscape';
 import type { FlightTour, FlightWorld } from './flightWorld';
 import { photoCaptureLocation } from './photos';
 
@@ -39,6 +40,7 @@ export interface VideoAerial {
 }
 
 interface VideoAtmosphere {
+  lightMode: FlightLightMode;
   current(): TourAtmosphere | undefined;
   pending(): Promise<void> | null;
   open(): void;
@@ -82,6 +84,7 @@ const MARKUP = `
         <button type="button" class="fv-load-weather" hidden>Wetter &amp; Tourzeit</button>
         <label class="fv-check fv-landmark-row" hidden><input type="checkbox" class="fv-landmarks" checked /> <span>Sehenswürdigkeiten im Film<small>Beschriftet ausgewählte Gipfel, Burgen und Türme entlang der Tour.</small></span></label>
         <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
+        <p class="fv-light-text fv-small" hidden></p>
         <p class="fv-aerial fv-small" hidden></p>
         <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
       </div>
@@ -152,6 +155,10 @@ export class FlightVideo {
     parent.append(this.root);
     this.range = privateRange(world.line);
     this.$('.fv-name-text').textContent = `„${tour.name}“`;
+    const mood = atmosphere?.lightMode ?? 'tour';
+    const lightText = this.$('.fv-light-text');
+    lightText.hidden = mood === 'tour';
+    if (mood !== 'tour') lightText.textContent = `Lichtstimmung · ${FLIGHT_LIGHT_LABELS[mood]}`;
     const privacy = this.$<HTMLInputElement>('.fv-private');
     if (this.range) privacy.checked = !example;
     else {
@@ -357,7 +364,9 @@ export class FlightVideo {
       const withWeather = Boolean(atmosphere?.hasWeather && useWeather);
       const withTime = Boolean(atmosphere?.hasTime && this.$<HTMLInputElement>('.fv-time').checked);
       if (withWeather) credits.push(WEATHER_CREDIT);
-      if (atmosphere?.sunny) credits.push('Lichtstimmung: sonnig');
+      const lightMode = this.atmosphere?.lightMode ?? 'tour';
+      if (lightMode !== 'tour') credits.push(`Lichtstimmung · ${FLIGHT_LIGHT_LABELS[lightMode]}`);
+      else if (atmosphere?.sunny) credits.push('Lichtstimmung: sonnig');
       if (landmarks.length) credits.push(LANDMARK_CREDIT);
       clip = new FlightClip(
         this.world,
@@ -368,7 +377,7 @@ export class FlightVideo {
         photos,
         film,
         Boolean(aerial),
-        { atmosphere, time: withTime, weather: withWeather, landmarks },
+        { atmosphere, lightMode, time: withTime, weather: withWeather, landmarks },
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;
