@@ -14,6 +14,7 @@ import type { NrwMesh } from './nrwMesh';
 import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
 import { photoPose } from '../flight/photoPose';
 import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/photoTimeline';
+import { positionInPrivateZone } from '../flight/privateZone';
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
 import { buildFlightWorld, FAR, HEIGHTS_CREDIT_HTML, loadDemoTour, type FlightTour, type FlightWorld } from './flightWorld';
@@ -24,7 +25,7 @@ import { PhotoPanel } from './photoPanel';
 import { placePhoto, type PhotoClues, type PhotoPlace } from '../flight/photoPlace';
 import { TourGeometry } from '../tour/tour';
 import { timeAtAlong } from '../tour/timeProfile';
-import { restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
+import { orderFlightPhotos, restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
 import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
 import { tourAtmosphere, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
@@ -562,7 +563,13 @@ class TourFlightView implements TourFlightHandle {
   }
 
   private setPhotos(photos: FlightPhoto[]): void {
-    this.world?.photos.setPhotos(photos);
+    const world = this.world;
+    if (!world) return;
+    const placed = photos.map((photo) => {
+      const location = photo.clues?.position;
+      return location && positionInPrivateZone(location, world.frame.center, world.line) ? { ...photo, privateCapture: true } : photo;
+    });
+    world.photos.setPhotos(orderFlightPhotos(placed, Boolean(this.loaded?.times)));
     this.rebuildTimeline();
     this.updateControls();
     this.requestRender();

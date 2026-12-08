@@ -200,11 +200,13 @@ export class PhotoPanel {
     const added: FlightPhoto[] = read.map(({ canvas, clues }, j) => ({
       canvas,
       along: places[j].along ?? (length * (spread += 1)) / (loose + 1),
+      takenAt: clues.time?.time,
+      afterTour: places[j].afterTour,
       clues,
       place: { certainty: places[j].certainty, reason: places[j].reason },
     }));
     // In the order of the tour, so "Foto 1" comes first in the flight.
-    this.host.setPhotos([...this.host.photos(), ...added].sort((a, b) => a.along - b.along));
+    this.host.setPhotos([...this.host.photos(), ...added]);
     result.textContent = placingSummary(places);
     result.hidden = false;
     this.render();
@@ -224,7 +226,8 @@ export class PhotoPanel {
         const where = document.createElement('span');
         where.className = 'fp-where';
         const place = document.createElement('small');
-        place.textContent = photo.along <= 1e-6 ? 'am Start' : this.host.length() - photo.along <= 1e-6 ? 'am Ziel' : `bei ${km(photo.along)} km`;
+        place.textContent = photo.afterTour ? 'nach der Tour'
+          : photo.along <= 1e-6 ? 'am Start' : this.host.length() - photo.along <= 1e-6 ? 'am Ziel' : `bei ${km(photo.along)} km`;
         where.append(`Foto ${i + 1}`, place);
         const certainty = photo.place?.certainty;
         const how = document.createElement('small');
@@ -241,7 +244,7 @@ export class PhotoPanel {
         here.addEventListener('click', () => {
           const position = this.host.position();
           if (position === null) return;
-          this.host.setPhotos(this.host.photos().map((p, k) => (k === i ? { ...p, along: position, place: { certainty: 'hand', reason: '' } } : p)));
+          this.host.setPhotos(this.host.photos().map((p, k) => (k === i ? { ...p, along: position, takenAt: undefined, afterTour: undefined, place: { certainty: 'hand', reason: '' } } : p)));
           this.$('.fp-result').hidden = true;
           this.render();
         });
@@ -269,6 +272,11 @@ export class PhotoPanel {
           gps.textContent = position ? `GPS-Ort: ${coordinate.format(position.lat)}° / ${coordinate.format(position.lon)}°` : 'GPS-Ort fehlt';
           metadata.append(date, gps);
           item.append(metadata);
+        } else if (photo.takenAt !== undefined) {
+          const date = document.createElement('small');
+          date.className = 'fp-metadata';
+          date.textContent = `Aufnahmezeit: ${dayAndClock(photo.takenAt)} Uhr`;
+          item.append(date);
         }
         if (certainty) item.append(how);
         return item;

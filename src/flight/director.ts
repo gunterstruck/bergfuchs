@@ -88,7 +88,7 @@ export interface FilmFrame {
 }
 
 export interface FilmScript {
-  /** Exactly the selected running time. */
+  /** The selected running time less any time reserved for photos after the tour. */
   readonly duration: number;
   readonly highlight: Highlight;
   readonly acts: readonly FilmAct[];
@@ -110,6 +110,8 @@ export interface FilmInput {
   /** Metres along `line` of each photo. */
   photos?: readonly number[];
   seconds?: MemoryFilmDuration;
+  /** Seconds reserved for photos from after the recording. */
+  afterSeconds?: number;
 }
 
 /** The high point of the film: see `Highlight`. */
@@ -192,7 +194,11 @@ function tiltFor(target: { x: number; y: number; z: number }, headings: readonly
 export function directFilm(input: FilmInput): FilmScript {
   const { line, ground, aspect, overview } = input;
   const timing = input.seconds === 30 ? SHORT_FILM : FILM;
-  const { seconds, opening, highlight: highlightSeconds, closing, wideHold, rise, approach } = timing;
+  const { closing, wideHold, rise, approach } = timing;
+  const reserved = input.afterSeconds ?? 0;
+  const seconds = timing.seconds - reserved;
+  const opening = timing.opening - 0.1 * reserved;
+  const highlightSeconds = timing.highlight - 0.2 * reserved;
   const rideSeconds = seconds - opening - highlightSeconds - closing;
   const length = Math.max(1, line.length);
   const highlight = chooseHighlight(line);

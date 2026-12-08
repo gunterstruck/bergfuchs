@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { photosInRange } from './flightClip';
 import { MAX_PHOTOS } from '../flight/photoTimeline';
-import { fitSize, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
+import { fitSize, orderFlightPhotos, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
+import { drapeTour } from '../flight/drape';
+import { fromLocal } from '../flight/localFrame';
+import { tourFrame } from '../flight/tourFrame';
 
 describe('photos', () => {
   it('scales a copy down to 1600 px on the longer side, never up', () => {
@@ -26,6 +29,28 @@ describe('photos', () => {
     const photos = [photo(0), photo(100), photo(500), photo(2_000), photo(3_000)];
     expect(photosInRange(photos, null)).toEqual(photos);
     expect(photosInRange(photos, { from: 400, to: 2_600 }).map((p) => p.along)).toEqual([500, 2_000]);
+  });
+
+  it('uses the real location of a later photo when start and finish are hidden', () => {
+    const center = { lat: 48, lon: 9 };
+    const path = [center, fromLocal(center, 3000, 0)];
+    const line = drapeTour(path, center, 30, () => 0);
+    const photo = (position: typeof center | null): FlightPhoto => ({
+      along: line.length, canvas: {} as HTMLCanvasElement, afterTour: { position },
+    });
+    const restaurant = photo(fromLocal(center, -1600, 600));
+    const photos = [photo(center), photo(path[1]), photo(null), restaurant, { ...photo(null), afterTour: undefined, along: 1_500, privateCapture: true }];
+    expect(photosInRange(photos, { from: 400, to: 2600 }, { line, frame: { ...tourFrame(path), center } })).toEqual([restaurant]);
+  });
+
+  it('orders dated photos even on untimed tours and keeps later photos after all route photos', () => {
+    const photo = (along: number, takenAt: number, afterTour?: FlightPhoto['afterTour']): FlightPhoto => ({
+      along, takenAt, afterTour, canvas: {} as HTMLCanvasElement,
+    });
+    const photos = [photo(100, 2), photo(800, 1), photo(800, 4, { position: null }), photo(800, 3, { position: null })];
+    const ordered = orderFlightPhotos(photos, false);
+    expect(ordered.map(({ takenAt }) => takenAt)).toEqual([1, 2, 3, 4]);
+    expect(ordered.map(({ along }) => along)).toEqual([100, 800, 800, 800]);
   });
 });
 

@@ -14,9 +14,10 @@ import { chooseHighlight, directFilm, type ActName, type FilmFacts, type MemoryF
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
 import type { OrbitState } from '../flight/orbit';
+import { afterTourSeconds, photoLocationInScene, planAfterTour } from '../flight/photoEpilogue';
 import { photoPose } from '../flight/photoPose';
 import { photoTimeline, type PhotoMoment } from '../flight/photoTimeline';
-import type { LineRange } from '../flight/privateZone';
+import { positionInPrivateZone, type LineRange } from '../flight/privateZone';
 import { overviewState } from '../flight/tourFrame';
 import { FAR, HEIGHTS_CREDIT_TEXT, type FlightWorld } from './flightWorld';
 import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
@@ -83,8 +84,14 @@ export function highlightCaption(kind: 'summit' | 'turn' | 'middle', height: num
 }
 
 /** The photos a video of this piece of the tour shows: none inside a privacy zone. */
-export function photosInRange(photos: readonly FlightPhoto[], range: LineRange | null): FlightPhoto[] {
-  return photos.filter((photo) => !range || (photo.along >= range.from && photo.along <= range.to));
+export function photosInRange(photos: readonly FlightPhoto[], range: LineRange | null, world?: Pick<FlightWorld, 'frame' | 'line'>): FlightPhoto[] {
+  if (!range) return [...photos];
+  return photos.filter((photo) => {
+    if (photo.privateCapture) return false;
+    if (!photo.afterTour) return photo.along >= range.from && photo.along <= range.to;
+    if (!photo.afterTour.position || !world) return false;
+    return !positionInPrivateZone(photo.afterTour.position, world.frame.center, world.line);
+  });
 }
 
 export const MUSIC_CREDIT_VIDEO = `${MUSIC_CREDIT_HTML.replace(/<[^>]+>/g, '')}, gekürzt, ein- und ausgeblendet`;
@@ -95,6 +102,16 @@ const TITLE_SECONDS = 3;
 /** The sources show this long at the end (less in very short videos). */
 const CREDITS_SECONDS = 4;
 export const FLIGHT_END_CARD_SECONDS = 4;
+
+interface ClipFrame {
+  state: OrbitState;
+  along: number | null;
+  moment: PhotoMoment | null;
+  act?: ActName;
+  actTime?: number;
+  actDuration?: number;
+  afterTour?: FlightPhoto;
+}
 
 export class FlightClip {
   /** The picture to take for the video: the landscape with the text over it. */
@@ -109,7 +126,7 @@ export class FlightClip {
   private readonly endAlong: number;
   /** Seconds of the video's flight, and the camera, the point on the way and the photo at a moment. */
   private readonly duration: number;
-  private readonly frameAt: (seconds: number) => { state: OrbitState; along: number | null; moment: PhotoMoment | null; act?: ActName; actTime?: number; actDuration?: number };
+  private readonly frameAt: (seconds: number) => ClipFrame;
   /** The photos a moment can show (by its index), each with its index in the world's photo list. */
   private readonly photosByMoment: { photo: FlightPhoto; index: number }[];
   private readonly count: number;
@@ -150,9 +167,15 @@ export class FlightClip {
     this.landmarks = range && overlays.landmarks ? landmarksOutsidePrivateZones(overlays.landmarks, world.line) : overlays.landmarks ?? [];
     const aspect = width / height;
     world.setRange(range);
-    const kept = new Set(photosInRange(photos?.photos ?? [], range));
-    const candidates = world.photos.photos.flatMap((photo, index) => (kept.has(photo) ? [{ photo, index }] : []));
+    const kept = new Set(photosInRange(photos?.photos ?? [], range, world));
+    const indexed = world.photos.photos.flatMap((photo, index) => kept.has(photo) ? [{ photo, index }] : []);
+    const candidates = indexed.filter(({ photo }) => !photo.afterTour);
+    const later = indexed.filter(({ photo }) => photo.afterTour);
+    const afterSeconds = afterTourSeconds(later.length, film?.seconds);
+    this.photosByMoment = [...candidates, ...later];
     this.transition = photos?.transition ?? 'fly';
+    let routeFrame: (seconds: number) => ClipFrame;
+    let endOfRoute: number;
     if (film?.seconds !== undefined) {
       const script = directFilm({
         line,
@@ -161,11 +184,12 @@ export class FlightClip {
         overview: overviewState(world.frame, world.ground, undefined, aspect),
         photos: candidates.map(({ photo }) => photo.along - offset),
         seconds: film.seconds,
+        afterSeconds,
       });
-      this.duration = script.duration;
-      this.frameAt = (seconds) => script.frameAt(seconds);
-      this.photosByMoment = candidates;
-      this.count = script.photos.length;
+      this.duration = film.seconds;
+      routeFrame = (seconds) => script.frameAt(seconds);
+      endOfRoute = script.acts.at(-1)!.start;
+      this.count = script.photos.length + later.length;
       const { kind, height: high, along } = script.highlight;
       const whole = chooseHighlight(world.line);
       const top = kind === 'summit' && whole.kind === 'summit' && whole.along >= offset && whole.along <= offset + line.length;
@@ -173,9 +197,10 @@ export class FlightClip {
     } else {
       const plan = planFlight(line, world.ground, aspect);
       const timeline = photoTimeline(plan.duration, candidates.map(({ photo }) => flightTime(plan, photo.along - offset)));
-      this.duration = timeline.duration + (film ? FLIGHT_END_CARD_SECONDS : 0);
+      this.duration = timeline.duration + afterSeconds + (film ? FLIGHT_END_CARD_SECONDS : 0);
+      endOfRoute = timeline.duration;
       const finish = cameraAt(plan, line.length);
-      this.frameAt = (seconds) => {
+      routeFrame = (seconds) => {
         if (film && seconds >= timeline.duration) {
           return { state: finish, along: null, moment: null, act: 'abspann', actTime: seconds - timeline.duration };
         }
@@ -183,9 +208,22 @@ export class FlightClip {
         const along = flightAlong(plan, timeline.clockAt(time));
         return { state: cameraAt(plan, along), along, moment: timeline.momentAt(time) };
       };
-      this.photosByMoment = candidates;
-      this.count = candidates.length;
+      this.count = indexed.length;
     }
+    if (later.length) {
+      const spots = later.map(({ photo }) => photo.afterTour?.position ? photoLocationInScene(photo.afterTour.position, world.frame) : null);
+      const chapter = planAfterTour(routeFrame(endOfRoute).state, spots, world.ground, afterSeconds);
+      this.frameAt = (seconds) => {
+        const time = seconds - endOfRoute;
+        if (time < 0) return routeFrame(seconds);
+        if (time >= afterSeconds) return { ...routeFrame(seconds - afterSeconds), state: chapter.finish, along: null };
+        const { state, photo, moment } = chapter.frameAt(time);
+        return {
+          state, along: null, afterTour: later[photo].photo,
+          moment: moment ? { ...moment, index: candidates.length + moment.index } : null,
+        };
+      };
+    } else this.frameAt = routeFrame;
     this.ratio = width / PHONE_WIDTH;
     world.ends.resize(this.ratio);
     world.here.resize(this.ratio);
@@ -226,30 +264,32 @@ export class FlightClip {
     this.world.photos.resize(this.ratio);
     const along = frame.along === null ? null : this.offset + frame.along;
     const atmosphere = this.overlays.atmosphere?.sample(shown?.photo.along ?? along
-      ?? (frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
+      ?? (frame.afterTour || frame.act === 'finale' || frame.act === 'abspann' ? this.endAlong : this.offset));
     const light = atmosphere && !this.overlays.weather ? { ...atmosphere, weather: null } : atmosphere;
     this.world.render(this.renderer, this.camera, state, along, this.ratio, light);
     const ctx = this.context;
     ctx.drawImage(this.glCanvas, 0, 0);
     if (moment && shown && this.transition === 'fade') drawPhotoFade(ctx, this.glCanvas, shown.photo.canvas, moment.weight, moment.progress, this.width, this.height);
     this.drawTitle(seconds);
-    if (!shown && frame.act !== 'abspann') this.drawLandmarks();
-    if (light && frame.act !== 'abspann') this.drawTimeAndWeather(light);
+    if (!shown && !frame.afterTour && frame.act !== 'abspann') this.drawLandmarks();
+    if (frame.act !== 'abspann' && (light || frame.afterTour)) this.drawTimeAndWeather(light ?? null, frame.afterTour);
     if (frame.act === 'hoehepunkt') this.drawCaption(frame.actTime ?? 0, frame.actDuration ?? 0);
     if (this.film && frame.act === 'abspann') this.drawEndCard(frame.actTime ?? 0, this.film);
     this.drawCredits(seconds, clipSeconds);
     return this.canvas;
   }
 
-  private drawTimeAndWeather(sample: AtmosphereSample): void {
-    if (!this.overlays.time && !sample.weather) return;
+  private drawTimeAndWeather(sample: AtmosphereSample | null, afterTour?: FlightPhoto): void {
+    const weather = afterTour ? null : sample?.weather;
+    if (!afterTour && !this.overlays.time && !weather) return;
     const ctx = this.context;
     const size = Math.round(this.width * 0.034);
     const pad = this.width * 0.05;
     const top = this.height * 0.05 + this.width * 0.17;
-    const icon = sample.weather ? weatherSymbol(sample.weather, sample.sun) : null;
-    const time = this.overlays.time && sample.time !== null ? tourClock(sample.time) : '';
-    const value = sample.weather ? `${Math.round(sample.weather.temperature)} °C`
+    const icon = weather ? weatherSymbol(weather, sample?.sun ?? null) : null;
+    const shownTime = afterTour ? afterTour.takenAt : sample?.time;
+    const time = this.overlays.time && shownTime != null ? tourClock(shownTime) : '';
+    const value = afterTour ? 'Nach der Tour' : weather ? `${Math.round(weather.temperature)} °C`
       : this.overlays.atmosphere?.recorded === false ? 'Vorschau' : '';
     ctx.save();
     ctx.font = `700 ${size}px system-ui, sans-serif`;

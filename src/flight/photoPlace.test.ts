@@ -30,11 +30,11 @@ const where = (north: number, east = 0) => ({ lat: 47.49 + north / 111_320, lon:
 const place = (clues: Partial<PhotoClues>, withTimes = true) => placePhoto({ time: null, position: null, ...clues }, geometry, withTimes ? profile : null);
 
 describe('placing a photo on the tour', () => {
-  it('is sure where time and place agree, and takes the place', () => {
+  it('is sure where time and place agree, and uses the time to preserve chronology', () => {
     const result = place({ time: at(15), position: where(1_150, 10) });
     expect(result.certainty).toBe('sicher');
     expect(result.reason).toBe('Zeit und Ort passen');
-    expect(result.along).toBeCloseTo(1_150, -1);
+    expect(result.along).toBeCloseTo(OUT / 2, -1);
   });
 
   it('lets the time decide which passage of an out-and-back tour it was', () => {
@@ -78,37 +78,36 @@ describe('placing a photo on the tour', () => {
     expect(place({ time: at(15, 'zone') })).toMatchObject({ certainty: 'unsicher', reason: 'Zeit passt, Zeitzone geschätzt' });
   });
 
-  it('accepts time-only photos shortly before and after the tour and leaves much earlier photos unassigned', () => {
+  it('places photos before the start and after the finish according to capture time', () => {
     expect(place({ time: at(-10) })).toMatchObject({ along: 0, certainty: 'unsicher', reason: 'Kurz vor dem Start aufgenommen' });
-    expect(place({ time: at(80) })).toMatchObject({ certainty: 'unsicher', reason: 'Kurz nach dem Ende aufgenommen' });
-    expect(place({ time: at(-120) })).toEqual({ along: null, certainty: 'keine', reason: 'Aufgenommen außerhalb der Tourzeit' });
+    expect(place({ time: at(80) })).toMatchObject({ along: geometry.length, afterTour: { position: null } });
+    expect(place({ time: at(-120) })).toEqual({ along: 0, certainty: 'unsicher', reason: 'Vor dem Start aufgenommen' });
   });
 
   it('suggests the finish for an evening photo near the start, after a morning tour on the same day', () => {
     const time = at(9 * 60 + 13);
-    const finish = { along: geometry.length, certainty: 'unsicher', reason: 'Nach Tourende am selben Tag aufgenommen' };
-    expect(place({ time, position: where(0) })).toEqual(finish);
-    expect(place({ time })).toEqual(finish);
-    expect(place({ time, position: where(OUT + 5_000) }).along).toBeNull();
+    const finish = { along: geometry.length, certainty: 'unsicher', reason: 'Nach Tourende aufgenommen' };
+    expect(place({ time, position: where(0) })).toEqual({ ...finish, afterTour: { position: where(0) } });
+    expect(place({ time })).toEqual({ ...finish, afterTour: { position: null } });
+    expect(place({ time, position: where(OUT + 5_000) }).afterTour?.position).toEqual(where(OUT + 5_000));
   });
 
-  it('does not use the finish for a photo on the following local day', () => {
-    // At 00:01 in Berlin the UTC date is still that of the tour.
+  it('also appends a selected photo taken on the following local day', () => {
     const time = at(14 * 60 + 1);
-    expect(place({ time }).along).toBeNull();
     expect(place({ time, position: where(0) })).toEqual({
-      along: 0,
+      along: geometry.length,
       certainty: 'unsicher',
-      reason: 'Ort passt, aber zu einer anderen Zeit aufgenommen',
+      reason: 'Nach Tourende aufgenommen',
+      afterTour: { position: where(0) },
     });
   });
 
-  it('trusts the place over a time that does not fit it', () => {
+  it('preserves the ordering of capture times when GPS disagrees', () => {
     // A camera clock an hour off: the time says the way back, the place says the way up only.
     const result = place({ time: at(55), position: where(500, -40) });
     expect(result.certainty).toBe('unsicher');
-    expect(result.reason).toBe('Ort und Zeit passen nicht zusammen');
-    expect(result.along!).toBeLessThan(OUT);
+    expect(result.reason).toBe('Aufnahmezeit verwendet, Ort weicht ab');
+    expect(result.along!).toBeGreaterThan(OUT);
   });
 
   it('says what is missing when nothing fits', () => {

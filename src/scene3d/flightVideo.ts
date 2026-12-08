@@ -264,13 +264,15 @@ export class FlightVideo {
       : 'Das Video zeigt die fotorealistische Detailansicht in Abschnitten mit 3D-Kacheln. Dazwischen zeigt es die reguläre Landschaft.';
     const range = this.shownRange;
     const total = this.photos.photos.length;
-    const inside = photosInRange(this.photos.photos, range).length;
+    const eligible = photosInRange(this.photos.photos, range, this.world);
+    const inside = eligible.length;
     const shown = this.chosenPhotos ? inside : 0;
     const way = this.photos.transition === 'fly' ? 'Ins Bild fliegen' : 'Überblenden';
     const film = this.kind === 'Erinnerungsfilm' && inside > MAX_PHOTOS ? ` Der Erinnerungsfilm zeigt ${MAX_PHOTOS} davon, über die Tour verteilt.` : '';
+    const chapter = eligible.some((photo) => photo.afterTour) ? ' Spätere Fotos erscheinen nach dem Tourende.' : '';
     const omitted = total - inside;
-    const privacy = omitted ? ` ${omitted === 1 ? 'Ein Foto liegt' : `${omitted} Fotos liegen`} in der Privatzone. Schalte „Start und Ziel verbergen“ aus, um ${omitted === 1 ? 'es' : 'sie'} zu zeigen.` : '';
-    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“.${privacy}${film} Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
+    const privacy = omitted ? ` „Start und Ziel verbergen“ blendet ${omitted === 1 ? 'ein Foto' : `${omitted} Fotos`} aus. Schalte es aus, um ${omitted === 1 ? 'das Foto' : 'die Fotos'} zu zeigen.` : '';
+    this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“.${chapter}${privacy}${film} Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
     this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + shown * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold) + FLIGHT_END_CARD_SECONDS);
   }
 

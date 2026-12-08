@@ -1,0 +1,58 @@
+import type { MemoryFilmDuration } from './director';
+import { toLocal, type GeoPoint } from './localFrame';
+import { blend, ORBIT_LIMITS, type OrbitState } from './orbit';
+import { PHOTO_MOMENT, type PhotoMoment } from './photoTimeline';
+import type { TourFrame } from './tourFrame';
+
+export function afterTourSeconds(count: number, film?: MemoryFilmDuration): number {
+  return film === 30 ? Math.min(10, count * 3.2) : count * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold);
+}
+
+/** Leave enough room around the image location for the camera in the terrain already loaded. */
+export function photoLocationInScene(position: GeoPoint, frame: TourFrame): { x: number; z: number } | null {
+  const { east, north } = toLocal(frame.center, position.lat, position.lon);
+  const limit = frame.layout.outer - 2_500;
+  return Math.max(Math.abs(east), Math.abs(north)) <= limit ? { x: east, z: -north } : null;
+}
+
+/** A camera transfer through the landscape. The route and its progress do not change. */
+export function planAfterTour(
+  finish: OrbitState,
+  spots: readonly ({ x: number; z: number } | null)[],
+  ground: (x: number, z: number) => number,
+  duration: number,
+) {
+  let state = finish;
+  const stops = spots.map((spot) => {
+    const from = state;
+    if (spot) state = {
+      ...from,
+      target: { ...spot, y: ground(spot.x, spot.z) },
+      pitch: Math.max(43, from.pitch),
+      distance: Math.min(1_750, from.distance),
+    };
+    const distance = Math.hypot(state.target.x - from.target.x, state.target.z - from.target.z);
+    return { from, to: state, rise: distance * 0.6 };
+  });
+  const secondsPerPhoto = duration / stops.length;
+  return {
+    finish: state,
+    frameAt(seconds: number): { state: OrbitState; photo: number; moment: PhotoMoment | null } {
+      const step = Math.max(0, Math.min(stops.length, seconds / secondsPerPhoto));
+      const photo = Math.min(stops.length - 1, Math.floor(step));
+      const local = step - photo;
+      const { from, to, rise } = stops[photo];
+      if (local < 0.55) {
+        const progress = local / 0.55;
+        const view = blend(from, to, progress);
+        const y = Math.max(view.target.y, ground(view.target.x, view.target.z));
+        const distance = Math.min(ORBIT_LIMITS.maxDistance, view.distance + rise * Math.sin(Math.PI * progress) ** 2);
+        return { state: { ...view, target: { ...view.target, y }, distance }, photo, moment: null };
+      }
+      const progress = (local - 0.55) / 0.45;
+      const fade = Math.max(0, Math.min(1, progress / 0.18, (1 - progress) / 0.18));
+      const weight = fade * fade * (3 - 2 * fade);
+      return { state: to, photo, moment: weight ? { index: photo, progress, weight } : null };
+    },
+  };
+}
