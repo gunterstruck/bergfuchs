@@ -6,7 +6,7 @@ import './tour.css';
 import { initialBearing } from '../geo/bearing';
 import { signedAngleDifference } from '../geo/angles';
 import { haversineDistance } from '../geo/distance';
-import { countCached, fetchForOffline, keepStorage, OFFLINE_VIEW, type OfflinePlan } from '../app/offline';
+import { countCached, offlineStorageActive, saveForOffline, keepStorage, OFFLINE_VIEW, type OfflinePlan } from '../app/offline';
 import type { MapTour } from '../render/tourLayer';
 import { compassName, compassPoint, formatDistance, formatNumber } from '../ui/describe';
 import { parseGpx } from './gpx';
@@ -125,6 +125,7 @@ export function tourSummary(tour: TourGeometry): string {
  */
 export function tourBarText(tour: TourGeometry, position: TourPosition | null, here: { lat: number; lon: number } | null, course: CourseView | null = null): string {
   if (!position || !here) return tourSummary(tour);
+  if (position.offset <= ON_TOUR && position.sectionEnd && position.sectionEnd.along - position.along < 5) return 'Ende des Abschnitts · Aufnahmepause';
   if (course && course.state !== 'approach') {
     if (course.state === 'arrived') return 'Am Ziel · Tour geschafft';
     if (course.state === 'off') return `${formatDistance(position.offset)} neben der Tour`;
@@ -138,7 +139,7 @@ export function tourBarText(tour: TourGeometry, position: TourPosition | null, h
   }
   if (position.offset <= ON_TOUR) {
     const rest = tour.rest(position.along);
-    if (rest.distance < 40) return 'Am Ziel · Tour geschafft';
+    if (!position.sectionEnd && rest.distance < 40) return 'Am Ziel · Tour geschafft';
     const parts = [`noch ${formatDistance(rest.distance)}`];
     if (rest.ascent !== null && rest.descent !== null) parts.push(`↑ ${formatNumber(rest.ascent)} m`, `↓ ${formatNumber(rest.descent)} m`);
     return parts.join(' · ');
@@ -153,7 +154,8 @@ export function tourWhereText(tour: TourGeometry, position: TourPosition | null,
   if (!position || !here) return 'Draußen zeigt BergFuchs hier, wo du auf der Tour bist und was noch vor dir liegt.';
   if (position.offset <= ON_TOUR) {
     const rest = tour.rest(position.along);
-    if (rest.distance < 40) return 'Du bist am Ziel der Tour.';
+    if (position.sectionEnd && position.sectionEnd.along - position.along < 5) return 'Hier endet der aufgezeichnete Abschnitt.';
+    if (!position.sectionEnd && rest.distance < 40) return 'Du bist am Ziel der Tour.';
     let text = `Du bist bei Kilometer ${formatNumber(position.along / 1_000, 1)}. Noch ${formatDistance(rest.distance)}`;
     if (rest.ascent !== null && rest.descent !== null) text += `, ${formatNumber(rest.ascent)} m bergauf und ${formatNumber(rest.descent)} m bergab`;
     return `${text}.`;
@@ -273,10 +275,10 @@ export class TourUi {
     this.host.toursChanged(null, '');
   }
 
-  private remove(id: string): void {
+  private async remove(id: string): Promise<void> {
     const tour = this.store.get(id);
     if (!tour || !window.confirm(`Tour „${tour.name}“ löschen?`)) return;
-    this.store.remove(id);
+    await this.store.edit(() => this.store.remove(id));
     if (this.tourId === id) this.setTour(null);
     this.renderSheet();
     this.renderLanding();
@@ -294,7 +296,7 @@ export class TourUi {
       }
       try {
         const parsed = parseGpx(await file.text());
-        const result = this.store.add(parsed, file.name);
+        const result = await this.store.edit(() => this.store.add(parsed, file.name));
         loaded = result.tour;
         const geometry = new TourGeometry(result.tour.points);
         let message = `Tour „${result.tour.name}“ geladen: ${tourSummary(geometry)}.`;
@@ -316,8 +318,8 @@ export class TourUi {
   }
 
   /** A tour received by link or QR code: stored, made active, and a message saying so. */
-  addShared(shared: SharedTour): string {
-    const result = this.store.add({ name: shared.name, points: shared.points }, '');
+  async addShared(shared: SharedTour): Promise<string> {
+    const result = await this.store.edit(() => this.store.add({ name: shared.name, points: shared.points }, ''));
     this.setTour(this.store.active());
     this.renderSheet();
     this.renderLanding();
@@ -493,7 +495,7 @@ export class TourUi {
         return;
       }
       void keepStorage();
-      const result = await fetchForOffline(plan.urls, (done, total) => {
+      const result = await saveForOffline(plan.urls, (done, total) => {
         if (done % 20 === 0 || done === total) report(`Offline speichern … ${formatNumber(done)} von ${formatNumber(total)} Dateien`);
       });
       if (result.failed) report(`${formatNumber(result.failed)} von ${formatNumber(result.files)} Dateien fehlen. Bitte mit Netz noch einmal tippen, dann kommen nur die fehlenden.`);
@@ -501,6 +503,8 @@ export class TourUi {
         const short = plan.view < OFFLINE_VIEW ? ` Wegen der Länge der Tour reicht die Fernsicht ${formatNumber(plan.view / 1_000)} km weit statt ${formatNumber(OFFLINE_VIEW / 1_000)} km.` : '';
         report(`✓ Tour offline gespeichert: Höhen, Ziele und Ortsnamen entlang der Tour (${filesText(result.files, result.bytes)}).${short}`);
       }
+    } catch (error) {
+      report(error instanceof Error ? error.message : 'Die Offline-Dateien konnten nicht gespeichert werden.');
     } finally {
       this.setSaving(false);
     }
@@ -515,20 +519,18 @@ export class TourUi {
   private async checkOffline(): Promise<void> {
     const tour = this.geometry;
     const id = this.tourId;
-    if (!tour || !id || this.saving || typeof caches === 'undefined') return;
+    if (!tour || !id || this.saving) return;
     try {
       const plan = await this.host.planOffline(tour);
       if (typeof plan === 'string' || this.tourId !== id || this.saving) return;
-      const kept = await countCached(plan.urls);
+      const kept = offlineStorageActive() ? await countCached(plan.urls) : 0;
       if (this.tourId !== id || this.saving) return;
       const total = plan.urls.length;
       const text = kept >= total ? '✓ Diese Tour ist offline gespeichert: Höhen, Ziele und Ortsnamen entlang der ganzen Tour.'
         : kept > total * 0.2 ? `Offline liegen ${formatNumber(kept)} von ${formatNumber(total)} Dateien für diese Tour. Tippen holt den Rest.`
-          : null;
-      if (text) {
-        this.offlineText.set(id, text);
-        byId('tour-offline-status').textContent = text;
-      }
+          : 'Höhen, Ziele und Ortsnamen entlang der ganzen Tour, für unterwegs ohne Netz.';
+      this.offlineText.set(id, text);
+      byId('tour-offline-status').textContent = text;
     } catch {
       // No word on the state; the button still works.
     }

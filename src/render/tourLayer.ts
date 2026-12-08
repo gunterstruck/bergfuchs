@@ -16,7 +16,7 @@ const HALO = 'rgba(7,23,20,0.7)';
 const ARROW_SPACING = 74;
 
 export interface MapTour {
-  points: readonly { lat: number; lon: number }[];
+  points: readonly { lat: number; lon: number; breakBefore?: true }[];
   /** Metres from the start to each point. */
   along: ArrayLike<number>;
   /** Behind you up to here (m), null when you are not on the tour. */
@@ -38,6 +38,7 @@ interface ScreenPoint {
   x: number;
   y: number;
   along: number;
+  breakBefore?: true;
 }
 
 /** Screen positions of the tour points, leaving out those closer than a pixel and a half to the previous. */
@@ -54,8 +55,8 @@ export function tourScreenPoints(frame: MapFrame, tour: MapTour): ScreenPoint[] 
     const x = frame.originX + (east * c - north * s) / frame.mpp;
     const y = frame.originY - (east * s + north * c) / frame.mpp;
     const last = out[out.length - 1];
-    if (last && i < n - 1 && Math.abs(x - last.x) < 1.5 && Math.abs(y - last.y) < 1.5) continue;
-    out.push({ x, y, along: tour.along[i] });
+    if (last && i < n - 1 && !point.breakBefore && !tour.points[i + 1].breakBefore && Math.abs(x - last.x) < 1.5 && Math.abs(y - last.y) < 1.5) continue;
+    out.push({ x, y, along: tour.along[i], breakBefore: point.breakBefore });
   }
   return out;
 }
@@ -76,7 +77,11 @@ function stroke(ctx: CanvasRenderingContext2D, points: ScreenPoint[], colour: st
   if (points.length < 2) return;
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
+  for (let i = 1; i < points.length; i += 1) {
+    const { x, y, breakBefore } = points[i];
+    if (breakBefore) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = HALO;
@@ -94,6 +99,11 @@ function arrows(ctx: CanvasRenderingContext2D, points: ScreenPoint[], frame: Map
   for (let i = 1; i < points.length; i += 1) {
     const a = points[i - 1];
     const b = points[i];
+    if (b.breakBefore) {
+      next = ARROW_SPACING / 2;
+      run = 0;
+      continue;
+    }
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     while (length > 0 && run + length >= next) {
       const t = (next - run) / length;

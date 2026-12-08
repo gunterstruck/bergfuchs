@@ -163,7 +163,8 @@ export function encodeTourBytes(name: string, points: readonly TourPoint[]): num
   out.uint(FORMAT);
   out.text(cleanTourName(name));
   const heights = points.length > 0 && points.every((point) => point.ele !== null && Number.isFinite(point.ele));
-  out.uint(heights ? 1 : 0);
+  const breaks = points.flatMap((point, i) => i > 0 && point.breakBefore ? [i] : []);
+  out.uint((heights ? 1 : 0) | (breaks.length ? 2 : 0));
   out.uint(points.length);
   let lat = 0;
   let lon = 0;
@@ -181,6 +182,10 @@ export function encodeTourBytes(name: string, points: readonly TourPoint[]): num
       ele = qEle;
     }
   }
+  if (breaks.length) {
+    out.uint(breaks.length);
+    for (const i of breaks) out.uint(i);
+  }
   return out.bytes;
 }
 
@@ -190,8 +195,8 @@ export function decodeTourBytes(bytes: Uint8Array): SharedTour | null {
     if (input.uint() !== FORMAT) return null;
     const name = cleanTourName(input.text());
     const flags = input.uint();
-    if (flags > 1) return null;
-    const heights = flags === 1;
+    if (flags > 3) return null;
+    const heights = Boolean(flags & 1);
     const count = input.uint();
     if (count < 2 || count > MAX_LINK_POINTS) return null;
     const points: TourPoint[] = [];
@@ -205,6 +210,17 @@ export function decodeTourBytes(bytes: Uint8Array): SharedTour | null {
       const point = { lat: lat * TOUR_UNIT, lon: lon * TOUR_UNIT, ele: heights ? ele : null };
       if (Math.abs(point.lat) > 90 || Math.abs(point.lon) > 180 || (heights && Math.abs(ele) > 9_000)) return null;
       points.push({ lat: Math.round(point.lat * 1e5) / 1e5, lon: Math.round(point.lon * 1e5) / 1e5, ele: point.ele });
+    }
+    if (flags & 2) {
+      const breaks = input.uint();
+      if (!breaks || breaks >= count) return null;
+      let previous = 0;
+      for (let k = 0; k < breaks; k += 1) {
+        const index = input.uint();
+        if (index <= previous || index >= count) return null;
+        points[index].breakBefore = true;
+        previous = index;
+      }
     }
     return input.done ? { name, points } : null;
   } catch {

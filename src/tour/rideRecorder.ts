@@ -21,7 +21,11 @@ export interface RideDraft {
 function readDraft(storage: Storage | null): RideDraft | null {
   try {
     const draft: RideDraft | null = JSON.parse(storage?.getItem(RIDE_DRAFT_KEY) ?? 'null');
-    return draft?.id?.startsWith('tour:fahrt-') && Number.isFinite(draft.started) && Array.isArray(draft.points) ? draft : null;
+    if (!draft?.id?.startsWith('tour:fahrt-') || !Number.isFinite(draft.started) || !Array.isArray(draft.points)) return null;
+    for (let i = 1; i < draft.points.length; i += 1) {
+      if (draft.points[i].segment !== draft.points[i - 1].segment) draft.points[i].breakBefore = true;
+    }
+    return draft;
   } catch {
     return null;
   }
@@ -85,7 +89,9 @@ export class RideRecorder {
       }
     }
     const altitude = fix.altitude;
-    draft.points.push({ lat: fix.lat, lon: fix.lon, ele: altitude != null && Number.isFinite(altitude) ? altitude : null, time: fix.timestamp, segment: this.segment });
+    const point: RidePoint = { lat: fix.lat, lon: fix.lon, ele: altitude != null && Number.isFinite(altitude) ? altitude : null, time: fix.timestamp, segment: this.segment };
+    if (previous && previous.segment !== point.segment) point.breakBefore = true;
+    draft.points.push(point);
     if (this.full) this.pause();
     else if (!previous || fix.timestamp - this.lastWrite >= 8_000) {
       this.lastWrite = fix.timestamp;

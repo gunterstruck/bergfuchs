@@ -365,14 +365,16 @@ export interface FilmFacts {
  * The numbers of the tour for the end of the film. With heights in the tour (GPX), counted as the
  * tour sheet counts them (CLIMB_THRESHOLD), so both say the same; else from the drawn ground.
  */
-export function filmFacts(points: readonly { ele?: number | null }[], line: DrapedLine): FilmFacts {
+export function filmFacts(points: readonly { ele?: number | null; breakBefore?: true }[], line: DrapedLine): FilmFacts {
   const own = points.length > 1 && points.every((point) => typeof point.ele === 'number' && Number.isFinite(point.ele));
   const heights = own ? points.map((point) => point.ele as number) : Array.from({ length: line.along.length }, (_, i) => line.positions[i * 3 + 1]);
   let up = 0;
   let reference = heights[0] ?? 0;
   let highest = -Infinity;
-  for (const height of heights) {
+  const breaks = new Set(own ? points.flatMap((point, i) => point.breakBefore ? [i] : []) : line.breaks);
+  for (const [i, height] of heights.entries()) {
     highest = Math.max(highest, height);
+    if (breaks.has(i)) reference = height;
     if (height - reference >= CLIMB_THRESHOLD) {
       up += height - reference;
       reference = height;

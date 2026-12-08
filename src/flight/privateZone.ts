@@ -55,11 +55,11 @@ export function privateRange(line: DrapedLine, radius = PRIVATE_RADIUS): LineRan
   let i = 1;
   while (i < n && !away(point(line, i), start)) i += 1;
   if (i >= n) return null;
-  const from = line.along[i - 1] + crossing(point(line, i - 1), point(line, i), start, radius);
+  const from = line.breaks?.includes(i) ? line.along[i] : line.along[i - 1] + crossing(point(line, i - 1), point(line, i), start, radius);
   let j = n - 2;
   while (j >= 0 && !away(point(line, j), finish)) j -= 1;
   if (j < 0) return null;
-  const to = line.along[j + 1] - crossing(point(line, j + 1), point(line, j), finish, radius);
+  const to = line.breaks?.includes(j + 1) ? line.along[j] : line.along[j + 1] - crossing(point(line, j + 1), point(line, j), finish, radius);
   const shown = to - from;
   if (shown < MIN_SHOWN || shown < MIN_SHARE * line.length) return null;
   return { from, to };

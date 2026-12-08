@@ -4,6 +4,7 @@
  * moves a cursor over it while the mouse hovers. Pure functions, no DOM.
  */
 import type { TourGeometry } from '../tour/tour';
+import { profileSamples } from '../tour/profile';
 import { formatNumber } from '../ui/describe';
 
 export interface ProfileLayout {
@@ -88,15 +89,12 @@ export function profileSvg(tour: TourGeometry, layout: ProfileLayout, selected: 
   }
   // The terrain under the tour: one point per two pixels.
   const steps = Math.max(2, Math.round((width - left - right) / 2));
-  let line = '';
-  for (let k = 0; k <= steps; k += 1) {
-    const along = (tour.length * k) / steps;
-    const ele = tour.at(along).ele ?? layout.low;
-    line += `${k ? ' L' : 'M'}${f(profileX(layout, along))},${f(profileY(layout, ele))}`;
-  }
   const base = height - bottom;
-  parts.push(`<path class="desk-profile-area" d="${line} L${f(profileX(layout, tour.length))},${base} L${f(profileX(layout, 0))},${base} Z"/>`);
-  parts.push(`<path class="desk-profile-line" d="${line}"/>`);
+  for (const points of profileSamples(tour, 0, tour.length, steps)) {
+    const line = points.map(([along, ele], i) => `${i ? 'L' : 'M'}${f(profileX(layout, along))},${f(profileY(layout, ele))}`).join(' ');
+    parts.push(`<path class="desk-profile-area" d="${line} L${f(profileX(layout, points.at(-1)![0]))},${base} L${f(profileX(layout, points[0][0]))},${base} Z"/>`);
+    parts.push(`<path class="desk-profile-line" d="${line}"/>`);
+  }
   // Highest point.
   const topIndex = highestIndex(tour);
   const tx = profileX(layout, tour.along[topIndex]);

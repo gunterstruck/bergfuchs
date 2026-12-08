@@ -19,7 +19,7 @@ export interface SightSamples {
   lon: Float64Array;
   /** Metres from the start of the tour. */
   along: Float32Array;
-  /** 1 where a new piece starts (the tour left the range in between). */
+  /** 1 at each recording gap or where the tour comes back into range. */
   start: Uint8Array;
   count: number;
 }
@@ -27,22 +27,25 @@ export interface SightSamples {
 /** `scale` widens every step (also the shortest and longest) until the points fit the limit. */
 function sampleOnce(tour: TourGeometry, here: { lat: number; lon: number }, range: number, scale: number): { lat: number; lon: number; along: number; start: boolean }[] {
   const samples: { lat: number; lon: number; along: number; start: boolean }[] = [];
-  const end = tour.length;
-  let along = 0;
-  let gap = true;
-  for (;;) {
-    const point = tour.at(along);
-    const distance = haversineDistance(here, point);
-    if (distance <= range) {
-      samples.push({ lat: point.lat, lon: point.lon, along, start: gap });
-      gap = false;
-    } else gap = true;
-    if (along >= end) break;
-    // Out of range: the tour cannot come back within reach before it has run (distance − range).
-    const step = distance > range
-      ? Math.max(MIN_STEP * scale, (distance - range) * 0.9)
-      : Math.min(MAX_STEP * scale, Math.max(MIN_STEP * scale, distance * STEP_FACTOR * scale));
-    along = Math.min(end, along + step);
+  for (const { first, last } of tour.sections) {
+    const from = tour.along[first];
+    const end = tour.along[last];
+    let along = from;
+    let gap = true;
+    for (;;) {
+      const point = along === from ? tour.points[first] : along === end ? tour.points[last] : tour.at(along);
+      const distance = haversineDistance(here, point);
+      if (distance <= range) {
+        samples.push({ lat: point.lat, lon: point.lon, along, start: gap });
+        gap = false;
+      } else gap = true;
+      if (along >= end) break;
+      // Out of range: this section cannot come back within reach before it has run (distance − range).
+      const step = distance > range
+        ? Math.max(MIN_STEP * scale, (distance - range) * 0.9)
+        : Math.min(MAX_STEP * scale, Math.max(MIN_STEP * scale, distance * STEP_FACTOR * scale));
+      along = Math.min(end, along + step);
+    }
   }
   return samples;
 }
@@ -51,9 +54,10 @@ function sampleOnce(tour: TourGeometry, here: { lat: number; lon: number }, rang
 export function sightSamples(tour: TourGeometry, here: { lat: number; lon: number }, range = SIGHT_RANGE, maxPoints = MAX_SIGHT_POINTS): SightSamples {
   let scale = 1;
   let samples = sampleOnce(tour, here, range, scale);
-  while (samples.length > maxPoints) {
+  const limit = Math.max(maxPoints, tour.sections.length * 2);
+  while (samples.length > limit) {
     // The count falls roughly in proportion; a few rounds at most.
-    scale *= Math.max(1.3, (samples.length / maxPoints) * 1.1);
+    scale *= Math.max(1.3, (samples.length / limit) * 1.1);
     samples = sampleOnce(tour, here, range, scale);
   }
   const count = samples.length;

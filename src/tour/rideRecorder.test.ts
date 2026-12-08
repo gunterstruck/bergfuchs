@@ -3,6 +3,7 @@ import type { LocationReading } from '../sensors/location';
 import { parseGpx, writeGpx } from './gpx';
 import { RideRecorder } from './rideRecorder';
 import { TourStore } from './tourStore';
+import { TourGeometry } from './tour';
 
 function storage(): Storage {
   const values = new Map<string, string>();
@@ -60,5 +61,31 @@ describe('ride recording', () => {
     tours.add({ name: 'Fahrt', points }, '', new Date(start), id);
     expect(new TourStore(drive).list().map((tour) => tour.id)).toEqual([id, guide.id]);
     expect(tours.get(id)?.times?.start).toBe(start);
+  });
+
+  it('keeps the gap out of the distance and climb after storing or re-importing the ride', () => {
+    const drive = storage();
+    const ride = new RideRecorder(drive);
+    ride.resume(null, start);
+    ride.push(fix(0, 0));
+    ride.push(fix(7_000, 30));
+    ride.pause();
+    ride.resume(null, start + 80_000);
+    ride.push({ ...fix(80_000, 3_900), altitude: 900 });
+    ride.push({ ...fix(87_000, 3_930), altitude: 900 });
+    const draft = ride.draft!;
+    const store = new TourStore(drive);
+    store.add({ name: 'Fahrt', points: draft.points }, '', new Date(start), draft.id);
+    const stored = new TourStore(drive).get(draft.id)!;
+    const exported = parseGpx(writeGpx('Fahrt', stored.points));
+    const reimported = store.add(exported).tour;
+    for (const tour of [stored, reimported]) {
+      const geometry = new TourGeometry(tour.points);
+      expect(tour.points.map((point) => point.breakBefore)).toEqual([undefined, undefined, true, undefined]);
+      expect(geometry.length).toBeCloseTo(ride.distance, -1);
+      expect(geometry.ascent).toBe(0);
+      expect(geometry.locate(fix(0, 1_500).lat, fix(0, 1_500).lon)!.offset).toBeGreaterThan(1_000);
+    }
+    expect(stored.times?.along.at(-1)).toBeCloseTo(ride.distance, -1);
   });
 });

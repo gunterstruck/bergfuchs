@@ -19,6 +19,8 @@ interface StoredTour {
   /** Heights included. */
   h: boolean;
   d: number[];
+  /** Point indices where a new section begins. */
+  b?: number[];
   /**
    * When the tour passed where (encodeProfile), only for recorded tours; tours stored before 0.30 have
    * none. Stays in this browser like the tour itself.
@@ -49,6 +51,8 @@ export function encodeTour(tour: Tour): StoredTour {
     }
   }
   const entry: StoredTour = { id: tour.id, name: tour.name, created: tour.created, h: heights, d };
+  const breaks = tour.points.flatMap((point, i) => i > 0 && point.breakBefore ? [i] : []);
+  if (breaks.length) entry.b = breaks;
   if (tour.times) entry.t = encodeProfile(tour.times);
   return entry;
 }
@@ -56,6 +60,7 @@ export function encodeTour(tour: Tour): StoredTour {
 export function decodeTour(stored: StoredTour): Tour {
   const step = stored.h ? 3 : 2;
   const points: TourPoint[] = [];
+  const breaks = new Set(Array.isArray(stored.b) ? stored.b : []);
   let lat = 0;
   let lon = 0;
   let ele = 0;
@@ -63,7 +68,9 @@ export function decodeTour(stored: StoredTour): Tour {
     lat += stored.d[i];
     lon += stored.d[i + 1];
     if (stored.h) ele += stored.d[i + 2];
-    points.push({ lat: lat / 1e5, lon: lon / 1e5, ele: stored.h ? ele / 10 : null });
+    const point: TourPoint = { lat: lat / 1e5, lon: lon / 1e5, ele: stored.h ? ele / 10 : null };
+    if (points.length && breaks.has(points.length)) point.breakBefore = true;
+    points.push(point);
   }
   const tour: Tour = { id: stored.id, name: stored.name, created: stored.created, points };
   // Times that do not read (damaged, or from a later version) leave the tour without times, not lost.
@@ -100,13 +107,16 @@ export interface TourSummary {
 
 /** The imported tours in localStorage, newest first, and which one is shown. */
 export class TourStore {
-  private stored: StoredTour[];
+  private stored: StoredTour[] = [];
   private activeId: string | null;
+  private snapshot: string | null | undefined;
   private cache = new Map<string, Tour>();
+  private sessionChanges = new Map<string, StoredTour | null>();
 
   constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = TourStore.defaultStorage()) {
-    this.stored = this.read();
-    const active = this.storage?.getItem(ACTIVE_TOUR_KEY) ?? null;
+    this.refresh();
+    let active: string | null = null;
+    try { active = this.storage?.getItem(ACTIVE_TOUR_KEY) ?? null; } catch { /* No persisted selection. */ }
     this.activeId = active && this.stored.some((tour) => tour.id === active) ? active : null;
   }
 
@@ -118,20 +128,46 @@ export class TourStore {
     }
   }
 
-  private read(): StoredTour[] {
+  /** Serialize read-modify-write operations across tabs of this app. */
+  async edit<T>(run: () => T): Promise<T> {
+    let started = false;
     try {
-      const parsed: unknown = JSON.parse(this.storage?.getItem(TOURS_KEY) ?? '[]');
-      return Array.isArray(parsed) ? parsed.filter(isStoredTour) : [];
+      const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+      if (locks) return await locks.request(TOURS_KEY, () => {
+        started = true;
+        return run();
+      });
+    } catch (error) {
+      if (started) throw error;
+      // Some browser contexts deny Web Locks. Mutations still refresh from storage before writing.
+    }
+    return run();
+  }
+
+  private refresh(): void {
+    try {
+      const snapshot = this.storage?.getItem(TOURS_KEY) ?? null;
+      if (snapshot === this.snapshot) return;
+      const parsed: unknown = JSON.parse(snapshot ?? '[]');
+      const persisted = Array.isArray(parsed) ? parsed.filter(isStoredTour) : [];
+      const local = this.stored.filter((entry) => this.sessionChanges.get(entry.id) === entry);
+      this.stored = [...local, ...persisted.filter((entry) => !this.sessionChanges.has(entry.id))];
+      this.snapshot = snapshot;
+      this.cache.clear();
     } catch {
-      return [];
+      // Keep session data if storage is unavailable or unreadable.
     }
   }
 
   /** False if the browser refused to store (private mode, storage full). */
   private write(tours: StoredTour[]): boolean {
     try {
-      this.storage?.setItem(TOURS_KEY, JSON.stringify(tours));
-      return this.storage !== null;
+      if (!this.storage) return false;
+      const snapshot = JSON.stringify(tours);
+      this.storage.setItem(TOURS_KEY, snapshot);
+      this.snapshot = snapshot;
+      this.sessionChanges.clear();
+      return true;
     } catch {
       return false;
     }
@@ -147,6 +183,7 @@ export class TourStore {
   }
 
   list(): TourSummary[] {
+    this.refresh();
     return this.stored.map(({ id, name, created }) => ({ id, name, created }));
   }
 
@@ -165,6 +202,7 @@ export class TourStore {
   }
 
   setActive(id: string | null): void {
+    this.refresh();
     this.activeId = id && this.stored.some((tour) => tour.id === id) ? id : null;
     this.writeActive();
   }
@@ -180,6 +218,7 @@ export class TourStore {
     const tour: Tour = { id, name: tourName(parsed, fileName, now), created: now.toISOString(), points: prepared.points };
     if (prepared.times) tour.times = prepared.times;
     const entry = encodeTour(tour);
+    this.refresh();
     const others = this.stored.filter((saved) => saved.id !== id);
     let next = [entry, ...others];
     let dropped = 0;
@@ -197,8 +236,12 @@ export class TourStore {
     if (!stored) {
       next = [entry, ...others];
       dropped = 0;
+      this.sessionChanges.set(id, entry);
     }
     this.stored = next;
+    for (const id of this.cache.keys()) {
+      if (!next.some((entry) => entry.id === id)) this.cache.delete(id);
+    }
     this.cache.set(tour.id, tour);
     this.activeId = tour.id;
     this.writeActive();
@@ -206,16 +249,20 @@ export class TourStore {
   }
 
   rename(id: string, name: string): boolean {
+    this.refresh();
     const clean = cleanTourName(name);
     const entry = this.stored.find((tour) => tour.id === id);
     if (!entry || !clean) return false;
     entry.name = clean;
     const cached = this.cache.get(id);
     if (cached) cached.name = clean;
-    return this.write(this.stored);
+    const stored = this.write(this.stored);
+    if (!stored) this.sessionChanges.set(id, entry);
+    return stored;
   }
 
   remove(id: string): boolean {
+    this.refresh();
     const before = this.stored.length;
     this.stored = this.stored.filter((tour) => tour.id !== id);
     this.cache.delete(id);
@@ -224,7 +271,7 @@ export class TourStore {
       this.activeId = null;
       this.writeActive();
     }
-    this.write(this.stored);
+    if (!this.write(this.stored)) this.sessionChanges.set(id, null);
     return true;
   }
 }

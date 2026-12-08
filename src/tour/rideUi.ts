@@ -9,7 +9,7 @@ const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getEl
 interface RideHost {
   guide(): string | null;
   open(guide: string | null): void;
-  save(draft: RideDraft, name: string): { stored: boolean; dropped: number };
+  save(draft: RideDraft, name: string): Promise<{ stored: boolean; dropped: number }>;
   leave(): void;
   fly(id: string): void;
 }
@@ -24,6 +24,7 @@ export class RideUi {
   private readonly recover = byId<HTMLButtonElement>('ride-recover');
   private readonly result = document.createElement('dialog');
   private goodFix = false;
+  private saving = false;
   private finished: { draft: RideDraft; name: string } | null = null;
   private trace: RidePoint[] = [];
 
@@ -43,7 +44,7 @@ export class RideUi {
         this.render();
       }
     });
-    this.save.addEventListener('click', () => this.finish());
+    this.save.addEventListener('click', () => void this.finish());
     this.discard.addEventListener('click', () => {
       if (this.recorder.draft?.points.length && !window.confirm('Diese Aufnahme verwerfen?')) return;
       this.recorder.clear();
@@ -83,8 +84,7 @@ export class RideUi {
     byId('ride-result-gpx').addEventListener('click', () => {
       if (!this.finished) return;
       const { name, draft } = this.finished;
-      const breaks = new Set(draft.points.flatMap((point, index) => index > 0 && point.segment !== draft.points[index - 1].segment ? [index] : []));
-      downloadFile(new File([writeGpx(name, draft.points, { timestamps: true, breaks })], gpxFileName(name), { type: 'application/gpx+xml' }));
+      downloadFile(new File([writeGpx(name, draft.points, { timestamps: true })], gpxFileName(name), { type: 'application/gpx+xml' }));
     });
     this.render();
   }
@@ -117,21 +117,24 @@ export class RideUi {
     if (draft) this.distance.textContent = distance < 1_000 ? `${Math.round(distance)} m` : `${formatNumber(distance / 1_000, 1)} km`;
     this.distance.hidden = !draft;
     this.toggle.textContent = recording ? 'Pause' : draft ? 'Fortsetzen' : 'Fahrt aufzeichnen';
-    this.toggle.disabled = full;
+    this.toggle.disabled = full || this.saving;
     this.save.hidden = !draft;
-    this.save.disabled = !canSave;
+    this.save.disabled = !canSave || this.saving;
+    this.discard.disabled = this.saving;
     this.discard.hidden = !draft || recording;
     this.recover.hidden = !draft;
   }
 
-  private finish(): void {
+  private async finish(): Promise<void> {
     const { draft, canSave, distance } = this.recorder;
-    if (!draft || !canSave) return;
+    if (!draft || !canSave || this.saving) return;
+    this.saving = true;
     this.pause();
     const name = `Fahrt am ${new Date(draft.started).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`;
-    const { stored, dropped } = this.host.save(draft, name);
+    const { stored, dropped } = await this.host.save(draft, name).catch(() => ({ stored: false, dropped: 0 }));
+    this.saving = false;
     this.finished = { draft, name };
-    if (stored) this.recorder.clear();
+    if (stored && this.recorder.draft === draft) this.recorder.clear();
     this.host.leave();
     this.render();
     byId('ride-result-title').textContent = stored ? 'Fahrt gespeichert' : 'Fahrt bereit zum Export';

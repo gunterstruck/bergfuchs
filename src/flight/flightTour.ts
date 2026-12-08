@@ -4,7 +4,7 @@ import type { TimeProfile } from '../tour/timeProfile';
 export interface FlightTour {
   name: string;
   /** With the heights of the file (GPX), if it had some, for the numbers of the memory film. */
-  points: readonly (GeoPoint & { ele?: number | null })[];
+  points: readonly (GeoPoint & { ele?: number | null; breakBefore?: true })[];
   /** Source of the tour itself for the credits (HTML), e.g. for the example tour. */
   credit?: string;
   /** The same as plain text, for pictures and videos. */

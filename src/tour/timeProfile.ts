@@ -35,7 +35,7 @@ const METERS_PER_DEGREE = 111_320;
  * times. Each raw point is projected onto the stored segment it lies in, so the metres are those of
  * the stored tour.
  */
-export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly number[], stored: readonly { lat: number; lon: number }[], minSpanSeconds = MIN_SPAN_SECONDS): TimeProfile | null {
+export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly number[], stored: readonly Pick<TrackPoint, 'lat' | 'lon' | 'breakBefore'>[], minSpanSeconds = MIN_SPAN_SECONDS): TimeProfile | null {
   if (raw.length < 2 || kept.length !== stored.length || kept.length < 2) return null;
   const lat0 = stored[0].lat;
   const lon0 = stored[0].lon;
@@ -44,7 +44,7 @@ export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly numb
   const north = (point: { lat: number }) => (point.lat - lat0) * METERS_PER_DEGREE;
   const storedAlong = [0];
   for (let j = 1; j < stored.length; j += 1) {
-    storedAlong.push(storedAlong[j - 1] + Math.hypot(east(stored[j]) - east(stored[j - 1]), north(stored[j]) - north(stored[j - 1])));
+    storedAlong.push(storedAlong[j - 1] + (stored[j].breakBefore ? 0 : Math.hypot(east(stored[j]) - east(stored[j - 1]), north(stored[j]) - north(stored[j - 1]))));
   }
   const times: number[] = [];
   const alongs: number[] = [];
@@ -71,7 +71,7 @@ export function buildTimeProfile(raw: readonly TrackPoint[], kept: readonly numb
     const ay = north(a);
     const dx = east(b) - ax;
     const dy = north(b) - ay;
-    const length2 = dx * dx + dy * dy;
+    const length2 = b.breakBefore ? 0 : dx * dx + dy * dy;
     const t = length2 > 0 ? Math.max(0, Math.min(1, ((east(point) - ax) * dx + (north(point) - ay) * dy) / length2)) : 0;
     const along = storedAlong[segment] + t * Math.sqrt(length2);
     add(point.time, along);

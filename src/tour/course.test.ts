@@ -66,6 +66,19 @@ class Walker {
 }
 
 describe('course: bends of the line', () => {
+  it('guides only as far as the end of the current recorded section', () => {
+    const tour = new TourGeometry([
+      { ...at(0, 0), ele: null }, { ...at(200, 0), ele: null },
+      { ...at(200, 2_000), ele: null, breakBefore: true }, { ...at(220, 2_000), ele: null },
+    ]);
+    const walker = new Walker(tour);
+    walker.walk([0, 0], [190, 0], 5);
+    expect(walker.course.view.bearing).toBeCloseTo(90, 0);
+    walker.fix(200, 0);
+    expect(walker.course.view.bearing).toBeNull();
+    expect(walker.course.view.state).toBe('on');
+  });
+
   it('finds a right angle where it is, and says which way', () => {
     const turns = findTurns(ell);
     expect(turns).toHaveLength(1);

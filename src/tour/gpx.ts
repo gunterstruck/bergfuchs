@@ -13,6 +13,8 @@ export interface TrackPoint {
   time?: number;
   /** Recorded again at the same place until then (a rest): the time of the last repeat. */
   until?: number;
+  /** First point after a gap in the recording. */
+  breakBefore?: true;
 }
 
 export interface ParsedGpx {
@@ -102,6 +104,17 @@ function readPoints(text: string, tag: 'trkpt' | 'rtept'): TrackPoint[] {
   return points;
 }
 
+function readSections(text: string, section: 'trkseg' | 'rte', tag: 'trkpt' | 'rtept'): TrackPoint[] {
+  const pattern = new RegExp(`<${PREFIX}${section}\\b[^>]*>([\\s\\S]*?)</${PREFIX}${section}\\s*>`, 'g');
+  const points: TrackPoint[] = [];
+  for (const match of text.matchAll(pattern)) {
+    const part = readPoints(match[1], tag);
+    if (points.length && part.length) part[0].breakBefore = true;
+    for (const point of part) points.push(point);
+  }
+  return points.length ? points : readPoints(text, tag);
+}
+
 /** Track (or route) and name of a GPX file. Throws with a message for the user. */
 export function parseGpx(text: string): ParsedGpx {
   if (!new RegExp(`<${PREFIX}gpx\\b`).test(text)) throw new Error('Das ist keine GPX-Datei.');
@@ -109,10 +122,10 @@ export function parseGpx(text: string): ParsedGpx {
   const body = text
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(new RegExp(`<${PREFIX}wpt\\b[^>]*?(?:/>|>[\\s\\S]*?</${PREFIX}wpt\\s*>)`, 'g'), '');
-  let points = readPoints(body, 'trkpt');
+  let points = readSections(body, 'trkseg', 'trkpt');
   let kind: 'trk' | 'rte' = 'trk';
   if (points.length < 2) {
-    points = readPoints(body, 'rtept');
+    points = readSections(body, 'rte', 'rtept');
     kind = 'rte';
   }
   if (points.length < 2) {
@@ -134,13 +147,13 @@ function escapeXml(text: string): string {
 }
 
 /** A GPX 1.1 file with one track, for passing a tour on as a file (Komoot, Garmin and BergFuchs read it). */
-export function writeGpx(name: string, points: readonly TrackPoint[], options?: { timestamps: boolean; breaks: ReadonlySet<number> }): string {
+export function writeGpx(name: string, points: readonly TrackPoint[], options?: { timestamps: boolean; breaks?: ReadonlySet<number> }): string {
   const safe = escapeXml(name);
   const lines = points.map((point, index) => {
     const position = `lat="${point.lat.toFixed(6)}" lon="${point.lon.toFixed(6)}"`;
     const height = point.ele === null ? '' : `<ele>${point.ele.toFixed(1)}</ele>`;
     const time = options?.timestamps && point.time !== undefined ? `<time>${new Date(point.time).toISOString()}</time>` : '';
-    const start = index && options?.breaks.has(index) ? '</trkseg><trkseg>\n' : '';
+    const start = index && (point.breakBefore || options?.breaks?.has(index)) ? '</trkseg><trkseg>\n' : '';
     return start + (height || time ? `<trkpt ${position}>${height}${time}</trkpt>` : `<trkpt ${position}/>`);
   });
   return `<?xml version="1.0" encoding="UTF-8"?>

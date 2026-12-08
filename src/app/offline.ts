@@ -126,9 +126,36 @@ export async function fetchForOffline(urls: string[], onProgress: (done: number,
 /** How many of the files the browser already keeps (any cache of this app). */
 export async function countCached(urls: string[]): Promise<number> {
   if (typeof caches === 'undefined') return 0;
-  let found = 0;
-  for (const url of urls) if (await caches.match(url)) found += 1;
-  return found;
+  return urls.length - (await uncached(urls)).length;
+}
+
+async function uncached(urls: string[]): Promise<string[]> {
+  const missing: string[] = [];
+  for (let i = 0; i < urls.length; i += 16) {
+    const batch = urls.slice(i, i + 16);
+    const stored = await Promise.all(batch.map((url) => caches.match(url)));
+    missing.push(...batch.filter((_, j) => !stored[j]?.ok));
+  }
+  return missing;
+}
+
+/** Downloads are offline-ready only after the app's Service Worker has stored the files. */
+export async function saveForOffline(urls: string[], onProgress: (done: number, total: number) => void): Promise<OfflineResult> {
+  if (!offlineStorageActive()) {
+    throw new Error('Offline-Speichern ist hier gerade nicht verfügbar. Lade BergFuchs neu und versuche es erneut.');
+  }
+  const result = await fetchForOffline(urls, onProgress);
+  let missing = await uncached(urls);
+  if (missing.length && !result.failed) {
+    // Workbox can finish the last cache writes just after the response bodies arrive.
+    await new Promise<void>((resolve) => setTimeout(resolve, 300));
+    missing = await uncached(missing);
+  }
+  return { ...result, failed: missing.length };
+}
+
+export function offlineStorageActive(): boolean {
+  return Boolean(navigator.serviceWorker?.controller && typeof caches !== 'undefined');
 }
 
 /** Asks the browser not to clear the saved data when space runs short (best effort, no prompt on most browsers). */

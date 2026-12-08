@@ -15,12 +15,14 @@ export type InspectTarget = Extract<HorizonRequest, { type: 'inspect' }>['target
 
 /** Runs horizon computations in a Web Worker. */
 export class HorizonClient {
-  private readonly worker = new Worker(new URL('./horizon.worker.ts', import.meta.url), { type: 'module' });
+  private worker: Worker | null = null;
+  private closed = false;
   private nextId = 1;
   private readonly waiting = new Map<number, { resolve: (value: Answer) => void; reject: (error: Error) => void }>();
 
-  constructor() {
-    this.worker.onmessage = (event: MessageEvent<HorizonResponse>) => {
+  private openWorker(): Worker {
+    const worker = new Worker(new URL('./horizon.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (event: MessageEvent<HorizonResponse>) => {
       const data = event.data;
       const handlers = this.waiting.get(data.id);
       if (!handlers) return;
@@ -28,12 +30,29 @@ export class HorizonClient {
       if (data.type === 'error') handlers.reject(new Error(data.message));
       else handlers.resolve(data);
     };
+    const failed = () => {
+      if (this.worker !== worker) return;
+      this.resetWorker(new Error('Die Höhenberechnung konnte nicht gestartet oder abgeschlossen werden. Bitte versuche es erneut.'));
+    };
+    worker.onerror = failed;
+    worker.onmessageerror = failed;
+    return worker;
   }
 
   private send<T extends Answer>(request: HorizonRequest): Promise<T> {
     return new Promise((resolve, reject) => {
+      if (this.closed) {
+        reject(new Error('Die Berechnung wurde beendet.'));
+        return;
+      }
+      const worker = this.worker ??= this.openWorker();
       this.waiting.set(request.id, { resolve: resolve as (value: Answer) => void, reject });
-      this.worker.postMessage(request);
+      try {
+        worker.postMessage(request);
+      } catch (error) {
+        this.waiting.delete(request.id);
+        reject(error);
+      }
     });
   }
 
@@ -83,8 +102,14 @@ export class HorizonClient {
 
   /** Ends the worker; requests still waiting fail, so nobody waits for an answer that never comes. */
   terminate(): void {
-    this.worker.terminate();
-    for (const handlers of this.waiting.values()) handlers.reject(new Error('Die Berechnung wurde beendet.'));
+    this.closed = true;
+    this.resetWorker(new Error('Die Berechnung wurde beendet.'));
+  }
+
+  private resetWorker(error: Error): void {
+    this.worker?.terminate();
+    this.worker = null;
+    for (const handlers of this.waiting.values()) handlers.reject(error);
     this.waiting.clear();
   }
 }

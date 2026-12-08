@@ -10,6 +10,8 @@ export interface DrapedLine {
   positions: Float32Array;
   /** Metres along the tour to each point. */
   along: Float32Array;
+  /** Indices of the first points after a gap. Both sides share the same distance. */
+  breaks?: readonly number[];
   length: number;
 }
 
@@ -20,20 +22,24 @@ export const MAX_LINE_POINTS = 40_000;
  * Lays the tour on the surface: every tour point and between them at most `step` metres apart, so
  * the line follows the ground over each cell of the grid. `surface(x, north)` gives the height.
  */
-export function drapeTour(points: readonly GeoPoint[], center: GeoPoint, step: number, surface: (x: number, north: number) => number): DrapedLine {
+export function drapeTour(points: readonly (GeoPoint & { breakBefore?: true })[], center: GeoPoint, step: number, surface: (x: number, north: number) => number): DrapedLine {
   const local = points.map((point) => toLocal(center, point.lat, point.lon));
   let total = 0;
-  for (let i = 1; i < local.length; i += 1) total += Math.hypot(local[i].east - local[i - 1].east, local[i].north - local[i - 1].north);
+  for (let i = 1; i < local.length; i += 1) {
+    if (!points[i].breakBefore) total += Math.hypot(local[i].east - local[i - 1].east, local[i].north - local[i - 1].north);
+  }
   const spacing = Math.max(step, total / MAX_LINE_POINTS);
   const xs: number[] = [];
   const ns: number[] = [];
   const along: number[] = [];
+  const breaks: number[] = [];
   let distance = 0;
   local.forEach((point, i) => {
-    if (i === 0) {
+    if (i === 0 || points[i].breakBefore) {
+      if (i > 0) breaks.push(along.length);
       xs.push(point.east);
       ns.push(point.north);
-      along.push(0);
+      along.push(distance);
       return;
     }
     const from = local[i - 1];
@@ -54,7 +60,7 @@ export function drapeTour(points: readonly GeoPoint[], center: GeoPoint, step: n
     positions[i * 3 + 1] = surface(xs[i], ns[i]);
     positions[i * 3 + 2] = -ns[i];
   }
-  return { positions, along: Float32Array.from(along), length: distance };
+  return { positions, along: Float32Array.from(along), length: distance, ...(breaks.length && { breaks }) };
 }
 
 /**
@@ -66,6 +72,8 @@ export function sliceLine(line: DrapedLine, from: number, to: number): DrapedLin
   const end = Math.max(start, Math.min(line.length, to));
   const xs: number[] = [];
   const along: number[] = [];
+  const breaks: number[] = [];
+  const originalBreaks = new Set(line.breaks);
   const push = (point: { x: number; y: number; z: number }, at: number) => {
     xs.push(point.x, point.y, point.z);
     along.push(at - start);
@@ -73,25 +81,27 @@ export function sliceLine(line: DrapedLine, from: number, to: number): DrapedLin
   push(linePoint(line, start), start);
   for (let i = 0; i < line.along.length; i += 1) {
     const at = line.along[i];
-    if (at > start && at < end) push({ x: line.positions[i * 3], y: line.positions[i * 3 + 1], z: line.positions[i * 3 + 2] }, at);
+    if (at <= start || at >= end) continue;
+    if (originalBreaks.has(i)) breaks.push(along.length);
+    push({ x: line.positions[i * 3], y: line.positions[i * 3 + 1], z: line.positions[i * 3 + 2] }, at);
   }
-  if (end > start) push(linePoint(line, end), end);
-  return { positions: Float32Array.from(xs), along: Float32Array.from(along), length: end - start };
+  if (end > start) push(linePoint(line, end, true), end);
+  return { positions: Float32Array.from(xs), along: Float32Array.from(along), length: end - start, ...(breaks.length && { breaks }) };
 }
 
 /** The point of the line at `along` metres (between two points: in a straight line). */
-export function linePoint(line: DrapedLine, along: number): { x: number; y: number; z: number } {
+export function linePoint(line: DrapedLine, along: number, beforeBreak = false): { x: number; y: number; z: number } {
   const n = line.along.length;
   const s = Math.max(0, Math.min(line.length, along));
   let lo = 0;
   let hi = n - 1;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
-    if (line.along[mid] <= s) lo = mid;
+    if (line.along[mid] < s || (!beforeBreak && line.along[mid] === s)) lo = mid;
     else hi = mid;
   }
   const span = line.along[hi] - line.along[lo];
-  const t = span > 0 ? Math.max(0, Math.min(1, (s - line.along[lo]) / span)) : 0;
+  const t = span > 0 ? Math.max(0, Math.min(1, (s - line.along[lo]) / span)) : beforeBreak ? 0 : 1;
   const p = line.positions;
   return {
     x: p[lo * 3] + (p[hi * 3] - p[lo * 3]) * t,
@@ -124,9 +134,10 @@ export function ribbon(line: DrapedLine): Ribbon {
   const next = new Float32Array(n * 6);
   const side = new Float32Array(n * 2);
   const along = new Float32Array(n * 2);
+  const breaks = new Set(line.breaks);
   for (let i = 0; i < n; i += 1) {
-    const before = Math.max(0, i - 1);
-    const after = Math.min(n - 1, i + 1);
+    const before = breaks.has(i) ? i : Math.max(0, i - 1);
+    const after = breaks.has(i + 1) ? i : Math.min(n - 1, i + 1);
     for (let s = 0; s < 2; s += 1) {
       const v = i * 2 + s;
       for (let axis = 0; axis < 3; axis += 1) {
@@ -138,10 +149,13 @@ export function ribbon(line: DrapedLine): Ribbon {
       along[v] = line.along[i];
     }
   }
-  const index = new Uint32Array(Math.max(0, n - 1) * 6);
+  const index = new Uint32Array(Math.max(0, n - 1 - breaks.size) * 6);
+  let write = 0;
   for (let i = 0; i < n - 1; i += 1) {
+    if (breaks.has(i + 1)) continue;
     const a = i * 2;
-    index.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], i * 6);
+    index.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], write);
+    write += 6;
   }
   return { position, previous, next, side, along, index };
 }
