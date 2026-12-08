@@ -22,6 +22,20 @@ describe('the photos after the tour', () => {
     const frame = tourFrame([center, { lat: 48.02, lon: 9 }]);
     expect(photoLocationInScene(center, frame)?.z).toBeCloseTo(1112, 0);
     expect(photoLocationInScene(fromLocal(center, 100_000, 0), frame)).toBeNull();
-    expect(afterTourSeconds(5, 30)).toBe(10);
+    expect(afterTourSeconds(5, 30)).toBeCloseTo(10.576, 3);
+  });
+
+  it.each([undefined, 30, 60] as const)('holds the last photo twice as long in format %s', (film) => {
+    const finish = { target: { x: 0, y: 180, z: 0 }, distance: 500, heading: 150, pitch: 30 };
+    const seconds = afterTourSeconds(2, film);
+    const chapter = planAfterTour(finish, [null, null], () => 180, seconds);
+    const fullyVisible = [0, 0];
+    for (let ms = 0; ms <= seconds * 1000; ms += 1) {
+      const { photo, moment } = chapter.frameAt(ms / 1000);
+      if (moment?.weight === 1) fullyVisible[photo] += 1;
+    }
+    expect(fullyVisible[0]).toBeCloseTo((film === 30 ? 3.2 : 4.4) * 0.288 * 1000, -1);
+    expect(fullyVisible[1] / fullyVisible[0]).toBeCloseTo(2, 2);
+    expect(chapter.frameAt(seconds).moment).toBeNull();
   });
 });

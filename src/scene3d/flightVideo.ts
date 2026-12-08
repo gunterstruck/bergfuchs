@@ -12,6 +12,7 @@ import { FILM_MUSIC_URL } from '../film/audio';
 import { WEATHER_CREDIT, type TourAtmosphere } from '../flight/atmosphere';
 import { FILM, filmFacts, type MemoryFilmDuration } from '../flight/director';
 import { flightDuration } from '../flight/flightPath';
+import { afterTourSeconds } from '../flight/photoEpilogue';
 import { MAX_PHOTOS, PHOTO_MOMENT } from '../flight/photoTimeline';
 import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZone';
 import { AVC_CODECS } from '../video/capabilities';
@@ -266,14 +267,15 @@ export class FlightVideo {
     const total = this.photos.photos.length;
     const eligible = photosInRange(this.photos.photos, range, this.world);
     const inside = eligible.length;
-    const shown = this.chosenPhotos ? inside : 0;
+    const later = eligible.filter((photo) => photo.afterTour).length;
+    const photoSeconds = this.chosenPhotos ? (inside - later) * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold) + afterTourSeconds(later) : 0;
     const way = this.photos.transition === 'fly' ? 'Ins Bild fliegen' : 'Überblenden';
     const film = this.kind === 'Erinnerungsfilm' && inside > MAX_PHOTOS ? ` Der Erinnerungsfilm zeigt ${MAX_PHOTOS} davon, über die Tour verteilt.` : '';
-    const chapter = eligible.some((photo) => photo.afterTour) ? ' Spätere Fotos erscheinen nach dem Tourende.' : '';
+    const chapter = later ? ' Spätere Fotos erscheinen nach dem Tourende.' : '';
     const omitted = total - inside;
     const privacy = omitted ? ` „Start und Ziel verbergen“ blendet ${omitted === 1 ? 'ein Foto' : `${omitted} Fotos`} aus. Schalte es aus, um ${omitted === 1 ? 'das Foto' : 'die Fotos'} zu zeigen.` : '';
     this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“.${chapter}${privacy}${film} Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
-    this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + shown * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold) + FLIGHT_END_CARD_SECONDS);
+    this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + photoSeconds + FLIGHT_END_CARD_SECONDS);
   }
 
   private show(part: 'setup' | 'progress' | 'result'): void {

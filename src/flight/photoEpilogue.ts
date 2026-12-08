@@ -4,8 +4,14 @@ import { blend, normalizeHeading, ORBIT_LIMITS, type OrbitState } from './orbit'
 import { PHOTO_MOMENT, type PhotoMoment } from './photoTimeline';
 import type { TourFrame } from './tourFrame';
 
+const TRANSFER_SHARE = 0.55;
+const FADE_SHARE = (1 - TRANSFER_SHARE) * 0.18;
+const HOLD_SHARE = 1 - TRANSFER_SHARE - 2 * FADE_SHARE;
+
 export function afterTourSeconds(count: number, film?: MemoryFilmDuration): number {
-  return film === 30 ? Math.min(10, count * 3.2) : count * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold);
+  if (!count) return 0;
+  const normal = film === 30 ? Math.min(10, count * 3.2) : count * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold);
+  return normal + (normal / count) * HOLD_SHARE;
 }
 
 /** Leave enough room around the image location for the camera in the terrain already loaded. */
@@ -37,23 +43,27 @@ export function planAfterTour(
     };
     return { from, to: state, rise: distance * 0.6 };
   });
-  const secondsPerPhoto = duration / stops.length;
+  // The added hold belongs only to the last photo and leaves every transfer and fade intact.
+  const chapterEnd = stops.length + HOLD_SHARE;
+  const secondsPerPhoto = duration / chapterEnd;
   return {
     finish: state,
     frameAt(seconds: number): { state: OrbitState; photo: number; moment: PhotoMoment | null } {
-      const step = Math.max(0, Math.min(stops.length, seconds / secondsPerPhoto));
+      if (seconds >= duration) return { state, photo: stops.length - 1, moment: null };
+      const step = Math.max(0, seconds / secondsPerPhoto);
       const photo = Math.min(stops.length - 1, Math.floor(step));
       const local = step - photo;
       const { from, to, rise } = stops[photo];
-      if (local < 0.55) {
-        const progress = local / 0.55;
+      if (local < TRANSFER_SHARE) {
+        const progress = local / TRANSFER_SHARE;
         const view = blend(from, to, progress);
         const y = Math.max(view.target.y, ground(view.target.x, view.target.z));
         const distance = Math.min(ORBIT_LIMITS.maxDistance, view.distance + rise * Math.sin(Math.PI * progress) ** 2);
         return { state: { ...view, target: { ...view.target, y }, distance }, photo, moment: null };
       }
-      const progress = (local - 0.55) / 0.45;
-      const fade = Math.max(0, Math.min(1, progress / 0.18, (1 - progress) / 0.18));
+      const end = photo === stops.length - 1 ? 1 + HOLD_SHARE : 1;
+      const progress = (local - TRANSFER_SHARE) / (end - TRANSFER_SHARE);
+      const fade = Math.max(0, Math.min(1, (local - TRANSFER_SHARE) / FADE_SHARE, (end - local) / FADE_SHARE));
       const weight = fade * fade * (3 - 2 * fade);
       return { state: to, photo, moment: weight ? { index: photo, progress, weight } : null };
     },
