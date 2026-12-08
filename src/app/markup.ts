@@ -32,7 +32,7 @@ export const APP_MARKUP = `
         <div class="demo-spots">
           <button type="button" class="demo-now demo-wide" id="demo-now" data-demo="wank">Panorama vom Wank<small>Blick zur Zugspitze, ohne Kamera</small></button>
           ${DEMO_SPOTS.filter((spot) => spot.id !== 'wank').map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
-          <button type="button" class="demo-3d" id="flight-baldeney">Tourflug Baldeneysee <small>Luftbild-3D</small></button>
+          <button type="button" class="demo-3d" id="flight-baldeney">Baldeneysee in 3D<small>9 km am Abend · mit Fotos</small></button>
         </div>
       </details>
       <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>

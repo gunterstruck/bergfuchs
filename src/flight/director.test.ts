@@ -187,6 +187,20 @@ describe('memory film director', () => {
     for (const t of [0, 20, 27, 33, 40, 60]) expect(withHorizon(t)).toEqual(frameAt(t));
   });
 
+  it('looks toward the evening sun at a specified point on the route', () => {
+    const frameAt = (seconds: number) => ({
+      along: seconds * 150,
+      state: { target: { x: seconds * 150, y: 0, z: 0 }, heading: 350, pitch: 30, distance: 800 },
+      moment: null,
+    });
+    const withHorizon = withFilmHorizon(frameAt, 60, 9_000, () => 0, { along: 7_800, heading: 301 });
+    const state = withHorizon(52).state;
+    expect(state.heading).toBeCloseTo(301);
+    expect(state.pitch).toBeCloseTo(7);
+    expect(cameraPosition(state).x).toBeCloseTo(cameraPosition(frameAt(52).state).x);
+    expect(withHorizon(30)).toEqual(frameAt(30));
+  });
+
   it('spreads a choice over the whole list', () => {
     expect(spread([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([1, 4, 7]);
     expect(spread([1, 2], 3)).toEqual([1, 2]);

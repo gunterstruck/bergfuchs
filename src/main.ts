@@ -1,4 +1,4 @@
-import { BALDENEY_DEMO, BALDENEY_DEMO_ID } from './flight/baldeneyDemo';
+import { BALDENEY_DEMO_ID } from './flight/baldeneyDemo';
 import { initMemories } from './memories/gallery';
 import { getMemory } from './memories/store';
 import './styles.css';
@@ -1945,7 +1945,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
     // Gone back while loading: do not open after all.
     if (window.location.hash !== hash) return;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: photoDemo ? BALDENEY_DEMO : tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
+    flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
     showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
     clearFlightHash();

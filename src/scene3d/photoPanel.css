@@ -72,6 +72,7 @@
 .fp-certainty[data-certainty="sicher"] { color: #83f1df; }
 .fp-certainty[data-certainty="unsicher"], .fp-certainty[data-certainty="keine"] { color: #fde68a; }
 .flight-photos .fp-result { padding: 7px 10px; border-radius: 10px; background: #12352f; font-size: .8rem; }
+.flight-photos .fp-file-help { padding: 7px 10px; border-radius: 10px; background: #382e19; color: #ffedbe; font-size: .8rem; }
 .fp-where small { display: block; font-size: .76rem; font-weight: 600; color: #c3d8d2; }
 .fp-here, .fp-remove {
   flex: none;

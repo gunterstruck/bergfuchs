@@ -4,7 +4,7 @@
  * read, never changed. Its time and place (EXIF) are checked against the tour and shown in the
  * photo panel. The memory keeps the pixel copy and the information needed for the film.
  */
-import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
+import { EXIF_BYTES, photoTime, photoTimeFromFilename, readExif } from '../flight/exif';
 import type { GeoPoint } from '../flight/localFrame';
 import type { PhotoClues, PhotoPlace, PlaceCertainty } from '../flight/photoPlace';
 import type { SavedTourPhoto } from '../memories/store';
@@ -17,6 +17,8 @@ export type { PhotoTransition } from '../flight/flightTour';
 export interface FlightPhoto {
   /** The copy, at most PHOTO_MAX_EDGE pixels on the longer side. */
   canvas: HTMLCanvasElement;
+  /** Name of a place shown by a demo photo. */
+  title?: string;
   /** Metres into the tour where the photo was taken. */
   along: number;
   takenAt?: number;
@@ -102,7 +104,7 @@ export async function readPhotoClues(file: File): Promise<PhotoClues> {
   }
   const fields = readExif(header);
   return {
-    time: fields ? photoTime(fields) : null,
+    time: (fields ? photoTime(fields) : null) ?? photoTimeFromFilename(file.name),
     position: fields && fields.lat !== null && fields.lon !== null ? { lat: fields.lat, lon: fields.lon } : null,
   };
 }

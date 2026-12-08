@@ -78,7 +78,7 @@ export function placePhoto(clues: PhotoClues, geometry: TourGeometry, profile: T
       };
     }
     if (outside < 0) return { along: 0, certainty: 'unsicher', reason: outside >= -TIME_SLACK ? 'Kurz vor dem Start aufgenommen' : 'Vor dem Start aufgenommen' };
-    byTime = { along, zoneKnown: clues.time.source !== 'zone' };
+    byTime = { along, zoneKnown: clues.time.source === 'gps' || clues.time.source === 'offset' };
   }
 
   if (clues.position && geometry.points.length >= 2) {
@@ -105,7 +105,10 @@ export function placePhoto(clues: PhotoClues, geometry: TourGeometry, profile: T
   }
 
   if (byTime) {
-    if (!byTime.zoneKnown) return { along: byTime.along, certainty: 'unsicher', reason: 'Zeit passt, Zeitzone geschätzt' };
+    if (!byTime.zoneKnown) {
+      const reason = clues.time?.source === 'filename' ? 'Geschätzte Zeit aus Dateiname' : 'Zeit passt, Zeitzone geschätzt';
+      return { along: byTime.along, certainty: 'unsicher', reason };
+    }
     return { along: byTime.along, certainty: 'sicher', reason: 'Aufnahmezeit passt' };
   }
   if (clues.time) return { along: null, certainty: 'keine', reason: 'Die Tour hat keine Zeiten, das Foto keinen Ort' };

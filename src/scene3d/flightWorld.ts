@@ -12,6 +12,7 @@ import { tourFrame, type TourFrame } from '../flight/tourFrame';
 import type { HorizonClient } from '../terrain/horizonClient';
 import type { HeightGrid } from '../terrain/terrainGrid';
 import { parseGpx } from '../tour/gpx';
+import { BALDENEY_DEMO } from '../flight/baldeneyDemo';
 import { prepareTrack } from '../tour/tour';
 import type { FlightTour } from '../flight/flightTour';
 import type { AtmosphereSample } from '../flight/atmosphere';
@@ -37,11 +38,16 @@ const DEMO_CREDIT_TEXT = 'Weg: © OpenStreetMap-Mitwirkende (ODbL)';
 export type { FlightTour } from '../flight/flightTour';
 
 /** The example tour, read like any GPX file. */
-export async function loadDemoTour(): Promise<FlightTour> {
-  const response = await fetch(DEMO_TOUR_URL);
+export async function loadDemoTour(photoDemo = false, signal?: AbortSignal): Promise<FlightTour> {
+  const response = await fetch(photoDemo ? BALDENEY_DEMO.route : DEMO_TOUR_URL, { signal });
   if (!response.ok) throw new Error('Die Beispieltour fehlt.');
   const parsed = parseGpx(await response.text());
-  return { name: parsed.name ?? 'Beispieltour', points: prepareTrack(parsed.points), credit: DEMO_CREDIT_HTML, creditText: DEMO_CREDIT_TEXT };
+  return {
+    name: parsed.name ?? 'Beispieltour',
+    points: prepareTrack(parsed.points),
+    credit: photoDemo ? `${DEMO_CREDIT_HTML} · ${BALDENEY_DEMO.credit}` : DEMO_CREDIT_HTML,
+    creditText: photoDemo ? `${DEMO_CREDIT_TEXT} · ${BALDENEY_DEMO.creditText}` : DEMO_CREDIT_TEXT,
+  };
 }
 
 export interface FlightWorld {

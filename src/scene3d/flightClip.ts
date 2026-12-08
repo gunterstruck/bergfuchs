@@ -55,6 +55,7 @@ export interface ClipOverlays {
   time?: boolean;
   weather?: boolean;
   landmarks?: readonly FlightLandmark[];
+  horizon?: { along: number; heading?: number };
 }
 
 /** The logo on the card at the end of a memory film: the app's icon, from the app's own origin. */
@@ -213,7 +214,13 @@ export class FlightClip {
       };
       this.count = indexed.length;
     }
-    if (film) routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground);
+    if (film) {
+      const horizon = overlays.horizon;
+      const shot = horizon && horizon.along >= offset && horizon.along <= this.endAlong
+        ? { ...horizon, along: horizon.along - offset }
+        : undefined;
+      routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground, shot);
+    }
     if (later.length) {
       const spots = later.map(({ photo }) => {
         const location = photoCaptureLocation(photo);
