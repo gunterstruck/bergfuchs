@@ -78,10 +78,29 @@ describe('placing a photo on the tour', () => {
     expect(place({ time: at(15, 'zone') })).toMatchObject({ certainty: 'unsicher', reason: 'Zeit passt, Zeitzone geschätzt' });
   });
 
-  it('counts a photo shortly before the start or after the end, but not hours away', () => {
+  it('accepts time-only photos shortly before and after the tour and leaves much earlier photos unassigned', () => {
     expect(place({ time: at(-10) })).toMatchObject({ along: 0, certainty: 'unsicher', reason: 'Kurz vor dem Start aufgenommen' });
     expect(place({ time: at(80) })).toMatchObject({ certainty: 'unsicher', reason: 'Kurz nach dem Ende aufgenommen' });
     expect(place({ time: at(-120) })).toEqual({ along: null, certainty: 'keine', reason: 'Aufgenommen außerhalb der Tourzeit' });
+  });
+
+  it('suggests the finish for an evening photo near the start, after a morning tour on the same day', () => {
+    const time = at(9 * 60 + 13);
+    const finish = { along: geometry.length, certainty: 'unsicher', reason: 'Nach Tourende am selben Tag aufgenommen' };
+    expect(place({ time, position: where(0) })).toEqual(finish);
+    expect(place({ time })).toEqual(finish);
+    expect(place({ time, position: where(OUT + 5_000) }).along).toBeNull();
+  });
+
+  it('does not use the finish for a photo on the following local day', () => {
+    // At 00:01 in Berlin the UTC date is still that of the tour.
+    const time = at(14 * 60 + 1);
+    expect(place({ time }).along).toBeNull();
+    expect(place({ time, position: where(0) })).toEqual({
+      along: 0,
+      certainty: 'unsicher',
+      reason: 'Ort passt, aber zu einer anderen Zeit aufgenommen',
+    });
   });
 
   it('trusts the place over a time that does not fit it', () => {
