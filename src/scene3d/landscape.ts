@@ -13,6 +13,7 @@ import { CURVATURE } from '../flight/localFrame';
 /** Light from the west-south-west, 35° high: side light for views of the Alps from the north. */
 export const LIGHT_AZIMUTH = 250;
 export const LIGHT_ALTITUDE = 35;
+export type LightPreview = 'tour' | 'golden' | 'moon';
 
 export function lightDirection(azimuth = LIGHT_AZIMUTH, altitude = LIGHT_ALTITUDE): Vector3 {
   const a = (azimuth * Math.PI) / 180;
@@ -30,13 +31,37 @@ export function landscapeLight() {
     daylight: { value: 1 },
     clouds: { value: 0 },
     sunDisc: { value: 0 },
+    moonDisc: { value: 0 },
     photoTint: { value: new Vector3(1, 1, 1) },
   };
 }
 
 export type LandscapeLight = ReturnType<typeof landscapeLight>;
 
-export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereSample | null): void {
+export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereSample | null, preview: LightPreview = 'tour'): void {
+  light.moonDisc.value = Number(preview === 'moon');
+  if (preview === 'moon') {
+    light.lightDir.value.copy(lightDirection(248, 12));
+    light.sunStrength.value = 0.28;
+    light.skyStrength.value = 0.23;
+    light.warmLight.value = 0;
+    light.daylight.value = 0.12;
+    light.clouds.value = 0;
+    light.sunDisc.value = 0;
+    light.photoTint.value.set(0.39, 0.49, 0.68);
+    return;
+  }
+  if (preview === 'golden') {
+    light.lightDir.value.copy(lightDirection(237, 7));
+    light.sunStrength.value = 1.65;
+    light.skyStrength.value = 0.3;
+    light.warmLight.value = 1;
+    light.daylight.value = 1;
+    light.clouds.value = 0;
+    light.sunDisc.value = 1;
+    light.photoTint.value.set(1.18, 0.94, 0.77);
+    return;
+  }
   const actualSun = sample?.sun;
   const sunny = sample?.sunny === true;
   const sun = sunny ? {
@@ -271,6 +296,7 @@ uniform float daylight;
 uniform float warmLight;
 uniform float clouds;
 uniform float sunDisc;
+uniform float moonDisc;
 void main() {
   vec3 direction = normalize(vDirection);
   float e = max(direction.y, 0.0);
@@ -286,6 +312,8 @@ void main() {
   float glow = 0.36 * smoothstep(0.974, 1.0, towardSun);
   float disc = 0.93 * smoothstep(0.99982, 0.99994, towardSun);
   colour = mix(colour, vec3(1.0, 0.95, 0.79), sunDisc * min(1.0, glow + disc));
+  float moon = smoothstep(0.99988, 0.99997, towardSun);
+  colour = mix(colour, vec3(0.76, 0.85, 1.0), moonDisc * min(1.0, glow * 0.64 + moon));
   gl_FragColor = vec4(colour, 1.0);
 }
 `;

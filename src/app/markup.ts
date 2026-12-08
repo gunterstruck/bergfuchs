@@ -14,20 +14,22 @@ export const APP_MARKUP = `
   <main class="landing" id="landing">
     <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
+      <h1>Berge erkennen.<br />Touren erleben.</h1>
       ${HERO_SCENE_MARKUP}
-      <p class="eyebrow">LOCAL-FIRST · OHNE KONTO</p>
-      <h1>Welcher Berg ist das?</h1>
-      <p class="lead">Richte dein Smartphone auf die Landschaft. BergFuchs zeichnet die Gratlinie aus dem Höhenmodell und beschriftet sichtbare Gipfel, Hügel und Türme.</p>
-      <button class="primary" id="start" type="button">⛰ Berge ansehen</button>
-      <button class="secondary demo-now" id="demo-now" type="button" data-demo="wank">Demo ohne Standort<small>Blick vom Wank zur Zugspitze, ohne&nbsp;Kamera</small></button>
+      <div class="hero-actions">
+        <button class="secondary" id="start" type="button">Berge erkennen</button>
+        <button class="primary" id="flight-demo" type="button">▶ 3D-Tour ausprobieren<small>Partnachklamm · ohne Standort</small></button>
+      </div>
+      ${LANDING_TOUR_MARKUP}
+      <p class="lead">Erkenne Gipfel mit der Kamera oder mach aus deiner Tour einen Film mit eigenen Fotos.</p>
       <details class="demo-picker">
-        <summary class="demo-more">Weitere Orte und Tourflug</summary>
+        <summary class="demo-more">Weitere Beispiele ohne Standort</summary>
         <div class="demo-spots">
-          ${DEMO_SPOTS.map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
-          <button type="button" class="demo-3d" id="flight-demo">🏔 Tourflug Partnachklamm <small>3D · Vorschau</small></button>
+          <button type="button" class="demo-now demo-wide" id="demo-now" data-demo="wank">Panorama vom Wank<small>Blick zur Zugspitze, ohne Kamera</small></button>
+          ${DEMO_SPOTS.filter((spot) => spot.id !== 'wank').map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
           <button type="button" class="demo-3d" id="flight-baldeney">Tourflug Baldeneysee <small>Luftbild-3D</small></button>
         </div>
-      </details>${LANDING_TOUR_MARKUP}
+      </details>
       <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
@@ -50,6 +52,7 @@ export const APP_MARKUP = `
       <button class="icon-button" id="close" aria-label="Kamera schließen">←</button>
       <div class="live-status"><span></span><strong id="status">Starte …</strong></div>
       <div class="header-actions">
+        <button class="icon-button" id="sky-open" type="button" aria-label="Sonne &amp; Mond" title="Sonne &amp; Mond" aria-pressed="false" aria-controls="sky-bar">☀</button>
         <button class="icon-button" id="tour-open" aria-label="Touren">${TOUR_ICON}</button>
         <button class="icon-button" id="search-open" aria-label="Berg suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
         <button class="icon-button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel" aria-label="Messwerte anzeigen">⚙</button>

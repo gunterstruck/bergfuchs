@@ -6,9 +6,9 @@
   left: max(12px, env(safe-area-inset-left));
   width: min(380px, calc(100% - 24px));
   /* Small enough on a phone that the flight stays in sight while a photo is set to its place. */
-  max-height: min(calc(100% - max(12px, env(safe-area-inset-top)) - 56px - 190px), 46%);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  max-height: min(calc(100% - max(12px, env(safe-area-inset-top)) - 56px - 125px), 56%);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   box-sizing: border-box;
   padding: 12px 14px 14px;
   border-radius: 18px;
@@ -18,6 +18,8 @@
   touch-action: pan-y;
 }
 .fp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fp-content { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 3px 4px; }
+.fp-count { margin-left: 4px; color: #83f1df; font-size: .75rem; }
 .flight-photos h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
 .flight-photos p { margin: 8px 0 0; font-size: .84rem; line-height: 1.4; color: #e6f2ef; }
 .flight-photos .fp-small { font-size: .76rem; color: #c3d8d2; }
@@ -25,8 +27,8 @@
 .flight-photos .fp-error { padding: 7px 10px; border-radius: 10px; background: #7f1d1d; color: #fff; font-weight: 700; }
 .fp-x {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: #1f3a35;
@@ -34,10 +36,36 @@
   font-size: .95rem;
 }
 .fp-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-.fp-list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; }
-.fp-list li.fp-check { margin-left: -8px; padding-left: 5px; border-left: 3px solid #f59e0b; }
-.fp-thumb { grid-row: span 2; align-self: start; width: 48px; height: 48px; border-radius: 8px; background: #1f3a35; }
-.fp-where { min-width: 0; font-size: .88rem; font-weight: 800; }
+.fp-list li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: start; gap: 4px 6px; }
+.fp-list li.fp-check { padding-left: 4px; border-left: 3px solid #f59e0b; }
+.fp-thumb-open {
+  grid-row: 1 / span 3;
+  align-self: start;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1f3a35;
+  cursor: zoom-in;
+}
+.fp-thumb { display: block; width: 72px; height: 72px; }
+.fp-photo-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.fp-preview {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border: 0;
+  background: #071714;
+  color: #fff;
+}
+.fp-preview[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+.fp-preview canvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+
+.fp-where { min-width: 0; padding-block: 4px; font-size: .88rem; font-weight: 800; }
 /* The metadata from the file and the result of comparing it with the tour. */
 .fp-certainty, .fp-metadata { grid-column: 2 / -1; font-size: .74rem; line-height: 1.35; color: #c3d8d2; }
 .fp-metadata span { display: block; }
@@ -47,20 +75,18 @@
 .fp-where small { display: block; font-size: .76rem; font-weight: 600; color: #c3d8d2; }
 .fp-here, .fp-remove {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   border-radius: 18px;
   border: 0;
   background: #1f3a35;
   color: #fff;
   font-weight: 750;
 }
-.fp-here { padding: 0 12px; }
-.fp-remove { width: 36px; }
+.fp-here { padding: 0 8px; }
+.fp-remove { width: 44px; }
 .fp-here:disabled { opacity: .5; }
 .fp-after {
-  grid-column: 2 / -1;
-  justify-self: start;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border: 0;
   border-radius: 18px;
@@ -84,6 +110,8 @@
   font-weight: 750;
   cursor: pointer;
 }
+.flight-photos > .fp-actions { gap: 6px; margin-top: 6px; }
+.flight-photos > .fp-actions > * { padding-inline: 9px; font-size: .8rem; }
 .fp-actions .fp-primary { background: #0d9488; }
 .fp-actions button:disabled { opacity: .5; cursor: default; }
 /* The file input itself is invisible; the label opens the picker and shows the focus. */
@@ -133,21 +161,6 @@
 .fp-transition legend { padding: 0 4px; font-size: .76rem; color: #c3d8d2; }
 .fp-transition label { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 0 0; font-size: .88rem; font-weight: 700; }
 .fp-transition input { width: 18px; height: 18px; accent-color: #0d9488; }
-.flight-photos-open {
-  pointer-events: auto;
-  flex: none;
-  margin-left: auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 0;
-  background: #071714c7;
-  color: #fff;
-  font-size: 1rem;
-}
-.flight-photos-open[hidden] { display: none; }
-.flight-photos-open[aria-expanded="true"] { background: #0d9488; }
-.flight-photos-open:not([hidden]) + .flight-music { margin-left: 0; }
 /* "Überblenden" on the screen: a 2D picture over the landscape while a photo shows. */
 .flight-photo-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .flight-photo-layer[hidden] { display: none; }

@@ -1,6 +1,19 @@
 /* The start scene: flat landscape, a hiker drawn with light and shade; intro once, then quiet loops. */
 
 .hero { padding-top: 18px; }
+.hero h1 { margin: 0 0 16px; font-size: clamp(2rem, 8vw, 3.25rem); }
+.hero .lead { max-width: 420px; margin: 14px 0 0; font-size: .96rem; line-height: 1.45; }
+.hero-actions {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+  gap: 8px;
+  width: min(100%, 470px);
+  margin-top: 16px;
+}
+.hero-actions button { width: 100%; margin: 0; padding: 8px 10px; font-size: .94rem; }
+.hero-actions small { display: block; margin-top: 2px; font-size: .7rem; font-weight: 650; }
+.demo-spots .demo-wide { grid-column: 1 / -1; }
+#sky-open[aria-pressed="true"] { background: #0e655c; color: #fff3ae; }
 .hero-scene {
   position: relative;
   width: min(100%, 560px, calc(34svh * 400 / 220));
@@ -54,14 +67,30 @@
 .hs-photo-ridge { stroke-dasharray: 1; filter: drop-shadow(0 1px 3px #072a3c); }
 .hs-photo-label rect { fill: #102a3be8; stroke: #adfff186; stroke-width: 2; }
 .hs-photo-label text { fill: #f3fffd; font: 700 29px system-ui, sans-serif; text-anchor: middle; }
-.is-playing .hs-panorama { animation: hs-panorama 2.8s ease-in-out both; }
-.is-playing .hs-photo-ridge { animation: hs-draw .7s ease-out .24s both; }
-.is-playing .hs-photo-label { animation: hs-photo-label .28s ease-out .76s both; }
-.is-playing .hero-info { animation: hs-photo-label .3s ease-out 2.6s both; }
+.is-playing .hs-svg { animation: hs-lift 5.2s ease-in-out both; }
+.is-playing .hs-panorama { animation: hs-panorama 5.2s ease-in-out both; }
+.is-playing .hs-photo-ridge { animation: hs-draw .5s ease-out 3.64s both; }
+.is-playing .hs-photo-label { animation: hs-photo-label .2s ease-out 4.12s both; }
+.is-playing .hero-info { animation: hs-panorama-sky 5.2s ease-in-out both; }
+.hs-route > * {
+  fill: none;
+  stroke: #fff6f9;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.hs-route .hs-route-line { stroke: #f73981; stroke-width: 3.4; }
+.is-playing .hs-route > * { animation: hs-draw 2s ease-in-out .18s both; }
+@keyframes hs-lift {
+  0%, 37%, 100% { transform: none; }
+  63%, 88% { transform: scale(1.38) translate(-4%, 9%) rotate(-5deg); }
+}
 @keyframes hs-panorama {
-  0%, 85% { opacity: 1; visibility: visible; }
+  0%, 55% { opacity: 0; visibility: hidden; transform: scale(.86); }
+  67%, 88% { opacity: 1; visibility: visible; transform: scale(1); }
   100% { opacity: 0; visibility: hidden; }
 }
+@keyframes hs-panorama-sky { 0%, 55%, 100% { opacity: 1; } 67%, 88% { opacity: 0; } }
 @keyframes hs-photo-label { from { opacity: 0; } to { opacity: 1; } }
 .hs-sky-a { stop-color: var(--sky-a); }
 .hs-sky-b { stop-color: var(--sky-b); }
@@ -195,7 +224,8 @@
 .hs-cloud-1 { animation: hs-drift 70s linear -28s infinite; }
 .hs-cloud-2 { animation: hs-drift 95s linear -70s infinite; }
 
-/* Intro, once per visit (class is-playing for 4.6 s). */
+/* Intro, once per visit. */
+.hero-scene:not(.is-playing) * { animation-play-state: paused; }
 .is-playing .hs-walker { animation: hs-walk-in 1.7s cubic-bezier(.25, .6, .35, 1) .3s both; }
 .is-playing .hs-leg-front { animation: hs-step-a .56s ease-in-out .3s 3; }
 .is-playing .hs-leg-back { animation: hs-step-b .56s ease-in-out .3s 3; }
@@ -214,8 +244,8 @@
 .is-playing .hs-paw-b { animation: hs-trot-b .3s ease-in-out .5s 6; }
 .hs-label { transform-origin: 120px 41px; }
 
-@keyframes hs-walk-in { from { transform: translateX(150px); } to { transform: none; } }
-@keyframes hs-fox-in { from { transform: translateX(170px); } to { transform: none; } }
+@keyframes hs-walk-in { from { transform: translate(72px, 17px); } to { transform: none; } }
+@keyframes hs-fox-in { from { transform: translate(55px, 20px); } to { transform: none; } }
 @keyframes hs-step-a { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(15deg); } 75% { transform: rotate(-15deg); } }
 @keyframes hs-step-b { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
 @keyframes hs-bob { 50% { transform: translateY(-1.4px); } }
@@ -257,6 +287,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-scene *, .hero-scene.is-playing * { animation: none !important; }
-  .hs-panorama { visibility: visible; }
   .hero-info { padding: 3px 7px; border-radius: 8px; background: #102a3be8; color: #f3fffd; text-shadow: none; }
 }

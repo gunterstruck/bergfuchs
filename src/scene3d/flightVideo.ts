@@ -20,6 +20,7 @@ import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } fr
 import { clipCredits, FlightClip, FLIGHT_END_CARD_SECONDS, loadFilmLogo, MUSIC_CREDIT_VIDEO, photosInRange, type ClipFilm, type ClipPhotos } from './flightClip';
 import { LANDMARK_CREDIT, type FlightLandmark } from './flightLandmarks';
 import type { FlightTour, FlightWorld } from './flightWorld';
+import { photoCaptureLocation } from './photos';
 
 /** The same name for every video of a kind: no place, no date, no tour name. */
 export const VIDEO_FILE_NAME = 'bergfuchs-tourflug.mp4';
@@ -63,26 +64,29 @@ export function videoTitle(name: string, metres: number, withName: boolean, kind
 
 const MARKUP = `
   <div class="fv-card">
-    <h2>Tourflug als Video</h2>
+    <h2 tabindex="-1" autofocus>Tourflug als Video</h2>
     <div class="fv-setup">
-      <p>Ein Video im Hochformat (720 × 1280) mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
-      <fieldset class="fv-kind">
-        <legend>Welches Video?</legend>
-        <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" data-seconds="30" /> <span>Erinnerungsfilm, 30 s<small>Kompakter Schnitt mit Höhepunkt und Schlusskarte.</small></span></label>
-        <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" data-seconds="${FILM.seconds}" checked /> <span>Erinnerungsfilm, ${FILM.seconds} s<small>Mehr Zeit für die Kamerafahrt und die Fotos.</small></span></label>
-        <label class="fv-check"><input type="radio" name="fv-kind" value="Tourflug" /> <span>Ganzer Tourflug, etwa <b class="fv-seconds"></b><small>Die ganze Tour mit allen Fotos und Schlusskarte.</small></span></label>
-      </fieldset>
-      <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
-      <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
-      <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
-      <label class="fv-check fv-time-row" hidden><input type="checkbox" class="fv-time" checked /> <span>Uhrzeit im Film<small>Die Uhrzeit folgt der Tour, auch bei den Fotos.</small></span></label>
-      <label class="fv-check fv-weather-row" hidden><input type="checkbox" class="fv-weather" checked /> <span>Wetter im Film<small>Ein kleines Wettersymbol und die Temperatur erscheinen im Bild.</small></span></label>
-      <button type="button" class="fv-load-weather" hidden>Wetter &amp; Tourzeit</button>
-      <label class="fv-check fv-landmark-row" hidden><input type="checkbox" class="fv-landmarks" checked /> <span>Sehenswürdigkeiten im Film<small>Beschriftet ausgewählte Gipfel, Burgen und Türme entlang der Tour.</small></span></label>
-      <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
-      <p class="fv-aerial fv-small" hidden></p>
-      <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
+      <div class="fv-settings">
+        <p>Ein Video im Hochformat (720 × 1280) mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
+        <fieldset class="fv-kind">
+          <legend>Welches Video?</legend>
+          <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" data-seconds="30" /> <span>Erinnerungsfilm, 30 s<small>Kompakter Schnitt mit Höhepunkt und Schlusskarte.</small></span></label>
+          <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" data-seconds="${FILM.seconds}" checked /> <span>Erinnerungsfilm, ${FILM.seconds} s<small>Mehr Zeit für die Kamerafahrt und die Fotos.</small></span></label>
+          <label class="fv-check"><input type="radio" name="fv-kind" value="Tourflug" /> <span>Ganzer Tourflug, etwa <b class="fv-seconds"></b><small>Die ganze Tour mit allen Fotos und Schlusskarte.</small></span></label>
+        </fieldset>
+        <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
+        <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
+        <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
+        <label class="fv-check fv-time-row" hidden><input type="checkbox" class="fv-time" checked /> <span>Uhrzeit im Film<small>Die Uhrzeit folgt der Tour, auch bei den Fotos.</small></span></label>
+        <label class="fv-check fv-weather-row" hidden><input type="checkbox" class="fv-weather" checked /> <span>Wetter im Film<small>Ein kleines Wettersymbol und die Temperatur erscheinen im Bild.</small></span></label>
+        <button type="button" class="fv-load-weather" hidden>Wetter &amp; Tourzeit</button>
+        <label class="fv-check fv-landmark-row" hidden><input type="checkbox" class="fv-landmarks" checked /> <span>Sehenswürdigkeiten im Film<small>Beschriftet ausgewählte Gipfel, Burgen und Türme entlang der Tour.</small></span></label>
+        <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
+        <p class="fv-aerial fv-small" hidden></p>
+        <p class="fv-small">Das Erzeugen dauert etwa so lange wie das Video, auf manchen Geräten länger. Bitte BergFuchs so lange geöffnet und den Bildschirm an lassen.</p>
+      </div>
       <p class="fv-error" role="alert" hidden></p>
+      <p class="fv-photo-summary" role="status" hidden></p>
       <div class="fv-actions">
         <button type="button" class="fv-make fv-primary">Video erzeugen</button>
         <button type="button" class="fv-close">Schließen</button>
@@ -94,10 +98,9 @@ const MARKUP = `
       <div class="fv-actions"><button type="button" class="fv-cancel">Abbrechen</button></div>
     </div>
     <div class="fv-result" hidden>
-      <video controls playsinline preload="metadata" aria-label="Vorschau des Videos"></video>
-      <p class="fv-small fv-result-text"></p>
+      <video controls playsinline preload="metadata" tabindex="0" aria-label="Vorschau des Videos"></video>
       <p class="fv-check-first"></p>
-      <p class="fv-memory-status" role="status"></p>
+      <p class="fv-memory-status" role="status" hidden></p>
       <div class="fv-actions">
         <button type="button" class="fv-save fv-primary" disabled>Speichern</button>
         <button type="button" class="fv-share" disabled>Teilen</button>
@@ -105,12 +108,16 @@ const MARKUP = `
         <button type="button" class="fv-again">Neu einstellen</button>
         <button type="button" class="fv-close">Schließen</button>
       </div>
+      <details class="fv-result-details">
+        <summary>Filmdetails</summary>
+        <p class="fv-small fv-result-text"></p>
+      </details>
     </div>
   </div>
 `;
 
 export class FlightVideo {
-  private readonly root = document.createElement('section');
+  private readonly root = document.createElement('dialog');
   private readonly $ = <T extends HTMLElement>(selector: string) => this.root.querySelector(selector) as T;
   private readonly range: LineRange | null;
   private readonly wake = new ScreenWake(() => undefined);
@@ -122,6 +129,7 @@ export class FlightVideo {
   private closed = false;
   private url = '';
   private file: File | null = null;
+  private previewStarted: AbortController | null = null;
 
   /** `example`: the example tour (start and finish shown by default). */
   constructor(
@@ -139,8 +147,6 @@ export class FlightVideo {
     private readonly landmarks: readonly FlightLandmark[] = [],
   ) {
     this.root.className = 'flight-video';
-    this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', 'Tourflug als Video');
     this.root.innerHTML = MARKUP;
     parent.append(this.root);
@@ -194,13 +200,13 @@ export class FlightVideo {
     this.$('.fv-share').addEventListener('click', () => void this.share());
     document.addEventListener('visibilitychange', this.onVisibility);
     // Escape: stops a video in the making, else closes the card.
-    this.root.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
+    this.root.addEventListener('cancel', (event) => {
       event.preventDefault();
       if (this.busy) this.job?.abort();
       else this.onClose();
     });
-    this.$<HTMLButtonElement>('.fv-make').focus();
+    this.root.showModal();
+    this.$('h2').focus({ preventScroll: true });
   }
 
   private choices(): VideoChoices {
@@ -221,6 +227,7 @@ export class FlightVideo {
     if (!this.file || !this.onSaveMemory) return;
     const button = this.$<HTMLButtonElement>('.fv-memory-save');
     const status = this.$('.fv-memory-status');
+    status.hidden = false;
     button.disabled = true;
     status.textContent = 'Film wird gespeichert …';
     try {
@@ -270,15 +277,26 @@ export class FlightVideo {
     const later = eligible.filter((photo) => photo.afterTour).length;
     const photoSeconds = this.chosenPhotos ? (inside - later) * (PHOTO_MOMENT.brake + PHOTO_MOMENT.hold) + afterTourSeconds(later) : 0;
     const way = this.photos.transition === 'fly' ? 'Ins Bild fliegen' : 'Überblenden';
-    const film = this.kind === 'Erinnerungsfilm' && inside > MAX_PHOTOS ? ` Der Erinnerungsfilm zeigt ${MAX_PHOTOS} davon, über die Tour verteilt.` : '';
+    const filmCap = this.kind === 'Erinnerungsfilm' ? Math.max(0, inside - later - MAX_PHOTOS) : 0;
+    const film = filmCap ? ` Der Erinnerungsfilm zeigt bis zu ${MAX_PHOTOS} Fotos von unterwegs und die Schlussfotos.` : '';
     const chapter = later ? ' Spätere Fotos erscheinen nach dem Tourende.' : '';
     const omitted = total - inside;
     const privacy = omitted ? ` „Start und Ziel verbergen“ blendet ${omitted === 1 ? 'ein Foto' : `${omitted} Fotos`} aus. Schalte es aus, um ${omitted === 1 ? 'das Foto' : 'die Fotos'} zu zeigen.` : '';
     this.$('.fv-photos-text').textContent = `${total === 1 ? '1 Foto' : `${total} Fotos`}, Übergang „${way}“.${chapter}${privacy}${film} Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.`;
+    const summary = this.$('.fv-photo-summary');
+    summary.hidden = !total;
+    const included = this.chosenPhotos ? inside - filmCap : 0;
+    const omittedEnding = this.photos.photos.find((photo) => photo.afterTour && !eligible.includes(photo));
+    const reason = !this.chosenPhotos ? ' Fotos sind abgewählt.'
+      : omittedEnding && omitted === 1 && photoCaptureLocation(omittedEnding) ? ' Das Schlussfoto liegt in der Privatzone.'
+      : omittedEnding && omitted === 1 ? ' Die Privatzone blendet das Schlussfoto ohne GPS-Ort aus.'
+      : omitted ? ` Die Privatzone blendet ${omitted === 1 ? 'ein Foto' : `${omitted} Fotos`} aus.` : '';
+    summary.textContent = `${included} von ${total} Fotos im Film.${reason}`;
     this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + photoSeconds + FLIGHT_END_CARD_SECONDS);
   }
 
   private show(part: 'setup' | 'progress' | 'result'): void {
+    this.root.classList.toggle('is-result', part === 'result');
     this.$<HTMLElement>('.fv-setup').hidden = part !== 'setup';
     this.$<HTMLElement>('.fv-progress').hidden = part !== 'progress';
     this.$<HTMLElement>('.fv-result').hidden = part !== 'result';
@@ -290,6 +308,8 @@ export class FlightVideo {
     box.textContent = error;
     box.hidden = !error;
     this.show('setup');
+    this.$('.fv-settings').scrollTop = 0;
+    this.$('h2').focus({ preventScroll: true });
   }
 
   private setProgress(share: number, text: string): void {
@@ -402,33 +422,40 @@ export class FlightVideo {
   private showVideo(file: File, facts: string, hidden: boolean, withPhotos: boolean, endCard: string | null): void {
     this.dropVideo();
     const end = endCard ? `${endCard} und die Quellen` : 'die Quellen';
-    const shows = `Es zeigt die Tourlinie ${hidden ? 'ohne' : 'mit'} Start und Ziel${withPhotos ? ', deine Fotos' : ''} und am Ende ${end}${withPhotos ? '. Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen' : ''}`;
-    this.$<HTMLElement>('.fv-check-first').textContent = `Bitte erst ansehen: Speichern und Teilen gehen, sobald das Video läuft. ${shows}.`;
+    const shows = `Die Tourlinie ist ${hidden ? 'ohne' : 'mit'} Start und Ziel zu sehen. Am Ende erscheinen ${end}.${withPhotos ? ' Fotos können Gesichter, Hausnummern oder Kennzeichen zeigen.' : ''}`;
+    const hint = this.$('.fv-check-first');
+    const shareable = canShareFiles(file);
+    hint.hidden = false;
+    hint.textContent = shareable ? 'Starte die Vorschau, um den Film zu speichern oder zu teilen.' : 'Starte die Vorschau, um den Film zu speichern.';
     this.file = file;
     this.url = URL.createObjectURL(file);
     const video = this.$<HTMLVideoElement>('video');
     video.src = this.url;
-    this.$('.fv-result-text').textContent = `Fertig: ${facts}`;
+    this.$('.fv-result-text').textContent = `${facts} ${shows}`;
+    this.$<HTMLDetailsElement>('.fv-result-details').open = false;
     const save = this.$<HTMLButtonElement>('.fv-save');
     const share = this.$<HTMLButtonElement>('.fv-share');
     const memorySave = this.$<HTMLButtonElement>('.fv-memory-save');
     memorySave.disabled = true;
     this.$('.fv-memory-status').textContent = '';
+    this.$('.fv-memory-status').hidden = true;
     save.disabled = true;
     share.disabled = true;
-    share.hidden = !canShareFiles(file);
+    share.hidden = !shareable;
     // The preview comes first: saving and sharing open once the video has been started.
+    this.previewStarted = new AbortController();
     video.addEventListener(
       'play',
       () => {
         save.disabled = false;
         memorySave.disabled = false;
         share.disabled = false;
-        this.$<HTMLElement>('.fv-check-first').textContent = `${shows}. Geteilt wird über das Teilen-Menü des Geräts; BergFuchs lädt nichts hoch.`;
+        hint.hidden = true;
       },
-      { once: true },
+      { once: true, signal: this.previewStarted.signal },
     );
     this.show('result');
+    video.focus({ preventScroll: true });
   }
 
   private async share(): Promise<void> {
@@ -442,6 +469,8 @@ export class FlightVideo {
   }
 
   private dropVideo(): void {
+    this.previewStarted?.abort();
+    this.previewStarted = null;
     const video = this.$<HTMLVideoElement>('video');
     video.pause();
     video.removeAttribute('src');
@@ -458,6 +487,7 @@ export class FlightVideo {
     this.wake.disable();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.dropVideo();
+    this.root.close();
     this.root.remove();
   }
 }

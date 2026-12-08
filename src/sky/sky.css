@@ -26,8 +26,8 @@
 .sky-stars .sky-text small { color: #bfdbfe; }
 .sky-close {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   margin-right: -4px;
   border: 0;
   border-radius: 50%;
@@ -37,11 +37,11 @@
   line-height: 1;
 }
 .sky-time { display: flex; align-items: center; gap: 8px; }
-.sky-time input { flex: 1; min-width: 0; height: 28px; accent-color: #fbbf24; }
+.sky-time input { flex: 1; min-width: 0; height: 44px; accent-color: #fbbf24; }
 .sky-time output { flex: none; min-width: 42px; color: #fde68a; font-weight: 800; font-size: .82rem; text-align: right; font-variant-numeric: tabular-nums; }
 .sky-time button:not(.sky-close) {
   flex: none;
-  min-height: 30px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid #fbbf2480;
