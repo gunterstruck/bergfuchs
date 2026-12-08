@@ -1,6 +1,6 @@
 import type { MemoryFilmDuration } from './director';
 import { toLocal, type GeoPoint } from './localFrame';
-import { blend, ORBIT_LIMITS, type OrbitState } from './orbit';
+import { blend, normalizeHeading, ORBIT_LIMITS, type OrbitState } from './orbit';
 import { PHOTO_MOMENT, type PhotoMoment } from './photoTimeline';
 import type { TourFrame } from './tourFrame';
 
@@ -25,13 +25,16 @@ export function planAfterTour(
   let state = finish;
   const stops = spots.map((spot) => {
     const from = state;
+    const dx = (spot?.x ?? from.target.x) - from.target.x;
+    const dz = (spot?.z ?? from.target.z) - from.target.z;
+    const distance = Math.hypot(dx, dz);
     if (spot) state = {
       ...from,
       target: { ...spot, y: ground(spot.x, spot.z) },
+      heading: distance > 30 ? normalizeHeading(Math.atan2(dx, -dz) * 180 / Math.PI) : from.heading,
       pitch: Math.max(43, from.pitch),
       distance: Math.min(1_750, from.distance),
     };
-    const distance = Math.hypot(state.target.x - from.target.x, state.target.z - from.target.z);
     return { from, to: state, rise: distance * 0.6 };
   });
   const secondsPerPhoto = duration / stops.length;

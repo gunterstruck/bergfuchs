@@ -14,6 +14,7 @@ import type { NrwMesh } from './nrwMesh';
 import { blend, normalizeHeading, ORBIT_LIMITS, pan, rotate, zoom, type OrbitState } from '../flight/orbit';
 import { photoPose } from '../flight/photoPose';
 import { photoTimeline, type PhotoMoment, type PhotoTimeline } from '../flight/photoTimeline';
+import { afterTourSeconds, photoLocationInScene, planAfterTour } from '../flight/photoEpilogue';
 import { positionInPrivateZone } from '../flight/privateZone';
 import { mountainHeading, overviewState, type TourFrame } from '../flight/tourFrame';
 import { HorizonClient } from '../terrain/horizonClient';
@@ -25,7 +26,7 @@ import { PhotoPanel } from './photoPanel';
 import { placePhoto, type PhotoClues, type PhotoPlace } from '../flight/photoPlace';
 import { TourGeometry } from '../tour/tour';
 import { timeAtAlong } from '../tour/timeProfile';
-import { orderFlightPhotos, restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
+import { orderFlightPhotos, photoCaptureLocation, restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
 import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
 import { tourAtmosphere, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
@@ -177,8 +178,10 @@ class TourFlightView implements TourFlightHandle {
   private atmosphereChoice: AtmosphereChoice;
   private geometry: TourGeometry | null = null;
   private photoTransition: PhotoTransition = 'fly';
-  /** The flight with a stop at each photo; `time` is the time into it. */
+  /** Stops along the route, followed by any transfers to the closing photos. */
   private timeline: PhotoTimeline = photoTimeline(0, []);
+  private routePhotoIndices: number[] = [];
+  private afterChapter: { indices: number[]; duration: number; plan: ReturnType<typeof planAfterTour> } | null = null;
   private time = 0;
   /** A photo is showing (labels hidden meanwhile). */
   private photoShowing = false;
@@ -443,13 +446,22 @@ class TourFlightView implements TourFlightHandle {
 
   /** The flight's camera at the current point, with what the user turned and zoomed on top. */
   private flightState(): OrbitState {
-    const state = cameraAt(this.plan!, this.along);
+    const state = this.afterFrame()?.state ?? cameraAt(this.plan!, this.along);
     return {
       ...state,
       heading: normalizeHeading(state.heading + this.offsets.heading),
       pitch: Math.max(ORBIT_LIMITS.minPitch, Math.min(ORBIT_LIMITS.maxPitch, state.pitch + this.offsets.pitch)),
       distance: Math.max(ORBIT_LIMITS.minDistance, Math.min(ORBIT_LIMITS.maxDistance, state.distance * this.offsets.zoom)),
     };
+  }
+
+  private get playbackDuration(): number {
+    return this.timeline.duration + (this.afterChapter?.duration ?? 0);
+  }
+
+  private afterFrame() {
+    if (!this.afterChapter || this.time < this.timeline.duration) return null;
+    return this.afterChapter.plan.frameAt(this.time - this.timeline.duration);
   }
 
   private startTransition(to: OrbitState, duration: number, then?: () => void, intoFlight = false): void {
@@ -479,11 +491,11 @@ class TourFlightView implements TourFlightHandle {
         then?.();
       }
     } else if (this.playing) {
-      this.time = Math.min(this.timeline.duration, this.time + dt);
+      this.time = Math.min(this.playbackDuration, this.time + dt);
       this.clock = this.timeline.clockAt(this.time);
       this.along = flightAlong(this.plan, this.clock);
       this.state = this.flightState();
-      if (this.time >= this.timeline.duration) {
+      if (this.time >= this.playbackDuration) {
         this.playing = false;
         this.updateControls();
         // The finish: the music fades out, the credits show.
@@ -491,7 +503,7 @@ class TourFlightView implements TourFlightHandle {
         this.showCredits();
         // At the finish: up and back to the whole tour.
         this.later(() => {
-          if (!this.playing && !this.transition && this.overview && this.time >= this.timeline.duration) this.startTransition(this.overview, 3_500);
+          if (!this.playing && !this.transition && this.overview && this.time >= this.playbackDuration) this.startTransition(this.overview, 3_500);
         }, 900);
       }
     }
@@ -510,17 +522,22 @@ class TourFlightView implements TourFlightHandle {
     void this.photoMesh?.data?.prepare(this.along);
     let state = this.state!;
     // A photo moment: while flying, or held there (paused in it, or just set to this place).
-    const moment = world && this.started && !this.transition && !this.root.classList.contains('free-view') ? this.timeline.momentAt(this.time) : null;
-    const photo = moment ? world?.photos.photos[moment.index] : undefined;
+    const photoView = world && this.started && !this.transition && !this.root.classList.contains('free-view');
+    const after = photoView ? this.afterFrame() : null;
+    const moment = photoView ? (after ? after.moment : this.timeline.momentAt(this.time)) : null;
+    const indices = after ? this.afterChapter!.indices : this.routePhotoIndices;
+    const photoIndex = moment ? indices[moment.index] : -1;
+    const photo = world?.photos.photos[photoIndex];
     const fly = moment && photo && this.photoTransition === 'fly' ? moment : null;
     if (fly && photo) {
       const pose = photoPose(state, fly.weight, fly.progress, this.camera.aspect, this.camera.fov, photo.canvas.width / photo.canvas.height);
       state = pose.state;
-      world!.photos.showCard(fly.index, pose.card);
+      world!.photos.showCard(photoIndex, pose.card);
     } else world?.photos.hideCard();
     const atmosphere = this.atmosphere?.sample(this.along);
-    world?.render(renderer, this.camera, state, this.started ? this.along : null, renderer.getPixelRatio(), atmosphere);
-    this.atmospherePanel?.update(atmosphere ?? null);
+    world?.render(renderer, this.camera, state, this.started && !after ? this.along : null, renderer.getPixelRatio(), atmosphere);
+    const capturedAt = after ? world?.photos.photos[indices[after.photo]]?.takenAt : undefined;
+    this.atmospherePanel?.update(capturedAt === undefined ? atmosphere ?? null : { time: capturedAt, sun: null, weather: null });
     this.drawFade(moment && photo && this.photoTransition === 'fade' ? { moment, photo } : null);
     this.photoShowing = Boolean(moment && photo && moment.weight > 0.2);
     this.placeLabels();
@@ -556,21 +573,42 @@ class TourFlightView implements TourFlightHandle {
   /** The stops at the photos, again after a change of the photos or of the flight. */
   private rebuildTimeline(): void {
     const plan = this.plan;
-    if (!plan) return;
-    const photos = this.world?.photos.photos ?? [];
-    this.timeline = photoTimeline(plan.duration, photos.map((photo) => flightTime(plan, photo.along)));
-    this.time = this.timeline.timeAt(this.clock);
+    const world = this.world;
+    if (!plan || !world) return;
+    const elapsedAfter = this.afterChapter ? Math.max(0, this.time - this.timeline.duration) : 0;
+    const indexed = world.photos.photos.map((photo, index) => ({ photo, index }));
+    const route = indexed.filter(({ photo }) => !photo.afterTour);
+    const later = indexed.filter(({ photo }) => photo.afterTour);
+    this.routePhotoIndices = route.map(({ index }) => index);
+    this.timeline = photoTimeline(plan.duration, route.map(({ photo }) => flightTime(plan, photo.along)));
+    this.afterChapter = null;
+    if (later.length) {
+      const duration = afterTourSeconds(later.length);
+      const spots = later.map(({ photo }) => {
+        const location = photoCaptureLocation(photo);
+        return location ? photoLocationInScene(location, world.frame) : null;
+      });
+      this.afterChapter = {
+        duration,
+        indices: later.map(({ index }) => index),
+        plan: planAfterTour(cameraAt(plan, plan.length), spots, world.ground, duration),
+      };
+    }
+    this.time = elapsedAfter > 0 && this.afterChapter
+      ? this.timeline.duration + Math.min(elapsedAfter, this.afterChapter.duration)
+      : this.timeline.timeAt(this.clock);
   }
 
   private setPhotos(photos: FlightPhoto[]): void {
     const world = this.world;
     if (!world) return;
     const placed = photos.map((photo) => {
-      const location = photo.clues?.position;
+      const location = photoCaptureLocation(photo);
       return location && positionInPrivateZone(location, world.frame.center, world.line) ? { ...photo, privateCapture: true } : photo;
     });
     world.photos.setPhotos(orderFlightPhotos(placed, Boolean(this.loaded?.times)));
     this.rebuildTimeline();
+    if (this.state && this.started && !this.transition && !this.root.classList.contains('free-view')) this.state = this.flightState();
     this.updateControls();
     this.requestRender();
   }
@@ -667,12 +705,13 @@ class TourFlightView implements TourFlightHandle {
   private updateProgress(): void {
     if (!this.plan) return;
     if (document.activeElement !== this.progress) this.progress.value = String(Math.round((this.along / this.plan.length) * 1_000));
-    this.kmText.textContent = `${km(this.along)} / ${km(this.plan.length)} km`;
+    this.kmText.textContent = this.time > this.timeline.duration && this.time < this.playbackDuration
+      ? 'Nach der Tour' : `${km(this.along)} / ${km(this.plan.length)} km`;
     this.photoPanel?.update();
   }
 
   private updateControls(): void {
-    const atEnd = this.time >= this.timeline.duration;
+    const atEnd = this.time >= this.playbackDuration;
     const flying = this.playing || Boolean(this.transition?.intoFlight);
     if (flying && !this.freeControls.hidden) this.setFreeView(false);
     this.playButton.textContent = flying ? '⏸ Pause' : this.started && !atEnd ? '▶ Weiter' : '▶ Tourflug';
@@ -710,7 +749,7 @@ class TourFlightView implements TourFlightHandle {
   private togglePlay(): void {
     if (!this.plan) return;
     if (this.playing || this.transition?.intoFlight) this.pause();
-    else if (!this.started || this.time >= this.timeline.duration) this.restart();
+    else if (!this.started || this.time >= this.playbackDuration) this.restart();
     else this.resume();
   }
 

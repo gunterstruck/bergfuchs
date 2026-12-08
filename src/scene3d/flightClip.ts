@@ -24,7 +24,7 @@ import { landscapeCredit, type LandscapeLayer } from './landscapeLayer';
 import { drawPhotoFade } from './photoFade';
 import { landmarksOutsidePrivateZones, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
 import { drawWeatherIcon } from './flightWeatherIcon';
-import type { FlightPhoto, PhotoTransition } from './photos';
+import { photoCaptureLocation, type FlightPhoto, type PhotoTransition } from './photos';
 
 export interface ClipText {
   title: string;
@@ -89,8 +89,8 @@ export function photosInRange(photos: readonly FlightPhoto[], range: LineRange |
   return photos.filter((photo) => {
     if (photo.privateCapture) return false;
     if (!photo.afterTour) return photo.along >= range.from && photo.along <= range.to;
-    if (!photo.afterTour.position || !world) return false;
-    return !positionInPrivateZone(photo.afterTour.position, world.frame.center, world.line);
+    const location = photoCaptureLocation(photo);
+    return Boolean(location && world && !positionInPrivateZone(location, world.frame.center, world.line));
   });
 }
 
@@ -211,7 +211,10 @@ export class FlightClip {
       this.count = indexed.length;
     }
     if (later.length) {
-      const spots = later.map(({ photo }) => photo.afterTour?.position ? photoLocationInScene(photo.afterTour.position, world.frame) : null);
+      const spots = later.map(({ photo }) => {
+        const location = photoCaptureLocation(photo);
+        return location ? photoLocationInScene(location, world.frame) : null;
+      });
       const chapter = planAfterTour(routeFrame(endOfRoute).state, spots, world.ground, afterSeconds);
       this.frameAt = (seconds) => {
         const time = seconds - endOfRoute;

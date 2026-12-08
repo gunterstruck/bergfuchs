@@ -5,6 +5,7 @@
  * photo panel. The memory keeps the pixel copy and the information needed for the film.
  */
 import { EXIF_BYTES, photoTime, readExif } from '../flight/exif';
+import type { GeoPoint } from '../flight/localFrame';
 import type { PhotoClues, PhotoPlace, PlaceCertainty } from '../flight/photoPlace';
 import type { SavedTourPhoto } from '../memories/store';
 
@@ -19,6 +20,7 @@ export interface FlightPhoto {
   /** Metres into the tour where the photo was taken. */
   along: number;
   takenAt?: number;
+  captureLocation?: GeoPoint;
   afterTour?: PhotoPlace['afterTour'];
   /** The original GPS point is at a private endpoint, even if the display position differs. */
   privateCapture?: boolean;
@@ -26,6 +28,23 @@ export interface FlightPhoto {
   clues?: PhotoClues;
   /** How the place was found: from the photo (with how sure), or set by hand with "Hierher". */
   place?: { certainty: PlaceCertainty | 'hand'; reason: string };
+}
+
+export function photoCaptureLocation(photo: FlightPhoto): GeoPoint | null {
+  return photo.captureLocation ?? photo.clues?.position ?? photo.afterTour?.position ?? null;
+}
+
+/** The slider sets the playback position. A closing photo keeps its own GPS destination. */
+export function assignFlightPhoto(photo: FlightPhoto, along: number, length: number, closing = false): FlightPhoto {
+  const captureLocation = photoCaptureLocation(photo);
+  const after = closing || (along === length && Boolean(photo.afterTour || captureLocation));
+  return {
+    ...photo,
+    along: after ? length : along,
+    captureLocation: captureLocation ?? undefined,
+    afterTour: after ? { position: captureLocation } : undefined,
+    place: { certainty: 'hand', reason: '' },
+  };
 }
 
 /** Sort equal positions by capture time. On an untimed route, use the GPS stops in chronological order. */
@@ -36,7 +55,7 @@ export function orderFlightPhotos(photos: readonly FlightPhoto[], hasRouteTimes:
     return Number(Boolean(a.afterTour)) - Number(Boolean(b.afterTour)) || a.along - b.along || byTime(a, b);
   });
   if (hasRouteTimes) return ordered;
-  const isTimed = (photo: FlightPhoto) => !photo.afterTour && photo.takenAt !== undefined;
+  const isTimed = (photo: FlightPhoto) => !photo.afterTour && photo.takenAt !== undefined && photo.place?.certainty !== 'hand';
   const timed = ordered.filter(isTimed).sort(byTime);
   let next = 0;
   return ordered.map((slot) => {
@@ -126,7 +145,12 @@ export function drawThumb(target: HTMLCanvasElement, photo: HTMLCanvasElement, s
 export function savePhoto(photo: FlightPhoto): Promise<SavedTourPhoto> {
   return new Promise((resolve, reject) => {
     photo.canvas.toBlob((image) => {
-      if (image) resolve({ image, along: photo.along, takenAt: photo.takenAt, afterTour: photo.afterTour, privateCapture: photo.privateCapture });
+      if (image) resolve({
+        image, along: photo.along, takenAt: photo.takenAt,
+        captureLocation: photoCaptureLocation(photo) ?? undefined,
+        afterTour: photo.afterTour, privateCapture: photo.privateCapture,
+        assignedByHand: photo.place?.certainty === 'hand',
+      });
       else reject(new PhotoError('Das Foto ließ sich nicht speichern.'));
     }, 'image/jpeg', 0.9);
   });
@@ -134,5 +158,9 @@ export function savePhoto(photo: FlightPhoto): Promise<SavedTourPhoto> {
 
 export async function restorePhoto(photo: SavedTourPhoto): Promise<FlightPhoto> {
   const canvas = await drawCopy(new File([photo.image], 'Erinnerungsfoto.jpg', { type: photo.image.type }));
-  return { canvas, along: photo.along, takenAt: photo.takenAt, afterTour: photo.afterTour, privateCapture: photo.privateCapture };
+  return {
+    canvas, along: photo.along, takenAt: photo.takenAt, captureLocation: photo.captureLocation,
+    afterTour: photo.afterTour, privateCapture: photo.privateCapture,
+    place: photo.assignedByHand ? { certainty: 'hand', reason: '' } : undefined,
+  };
 }

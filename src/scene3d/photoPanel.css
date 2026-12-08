@@ -57,6 +57,18 @@
 .fp-here { padding: 0 12px; }
 .fp-remove { width: 36px; }
 .fp-here:disabled { opacity: .5; }
+.fp-after {
+  grid-column: 2 / -1;
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: #1f3a35;
+  color: #83f1df;
+  font-size: .76rem;
+  font-weight: 750;
+}
 .fp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .fp-actions > * {
   display: inline-flex;

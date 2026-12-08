@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { photosInRange } from './flightClip';
 import { MAX_PHOTOS } from '../flight/photoTimeline';
-import { fitSize, orderFlightPhotos, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
+import { assignFlightPhoto, fitSize, orderFlightPhotos, PHOTO_MAX_EDGE, readPhoto, type FlightPhoto } from './photos';
 import { drapeTour } from '../flight/drape';
 import { fromLocal } from '../flight/localFrame';
 import { tourFrame } from '../flight/tourFrame';
@@ -51,6 +51,23 @@ describe('photos', () => {
     const ordered = orderFlightPhotos(photos, false);
     expect(ordered.map(({ takenAt }) => takenAt)).toEqual([1, 2, 3, 4]);
     expect(ordered.map(({ along }) => along)).toEqual([100, 800, 800, 800]);
+  });
+
+  it('keeps the original start coordinates when the photo is moved to the finish', () => {
+    const position = { lat: 48, lon: 9 };
+    const photo: FlightPhoto = { canvas: {} as HTMLCanvasElement, along: 0, takenAt: 123, afterTour: { position }, privateCapture: true };
+    const alongTheWay = assignFlightPhoto(photo, 500, 3000);
+    expect(alongTheWay.afterTour).toBeUndefined();
+    expect(alongTheWay.captureLocation).toEqual(position);
+    expect(assignFlightPhoto(alongTheWay, 3000, 3000)).toMatchObject({
+      along: 3000, takenAt: 123, afterTour: { position }, privateCapture: true,
+    });
+    expect(assignFlightPhoto(alongTheWay, 500, 3000, true)).toMatchObject({ along: 3000, afterTour: { position } });
+  });
+
+  it('still places an ordinary photo without GPS directly at the end of the line', () => {
+    const photo: FlightPhoto = { canvas: {} as HTMLCanvasElement, along: 1200 };
+    expect(assignFlightPhoto(photo, 3000, 3000).afterTour).toBeUndefined();
   });
 });
 
