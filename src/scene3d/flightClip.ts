@@ -13,6 +13,7 @@ import { tourClock, weatherSymbol, type AtmosphereSample, type TourAtmosphere } 
 import { chooseHighlight, directFilm, type ActName, type FilmFacts, type MemoryFilmDuration } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
+import { withFilmHorizon } from '../flight/filmHorizon';
 import type { OrbitState } from '../flight/orbit';
 import { afterTourSeconds, photoLocationInScene, planAfterTour } from '../flight/photoEpilogue';
 import { photoPose } from '../flight/photoPose';
@@ -212,6 +213,7 @@ export class FlightClip {
       };
       this.count = indexed.length;
     }
+    if (film) routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground);
     if (later.length) {
       const spots = later.map(({ photo }) => {
         const location = photoCaptureLocation(photo);

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { chooseHighlight, directFilm, FILM, filmFacts, spread, type FilmScript, type MemoryFilmDuration } from './director';
 import { drapeTour } from './drape';
+import { withFilmHorizon } from './filmHorizon';
 import { clearView, flightDistance, portraitScale } from './flightPath';
 import { fromLocal } from './localFrame';
-import { cameraPosition } from './orbit';
+import { cameraPosition, ORBIT_LIMITS, safeCameraPosition } from './orbit';
 import { overviewState, tourFrame } from './tourFrame';
 
 const center = { lat: 47.47, lon: 11.1 };
@@ -150,6 +151,29 @@ describe('memory film director', () => {
     expect([...holds.keys()]).toEqual([0, 1, 2, 3, 4]);
     expect(holds.get(0)).toBe(0);
     expect(holds.get(4)).toBe(line.length);
+  });
+
+  it.each([30, 60] as const)('lowers the camera near halfway without covering a photo in a %i-second film', (seconds) => {
+    const hill = (x: number) => 600 + 350 * Math.exp(-(((x - 4_200) / 700) ** 2));
+    const { script, line, ground } = setup([[0, 0], [6_000, 0]], hill, [0, 1_600, 3_000, 4_200, 6_000], seconds);
+    const withHorizon = withFilmHorizon(script.frameAt, script.acts.at(-1)!.start, line.length, ground);
+    const lowered: number[] = [];
+    for (const [i, original] of frames(script).entries()) {
+      const current = withHorizon(i / FILM.fps);
+      expect(current.along).toBe(original.along);
+      expect(current.moment).toEqual(original.moment);
+      if (original.moment || original.along === null) expect(current.state).toEqual(original.state);
+      if (current.state.pitch >= 9 || current.along === null) continue;
+      const eye = cameraPosition(current.state);
+      const originalEye = safeCameraPosition(original.state, ground);
+      expect(eye.x).toBeCloseTo(originalEye.x, 6);
+      expect(eye.z).toBeCloseTo(originalEye.z, 6);
+      expect(eye.y).toBeLessThan(originalEye.y);
+      expect(eye.y).toBeGreaterThanOrEqual(ground(eye.x, eye.z) + ORBIT_LIMITS.clearance - 1e-6);
+      lowered.push(current.along);
+    }
+    expect(lowered.length).toBeGreaterThan(FILM.fps / 2);
+    expect(Math.min(...lowered.map((along) => Math.abs(along - line.length / 2)))).toBeLessThan(line.length * 0.22);
   });
 
   it('spreads a choice over the whole list', () => {
