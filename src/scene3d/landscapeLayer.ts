@@ -37,7 +37,7 @@ import type { DrapedLine } from '../flight/drape';
 import { gunzip, isGzip } from '../terrain/demCodec';
 import { fromLocal, type GeoPoint } from '../flight/localFrame';
 import type { TourFrame } from '../flight/tourFrame';
-import { solidMaterial } from './landscape';
+import { solidMaterial, type LandscapeLight } from './landscape';
 import { bridgeMesh, buildingMesh, type GroundAt, type SolidMesh } from './landscapeMesh';
 
 /** How far the far texture reaches beyond the fine part of the grid (m). */
@@ -455,7 +455,7 @@ function solid(mesh: SolidMesh, material: ShaderMaterial): Mesh | null {
  * Draws the landscape layers into the scene: textures on the terrain material, buildings and
  * bridges as meshes. `ground`: height of the drawn ground at east, north.
  */
-export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: GroundAt, scene: Scene, terrain: ShaderMaterial): LandscapeLayer {
+export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: GroundAt, scene: Scene, terrain: ShaderMaterial, light: LandscapeLight): LandscapeLayer {
   const t0 = performance.now();
   const zoom = data.manifest.landcover.pixelZoom;
   const mosaic = coverMosaic(data);
@@ -489,7 +489,7 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
     drawDetails(near.ctx, details, near.metres);
     uniforms.landNear.value = texture(near.canvas);
     uniforms.nearRect.value.set(nearRect.west, -nearRect.north, 1 / (nearRect.east - nearRect.west), 1 / (nearRect.north - nearRect.south));
-    const material = solidMaterial();
+    const material = solidMaterial(0, light);
     const solids = full ? details : solidsIn(details, nearRect);
     const blocks = buildingMesh(solids.buildings, ground);
     const decks = bridgeMesh(solids.bridges, ground);
@@ -551,7 +551,7 @@ export function buildLandscape(data: LandscapeData, frame: TourFrame, ground: Gr
       ctx.clip('evenodd');
     }
     drawDetails(ctx, { ...details, buildings }, Math.min(metres, 6));
-    const material = solidMaterial();
+    const material = solidMaterial(0, light);
     const object = solid(buildingMesh(buildings, ground), material);
     if (object) scene.add(object);
     const image = texture(canvas);

@@ -1,11 +1,17 @@
 import type { FlightTour, PhotoTransition } from '../flight/flightTour';
+import type { AtmosphereChoice } from '../flight/atmosphere';
+import type { MemoryFilmDuration } from '../flight/director';
 
 export interface VideoChoices {
   kind: 'Erinnerungsfilm' | 'Tourflug';
+  seconds?: MemoryFilmDuration;
   music: boolean;
   name: boolean;
   photos: boolean;
   privacy: boolean;
+  weather?: boolean;
+  time?: boolean;
+  landmarks?: boolean;
 }
 
 export interface Memory {
@@ -16,6 +22,7 @@ export interface Memory {
   transition: PhotoTransition;
   landscape: boolean;
   detailedLandscape?: boolean;
+  atmosphere?: AtmosphereChoice;
   choices?: VideoChoices;
   film?: { blob: Blob; name: string };
 }
