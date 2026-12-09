@@ -298,6 +298,8 @@ export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void 
   const video = entries.querySelector<HTMLVideoElement>('.hero-tour-video')!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  let playsTour = false;
+  let playbackAttempt = 0;
 
   function showAction(symbol: string, text: string): void {
     icon.textContent = symbol;
@@ -305,26 +307,51 @@ export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void 
   }
 
   function stop(): void {
-    entries.classList.remove('is-playing', 'is-paused', 'has-tour-video');
+    playbackAttempt += 1;
+    playsTour = false;
+    entries.classList.remove('is-playing', 'is-paused', 'summit-finished', 'has-tour-video', 'has-tour-photo');
     video.pause();
     showAction('↻', 'Vorschau wiederholen');
+  }
+
+  function finishTour(): void {
+    playsTour = false;
+    entries.classList.remove('has-tour-video', 'has-tour-photo');
+    if (entries.classList.contains('summit-finished')) stop();
+  }
+
+  function playTour(): void {
+    if (!playsTour) return;
+    const attempt = ++playbackAttempt;
+    void video.play().catch(() => {
+      if (attempt === playbackAttempt && !entries.classList.contains('is-paused')) finishTour();
+    });
   }
 
   function start(loadVideo: boolean): void {
     entries.classList.add('is-playing');
     showAction('Ⅱ', 'Vorschau pausieren');
     if (!loadVideo) return;
+    playsTour = true;
     if (!video.src) video.src = video.dataset.src!;
     else if (video.error) video.load();
     video.currentTime = 0;
-    void video.play().catch(() => undefined);
+    playTour();
   }
 
-  entries.querySelector('.hero-peak-tag')!.addEventListener('animationend', stop);
-  video.addEventListener('playing', () => {
-    if (entries.classList.contains('is-playing')) entries.classList.add('has-tour-video');
+  entries.querySelector('.hero-peak-tag')!.addEventListener('animationend', () => {
+    // Let a playing film finish beyond the summit animation, with the summit held still.
+    entries.classList.add('summit-finished');
+    if (!entries.classList.contains('has-tour-video')) stop();
   });
-  video.addEventListener('error', () => entries.classList.remove('has-tour-video'));
+  video.addEventListener('playing', () => {
+    if (playsTour) entries.classList.add('has-tour-video');
+  });
+  video.addEventListener('timeupdate', () => {
+    entries.classList.toggle('has-tour-photo', playsTour && video.duration - video.currentTime < 2);
+  });
+  video.addEventListener('ended', () => { if (video.ended) finishTour(); });
+  video.addEventListener('error', () => { if (video.error) finishTour(); });
   toggle.addEventListener('click', () => {
     if (!entries.classList.contains('is-playing')) {
       start(true);
@@ -332,7 +359,7 @@ export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void 
       video.pause();
       showAction('▷', 'Vorschau fortsetzen');
     } else {
-      if (video.src) void video.play().catch(() => undefined);
+      playTour();
       showAction('Ⅱ', 'Vorschau pausieren');
     }
   });

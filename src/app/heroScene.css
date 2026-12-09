@@ -72,6 +72,8 @@
   transition: opacity .65s ease;
 }
 .has-tour-video .hero-tour-video { opacity: 1; }
+.hero-tour-place { transition: opacity .55s ease; }
+.has-tour-video .hero-tour-place { opacity: 0; }
 .hero-tour-place,
 .hero-peak-tag {
   position: absolute;
@@ -103,12 +105,11 @@
   border-radius: 5px;
   box-shadow: 0 3px 10px #101e26a6;
   transform: rotate(4deg);
+  transition: opacity .55s ease, transform .55s ease;
 }
-.is-playing .hero-tour-photo { animation: hero-tour-photo var(--intro-duration) ease-in-out both; }
-@keyframes hero-tour-photo {
-  0%, 4%, 100% { opacity: 1; transform: rotate(4deg); }
-  16%, 64% { opacity: 0; transform: translate(0, 12%) rotate(4deg); }
-  78%, 91% { opacity: 1; transform: translate(-8%, -8%) scale(1.13) rotate(-2deg); }
+.has-tour-video:not(.has-tour-photo) .hero-tour-photo {
+  opacity: 0;
+  transform: translateY(12%) rotate(4deg);
 }
 .hero .example-film-button { min-height: 44px; margin-top: 8px; padding: 6px 12px; font-size: .88rem; }
 .example-film-player { max-width: min(460px, calc(100vw - 24px)); }
@@ -337,7 +338,8 @@
 .hs-cloud-2 { animation: hs-drift 95s linear -70s infinite; }
 
 /* The walk-in leaves time for the camera to lift before the real panorama. */
-.hero-entries:not(.is-playing) .hero-scene * { animation-play-state: paused; }
+.hero-entries:not(.is-playing) .hero-scene *,
+.hero-entries.summit-finished .hero-scene * { animation-play-state: paused; }
 .is-playing .hs-walker { animation: hs-walk-in 2.46s ease-out .2s both; }
 .is-playing .hs-leg-front { animation: hs-step-a .82s ease-in-out .2s 3; }
 .is-playing .hs-leg-back { animation: hs-step-b .82s ease-in-out .2s 3; }
@@ -374,5 +376,5 @@
 @keyframes hs-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) {
   .hero-entries *, .hero-entries.is-playing * { animation: none !important; }
-  .hero-tour-video { transition: none; }
+  .hero-tour-video, .hero-tour-photo, .hero-tour-place { transition: none; }
 }

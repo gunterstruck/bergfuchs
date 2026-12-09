@@ -241,31 +241,26 @@
 .flight-land button { border-radius: 14px; white-space: normal; }
 .flight-sources { width: 100%; }
 .flight-sources > summary { width: fit-content; }
-.flight-foot > .flight-links {
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  gap: 8px;
-  pointer-events: none;
-}
-.flight-links > :is(button, a) { pointer-events: auto; }
 .flight-gpx {
-  min-height: 44px;
+  width: min(100%, 520px);
+  min-height: 48px;
   padding: 0 12px;
-  border: 0;
+  border: 1px solid #68d5c1;
   border-radius: 16px;
-  background: #071714e6;
-  color: #e4faf3;
-  font: 700 .8rem system-ui, sans-serif;
+  background: #0c695e;
+  color: #fff;
+  font: 800 1rem system-ui, sans-serif;
 }
 .flight-gpx:disabled { opacity: .6; }
 .flight-source-link {
-  margin-inline-start: auto;
-  padding: 4px 8px;
-  border-radius: 10px;
-  background: #071714e6;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 22px;
+  background: #071714c7;
   color: #fff;
-  font-size: .68rem;
+  font: 650 .71rem system-ui, sans-serif;
 }
 .flight-light-open {
   pointer-events: auto;
@@ -361,6 +356,15 @@
   .flight-bar button, .flight-bar summary { padding-inline: 10px; font-size: .84rem; }
   .flight-head { gap: 8px; }
   .flight-title { padding: 6px 11px 7px; }
+}
+@media (max-width: 380px) {
+  .flight-bar { gap: 3px; }
+  .flight-bar > button, .flight-more > summary {
+    min-width: 44px;
+    padding-inline: 6px;
+    font-size: .76rem;
+  }
+  .flight-source-link { padding-inline: 4px; }
 }
 /* The credits at the finish: small and quiet, over the landscape, gone after a few seconds. */
 .flight-credits {

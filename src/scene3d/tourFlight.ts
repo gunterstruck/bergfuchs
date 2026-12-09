@@ -108,12 +108,10 @@ const MARKUP = `
           </details>
         </div>
       </details>
-    </div>
-    <div class="flight-links">
-      <button type="button" class="flight-gpx" hidden>Eigene GPX laden</button>
-      <input class="flight-gpx-file" type="file" hidden />
       <a class="flight-source-link" href="/lizenz.html" target="_blank" rel="noreferrer">Quellen</a>
     </div>
+    <button type="button" class="flight-gpx" hidden>Eigene GPX laden</button>
+    <input class="flight-gpx-file" type="file" hidden />
   </footer>
 `;
 
