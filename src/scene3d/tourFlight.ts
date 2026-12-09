@@ -83,6 +83,7 @@ const MARKUP = `
       <span class="flight-km"></span>
     </div>
     <p class="flight-memory-status" role="status" hidden></p>
+    <p class="flight-gpx-status" role="status" hidden></p>
     <div class="flight-bar">
       <button type="button" class="flight-play" aria-pressed="false" disabled>▶ Tourflug</button>
       <button type="button" class="flight-photos-open" aria-label="Fotos zur Tour" aria-expanded="false" hidden>Fotos</button>
@@ -108,7 +109,11 @@ const MARKUP = `
         </div>
       </details>
     </div>
-    <a class="flight-source-link" href="/lizenz.html" target="_blank" rel="noreferrer">Quellen</a>
+    <div class="flight-links">
+      <button type="button" class="flight-gpx" hidden>Eigene GPX laden</button>
+      <input class="flight-gpx-file" type="file" hidden />
+      <a class="flight-source-link" href="/lizenz.html" target="_blank" rel="noreferrer">Quellen</a>
+    </div>
   </footer>
 `;
 
@@ -116,9 +121,14 @@ export interface TourFlightHandle {
   close(): void;
 }
 
+interface DemoActions {
+  autoplay?: boolean;
+  importGpx(file: File): Promise<string | void>;
+}
+
 /** Opens the tour flight for a tour, or for the example tour without one. */
-export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory; photoDemo?: boolean }): TourFlightHandle {
-  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory, options.photoDemo);
+export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory; photoDemo?: boolean; demoActions?: DemoActions }): TourFlightHandle {
+  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory, options.photoDemo, options.demoActions);
 }
 
 const LANDSCAPE_KEY = 'bergfuchs.flight.landscape';
@@ -273,7 +283,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly frameTimes: number[] = [];
   private info = { vertices: 0, triangles: 0, tiles: 0, load: 0, build: 0, linePoints: 0 };
 
-  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false) {
+  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false, private readonly demoActions?: DemoActions) {
     this.videoChoices = memory?.choices;
     this.atmosphereChoice = { sunlight: true, ...memory?.atmosphere, archiveWeather: archiveWeatherEnabled() };
     if (photoDemo) {
@@ -320,6 +330,7 @@ class TourFlightView implements TourFlightHandle {
     this.freeControls = $('.flight-free-controls');
     this.landStatus = $('.flight-land-status');
     document.body.append(this.root);
+    if (demoActions) this.bindGpxImport(demoActions);
     $('.flight-back').addEventListener('click', () => this.onClose());
     this.statsButton.addEventListener('click', () => this.toggleStats());
     this.playButton.addEventListener('click', () => this.togglePlay());
@@ -476,12 +487,41 @@ class TourFlightView implements TourFlightHandle {
       // Arrival over the whole tour, a breath, then down into the flight.
       if (this.photoDemo || (this.memory?.detailedLandscape && this.photoSupported)) void this.openPhotoMesh();
       this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
-        if (!this.photoDemo && !this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
+        if ((!this.photoDemo || this.demoActions?.autoplay) && !this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
           && !this.lightView && !this.more.open && !this.atmospherePanel?.isOpen && this.freeControls.hidden) this.restart();
       }, 350));
     } catch (error) {
       if (!this.closed) this.showStatus(`Der Tourflug ließ sich nicht laden: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+
+  private bindGpxImport(actions: DemoActions): void {
+    const button = this.root.querySelector<HTMLButtonElement>('.flight-gpx')!;
+    const input = this.root.querySelector<HTMLInputElement>('.flight-gpx-file')!;
+    const status = this.root.querySelector<HTMLElement>('.flight-gpx-status')!;
+    const show = (text: string) => {
+      status.textContent = text;
+      status.hidden = !text;
+    };
+    button.hidden = false;
+    button.addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file || button.disabled) return;
+      button.disabled = true;
+      this.pause();
+      show('GPX-Datei wird geladen …');
+      try {
+        const message = await actions.importGpx(file);
+        if (!this.closed) show(message ?? '');
+      } catch {
+        if (!this.closed) show('Die GPX-Datei konnte nicht geladen werden.');
+      } finally {
+        button.disabled = false;
+        if (!this.closed && this.freeControls.hidden) button.focus({ preventScroll: true });
+      }
+    });
   }
 
   private async loadDemoPhotos(length: number): Promise<void> {

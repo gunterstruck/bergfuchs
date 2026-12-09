@@ -7,7 +7,6 @@ import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
-import { initFlightEntry } from './app/flightEntry';
 import { initHeroPreviews, initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
 import { isAndroid, isIos, isStandalone, unsupportedBrowser } from './app/platform';
@@ -1909,7 +1908,8 @@ function leaveDesk(): void {
 
 /** „#tourflug“ is the example tour, „#tourflug=<id>“ a saved tour. */
 const FLIGHT_HASH = '#tourflug';
-let flight: { close(): void } | null = null;
+type TourFlightHandle = import('./scene3d/tourFlight').TourFlightHandle;
+let flight: TourFlightHandle | null = null;
 let flightOpening = false;
 
 function flightHash(id: string | null): string {
@@ -1934,18 +1934,26 @@ function clearFlightHash(): void {
 /** Opens the tour flight (a saved tour or the example tour); three.js and the view are loaded only now. */
 const MEMORY_PREFIX = 'erinnerung:';
 
-async function openFlight(push = true, id: string | null = null): Promise<void> {
-  if (flight || flightOpening || state.running) return;
+async function openFlight(push = true, id: string | null = null, options: { autoplayDemo?: boolean; replace?: TourFlightHandle } = {}): Promise<string | void> {
+  const { replace, autoplayDemo } = options;
+  if (flight !== (replace ?? null) || flightOpening || state.running) return;
+  const hash = flightHash(id);
+  let entering = false;
+  const fail = (message: string) => {
+    if (replace && flight === replace) return message;
+    if (replace && (flight || window.location.hash !== hash)) return;
+    if (entering) landing.hidden = desk.open;
+    report(message);
+    clearFlightHash();
+  };
   const memoryId = id?.startsWith(MEMORY_PREFIX) ? id.slice(MEMORY_PREFIX.length) : null;
   const photoDemo = id === BALDENEY_DEMO_ID;
   const tour = id && memoryId === null && !photoDemo ? tours.store.get(id) : null;
   if (id && memoryId === null && !tour && !photoDemo) {
-    report('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.');
-    clearFlightHash();
-    return;
+    return fail('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.');
   }
   flightOpening = true;
-  const hash = flightHash(id);
+  const previousHash = window.location.hash;
   if (push && window.location.hash !== hash) history.pushState({ flight: true }, '', hash);
   try {
     if (tour) {
@@ -1953,28 +1961,44 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
       const geometry = new TourGeometry(tour.points);
       const step = Math.max(1, Math.floor(geometry.points.length / 200));
       if (!geometry.points.some((point, i) => i % step === 0 && regionFor(state.regions, point))) {
-        report('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.');
-        clearFlightHash();
-        return;
+        return fail('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.');
       }
     }
     const memory = memoryId === null ? undefined : await getMemory(memoryId);
     if (memoryId !== null && !memory) {
-      report('Diese Erinnerung ist auf diesem Gerät nicht mehr gespeichert.');
-      clearFlightHash();
-      return;
+      return fail('Diese Erinnerung ist auf diesem Gerät nicht mehr gespeichert.');
     }
     const { openTourFlight } = await import('./scene3d/tourFlight');
     // Gone back while loading: do not open after all.
-    if (flightFromHash(window.location.hash) !== id) return;
+    if (replace) {
+      if (flight !== replace || window.location.hash !== previousHash) return;
+      history.replaceState(history.state, '', hash);
+      replace.close();
+      flight = null;
+    } else if (flightFromHash(window.location.hash) !== id) return;
+    entering = true;
     landing.hidden = true;
-    flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
+    flight = openTourFlight({
+      onClose: leaveFlight,
+      memory,
+      photoDemo,
+      tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null,
+      demoActions: photoDemo ? { autoplay: autoplayDemo, importGpx: importForFlight } : undefined,
+    });
   } catch {
-    report('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.');
-    clearFlightHash();
+    return fail('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.');
   } finally {
     flightOpening = false;
   }
+}
+
+async function importForFlight(file: File): Promise<string | void> {
+  const previous = flight;
+  const hash = window.location.hash;
+  const { tour, message } = await tours.importFiles([file], 'landing');
+  if (!previous || flight !== previous || window.location.hash !== hash) return;
+  if (!tour) return message;
+  return openFlight(false, tour.id, { replace: previous });
 }
 
 function closeFlight(): void {
@@ -1999,7 +2023,6 @@ async function dropFiles(files: File[]): Promise<void> {
     else gpx.push(file);
   }
   if (!gpx.length) return;
-  if (flightEntry.takeFiles(gpx)) return;
   const { tour } = await tours.importFiles(gpx, state.running ? 'sheet' : 'landing');
   if (tour && !state.running && !desk.open) openDesk(tour);
 }
@@ -2516,7 +2539,7 @@ if (window.location.hash === DESK_HASH) {
 const reloadedFlight = flightFromHash(window.location.hash);
 if (reloadedFlight !== undefined) void openFlight(false, reloadedFlight);
 initHeroPreviews(landing, reloadedFlight === undefined);
-const flightEntry = initFlightEntry(app, tours, (id) => void openFlight(true, id));
+byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID, { autoplayDemo: true }));
 byId('flight-demo').addEventListener('click', () => void openFlight());
 initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));
 
