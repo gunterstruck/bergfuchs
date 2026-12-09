@@ -10,6 +10,8 @@ Stand 9. Dezember 2026. Beschlossen nach dem Vergleich mit Komoot, Strava und We
 
 ## 2. Wetter und Licht an drei Stellen erzählen
 
+**Status:** umgesetzt für Version 0.60. In der Baldeneysee-Demo und bei GPX-Touren mit Zeitprofil springen „Start“, „Mitte“ und „Ziel“ direkt an die Strecke. Die Demo zeigt eine Zeitvorschau von 18:45 bis 21:15 Uhr, passend zur regionalen Open-Meteo-Modellreihe vom 12. Juli 2026. Die vier Modellstunden liegen bei der Demo und können auch ohne laufenden Abruf abgespielt werden. Der Erinnerungsfilm übernimmt die Etappennamen, Uhrzeiten und Datenart. Eine Mehrpunkt-Abfrage für lange Touren ist ein späterer Ausbau.
+
 Zuerst die vorhandene Baldeneysee-Demo als kurze, verständliche Vorschau an Start, Mitte und Ziel ausbauen. Ortszeit, Sonnenstand und je ein relevanter Wetterwert reichen. Der Erinnerungsfilm greift dieselben Orte und Uhrzeiten auf. Der GPX-Zeitstempel liefert die Zeit einer aufgezeichneten Tour. Die Tourzeit der Baldeneysee-Demo ist eine Vorschau.
 
 BergFuchs nutzt bereits stündliches Open-Meteo-Archivwetter für einen gerundeten Punkt und berechnet die Sonne auf dem Gerät. Bei einer kurzen Runde kann derselbe Rasterpunkt für alle drei Stellen gelten. Für längere Touren werden repräsentative Abschnitte geprüft. Regionale Modellwerte, eigene Aufnahmezeit und gemessene Stationswerte werden als solche angezeigt. Fehlende Zeit oder Wetterwerte bleiben sichtbar als unbekannt. Für die kostenlose gehostete Open-Meteo-API gelten die Bedingungen für nichtkommerzielle Nutzung. [Archiv-API](https://open-meteo.com/en/docs/historical-weather-api) · [Nutzungsbedingungen](https://open-meteo.com/en/terms) · [DWD Open Data](https://www.dwd.de/DE/leistungen/opendata/opendata.html)

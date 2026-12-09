@@ -19,6 +19,8 @@ export interface AtmosphereChoice {
   sunny?: boolean;
   archiveWeather?: boolean;
   previewTime?: number;
+  /** Example itinerary with times estimated from distance. */
+  previewTimeline?: { start: number; end: number };
   weather?: readonly WeatherHour[];
 }
 
@@ -31,17 +33,30 @@ export interface AtmosphereSample {
 
 export interface TourAtmosphere {
   sample(along: number): AtmosphereSample | null;
+  moments: readonly AtmosphereMoment[];
   hasTime: boolean;
   recorded: boolean;
   hasWeather: boolean;
   sunny: boolean;
 }
 
+export const MOMENT_NAMES = ['Start', 'Mitte', 'Ziel'] as const;
+
+export interface AtmosphereMoment {
+  name: (typeof MOMENT_NAMES)[number];
+  along: number;
+  sample: AtmosphereSample | null;
+}
+
 const HOUR = 3_600_000;
-const clock = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+const clock = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 const directions = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
 
 export const tourClock = (time: number): string => `${clock.format(time)} Uhr`;
+
+export function shortSunLabel(sun: SkyPosition): string {
+  return sun.elevation < 0 ? 'Sonne unter dem Horizont' : `Sonne ${Math.round(sun.elevation)}° hoch`;
+}
 
 export function sunLabel(sun: SkyPosition): string {
   if (sun.elevation < 0) return 'Sonne unter dem Horizont';
@@ -93,23 +108,39 @@ export function tourAtmosphere(
   line: DrapedLine,
 ): TourAtmosphere {
   const weather = choice.archiveWeather === false ? [] : choice.weather ?? [];
+  const preview = choice.previewTimeline;
+  function sample(along: number): AtmosphereSample | null {
+    let time: number | null | undefined;
+    if (profile) {
+      const metres = along / scale;
+      const first = profile.along[0];
+      const last = profile.along.at(-1)!;
+      // The stored profile rounds to metres. Allow its rounding at the ends, but keep real gaps.
+      time = timeAtAlong(profile, metres >= first - 0.5 && metres <= last + 0.5 ? Math.min(last, Math.max(first, metres)) : metres);
+    } else if (preview) {
+      const share = Math.max(0, Math.min(1, along / line.length));
+      time = preview.start + (preview.end - preview.start) * share;
+    } else time = choice.previewTime;
+    if (time == null) return choice.sunny ? { time: null, sun: null, weather: null, sunny: true } : null;
+    const { x, z } = linePoint(line, along);
+    const { lat, lon } = fromLocal(center, x, -z);
+    return {
+      time,
+      sun: choice.sunlight ? sunPosition(new Date(time), lat, lon) : null,
+      weather: weather.length ? weatherAt(weather, time) : null,
+      ...(choice.sunny && { sunny: true }),
+    };
+  }
   return {
-    hasTime: Boolean(profile || choice.previewTime !== undefined),
+    hasTime: Boolean(profile || preview || choice.previewTime !== undefined),
     recorded: Boolean(profile),
     hasWeather: weather.length > 0,
     sunny: choice.sunny === true,
-    sample(along) {
-      const time = profile ? timeAtAlong(profile, along / scale) : choice.previewTime;
-      if (time == null) return choice.sunny ? { time: null, sun: null, weather: null, sunny: true } : null;
-      const { x, z } = linePoint(line, along);
-      const { lat, lon } = fromLocal(center, x, -z);
-      return {
-        time,
-        sun: choice.sunlight ? sunPosition(new Date(time), lat, lon) : null,
-        weather: weather.length ? weatherAt(weather, time) : null,
-        ...(choice.sunny && { sunny: true }),
-      };
-    },
+    sample,
+    moments: profile || preview ? MOMENT_NAMES.map((name, i) => {
+      const along = i * line.length / 2;
+      return { name, along, sample: sample(along) };
+    }) : [],
   };
 }
 

@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.59';
+export const APP_VERSION = 'Prototyp 0.60';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -105,6 +105,7 @@ export const ABOUT_MARKUP = `
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten, mit Landschaft deren Quellen und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Tourzeit und Wetter im Tourflug',
+          '„Start“, „Mitte“ und „Ziel“ springen im pausierten Flug direkt an diese Stellen. Bei Touren mit GPX-Zeit und in der Baldeneysee-Demo zeigen sie Ortszeit, den berechneten Sonnenstand und verfügbares Archivwetter. Im Film erscheinen dieselben Etappen. Am Baldeneysee sind die Uhrzeiten eine Vorschau, die Wetterwerte stammen aus dem regionalen Modellarchiv.',
           'Bei aufgezeichneten GPX-Touren folgt das Licht der Aufnahmezeit an der jeweiligen Stelle. Über die Sonnenanzeige am Schieber kannst du das Licht umschalten oder für eine Route ohne Aufnahmezeit Datum und Uhrzeit für die Sonnenvorschau wählen.',
           'Bei aufgezeichneten Touren lädt BergFuchs Archivwetter automatisch, soweit Daten vorliegen. Unter „Wetter & Tourzeit“ kannst du das abstellen oder sonniges Licht für Flug und Film wählen. Gespeicherte Erinnerungen behalten die geladenen Wetterwerte auf dem Gerät.')}
         ${faq('Fotos im Tourflug',

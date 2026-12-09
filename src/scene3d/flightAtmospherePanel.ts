@@ -8,8 +8,8 @@ const MARKUP = `
     <button type="button" class="flight-atmosphere-close" aria-label="Tourzeit und Wetter schließen">✕</button>
   </div>
   <div class="flight-atmosphere-archive" hidden>
-    <label><input type="checkbox" class="flight-weather-enabled" /> Archivwetter automatisch laden und verwenden</label>
-    <p>Open-Meteo erhält dafür die grobe Tourregion und die Tourtage. Die Wetterwerte sind Modellschätzungen.</p>
+    <label><input type="checkbox" class="flight-weather-enabled" /> <span class="flight-weather-option">Archivwetter automatisch laden und verwenden</span></label>
+    <p class="flight-weather-source">Open-Meteo erhält dafür die grobe Tourregion und die Tourtage. Die Wetterwerte sind Modellschätzungen.</p>
     <button type="button" class="flight-weather-load" hidden>Erneut versuchen</button>
     <p class="flight-weather-result" role="status" hidden></p>
     <p class="flight-weather-detail" hidden></p>
@@ -78,7 +78,8 @@ export class FlightAtmospherePanel {
     const sunny = this.$<HTMLInputElement>('.flight-sunny');
     sunny.checked = Boolean(choice.sunny);
     sunny.addEventListener('change', () => this.setChoice({ ...this.choice, sunny: sunny.checked }));
-    this.$('.flight-atmosphere-preview').hidden = Boolean(times);
+    const example = !times && Boolean(choice.previewTimeline);
+    this.$('.flight-atmosphere-preview').hidden = Boolean(times) || example;
     const preview = this.$<HTMLInputElement>('.flight-atmosphere-preview input');
     if (choice.previewTime !== undefined) {
       const time = new Date(choice.previewTime);
@@ -88,8 +89,12 @@ export class FlightAtmospherePanel {
       const time = new Date(preview.value).getTime();
       this.setChoice({ ...this.choice, previewTime: Number.isFinite(time) ? time : undefined });
     });
-    this.$('.flight-atmosphere-archive').hidden = !times;
-    this.$('.flight-weather-no-time').hidden = Boolean(times);
+    this.$('.flight-atmosphere-archive').hidden = !times && !example;
+    this.$('.flight-weather-no-time').hidden = Boolean(times) || example;
+    if (example) {
+      this.$('.flight-weather-option').textContent = 'Archivwetter für die Vorschau verwenden';
+      this.$('.flight-weather-source').textContent = 'Die Tourzeit ist eine Vorschau. Die regionalen Modellwerte von Open-Meteo sind in der Demo enthalten.';
+    }
     const enabled = this.$<HTMLInputElement>('.flight-weather-enabled');
     enabled.checked = choice.archiveWeather !== false;
     enabled.addEventListener('change', () => {
@@ -113,7 +118,7 @@ export class FlightAtmospherePanel {
   }
 
   private syncWeather(): void {
-    if (!this.times) return;
+    if (!this.times && !this.choice.previewTimeline) return;
     if (this.choice.archiveWeather === false) {
       this.request?.abort();
       this.request = null;
@@ -122,7 +127,8 @@ export class FlightAtmospherePanel {
       this.weatherStatus('');
     } else if (this.choice.weather?.length) {
       this.weatherStatus('Archivwetter ist für Tourflug und Film verfügbar.');
-    } else this.loadWeather();
+    } else if (this.times) this.loadWeather();
+    else this.weatherStatus('Für diese Vorschau liegt kein Archivwetter vor.');
   }
 
   private loadWeather(): void {

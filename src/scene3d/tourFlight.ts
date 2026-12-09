@@ -32,7 +32,7 @@ import { timeAtAlong } from '../tour/timeProfile';
 import { orderFlightPhotos, photoCaptureLocation, readPhoto, restorePhoto, savePhoto, type FlightPhoto, type PhotoTransition } from './photos';
 import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
-import { tourAtmosphere, tourClock, weatherLabel, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
+import { MOMENT_NAMES, shortSunLabel, tourAtmosphere, tourClock, weatherLabel, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
 import { archiveWeatherEnabled, FlightAtmospherePanel } from './flightAtmospherePanel';
 import { MAX_FLIGHT_LANDMARKS, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
 
@@ -72,6 +72,12 @@ const MARKUP = `
       </div>
       <p class="flight-light-weather" hidden></p>
     </fieldset>
+    <div class="flight-moments" hidden>
+      <div class="flight-moment-buttons" role="group" aria-label="Wetter und Licht entlang der Tour">
+        ${MOMENT_NAMES.map((name) => `<button type="button" aria-pressed="false" aria-describedby="flight-moment-reading"><strong>${name}</strong><span></span></button>`).join('')}
+      </div>
+      <p class="flight-moment-reading" id="flight-moment-reading" aria-live="polite"></p>
+    </div>
     <div class="flight-progress-row" hidden>
       <input type="range" class="flight-progress" min="0" max="1000" step="1" value="0" aria-label="Stelle der Tour" />
       <span class="flight-km"></span>
@@ -204,6 +210,9 @@ class TourFlightView implements TourFlightHandle {
   private readonly lightButton: HTMLButtonElement;
   private readonly lightPanel: HTMLFieldSetElement;
   private readonly lightWeather: HTMLElement;
+  private readonly moments: HTMLElement;
+  private readonly momentButtons: readonly HTMLButtonElement[];
+  private readonly momentReading: HTMLElement;
   private lightMode = readLightMode();
   private lightView: OrbitState | null = null;
   private readonly freeControls: HTMLElement;
@@ -269,7 +278,8 @@ class TourFlightView implements TourFlightHandle {
     this.atmosphereChoice = { sunlight: true, ...memory?.atmosphere, archiveWeather: archiveWeatherEnabled() };
     if (photoDemo) {
       this.lightMode = 'tour';
-      this.atmosphereChoice.previewTime = BALDENEY_DEMO.sunset.time;
+      this.atmosphereChoice.previewTimeline = BALDENEY_DEMO.previewTimeline;
+      this.atmosphereChoice.weather = BALDENEY_DEMO.weather;
     }
     this.root.className = 'flight';
     this.root.setAttribute('role', 'dialog');
@@ -298,6 +308,15 @@ class TourFlightView implements TourFlightHandle {
     this.lightButton = $('.flight-light-open');
     this.lightPanel = $('.flight-light-preview');
     this.lightWeather = $('.flight-light-weather');
+    this.moments = $('.flight-moments');
+    this.momentReading = $('.flight-moment-reading');
+    this.momentButtons = [...this.moments.querySelectorAll('button')];
+    this.momentButtons.forEach((button, index) => button.addEventListener('click', () => {
+      this.more.open = false;
+      this.closePhotos();
+      this.atmospherePanel?.hide();
+      this.scrub(index / (MOMENT_NAMES.length - 1));
+    }));
     this.freeControls = $('.flight-free-controls');
     this.landStatus = $('.flight-land-status');
     document.body.append(this.root);
@@ -457,7 +476,7 @@ class TourFlightView implements TourFlightHandle {
       // Arrival over the whole tour, a breath, then down into the flight.
       if (this.photoDemo || (this.memory?.detailedLandscape && this.photoSupported)) void this.openPhotoMesh();
       this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
-        if (!this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
+        if (!this.photoDemo && !this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
           && !this.lightView && !this.more.open && !this.atmospherePanel?.isOpen && this.freeControls.hidden) this.restart();
       }, 350));
     } catch (error) {
@@ -651,7 +670,7 @@ class TourFlightView implements TourFlightHandle {
     const atmosphere = this.atmosphere?.sample(this.along);
     world?.render(renderer, this.camera, state, this.started && !after ? this.along : null, renderer.getPixelRatio(), atmosphere, this.lightMode);
     if (this.lightView) {
-      const time = this.loaded?.times && atmosphere?.time != null ? tourClock(atmosphere.time) : '';
+      const time = atmosphere?.time != null ? tourClock(atmosphere.time) : '';
       const archived = atmosphere?.weather ? weatherLabel(atmosphere.weather) : '';
       this.lightWeather.textContent = [time, archived && `Archivwetter ${archived}`].filter(Boolean).join(' · ');
       this.lightWeather.hidden = !this.lightWeather.textContent;
@@ -667,6 +686,9 @@ class TourFlightView implements TourFlightHandle {
     if (!this.world) return;
     this.atmosphereChoice = choice;
     this.atmosphere = tourAtmosphere(choice, this.loaded?.times, this.tourScale(), this.world.frame.center, this.world.line);
+    for (const [index, { sample }] of this.atmosphere.moments.entries()) {
+      this.momentButtons[index].querySelector('span')!.textContent = sample?.time != null ? tourClock(sample.time) : 'Zeit unbekannt';
+    }
     this.root.querySelector<HTMLElement>('.flight-weather-credit')!.hidden = !this.atmosphere.hasWeather;
     this.videoSheet?.updateAtmosphere();
     this.requestRender();
@@ -833,6 +855,25 @@ class TourFlightView implements TourFlightHandle {
     this.kmText.textContent = this.time > this.timeline.duration && this.time < this.playbackDuration
       ? 'Nach der Tour' : `${km(this.along)} / ${km(this.plan.length)} km`;
     this.photoPanel?.update();
+    this.updateMomentReading();
+  }
+
+  private updateMomentReading(): void {
+    const atmosphere = this.atmosphere;
+    this.moments.hidden = !atmosphere?.moments.length;
+    if (!atmosphere?.moments.length || this.playing) return;
+    const tolerance = (this.plan?.length ?? 0) / 2_000 + 1e-6;
+    const active = atmosphere.moments.findIndex(({ along }) => Math.abs(along - this.along) <= tolerance);
+    this.momentButtons.forEach((button, index) => {
+      const selected = String(index === active);
+      if (button.getAttribute('aria-pressed') !== selected) button.setAttribute('aria-pressed', selected);
+    });
+    const sample = active >= 0 ? atmosphere.moments[active].sample : atmosphere.sample(this.along);
+    const timing = atmosphere.recorded ? (sample?.time == null ? 'Zeit unbekannt' : 'GPX-Zeit') : 'Zeitvorschau';
+    const weather = sample?.weather ? `Archivwetter (Modell) · ${weatherLabel(sample.weather)}`
+      : this.atmosphereChoice.archiveWeather === false ? 'Archivwetter aus' : 'Wetter unbekannt';
+    const text = [timing, weather, sample?.sun && shortSunLabel(sample.sun)].filter(Boolean).join(' · ');
+    if (this.momentReading.textContent !== text) this.momentReading.textContent = text;
   }
 
   private updateControls(): void {
@@ -1096,6 +1137,7 @@ class TourFlightView implements TourFlightHandle {
     this.pause();
     this.hideCredits();
     this.started = true;
+    this.progress.value = String(Math.round(share * 1_000));
     this.along = share * this.plan.length;
     this.clock = flightTime(this.plan, this.along);
     this.time = this.timeline.timeAt(this.clock);
