@@ -19,7 +19,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*', 'data/*.json', 'images/intro-alpen.jpg'],
+      includeAssets: ['icons/*', 'data/*.json', 'images/intro-alpen.jpg', 'images/einstieg-*.webp'],
       manifest: {
         name: 'BergFuchs – Berge erkennen',
         short_name: 'BergFuchs',

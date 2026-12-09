@@ -1,17 +1,80 @@
-/* The start scene: flat landscape, a hiker drawn with light and shade; intro once, then quiet loops. */
+/* Two direct entry points, with a short preview of the summit view and the tour flight. */
 
 .hero { padding-top: 18px; }
 .hero h1 { margin: 0 0 16px; font-size: clamp(2rem, 8vw, 3.25rem); }
-.hero .lead { max-width: 420px; margin: 14px 0 0; font-size: .96rem; line-height: 1.45; }
-.hero-actions {
+.hero-entries {
   display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
-  gap: 8px;
-  width: min(100%, 470px);
-  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2.8vw, 14px);
+  width: min(100%, 560px);
 }
-.hero-actions button { width: 100%; margin: 0; padding: 8px 10px; font-size: .94rem; }
-.hero-actions small { display: block; margin-top: 2px; font-size: .7rem; font-weight: 650; }
+.hero-entry {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #5b807342;
+  border-radius: clamp(13px, 4vw, 22px);
+  background: var(--card);
+  box-shadow: 0 9px 22px #12362d12;
+}
+.hero-entry-action {
+  display: grid;
+  align-content: center;
+  flex: 1;
+  gap: 3px;
+  min-height: 62px;
+  padding: 8px 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.hero-entry-action strong { font-size: clamp(.85rem, 3.65vw, 1.16rem); font-weight: 850; }
+.hero-entry-action small { color: var(--muted); font-size: clamp(.67rem, 2.8vw, .81rem); font-weight: 650; }
+.hero-entry-action::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.hero-entry-tour .hero-entry-action { background: #0c695e; color: white; }
+.hero-entry-tour .hero-entry-action small { color: #d7f6ec; }
+.hero-entry-action:focus-visible { outline: 3px solid #ffbd55; outline-offset: -5px; }
+.hero-tour-preview {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 20 / 13;
+  background: #234b4a;
+}
+.hero-tour-landscape { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-tour-place,
+.hero-peak-tag {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  margin: 0;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: #12282bf2;
+  color: #fff;
+  font-size: clamp(.65rem, 2.9vw, .88rem);
+  font-weight: 750;
+}
+.hero-peak-tag span { font-size: .88em; color: #b6f4ea; }
+.hero-tour-photo {
+  position: absolute;
+  right: 7%;
+  bottom: 8%;
+  width: 39%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 2px solid #fff9ec;
+  border-radius: 5px;
+  box-shadow: 0 3px 10px #101e26a6;
+  transform: rotate(4deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-tour-landscape { animation: hero-tour-lift 2.7s ease-in-out; }
+  .hero-tour-photo { animation: hero-tour-photo 2.7s ease-in-out; }
+}
+@keyframes hero-tour-lift { 45%, 66% { transform: scale(1.13) translate(-2%, 3%); } }
+@keyframes hero-tour-photo { 57%, 69% { transform: translate(-11%, -12%) scale(1.26) rotate(-4deg); } }
 .hero .example-film-button { min-height: 44px; margin-top: 8px; padding: 6px 12px; font-size: .88rem; }
 .example-film-player { max-width: min(460px, calc(100vw - 24px)); }
 .example-film-player video {
@@ -34,35 +97,33 @@
 #sky-open[aria-pressed="true"] { background: #0e655c; color: #fff3ae; }
 .hero-scene {
   position: relative;
-  width: min(100%, 560px, calc(34svh * 400 / 220));
-  aspect-ratio: 400 / 220;
-  border-radius: 24px;
+  width: 100%;
+  aspect-ratio: 20 / 13;
   overflow: hidden;
-  box-shadow: 0 18px 40px #0d948826;
   isolation: isolate;
   container-type: inline-size;
   /* day */
   --sky-a: #9fd6ea; --sky-b: #cfeef0; --sky-c: #f3fbf6;
   --far: #b9dbd9; --mid: #8fbcb8; --main: #5f9690; --shade: #4d807b; --snow: #f7fbfa;
   --ground-base: #8cc79b; --ground-b-base: #6fb083; --cloud: #ffffff; --sun: #ffe08a; --glow: #fff3c4;
-  --info: #17324d; --info-shadow: #ffffffb3; --figure-filter: none; --rim: #ffffffa6;
+  --figure-filter: none; --rim: #ffffffa6;
 }
 .hero-scene[data-phase="dawn"] {
   --sky-a: #8ea6d8; --sky-b: #e7b7c8; --sky-c: #fbd9c0;
   --far: #b9b2cf; --mid: #9a97bf; --main: #6e7aa6; --shade: #5c6893; --snow: #fbe7ea;
-  --ground-base: #94b99a; --ground-b-base: #7aa287; --sun: #ffc58a; --glow: #ffd9b0; --info: #2c3555; --rim: #ffe1cf;
+  --ground-base: #94b99a; --ground-b-base: #7aa287; --sun: #ffc58a; --glow: #ffd9b0; --rim: #ffe1cf;
 }
 .hero-scene[data-phase="dusk"] {
   --sky-a: #5f6aa6; --sky-b: #e98f7a; --sky-c: #f8c98d;
   --far: #a487a6; --mid: #85709b; --main: #5d5a8a; --shade: #4b4877; --snow: #f8d9cf;
   --ground-base: #7e9f88; --ground-b-base: #6a8b78; --cloud: #ffd9c9; --sun: #ffb36b; --glow: #ffcf8f;
-  --info: #ffffff; --info-shadow: #3a2c5c99; --figure-filter: saturate(.9) brightness(.92); --rim: #ffd0a8;
+  --figure-filter: saturate(.9) brightness(.92); --rim: #ffd0a8;
 }
 .hero-scene[data-phase="night"] {
   --sky-a: #0b1d33; --sky-b: #173653; --sky-c: #2a4f6a;
   --far: #2a4760; --mid: #22405a; --main: #1c3550; --shade: #162b42; --snow: #c7d6e4;
   --ground-base: #24453f; --ground-b-base: #1b3833; --cloud: #8197ad;
-  --info: #e8f1f6; --info-shadow: #00000080; --figure-filter: brightness(.72) saturate(.75); --rim: #c9fbff;
+  --figure-filter: brightness(.72) saturate(.75); --rim: #c9fbff;
 }
 .hero-scene { --ground: var(--ground-base); --ground-b: var(--ground-b-base); }
 /* Winter: frosty meadow. */
@@ -85,31 +146,20 @@
 .hs-photo-ridge { stroke-dasharray: 1; filter: drop-shadow(0 1px 3px #072a3c); }
 .hs-photo-label rect { fill: #102a3be8; stroke: #adfff186; stroke-width: 2; }
 .hs-photo-label text { fill: #f3fffd; font: 700 29px system-ui, sans-serif; text-anchor: middle; }
-.is-playing .hs-svg { animation: hs-lift 5.2s ease-in-out both; }
-.is-playing .hs-panorama { animation: hs-panorama 5.2s ease-in-out both; }
-.is-playing .hs-photo-ridge { animation: hs-draw .5s ease-out 3.64s both; }
-.is-playing .hs-photo-label { animation: hs-photo-label .2s ease-out 4.12s both; }
-.is-playing .hero-info { animation: hs-panorama-sky 5.2s ease-in-out both; }
-.hs-route > * {
-  fill: none;
-  stroke: #fff6f9;
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-}
-.hs-route .hs-route-line { stroke: #f73981; stroke-width: 3.4; }
-.is-playing .hs-route > * { animation: hs-draw 2s ease-in-out .18s both; }
+.is-playing .hs-svg { animation: hs-lift 3.2s ease-in-out both; }
+.is-playing .hs-panorama { animation: hs-panorama 3.2s ease-in-out both; }
+.is-playing .hero-info,
+.is-playing .hero-peak-tag { animation: hs-panorama-sky 3.2s ease-in-out both; }
 @keyframes hs-lift {
-  0%, 37%, 100% { transform: none; }
-  63%, 88% { transform: scale(1.38) translate(-4%, 9%) rotate(-5deg); }
+  0%, 44%, 100% { transform: none; }
+  63%, 88% { transform: scale(1.12) translate(-2%, 5%); }
 }
 @keyframes hs-panorama {
-  0%, 55% { opacity: 0; visibility: hidden; transform: scale(.86); }
+  0%, 55% { opacity: 0; visibility: hidden; transform: scale(.96); }
   67%, 88% { opacity: 1; visibility: visible; transform: scale(1); }
   100% { opacity: 0; visibility: hidden; }
 }
 @keyframes hs-panorama-sky { 0%, 55%, 100% { opacity: 1; } 67%, 88% { opacity: 0; } }
-@keyframes hs-photo-label { from { opacity: 0; } to { opacity: 1; } }
 .hs-sky-a { stop-color: var(--sky-a); }
 .hs-sky-b { stop-color: var(--sky-b); }
 .hs-sky-c { stop-color: var(--sky-c); }
@@ -143,12 +193,8 @@
 /* Ridge line and label, like in the camera view. */
 .hs-ridge { fill: none; stroke: #f4fffd; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 2px #0d9488); }
 .hs-beam { opacity: .22; mix-blend-mode: screen; }
-.hs-pill { fill: #071714d9; }
-.hs-name { fill: #fff; font: 800 10.5px Inter, ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
-.hs-height { fill: #d8faf3; font: 600 8px Inter, ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
-.hs-stem { stroke: #fff; stroke-width: 1; }
 .hs-peak-dot { fill: #fff; }
-.hs-pulse { fill: none; stroke: #fff; stroke-width: 1.2; transform-origin: 120px 41px; animation: hs-pulse 2.4s ease-out 4s infinite; opacity: 0; }
+.hs-pulse { fill: none; stroke: #fff; stroke-width: 1.2; transform-origin: 120px 41px; animation: hs-pulse 1.5s ease-out .25s; opacity: 0; }
 
 /* Figures: colours, night dimming. The hiker is seen from behind, lit from the upper left. */
 .hs-walker, .hs-fox { filter: var(--figure-filter); }
@@ -250,13 +296,11 @@
 .is-playing .hs-bob { animation: hs-bob .28s ease-in-out .3s 6; }
 .is-playing .hs-arm-far,
 .is-playing .hs-arm-far-w { animation: hs-swing .56s ease-in-out .3s 3; }
-.is-playing .hs-arm { animation: hs-raise .65s cubic-bezier(.3, .7, .4, 1) 2.1s both; }
-.is-playing .hs-forearm { animation: hs-bend .65s cubic-bezier(.3, .7, .4, 1) 2.1s both; }
-.is-playing .hs-screen { animation: hs-screen .3s ease-out 2.7s both; }
-.is-playing .hs-screen-glow { animation: hs-glow-on .5s ease-out 2.7s backwards; }
-.is-playing .hs-beam { animation: hs-beam 1.2s ease-out 2.8s both; }
-.is-playing .hs-ridge { animation: hs-draw .8s ease-in-out 2.9s both; }
-.is-playing .hs-label { animation: hs-pop .45s cubic-bezier(.3, 1.6, .5, 1) 3.55s both; }
+.is-playing .hs-arm { animation: hs-raise .55s cubic-bezier(.3, .7, .4, 1) .8s both; }
+.is-playing .hs-forearm { animation: hs-bend .55s cubic-bezier(.3, .7, .4, 1) .8s both; }
+.is-playing .hs-screen { animation: hs-screen .3s ease-out 1.3s both; }
+.is-playing .hs-screen-glow { animation: hs-glow-on .4s ease-out 1.3s backwards; }
+.is-playing .hs-beam { animation: hs-beam .7s ease-out 1.35s both; }
 .is-playing .hs-fox { animation: hs-fox-in 1.8s cubic-bezier(.25, .6, .35, 1) .5s both; }
 .is-playing .hs-paw-a { animation: hs-trot-a .3s ease-in-out .5s 6; }
 .is-playing .hs-paw-b { animation: hs-trot-b .3s ease-in-out .5s 6; }
@@ -273,8 +317,6 @@
 @keyframes hs-screen { from { fill: #2b3a44; } to { fill: #e9fffb; } }
 @keyframes hs-glow-on { from { opacity: 0; } }
 @keyframes hs-beam { 0% { opacity: 0; } 33% { opacity: .55; } 100% { opacity: .22; } }
-@keyframes hs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes hs-pop { 0% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: none; } }
 @keyframes hs-trot-a { 50% { transform: rotate(25deg); } }
 @keyframes hs-trot-b { 50% { transform: rotate(-25deg); } }
 @keyframes hs-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
@@ -283,27 +325,26 @@
 @keyframes hs-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes hs-pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
 
-/* Info in the sky, top right. */
+/* The day's sky information sits below the peak marker. */
 .hero-info {
   position: absolute;
-  top: 10px;
-  right: 14px;
+  bottom: 5px;
+  left: 5px;
   margin: 0;
+  max-width: calc(100% - 10px);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  color: var(--info);
-  text-align: right;
-  text-shadow: 0 1px 6px var(--info-shadow);
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #12282be6;
+  color: #fff;
+  text-align: left;
   line-height: 1.25;
   pointer-events: none;
 }
-/* Text grows with the scene, so it stays clear of the peak label on narrow and landscape screens. */
-.hero-info strong { font-size: .98rem; font-size: clamp(.72rem, 4.6cqw, 1.05rem); font-weight: 850; letter-spacing: -.01em; }
-.hero-info span { font-size: .74rem; font-size: clamp(.55rem, 3.45cqw, .8rem); font-weight: 700; opacity: .92; }
+.hero-info strong { font-size: clamp(.64rem, 4.2cqw, .88rem); font-weight: 800; }
+.hero-info span { font-size: clamp(.56rem, 3.6cqw, .73rem); font-weight: 650; }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-scene *, .hero-scene.is-playing * { animation: none !important; }
-  .hero-info { padding: 3px 7px; border-radius: 8px; background: #102a3be8; color: #f3fffd; text-shadow: none; }
 }

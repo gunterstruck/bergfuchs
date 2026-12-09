@@ -1,5 +1,5 @@
 /**
- * The hiker and fox reveal a tour line, followed by a short lift and a real panorama.
+ * The hiker and fox introduce the named peak, followed by a glimpse of a real panorama.
  * The illustration's sky follows the sun's position (dawn, day,
  * dusk, night with the moon in its real phase), clothes by season. A few lines of info:
  * greeting, moon phase and, if the location is already allowed, sunrise or sunset.
@@ -18,7 +18,7 @@ const FIGURE_KEY = 'bergfuchs.figur.v1';
 
 /** Roughly the middle of Germany, for the sky colours while the location is unknown. */
 const GERMANY_CENTRE = { lat: 51.16, lon: 10.45 };
-const INTRO_MS = 5_200;
+const INTRO_MS = 3_200;
 
 const STARS: Array<[number, number, number]> = [
   [18, 22, 1.1], [44, 58, 0.8], [70, 14, 1.3], [158, 18, 0.9], [184, 74, 1], [236, 16, 0.8], [262, 66, 1.2],
@@ -32,9 +32,8 @@ const RIDGE = 'M28 135Q40 125 52 119L78 93Q84 89 88 83L108 55Q114 47 120 41Q126 
 
 export const HERO_SCENE_MARKUP = `
   <div class="hero-scene" id="hero-scene" data-phase="day" data-season="mild" data-figure="m">
-    <svg class="hs-svg" viewBox="0 0 400 220" aria-hidden="true" focusable="false">
+    <svg class="hs-svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <defs>
-        <path id="hs-tour-path" pathLength="1" d="M380 210 C350 212 330 195 300 181 S245 200 215 198 S162 178 184 169 S229 166 232 156 S206 150 178 153 S136 143 149 134 L169 125" />
         <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="hs-sky-a" /><stop offset=".62" class="hs-sky-b" /><stop offset="1" class="hs-sky-c" />
         </linearGradient>
@@ -74,18 +73,10 @@ export const HERO_SCENE_MARKUP = `
       <g class="hs-label">
         <circle class="hs-pulse" cx="120" cy="41" r="4" />
         <circle class="hs-peak-dot" cx="120" cy="41" r="2.3" />
-        <line x1="120" y1="38" x2="120" y2="27" class="hs-stem" />
-        <rect x="68" y="2" width="104" height="25" rx="8" class="hs-pill" />
-        <text x="120" y="13.5" class="hs-name">▲ Zugspitze</text>
-        <text x="120" y="23" class="hs-height">2962 m</text>
       </g>
       <path class="hs-ground" d="M0 182C80 172 160 176 230 178S340 172 400 176V220H0Z" />
       <path class="hs-ground-b" d="M0 200C90 192 190 198 260 196S360 190 400 194V220H0Z" />
       <g class="hs-tufts"><path d="M60 184l3-7 2 7 3-5 1 5z" /><path d="M196 186l2-6 2 6 3-4 1 4z" /><path d="M372 186l2-6 2 6 3-5 1 5z" /></g>
-      <g class="hs-route">
-        <use href="#hs-tour-path" />
-        <use href="#hs-tour-path" class="hs-route-line" />
-      </g>
       <g class="hs-fox">
         <path class="hs-tail" d="M361 166Q373 160 372 148Q378 156 374 166Q370 172 361 170Z" />
         <path class="hs-tail-tip" d="M372 148Q376 152 376.5 157Q372 154 370.5 151.5Z" />
@@ -201,7 +192,7 @@ export const HERO_SCENE_MARKUP = `
         </g>
       </g>
     </svg>
-    <svg class="hs-panorama" viewBox="0 117 1024 563.2" role="img" aria-label="Beispiel für die Gipfelerkennung mit Alpspitze und Kramerspitz im Foto">
+    <svg class="hs-panorama" viewBox="0 117 1024 563.2" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Beispiel für die Gipfelerkennung mit Alpspitze und Kramerspitz im Foto">
       <image href="/images/intro-alpen.jpg" width="1024" height="680" />
       <path class="hs-photo-ridge" pathLength="1" d="M75 447 L88 433 L97 428 L109 425 L119 422 L130 431 L138 444 L156 438 L171 431 L184 437 L194 442 L210 444 L224 452 M481 520 L552 512 L567 495 L587 506 L608 501 L638 512 L650 506 L680 486 L708 468 L737 441 L752 431 L772 437 L796 433 L816 430 L847 438 L868 452 L896 467 L924 475 L945 490 L966 487" />
       <g class="hs-photo-label">
@@ -212,6 +203,7 @@ export const HERO_SCENE_MARKUP = `
         <text x="815" y="377">Kramerspitz</text>
       </g>
     </svg>
+    <p class="hero-peak-tag">▲ Zugspitze <span>2962 m</span></p>
     <p class="hero-info" id="hero-info"><strong id="hero-greeting">Hallo</strong><span id="hero-sun" hidden></span><span id="hero-moon"></span></p>
   </div>
 `;
