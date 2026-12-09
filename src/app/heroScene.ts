@@ -1,13 +1,12 @@
 /**
- * The hiker and fox introduce the named peak, followed by a glimpse of a real panorama.
+ * The hiker and fox line up the camera, then the panorama shows how BergFuchs traces a ridge.
  * The illustration's sky follows the sun's position (dawn, day,
- * dusk, night with the moon in its real phase), clothes by season. A few lines of info:
- * greeting, moon phase and, if the location is already allowed, sunrise or sunset.
+ * dusk, night with the moon in its real phase), clothes by season.
  * Everything is computed on the device; the start page never asks for the location.
  */
 import './heroScene.css';
 import { moonLitPath, moonPhase } from '../sky/moon';
-import { sunElevation, sunTimes } from '../sky/sun';
+import { sunElevation } from '../sky/sun';
 
 export type ScenePhase = 'dawn' | 'day' | 'dusk' | 'night';
 export type SceneSeason = 'winter' | 'summer' | 'mild';
@@ -18,7 +17,6 @@ const FIGURE_KEY = 'bergfuchs.figur.v1';
 
 /** Roughly the middle of Germany, for the sky colours while the location is unknown. */
 const GERMANY_CENTRE = { lat: 51.16, lon: 10.45 };
-const INTRO_MS = 3_200;
 
 const STARS: Array<[number, number, number]> = [
   [18, 22, 1.1], [44, 58, 0.8], [70, 14, 1.3], [158, 18, 0.9], [184, 74, 1], [236, 16, 0.8], [262, 66, 1.2],
@@ -69,9 +67,8 @@ export const HERO_SCENE_MARKUP = `
       <path class="hs-shade" d="M120 44Q126 50 131 58L146 74Q152 78 158 84L186 112Q196 120 206 128L240 156L280 190H150L132 120L124 80Z" />
       <path class="hs-snow" d="M120 44Q126 50 131 58L137 64L131 63L126 70L121 62L115 69L110 63L104 66L108 58Q114 50 120 44Z" />
       <polygon class="hs-beam" points="${PHONE.x},${PHONE.y} 140,30 128,80" fill="url(#hs-beam-grad)" />
-      <path class="hs-ridge" d="${RIDGE}" pathLength="1" />
+      <path class="hs-ridge" d="${RIDGE}" />
       <g class="hs-label">
-        <circle class="hs-pulse" cx="120" cy="41" r="4" />
         <circle class="hs-peak-dot" cx="120" cy="41" r="2.3" />
       </g>
       <path class="hs-ground" d="M0 182C80 172 160 176 230 178S340 172 400 176V220H0Z" />
@@ -192,19 +189,11 @@ export const HERO_SCENE_MARKUP = `
         </g>
       </g>
     </svg>
-    <svg class="hs-panorama" viewBox="0 117 1024 563.2" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Beispiel für die Gipfelerkennung mit Alpspitze und Kramerspitz im Foto">
+    <svg class="hs-panorama" viewBox="594 326 430 279.5" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <image href="/images/intro-alpen.jpg" width="1024" height="680" />
-      <path class="hs-photo-ridge" pathLength="1" d="M75 447 L88 433 L97 428 L109 425 L119 422 L130 431 L138 444 L156 438 L171 431 L184 437 L194 442 L210 444 L224 452 M481 520 L552 512 L567 495 L587 506 L608 501 L638 512 L650 506 L680 486 L708 468 L737 441 L752 431 L772 437 L796 433 L816 430 L847 438 L868 452 L896 467 L924 475 L945 490 L966 487" />
-      <g class="hs-photo-label">
-        <path d="M119 422V385 M816 430V392" />
-        <rect x="34" y="338" width="184" height="47" rx="14" />
-        <rect x="690" y="345" width="251" height="47" rx="14" />
-        <text x="126" y="370">Alpspitze</text>
-        <text x="815" y="377">Kramerspitz</text>
-      </g>
+      <path class="hs-photo-ridge" pathLength="1" d="M638 512 L650 506 L680 486 L708 468 L737 441 L752 431 L772 437 L796 433 L816 430 L847 438 L868 452 L896 467 L924 475 L945 490 L966 487" />
     </svg>
-    <p class="hero-peak-tag">▲ Zugspitze <span>2962 m</span></p>
-    <p class="hero-info" id="hero-info"><strong id="hero-greeting">Hallo</strong><span id="hero-sun" hidden></span><span id="hero-moon"></span></p>
+    <p class="hero-peak-tag" aria-hidden="true">Zugspitze</p>
   </div>
 `;
 
@@ -222,30 +211,6 @@ export function sceneSeason(now: Date): SceneSeason {
   if (month === 11 || month <= 1) return 'winter';
   if (month >= 5 && month <= 7) return 'summer';
   return 'mild';
-}
-
-export function greeting(now: Date): string {
-  const hour = now.getHours();
-  if (hour >= 5 && hour < 10) return 'Guten Morgen';
-  if (hour >= 10 && hour < 17) return 'Guten Tag';
-  if (hour >= 17 && hour < 22) return 'Guten Abend';
-  return 'Hallo, Nachteule';
-}
-
-const clock = (date: Date): string => date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-
-/** The next sun event at the place: „Sonnenuntergang 16:21“, „Sonnenaufgang morgen 08:20“. */
-export function sunInfo(now: Date, lat: number, lon: number): string {
-  const today = sunTimes(now, lat, lon);
-  if (today.sunrise && now < today.sunrise) return `Sonnenaufgang ${clock(today.sunrise)}`;
-  if (today.sunset && now < today.sunset) return `Sonnenuntergang ${clock(today.sunset)}`;
-  const tomorrow = sunTimes(new Date(now.getTime() + 86_400_000), lat, lon);
-  return tomorrow.sunrise ? `Sonnenaufgang morgen ${clock(tomorrow.sunrise)}` : '';
-}
-
-export function moonInfo(now: Date): string {
-  const moon = moonPhase(now);
-  return `${moon.emoji} ${moon.name} · ${Math.round(moon.illumination * 100)} %`;
 }
 
 /**
@@ -279,22 +244,13 @@ function render(scene: HTMLElement, now = new Date()): void {
   scene.dataset.phase = scenePhase(now, place.lat, place.lon);
   scene.dataset.season = sceneSeason(now);
   scene.querySelector('.hs-moon-lit')?.setAttribute('d', moonLitPath(moonPhase(now), 0, 0, 11));
-  const sun = scene.querySelector<HTMLElement>('#hero-sun');
-  if (sun) {
-    sun.textContent = knownPlace ? sunInfo(now, knownPlace.lat, knownPlace.lon) : '';
-    sun.hidden = !sun.textContent;
-  }
-  const hello = scene.querySelector('#hero-greeting');
-  if (hello) hello.textContent = greeting(now);
-  const moon = scene.querySelector('#hero-moon');
-  if (moon) moon.textContent = moonInfo(now);
 }
 
 type PlaceNavigator = Pick<Navigator, 'geolocation'> & { permissions?: Pick<Permissions, 'query'> };
 
 /**
  * Uses the location only if the browser already allows it; never asks on the start page.
- * The place stays in memory and is only used here, for the sun times.
+ * The place stays in memory and is used here to choose the sky colours.
  */
 export async function lookUpPlaceIfAllowed(
   onPlace: (place: { lat: number; lon: number }) => void,
@@ -309,7 +265,7 @@ export async function lookUpPlaceIfAllowed(
       { enableHighAccuracy: false, maximumAge: 3_600_000, timeout: 8_000 },
     );
   } catch {
-    /* Permissions API missing: keep the scene without sun times */
+    /* If the Permissions API is unavailable, the colours use the default location. */
   }
 }
 
@@ -326,13 +282,68 @@ export function initHeroScene(): void {
   if (!scene) return;
   scene.dataset.figure = nextFigure(localStore());
   render(scene);
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    scene.classList.add('is-playing');
-    window.setTimeout(() => scene.classList.remove('is-playing'), INTRO_MS);
-  }
   window.setInterval(() => { if (!document.hidden) render(scene); }, 5 * 60_000);
   void lookUpPlaceIfAllowed((place) => {
     knownPlace = place;
     render(scene);
   });
+}
+
+/** Both cards share one play/pause button and settle back into a static entry. */
+export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void {
+  const entries = landing.querySelector<HTMLElement>('#hero-entries')!;
+  const controls = landing.querySelector<HTMLElement>('.hero-preview-controls')!;
+  const toggle = controls.querySelector('button')!;
+  const [icon, label] = toggle.querySelectorAll('span');
+  const video = entries.querySelector<HTMLVideoElement>('.hero-tour-video')!;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+
+  function showAction(symbol: string, text: string): void {
+    icon.textContent = symbol;
+    label.textContent = text;
+  }
+
+  function stop(): void {
+    entries.classList.remove('is-playing', 'is-paused', 'has-tour-video');
+    video.pause();
+    showAction('↻', 'Vorschau wiederholen');
+  }
+
+  function start(loadVideo: boolean): void {
+    entries.classList.add('is-playing');
+    showAction('Ⅱ', 'Vorschau pausieren');
+    if (!loadVideo) return;
+    if (!video.src) video.src = video.dataset.src!;
+    else if (video.error) video.load();
+    video.currentTime = 0;
+    void video.play().catch(() => undefined);
+  }
+
+  entries.querySelector('.hero-peak-tag')!.addEventListener('animationend', stop);
+  video.addEventListener('playing', () => {
+    if (entries.classList.contains('is-playing')) entries.classList.add('has-tour-video');
+  });
+  video.addEventListener('error', () => entries.classList.remove('has-tour-video'));
+  toggle.addEventListener('click', () => {
+    if (!entries.classList.contains('is-playing')) {
+      start(true);
+    } else if (entries.classList.toggle('is-paused')) {
+      video.pause();
+      showAction('▷', 'Vorschau fortsetzen');
+    } else {
+      if (video.src) void video.play().catch(() => undefined);
+      showAction('Ⅱ', 'Vorschau pausieren');
+    }
+  });
+  reduced.addEventListener('change', () => {
+    stop();
+    controls.hidden = reduced.matches;
+  });
+  new MutationObserver(() => { if (landing.hidden) stop(); })
+    .observe(landing, { attributeFilter: ['hidden'] });
+
+  controls.hidden = reduced.matches;
+  if (!reduced.matches && autoplay && !landing.hidden) start(!saveData);
+  else stop();
 }

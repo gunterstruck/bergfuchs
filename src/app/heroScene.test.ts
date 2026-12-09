@@ -1,20 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
-import { sunTimes } from '../sky/sun';
-import { HERO_SCENE_MARKUP, greeting, lookUpPlaceIfAllowed, moonInfo, nextFigure, sceneSeason, scenePhase, sunInfo } from './heroScene';
+import { HERO_SCENE_MARKUP, lookUpPlaceIfAllowed, nextFigure, sceneSeason, scenePhase } from './heroScene';
 import { APP_MARKUP } from './markup';
 
 /** Middle of Germany, what the scene uses while the location is unknown. */
 const centre = { lat: 51.16, lon: 10.45 };
-/** Garmisch-Partenkirchen, below the Zugspitze. */
-const garmisch = { lat: 47.49, lon: 11.1 };
 
 describe('start scene', () => {
-  it('shows the peak name in the first frame and keeps the illustration decorative', () => {
+  it('keeps the summit name in the illustration and centres the real panorama on Kramerspitz', () => {
     expect(APP_MARKUP).toContain('id="hero-scene"');
     expect(HERO_SCENE_MARKUP).toContain('aria-hidden="true"');
-    expect(HERO_SCENE_MARKUP).toContain('▲ Zugspitze');
-    expect(HERO_SCENE_MARKUP).toContain('2962 m');
-    expect(HERO_SCENE_MARKUP).toContain('id="hero-info"');
+    expect(HERO_SCENE_MARKUP).toContain('<p class="hero-peak-tag" aria-hidden="true">Zugspitze</p>');
+    expect(HERO_SCENE_MARKUP).toContain('class="hs-ridge"');
+    expect(HERO_SCENE_MARKUP).not.toMatch(/hero-(greeting|sun|moon|info)/);
+    // The highest point of the photographed ridge is close to the crop's horizontal centre.
+    const [, x, , width] = HERO_SCENE_MARKUP.match(/class="hs-panorama" viewBox="(\d+) (\d+) (\d+) /)!;
+    expect(Math.abs(Number(x) + Number(width) / 2 - 816)).toBeLessThan(12);
   });
 
   it('offers the live summit view and the Baldeneysee flight as direct entries', () => {
@@ -23,6 +23,9 @@ describe('start scene', () => {
     expect(entries).toContain('id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong>');
     expect(entries).toContain('/images/einstieg-baldeneysee.webp');
     expect(entries).toContain('/images/einstieg-kampmannbruecke.webp');
+    expect(entries).toContain('data-src="/video/einstieg-baldeneysee.mp4" muted playsinline preload="none"');
+    expect(entries).toContain('aria-controls="hero-entries"');
+    expect(entries.match(/class="hero-entry-arrow"/g)).toHaveLength(2);
     expect(APP_MARKUP.slice(APP_MARKUP.indexOf('class="demo-picker"'))).toContain('id="flight-demo">Partnachklamm in 3D');
   });
 
@@ -83,32 +86,6 @@ describe('start scene', () => {
     expect(sceneSeason(new Date(2026, 5, 1))).toBe('summer');
     expect(sceneSeason(new Date(2026, 7, 31))).toBe('summer');
     expect(sceneSeason(new Date(2026, 8, 1))).toBe('mild');
-  });
-
-  it('greets by the local hour', () => {
-    const at = (hour: number, minute = 0) => greeting(new Date(2026, 11, 5, hour, minute));
-    expect(at(4, 59)).toBe('Hallo, Nachteule');
-    expect(at(5)).toBe('Guten Morgen');
-    expect(at(9, 59)).toBe('Guten Morgen');
-    expect(at(10)).toBe('Guten Tag');
-    expect(at(16, 59)).toBe('Guten Tag');
-    expect(at(17)).toBe('Guten Abend');
-    expect(at(21, 59)).toBe('Guten Abend');
-    expect(at(22)).toBe('Hallo, Nachteule');
-  });
-
-  it('names the next sunrise or sunset at the place', () => {
-    const clock = (date: Date | null) => date!.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    const today = sunTimes(new Date('2026-12-05T12:00:00Z'), garmisch.lat, garmisch.lon);
-    const tomorrow = sunTimes(new Date('2026-12-06T12:00:00Z'), garmisch.lat, garmisch.lon);
-    expect(sunInfo(new Date('2026-12-05T05:00:00Z'), garmisch.lat, garmisch.lon)).toBe(`Sonnenaufgang ${clock(today.sunrise)}`);
-    expect(sunInfo(new Date('2026-12-05T11:00:00Z'), garmisch.lat, garmisch.lon)).toBe(`Sonnenuntergang ${clock(today.sunset)}`);
-    expect(sunInfo(new Date('2026-12-05T20:00:00Z'), garmisch.lat, garmisch.lon)).toBe(`Sonnenaufgang morgen ${clock(tomorrow.sunrise)}`);
-  });
-
-  it('shows the moon phase with name and lit share', () => {
-    expect(moonInfo(new Date('2025-03-14T06:59:00Z'))).toBe('🌕 Vollmond · 100 %');
-    expect(moonInfo(new Date('2026-12-05T11:30:00Z'))).toMatch(/^🌘 Abnehmende Sichel · 1\d %$/);
   });
 });
 
