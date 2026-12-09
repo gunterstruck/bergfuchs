@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { archiveUrl, readArchive, tourAtmosphere, weatherLabel, weatherSymbol } from './atmosphere';
+import { archiveUrl, readArchive, tourAtmosphere, tourClock, weatherLabel, weatherSymbol } from './atmosphere';
+import { BALDENEY_DEMO } from './baldeneyDemo';
 import { drapeTour } from './drape';
 
 const center = { lat: 52.52, lon: 13.41 };
@@ -62,5 +63,26 @@ describe('tour atmosphere', () => {
     expect(disabled.sample(0)).toMatchObject({ time: start, weather: null });
     expect(tourAtmosphere({ sunlight: true, sunny: true }, null, scale, center, line).sample(0))
       .toEqual({ time: null, sun: null, weather: null, sunny: true });
+  });
+
+  it('shares the three Baldeneysee preview times and bundled archive hours with the flight and film', () => {
+    const { previewTimeline, weather } = BALDENEY_DEMO;
+    const atmosphere = tourAtmosphere({ sunlight: true, previewTimeline, weather }, null, 1, center, line);
+    expect(atmosphere.recorded).toBe(false);
+    expect(atmosphere.moments.map(({ name }) => name)).toEqual(['Start', 'Mitte', 'Ziel']);
+    expect(atmosphere.moments.map(({ sample }) => tourClock(sample!.time!))).toEqual(['18:45 Uhr', '20:00 Uhr', '21:15 Uhr']);
+    expect(atmosphere.moments.map(({ sample }) => sample?.weather?.cloudCover)).toEqual([79, 62, 30]);
+    expect(atmosphere.moments[0].sample!.sun!.elevation).toBeGreaterThan(atmosphere.moments[2].sample!.sun!.elevation);
+    expect(atmosphere.moments.map(({ sample }) => sample)).toEqual([0, line.length / 2, line.length].map(atmosphere.sample));
+    const noWeather = tourAtmosphere({ sunlight: true, previewTimeline, weather, archiveWeather: false }, null, 1, center, line);
+    expect(noWeather.moments[2].sample).toMatchObject({ time: previewTimeline.end, weather: null });
+  });
+
+  it('keeps GPS coverage gaps unknown and tolerates metre rounding at the finish', () => {
+    const partial = { ...profile, along: [50, 900] };
+    const atmosphere = tourAtmosphere({ sunlight: true }, partial, line.length / 1_000, center, line);
+    expect(atmosphere.moments.map(({ sample }) => sample?.time != null)).toEqual([false, true, false]);
+    const almost = tourAtmosphere({ sunlight: true }, profile, line.length / 1_000.4, center, line);
+    expect(almost.moments[2].sample?.time).toBe(start + 2 * hour);
   });
 });

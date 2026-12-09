@@ -174,7 +174,9 @@ export class FlightVideo {
     this.updateAtmosphere();
     if (atmosphere) this.$('.fv-load-weather').addEventListener('click', () => atmosphere.open());
     if (current?.hasTime && !current.recorded) {
-      this.$('.fv-time-row small').textContent = 'Zeigt die gewählte Uhrzeit der Sonnenvorschau.';
+      this.$('.fv-time-row small').textContent = current.moments.length
+        ? 'Zeigt die Ortszeiten der Vorschau an Start, Mitte und Ziel.'
+        : 'Zeigt die gewählte Uhrzeit der Sonnenvorschau.';
     }
     this.$<HTMLInputElement>('.fv-photos').addEventListener('change', () => this.updateLength());
     privacy.addEventListener('change', () => this.updateLength());

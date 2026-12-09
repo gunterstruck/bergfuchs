@@ -114,6 +114,8 @@ export interface FilmInput {
   afterSeconds?: number;
   /** Metres along the filmed line for a landscape shot at a particular place. */
   viewpoint?: number;
+  /** Metres along the filmed line where a tour-time caption needs a short hold. */
+  pauseAt?: number;
 }
 
 /** The high point of the film: see `Highlight`. */
@@ -155,6 +157,8 @@ interface Act {
   moment(t: number): PhotoMoment | null;
 }
 
+const CHECKPOINT_HOLD = 1.2;
+
 /** A ride along the line from `from` to `to` metres, with stops at the photos on it. */
 function ride(name: ActName, plan: FlightPlan, from: number, to: number, duration: number, photos: readonly { index: number; along: number }[], timing: { photoBrake: number; photoHold: number }): Act {
   const { photoBrake, photoHold } = timing;
@@ -173,6 +177,30 @@ function ride(name: ActName, plan: FlightPlan, from: number, to: number, duratio
       const moment = timeline.momentAt(t);
       return moment ? { ...moment, index: photos[moment.index].index } : null;
     },
+  };
+}
+
+/** Give a checkpoint its own stationary shot within a ride, with the photo stops on either side. */
+function rideWithCheckpoint(
+  name: ActName, plan: FlightPlan, from: number, to: number, duration: number,
+  photos: readonly { index: number; along: number }[], timing: { photoBrake: number; photoHold: number }, checkpoint?: number,
+): Act {
+  if (checkpoint === undefined || checkpoint <= from || checkpoint >= to) return ride(name, plan, from, to, duration, photos, timing);
+  const before = photos.filter(({ along }) => along < checkpoint);
+  const after = photos.filter(({ along }) => along >= checkpoint);
+  const photoSeconds = timing.photoBrake + timing.photoHold;
+  const moving = duration - photos.length * photoSeconds;
+  const firstMotion = Math.max(0.1, Math.min(moving - 0.1, moving * (checkpoint - from) / (to - from)));
+  const first = ride(name, plan, from, checkpoint, firstMotion + before.length * photoSeconds, before, timing);
+  const next = first.duration + CHECKPOINT_HOLD;
+  const second = ride(name, plan, checkpoint, to, duration - first.duration, after, timing);
+  const view = cameraAt(plan, checkpoint);
+  return {
+    name,
+    duration: duration + CHECKPOINT_HOLD,
+    state: (t) => t < first.duration ? first.state(t) : t < next ? view : second.state(t - next),
+    along: (t) => t < first.duration ? first.along(t) : t < next ? checkpoint : second.along(t - next),
+    moment: (t) => t < first.duration ? first.moment(t) : t < next ? null : second.moment(t - next),
   };
 }
 
@@ -201,12 +229,14 @@ export function directFilm(input: FilmInput): FilmScript {
   const seconds = timing.seconds - reserved;
   const opening = timing.opening - 0.1 * reserved;
   const highlightSeconds = timing.highlight - 0.2 * reserved;
-  const rideSeconds = seconds - opening - highlightSeconds - closing;
   const length = Math.max(1, line.length);
   const highlight: Highlight = input.viewpoint === undefined ? chooseHighlight(line) : {
     kind: 'view', along: input.viewpoint, height: linePoint(line, input.viewpoint).y,
   };
   const h = Math.max(0, Math.min(length, highlight.along));
+  const checkpoint = input.pauseAt !== undefined && input.pauseAt > 0 && input.pauseAt < line.length && Math.abs(input.pauseAt - h) > 1
+    ? input.pauseAt : undefined;
+  const rideSeconds = seconds - opening - highlightSeconds - closing - (checkpoint === undefined ? 0 : CHECKPOINT_HOLD);
   const len1 = h;
   const len2 = length - h;
   // The photos that fit, each to the ride it lies on.
@@ -262,7 +292,7 @@ export function directFilm(input: FilmInput): FilmScript {
     along: () => null,
     moment: () => null,
   });
-  if (t1 > 0) acts.push(ride('reise', plan, 0, h, t1, before, photoTiming));
+  if (t1 > 0) acts.push(rideWithCheckpoint('reise', plan, 0, h, t1, before, photoTiming, checkpoint));
   acts.push({
     name: 'hoehepunkt',
     duration: highlightSeconds,
@@ -280,7 +310,7 @@ export function directFilm(input: FilmInput): FilmScript {
     along: () => h,
     moment: () => null,
   });
-  if (t2 > 0) acts.push(ride('finale', plan, h, length, t2, after, photoTiming));
+  if (t2 > 0) acts.push(rideWithCheckpoint('finale', plan, h, length, t2, after, photoTiming, checkpoint));
   acts.push({
     name: 'abspann',
     duration: closing,
