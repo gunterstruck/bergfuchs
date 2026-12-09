@@ -16,19 +16,23 @@ export const APP_MARKUP = `
     <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
       <h1>Berge erkennen.<br />Touren erleben.</h1>
-      <div class="hero-entries">
+      <div class="hero-entries" id="hero-entries">
         <div class="hero-entry">
           ${HERO_SCENE_MARKUP}
-          <button class="hero-entry-action" id="start" type="button"><strong>Berge erkennen</strong><small>Live mit der Kamera</small></button>
+          <button class="hero-entry-action" id="start" type="button"><strong>Berge erkennen</strong><small>Live mit der Kamera<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
         </div>
         <div class="hero-entry hero-entry-tour">
           <div class="hero-tour-preview" aria-hidden="true">
             <img class="hero-tour-landscape" src="/images/einstieg-baldeneysee.webp" alt="" decoding="async" fetchpriority="high" />
+            <video class="hero-tour-video" data-src="/video/einstieg-baldeneysee.mp4" muted playsinline preload="none"></video>
             <span class="hero-tour-place">Baldeneysee</span>
             <img class="hero-tour-photo" src="/images/einstieg-kampmannbruecke.webp" alt="" decoding="async" />
           </div>
-          <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit Fotos</small></button>
+          <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit Fotos<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
         </div>
+      </div>
+      <div class="hero-preview-controls" hidden>
+        <button class="hero-preview-toggle" type="button" aria-controls="hero-entries"><span aria-hidden="true">Ⅱ</span> <span>Vorschau pausieren</span></button>
       </div>
       ${LANDING_TOUR_MARKUP}
       <button class="secondary example-film-button" id="example-film-open" type="button">▶ 30-Sekunden-Beispielfilm mit Fotos</button>

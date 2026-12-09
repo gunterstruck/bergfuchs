@@ -3,6 +3,7 @@
 .hero { padding-top: 18px; }
 .hero h1 { margin: 0 0 16px; font-size: clamp(2rem, 8vw, 3.25rem); }
 .hero-entries {
+  --intro-duration: 9.6s;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(8px, 2.8vw, 14px);
@@ -24,25 +25,53 @@
   flex: 1;
   gap: 3px;
   min-height: 62px;
-  padding: 8px 4px 10px;
+  padding: 8px 2px 10px;
   border: 0;
   background: transparent;
   color: var(--ink);
   line-height: 1.15;
 }
 .hero-entry-action strong { font-size: clamp(.85rem, 3.65vw, 1.16rem); font-weight: 850; }
-.hero-entry-action small { color: var(--muted); font-size: clamp(.67rem, 2.8vw, .81rem); font-weight: 650; }
+.hero-entry-action small { color: var(--muted); font-size: clamp(.65rem, 2.7vw, .81rem); font-weight: 650; }
+.hero-entry-arrow {
+  display: inline-block;
+  width: .4em;
+  height: .4em;
+  margin-left: .25em;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateY(-.05em) rotate(45deg);
+}
 .hero-entry-action::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 .hero-entry-tour .hero-entry-action { background: #0c695e; color: white; }
 .hero-entry-tour .hero-entry-action small { color: #d7f6ec; }
 .hero-entry-action:focus-visible { outline: 3px solid #ffbd55; outline-offset: -5px; }
+.hero-preview-controls { width: min(100%, 560px); text-align: right; }
+.hero-preview-toggle {
+  min-height: 44px;
+  padding: 3px 4px 3px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.hero-preview-toggle span:first-child { margin-right: .25em; }
 .hero-tour-preview {
   position: relative;
   overflow: hidden;
   aspect-ratio: 20 / 13;
   background: #234b4a;
 }
-.hero-tour-landscape { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-tour-landscape,
+.hero-tour-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-tour-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .65s ease;
+}
+.has-tour-video .hero-tour-video { opacity: 1; }
 .hero-tour-place,
 .hero-peak-tag {
   position: absolute;
@@ -75,12 +104,12 @@
   box-shadow: 0 3px 10px #101e26a6;
   transform: rotate(4deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .hero-tour-landscape { animation: hero-tour-lift 2.7s ease-in-out; }
-  .hero-tour-photo { animation: hero-tour-photo 2.7s ease-in-out; }
+.is-playing .hero-tour-photo { animation: hero-tour-photo var(--intro-duration) ease-in-out both; }
+@keyframes hero-tour-photo {
+  0%, 4%, 100% { opacity: 1; transform: rotate(4deg); }
+  16%, 64% { opacity: 0; transform: translate(0, 12%) rotate(4deg); }
+  78%, 91% { opacity: 1; transform: translate(-8%, -8%) scale(1.13) rotate(-2deg); }
 }
-@keyframes hero-tour-lift { 45%, 66% { transform: scale(1.13) translate(-2%, 3%); } }
-@keyframes hero-tour-photo { 57%, 69% { transform: translate(-11%, -12%) scale(1.26) rotate(-4deg); } }
 .hero .example-film-button { min-height: 44px; margin-top: 8px; padding: 6px 12px; font-size: .88rem; }
 .example-film-player { max-width: min(460px, calc(100vw - 24px)); }
 .example-film-player video {
@@ -146,24 +175,38 @@
   visibility: hidden;
   pointer-events: none;
 }
-.hs-photo-ridge,
-.hs-photo-label path { fill: none; stroke: #adfff1; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.hs-photo-ridge { stroke-dasharray: 1; filter: drop-shadow(0 1px 3px #072a3c); }
-.hs-photo-label rect { fill: #102a3be8; stroke: #adfff186; stroke-width: 2; }
-.hs-photo-label text { fill: #f3fffd; font: 700 29px system-ui, sans-serif; text-anchor: middle; }
-.is-playing .hs-svg { animation: hs-lift 3.2s ease-in-out both; }
-.is-playing .hs-panorama { animation: hs-panorama 3.2s ease-in-out both; }
-.is-playing .hero-peak-tag { animation: hs-peak-tag 3.2s ease-in-out both; }
-@keyframes hs-lift {
-  0%, 44%, 100% { transform: none; }
-  63%, 88% { transform: scale(1.12) translate(-2%, 5%); }
+.hs-photo-ridge {
+  fill: none;
+  stroke: #adfff1;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 1px 2px #072a3c);
 }
+.is-playing .hs-panorama { animation: hs-panorama var(--intro-duration) ease-in-out both; }
+.is-playing .hs-photo-ridge { animation: hs-photo-ridge var(--intro-duration) ease-in-out both; }
+.is-playing .hs-ridge { animation: hs-ridge-emphasis var(--intro-duration) ease-in-out both; }
+.is-playing .hs-label { animation: hs-peak-dot var(--intro-duration) linear both; }
+.is-playing .hero-peak-tag { animation: hs-peak-tag var(--intro-duration) ease-in-out both; }
 @keyframes hs-panorama {
-  0%, 55% { opacity: 0; visibility: hidden; transform: scale(.96); }
-  67%, 88% { opacity: 1; visibility: visible; transform: scale(1); }
+  0%, 31% { opacity: 0; visibility: hidden; }
+  39%, 62% { opacity: 1; visibility: visible; }
+  70%,
   100% { opacity: 0; visibility: hidden; }
 }
-@keyframes hs-peak-tag { 0%, 55%, 100% { opacity: 1; } 67%, 88% { opacity: 0; } }
+@keyframes hs-photo-ridge {
+  0%, 42% { opacity: 0; stroke-dashoffset: 1; transform: translateY(-27px); }
+  47% { opacity: 1; }
+  57%, 100% { opacity: 1; stroke-dashoffset: 0; transform: none; }
+}
+@keyframes hs-ridge-emphasis {
+  0%, 70%, 80% { stroke-opacity: .18; stroke-width: 2.4; }
+  75%, 85% { stroke-opacity: 1; stroke-width: 4.5; }
+  89%, 100% { stroke-opacity: .9; stroke-width: 2.4; }
+}
+@keyframes hs-peak-dot { 0%, 70% { opacity: 0; } 76%, 100% { opacity: 1; } }
+@keyframes hs-peak-tag { 0%, 90% { opacity: 0; } 97%, 100% { opacity: 1; } }
 .hs-sky-a { stop-color: var(--sky-a); }
 .hs-sky-b { stop-color: var(--sky-b); }
 .hs-sky-c { stop-color: var(--sky-c); }
@@ -198,7 +241,6 @@
 .hs-ridge { fill: none; stroke: #f4fffd; stroke-width: 2.4; stroke-opacity: .9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #0d9488); }
 .hs-beam { opacity: .22; mix-blend-mode: screen; }
 .hs-peak-dot { fill: #fff; }
-.hs-pulse { fill: none; stroke: #fff; stroke-width: 1.2; transform-origin: 120px 41px; animation: hs-pulse 1.5s ease-out .25s; opacity: 0; }
 
 /* Figures: colours, night dimming. The hiker is seen from behind, lit from the upper left. */
 .hs-walker, .hs-fox { filter: var(--figure-filter); }
@@ -294,23 +336,24 @@
 .hs-cloud-1 { animation: hs-drift 70s linear -28s infinite; }
 .hs-cloud-2 { animation: hs-drift 95s linear -70s infinite; }
 
-/* Intro, once per visit. */
-.hero-scene:not(.is-playing) * { animation-play-state: paused; }
-.is-playing .hs-walker { animation: hs-walk-in 1.7s cubic-bezier(.25, .6, .35, 1) .3s both; }
-.is-playing .hs-leg-front { animation: hs-step-a .56s ease-in-out .3s 3; }
-.is-playing .hs-leg-back { animation: hs-step-b .56s ease-in-out .3s 3; }
-.is-playing .hs-bob { animation: hs-bob .28s ease-in-out .3s 6; }
+/* The walk-in leaves time for the camera to lift before the real panorama. */
+.hero-entries:not(.is-playing) .hero-scene * { animation-play-state: paused; }
+.is-playing .hs-walker { animation: hs-walk-in 2.46s ease-out .2s both; }
+.is-playing .hs-leg-front { animation: hs-step-a .82s ease-in-out .2s 3; }
+.is-playing .hs-leg-back { animation: hs-step-b .82s ease-in-out .2s 3; }
+.is-playing .hs-bob { animation: hs-bob .41s ease-in-out .2s 6; }
 .is-playing .hs-arm-far,
-.is-playing .hs-arm-far-w { animation: hs-swing .56s ease-in-out .3s 3; }
-.is-playing .hs-arm { animation: hs-raise .55s cubic-bezier(.3, .7, .4, 1) .8s both; }
-.is-playing .hs-forearm { animation: hs-bend .55s cubic-bezier(.3, .7, .4, 1) .8s both; }
-.is-playing .hs-screen { animation: hs-screen .3s ease-out 1.3s both; }
-.is-playing .hs-screen-glow { animation: hs-glow-on .4s ease-out 1.3s backwards; }
-.is-playing .hs-beam { animation: hs-beam .7s ease-out 1.35s both; }
-.is-playing .hs-fox { animation: hs-fox-in 1.8s cubic-bezier(.25, .6, .35, 1) .5s both; }
-.is-playing .hs-paw-a { animation: hs-trot-a .3s ease-in-out .5s 6; }
-.is-playing .hs-paw-b { animation: hs-trot-b .3s ease-in-out .5s 6; }
+.is-playing .hs-arm-far-w { animation: hs-swing .82s ease-in-out .2s 3; }
+.is-playing .hs-arm { animation: hs-raise .9s ease-in-out 1.62s both; }
+.is-playing .hs-forearm { animation: hs-bend .9s ease-in-out 1.62s both; }
+.is-playing .hs-screen { animation: hs-screen .45s ease-out 2.4s both; }
+.is-playing .hs-screen-glow { animation: hs-glow-on .55s ease-out 2.4s backwards; }
+.is-playing .hs-beam { animation: hs-beam .65s ease-out 2.48s both; }
+.is-playing .hs-fox { animation: hs-fox-in 2.64s ease-out .36s both; }
+.is-playing .hs-paw-a { animation: hs-trot-a .44s ease-in-out .36s 6; }
+.is-playing .hs-paw-b { animation: hs-trot-b .44s ease-in-out .36s 6; }
 .hs-label { transform-origin: 120px 41px; }
+.hero-entries.is-paused * { animation-play-state: paused; }
 
 @keyframes hs-walk-in { from { transform: translate(72px, 17px); } to { transform: none; } }
 @keyframes hs-fox-in { from { transform: translate(55px, 20px); } to { transform: none; } }
@@ -329,8 +372,7 @@
 @keyframes hs-wag { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
 @keyframes hs-drift { from { transform: translateX(-60px); } to { transform: translateX(440px); } }
 @keyframes hs-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@keyframes hs-pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-scene *, .hero-scene.is-playing * { animation: none !important; }
+  .hero-entries *, .hero-entries.is-playing * { animation: none !important; }
+  .hero-tour-video { transition: none; }
 }

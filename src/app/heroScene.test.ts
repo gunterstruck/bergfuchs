@@ -6,12 +6,15 @@ import { APP_MARKUP } from './markup';
 const centre = { lat: 51.16, lon: 10.45 };
 
 describe('start scene', () => {
-  it('shows the peak name in the first frame and keeps the illustration decorative', () => {
+  it('keeps the summit name in the illustration and centres the real panorama on Kramerspitz', () => {
     expect(APP_MARKUP).toContain('id="hero-scene"');
     expect(HERO_SCENE_MARKUP).toContain('aria-hidden="true"');
-    expect(HERO_SCENE_MARKUP).toContain('<p class="hero-peak-tag">Zugspitze</p>');
+    expect(HERO_SCENE_MARKUP).toContain('<p class="hero-peak-tag" aria-hidden="true">Zugspitze</p>');
     expect(HERO_SCENE_MARKUP).toContain('class="hs-ridge"');
     expect(HERO_SCENE_MARKUP).not.toMatch(/hero-(greeting|sun|moon|info)/);
+    // The highest point of the photographed ridge is close to the crop's horizontal centre.
+    const [, x, , width] = HERO_SCENE_MARKUP.match(/class="hs-panorama" viewBox="(\d+) (\d+) (\d+) /)!;
+    expect(Math.abs(Number(x) + Number(width) / 2 - 816)).toBeLessThan(12);
   });
 
   it('offers the live summit view and the Baldeneysee flight as direct entries', () => {
@@ -20,6 +23,9 @@ describe('start scene', () => {
     expect(entries).toContain('id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong>');
     expect(entries).toContain('/images/einstieg-baldeneysee.webp');
     expect(entries).toContain('/images/einstieg-kampmannbruecke.webp');
+    expect(entries).toContain('data-src="/video/einstieg-baldeneysee.mp4" muted playsinline preload="none"');
+    expect(entries).toContain('aria-controls="hero-entries"');
+    expect(entries.match(/class="hero-entry-arrow"/g)).toHaveLength(2);
     expect(APP_MARKUP.slice(APP_MARKUP.indexOf('class="demo-picker"'))).toContain('id="flight-demo">Partnachklamm in 3D');
   });
 

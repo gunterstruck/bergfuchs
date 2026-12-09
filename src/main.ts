@@ -7,7 +7,7 @@ import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
-import { initHeroScene, setHeroPlace } from './app/heroScene';
+import { initHeroPreviews, initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
 import { isAndroid, isIos, isStandalone, unsupportedBrowser } from './app/platform';
 import { startRearCamera, stopCamera } from './camera/camera';
@@ -2513,6 +2513,7 @@ if (window.location.hash === DESK_HASH) {
 // Reloaded in the tour flight: open it again.
 const reloadedFlight = flightFromHash(window.location.hash);
 if (reloadedFlight !== undefined) void openFlight(false, reloadedFlight);
+initHeroPreviews(landing, reloadedFlight === undefined);
 byId('flight-demo').addEventListener('click', () => void openFlight());
 byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID));
 initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));
