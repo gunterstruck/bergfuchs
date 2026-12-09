@@ -202,7 +202,7 @@ export const HERO_SCENE_MARKUP = `
         <text x="815" y="377">Kramerspitz</text>
       </g>
     </svg>
-    <p class="hero-peak-tag">▲ Zugspitze <span>2962 m</span></p>
+    <p class="hero-peak-tag">Zugspitze</p>
   </div>
 `;
 

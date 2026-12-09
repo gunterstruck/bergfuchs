@@ -9,8 +9,7 @@ describe('start scene', () => {
   it('shows the peak name in the first frame and keeps the illustration decorative', () => {
     expect(APP_MARKUP).toContain('id="hero-scene"');
     expect(HERO_SCENE_MARKUP).toContain('aria-hidden="true"');
-    expect(HERO_SCENE_MARKUP).toContain('▲ Zugspitze');
-    expect(HERO_SCENE_MARKUP).toContain('2962 m');
+    expect(HERO_SCENE_MARKUP).toContain('<p class="hero-peak-tag">Zugspitze</p>');
     expect(HERO_SCENE_MARKUP).toContain('class="hs-ridge"');
     expect(HERO_SCENE_MARKUP).not.toMatch(/hero-(greeting|sun|moon|info)/);
   });
