@@ -1099,7 +1099,6 @@ function setBike(on: boolean): void {
     closeSheets();
     stopPlacing();
     mapHintShown = true;
-    showToast('Fahrradmodus: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm bleibt an. Beim Fahren dreht sich die Karte mit der Fahrtrichtung.', 7_000);
   } else {
     bikeMapStyle.stop();
     ride.pause();
