@@ -24,7 +24,7 @@ export const APP_MARKUP = `
         <div class="hero-entry hero-entry-tour">
           <div class="hero-tour-preview" aria-hidden="true">
             <img class="hero-tour-landscape" src="/images/einstieg-baldeneysee.webp" alt="" decoding="async" fetchpriority="high" />
-            <video class="hero-tour-video" data-src="/video/einstieg-baldeneysee-flug.mp4" muted playsinline preload="none"></video>
+            <video class="hero-tour-video" data-src="/video/einstieg-baldeneysee-abendflug.mp4" muted playsinline preload="none"></video>
             <span class="hero-tour-place">Baldeneysee</span>
             <img class="hero-tour-photo" src="/images/einstieg-kampmannbruecke.webp" alt="" decoding="async" />
           </div>
