@@ -63,6 +63,7 @@ export function speedText(metresPerSecond: number | null): string {
 }
 
 /** Where the direction of the map comes from. */
-export function directionText(fromGps: boolean): string {
-  return fromGps ? 'Richtung: Fahrt (GPS)' : 'Richtung: Kompass';
+export function directionText(fromGps: boolean, hasCompass: boolean): string {
+  if (fromGps) return 'Richtung: Fahrt (GPS)';
+  return hasCompass ? 'Richtung: Kompass' : 'Richtung: Nord';
 }

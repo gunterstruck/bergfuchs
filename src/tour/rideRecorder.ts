@@ -4,7 +4,14 @@ import type { TrackPoint } from './gpx';
 
 export const RIDE_DRAFT_KEY = 'bergfuchs.fahrt.entwurf.v1';
 export const RIDE_ACCURACY = 60;
+export const MAX_START_FIX_AGE = 2_000;
 const MAX_POINTS = 15_000;
+
+export function usableRideFix(fix: LocationReading | null): fix is LocationReading {
+  return fix !== null && Number.isFinite(fix.accuracy) && fix.accuracy >= 0 && fix.accuracy <= RIDE_ACCURACY
+    && Number.isFinite(fix.timestamp) && Number.isFinite(fix.lat) && Number.isFinite(fix.lon)
+    && Math.abs(fix.lat) <= 90 && Math.abs(fix.lon) <= 180;
+}
 
 export interface RidePoint extends TrackPoint {
   time: number;
@@ -38,6 +45,7 @@ export class RideRecorder {
   storageFailed = false;
   distance = 0;
   private segment = 0;
+  private resumedAt = 0;
   private lastWrite = 0;
 
   constructor(private readonly storage: Storage | null) {
@@ -60,6 +68,7 @@ export class RideRecorder {
     if (this.recording || this.full) return;
     if (!this.draft) this.draft = { id: `tour:fahrt-${crypto.randomUUID()}`, guide, started: now, points: [] };
     if (this.draft.points.length) this.segment = this.draft.points.at(-1)!.segment + 1;
+    this.resumedAt = now;
     this.recording = true;
     this.flush();
   }
@@ -74,14 +83,15 @@ export class RideRecorder {
 
   push(fix: LocationReading): boolean {
     const draft = this.draft;
-    if (!this.recording || !draft || !Number.isFinite(fix.accuracy) || fix.accuracy > RIDE_ACCURACY
-      || !Number.isFinite(fix.timestamp) || fix.timestamp < draft.started - 2_000 || !Number.isFinite(fix.lat) || !Number.isFinite(fix.lon)
-      || Math.abs(fix.lat) > 90 || Math.abs(fix.lon) > 180) return false;
+    if (!this.recording || !draft || !usableRideFix(fix) || fix.timestamp < this.resumedAt - MAX_START_FIX_AGE) return false;
     const previous = draft.points.at(-1);
     const meters = previous ? haversineDistance(previous, fix) : 0;
     if (previous) {
       const elapsed = fix.timestamp - previous.time;
-      if (elapsed < 2_500 || (previous.segment === this.segment && meters < Math.max(6, fix.accuracy * 0.4))) return false;
+      // Sensor-confirmed motion can be recorded sooner. Position-only fixes need more separation.
+      const moving = typeof fix.speed === 'number' && Number.isFinite(fix.speed) && fix.speed >= 0.6;
+      const minTravel = Math.max(moving ? 3 : 6, fix.accuracy * 0.4);
+      if (elapsed < (moving ? 1_000 : 2_500) || (previous.segment === this.segment && meters < minTravel)) return false;
       if (previous.segment === this.segment) {
         if (elapsed > 45_000 && meters > 60) this.segment += 1;
         else if (meters / (elapsed / 1_000) > 45) return false;

@@ -39,7 +39,7 @@ describe('ride recording', () => {
     ride = new RideRecorder(drive);
     expect(ride.draft?.guide).toBe(guide);
     expect(ride.recording).toBe(false);
-    ride.resume(null);
+    ride.resume(null, start + 80_000);
     ride.push(fix(80_000, 200));
     ride.push(fix(90_000, 220));
     const points = ride.draft!.points;
@@ -49,6 +49,25 @@ describe('ride recording', () => {
     const gpx = writeGpx('Probefahrt', points, { timestamps: true, breaks: new Set([2]) });
     expect(gpx.match(/<trkseg>/g)).toHaveLength(2);
     expect(parseGpx(gpx).points.map((point) => point.time)).toEqual(points.map((point) => point.time));
+  });
+
+  it('records short motion when GPS reports speed and keeps stationary jitter out', () => {
+    const ride = new RideRecorder(storage());
+    ride.resume(null, start);
+    expect(ride.push(fix(-3_000, 0))).toBe(false);
+    expect(ride.push(fix(-1_000, 0))).toBe(true);
+    expect(ride.push({ ...fix(2_000, 3.5), speed: 0 })).toBe(false);
+    expect(ride.push({ ...fix(2_000, 3.5), speed: 1.8 })).toBe(true);
+    expect(ride.distance).toBeGreaterThan(3);
+    expect(ride.canSave).toBe(false);
+    expect(ride.push({ ...fix(4_000, 7), speed: 1.8 })).toBe(true);
+    expect(ride.canSave).toBe(true);
+
+    ride.pause();
+    ride.resume(null, start + 50_000);
+    expect(ride.push(fix(45_000, 30))).toBe(false);
+    expect(ride.push(fix(49_000, 32))).toBe(true);
+    expect(ride.draft!.points.at(-1)?.breakBefore).toBe(true);
   });
 
   it('can retry storing a ride under the same id without replacing the planned tour', () => {

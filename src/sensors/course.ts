@@ -28,7 +28,7 @@ export interface CourseOptions {
   minTravel: number;
 }
 
-export const COURSE_DEFAULTS: CourseOptions = { minSpeed: 2.5, window: 12_000, stale: 5_000, minTravel: 15 };
+export const COURSE_DEFAULTS: CourseOptions = { minSpeed: 1.4, window: 12_000, stale: 5_000, minTravel: 9 };
 
 export class CourseTracker {
   private fixes: CourseFix[] = [];
@@ -41,7 +41,10 @@ export class CourseTracker {
 
   push(fix: CourseFix): void {
     // Rough fixes (a jump of the position) would make up a course.
-    if (fix.accuracy > 50) return;
+    const previous = this.fixes.at(-1);
+    if (!Number.isFinite(fix.accuracy) || fix.accuracy < 0 || fix.accuracy > 50 || !Number.isFinite(fix.time)
+      || !Number.isFinite(fix.lat) || !Number.isFinite(fix.lon)
+      || (previous && fix.time <= previous.time)) return;
     this.fixes.push(fix);
     while (this.fixes.length && fix.time - this.fixes[0].time > this.options.window) this.fixes.shift();
   }
@@ -55,10 +58,20 @@ export class CourseTracker {
   speed(now: number): number | null {
     const last = this.latest(now);
     if (!last) return null;
-    if (last.speed !== null && Number.isFinite(last.speed)) return Math.max(0, last.speed);
+    if (last.speed !== null && Number.isFinite(last.speed) && last.speed > 0) return last.speed;
     const first = this.fixes[0];
     const span = (last.time - first.time) / 1_000;
-    return span >= 3 ? haversineDistance(first, last) / span : null;
+    const travel = haversineDistance(first, last);
+    if (last.speed === 0) {
+      // Some providers keep reporting zero while positions change. Require recent movement beyond
+      // measurement noise as well as enough overall travel before overriding the reported stop.
+      let i = this.fixes.length - 2;
+      while (i >= 0 && last.time - this.fixes[i].time < 2_500) i -= 1;
+      const recent = this.fixes[i];
+      if (!recent || last.time - recent.time > this.options.stale || span < 3 || travel < this.courseTravel(first, last)
+        || haversineDistance(recent, last) < Math.max(3, positionNoise(recent, last))) return 0;
+    }
+    return span >= 3 ? travel / span : null;
   }
 
   /** Direction of travel in degrees, null while standing, riding slowly or without fresh fixes. */
@@ -66,10 +79,18 @@ export class CourseTracker {
     const last = this.latest(now);
     const speed = this.speed(now);
     if (!last || speed === null || speed < this.options.minSpeed) return null;
-    if (last.heading !== null && Number.isFinite(last.heading)) return last.heading;
+    if (last.speed !== 0 && last.heading !== null && Number.isFinite(last.heading)) return last.heading;
     for (let i = this.fixes.length - 2; i >= 0; i -= 1) {
-      if (haversineDistance(this.fixes[i], last) >= this.options.minTravel) return initialBearing(this.fixes[i], last);
+      const previous = this.fixes[i];
+      // When the phone only gives positions, require a displacement beyond the GPS noise.
+      if (haversineDistance(previous, last) >= this.courseTravel(previous, last)) return initialBearing(previous, last);
     }
     return null;
   }
+
+  private courseTravel(a: CourseFix, b: CourseFix): number {
+    return Math.max(this.options.minTravel, positionNoise(a, b));
+  }
 }
+
+const positionNoise = (a: CourseFix, b: CourseFix): number => 0.7 * Math.hypot(a.accuracy, b.accuracy);

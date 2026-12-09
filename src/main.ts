@@ -998,8 +998,8 @@ function updateBanner(): void {
   if (!state.demo) {
     if (state.location && !regionFor(state.regions, state.location)) message = 'Hier gibt es noch keine Höhendaten. BergFuchs kennt bisher Deutschland samt 20 km Grenzgebiet.';
     else if (state.horizonError) message = `Höhendaten: ${state.horizonError}`;
-    else if (reading?.source === 'relative-orientation') message = 'Dieser Browser liefert keinen absoluten Kompass. Probiere Chrome (Android) oder Safari (iOS).';
-    else if (reading?.needsCalibration) message = 'Kompass ungenau: Bewege das Handy ein paarmal in Form einer Acht.';
+    else if (!state.bike && reading?.source === 'relative-orientation') message = 'Dieser Browser liefert keinen absoluten Kompass. Probiere Chrome (Android) oder Safari (iOS).';
+    else if (state.bikeHeading === null && reading?.needsCalibration) message = 'Kompass ungenau: Bewege das Handy ein paarmal in Form einer Acht.';
     else if (state.location && state.location.accuracy > 1_000 && performance.now() - startedAt > 12_000) {
       // Typical of a switched-off "precise location": accuracy stays at several kilometres.
       message = `Standort nur ungefähr (± ${formatDistance(state.location.accuracy)}). ${isIos()
@@ -1090,12 +1090,14 @@ function setBike(on: boolean): void {
     tours.voice.unlock();
     showVoiceButton(tours.voice.settings.voice);
     byId('ride-recorder').hidden = Boolean(state.demo);
+    if (!state.demo) ride.updateLocation(state.location);
     closeSheets();
     stopPlacing();
     mapHintShown = true;
     showToast('Fahrradmodus: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm bleibt an. Beim Fahren dreht sich die Karte mit der Fahrtrichtung.', 7_000);
   } else {
     ride.pause();
+    ride.updateLocation(null);
     state.viewChoice = null;
   }
   updateView();
@@ -1129,7 +1131,8 @@ function updateBikePanel(): void {
   bikePanel.classList.toggle('warn', course === 'off' || course === 'wrong-way');
   const { main, sub } = bikeLines(tours.text || null);
   const speed = speedText(state.demo ? null : courseTracker.speed(Date.now()));
-  const direction = bikeOnly && state.bikeHeading === null ? 'Richtung: Nord' : directionText(state.bikeHeading !== null);
+  const compass = state.mapHeading !== null || (!bikeOnly && currentSensorPose() !== null);
+  const direction = directionText(state.bikeHeading !== null, compass);
   const key = `${main}|${sub}|${speed}|${direction}`;
   if (key === bikeShown) return;
   bikeShown = key;
@@ -1176,9 +1179,9 @@ function currentMapHeading(): number | null {
     return state.bikeHeading;
   }
   state.bikeHeading = null;
-  if (bikeOnly) return 0;
+  if (bikeOnly) return state.mapHeading ?? 0;
   const sensor = currentSensorPose();
-  if (state.demo || state.mapHeading === null) return sensor ? effectivePose(sensor).heading : null;
+  if (state.demo || state.mapHeading === null) return sensor ? effectivePose(sensor).heading : state.bike ? 0 : null;
   return normalizeDegrees(state.mapHeading + state.alignment.heading + state.autoShown.heading);
 }
 
@@ -2085,7 +2088,7 @@ async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
   bikeOnly = onlyBike;
   const unsupported = unsupportedBrowser();
   // iOS only asks for the motion sensors inside the tap itself, so ask before anything is awaited.
-  const orientationPermission = demo || unsupported || onlyBike ? null : requestOrientationPermission().catch(() => false);
+  const orientationPermission = demo || unsupported ? null : requestOrientationPermission().catch(() => false);
   startedAt = performance.now();
   // In the tap: the announcements on the tour may speak later (iOS lets only a tapped player play).
   if (!demo && tours.active) tours.voice.unlock();
@@ -2180,18 +2183,20 @@ async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
         }
       },
     );
-    if (onlyBike) return;
     const allowed = await orientationPermission;
     if (session !== viewSession) return;
+    if (allowed) {
+      stopOrientation = watchOrientation((reading) => {
+        state.orientation = reading;
+        updateSmoothedPose(reading);
+      }, () => state.declination ?? 0);
+    }
+    if (onlyBike) return;
     if (!allowed) {
       throw new Error(isIos()
         ? 'Ohne „Bewegung und Ausrichtung“ kennt BergFuchs die Blickrichtung nicht. Schließe Safari ganz (vom unteren Rand nach oben wischen), öffne BergFuchs erneut und tippe bei der Frage auf „Erlauben“.'
         : 'Ohne Bewegungssensor kann BergFuchs die Blickrichtung nicht bestimmen.');
     }
-    stopOrientation = watchOrientation((reading) => {
-      state.orientation = reading;
-      updateSmoothedPose(reading);
-    }, () => state.declination ?? 0);
     const stream = await startRearCamera(video, camera.signal);
     if (session !== viewSession) {
       stopCamera(stream);

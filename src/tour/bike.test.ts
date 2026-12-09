@@ -33,8 +33,9 @@ describe('bike mode', () => {
   it('gives speed in km/h and says where the direction comes from', () => {
     expect(speedText(5)).toBe('18 km/h');
     expect(speedText(null)).toBe('– km/h');
-    expect(directionText(true)).toBe('Richtung: Fahrt (GPS)');
-    expect(directionText(false)).toBe('Richtung: Kompass');
+    expect(directionText(true, false)).toBe('Richtung: Fahrt (GPS)');
+    expect(directionText(false, true)).toBe('Richtung: Kompass');
+    expect(directionText(false, false)).toBe('Richtung: Nord');
   });
 
   it('turns the map with the direction of travel from GPS once you ride', () => {
@@ -55,6 +56,33 @@ describe('bike mode', () => {
     for (const fix of fixes) tracker.push(fix);
     expect(tracker.course(fixes[6].time)).toBeNull();
     expect(tracker.speed(fixes[6].time)).toBeCloseTo(1, 1);
+  });
+
+  it('finds the GPS course on a slow ride, but ignores the same displacement at poor accuracy', () => {
+    const accurate = new CourseTracker();
+    const rough = new CourseTracker();
+    const fixes = rideNorth(1.7, 6);
+    for (const fix of fixes) {
+      accurate.push(fix);
+      rough.push({ ...fix, accuracy: 25 });
+    }
+    const last = fixes.at(-1)!;
+    expect(accurate.course(last.time)).toBeCloseTo(0, 3);
+    expect(rough.course(last.time)).toBeNull();
+    accurate.push({ ...last, lat: 48, time: last.time - 1 });
+    expect(accurate.course(last.time)).toBeCloseTo(0, 3);
+  });
+
+  it('handles a reported zero speed while positions are moving and returns to the compass after stopping', () => {
+    const tracker = new CourseTracker();
+    const fixes = rideNorth(1.9, 7, { speed: 0, accuracy: 3 });
+    for (const fix of fixes) tracker.push(fix);
+    const last = fixes.at(-1)!;
+    expect(tracker.speed(last.time)).toBeCloseTo(1.9, 1);
+    expect(tracker.course(last.time)).toBeCloseTo(0, 3);
+    for (let second = 1; second <= 5; second += 1) tracker.push({ ...last, time: last.time + second * 1_000 });
+    expect(tracker.speed(last.time + 5_000)).toBe(0);
+    expect(tracker.course(last.time + 5_000)).toBeNull();
   });
 
   it('prefers speed and heading from the device, and ignores rough fixes', () => {
