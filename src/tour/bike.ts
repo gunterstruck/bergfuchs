@@ -1,5 +1,5 @@
 /**
- * Bike mode: the phone sits on the handlebar. The relief map stays whatever the tilt, the camera is
+ * Bike mode: the phone sits on the handlebar. The map stays whatever the tilt, the camera is
  * off, the screen stays on, and a large panel shows what is left of the tour and the speed. While
  * riding, the map turns with the direction of travel from GPS instead of the compass.
  */
@@ -35,7 +35,7 @@ export const BIKE_PANEL_MARKUP = `
 export const BIKE_START_MARKUP = `
       <div class="tour-bike">
         <button type="button" class="tour-bike-button" id="bike-start">🚲 Fahrradmodus</button>
-        <p class="tour-bike-note">Für den Lenker: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm an, große Schrift. Beim Fahren dreht sich die Karte mit der Fahrtrichtung aus dem GPS.</p>
+        <p class="tour-bike-note">Für den Lenker: Karte mit Wegen, große Schrift und Fahrtrichtung per GPS. Zwischen „Mit Landschaft“ und „Nur Relief“ kannst du direkt auf der Karte wechseln.</p>
       </div>`;
 
 /**

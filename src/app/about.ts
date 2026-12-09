@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.57';
+export const APP_VERSION = 'Prototyp 0.58';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -65,7 +65,7 @@ export const ABOUT_MARKUP = `
           'Ehrlich gesagt: Eine GPX-Datei enthält nur die Linie, keine Kreuzungen. Abbiegehinweise wie im Auto gehen darum nicht. BergFuchs meldet sich, wo die Linie deutlich abknickt; geht die Tour an einer Abzweigung geradeaus, sagt er nichts. Auf einer verschlungenen Strecke kommen die Hinweise oft, auf einem sanften Bogen gar nicht.',
           'Das alles geht nur, solange BergFuchs offen ist und der Bildschirm an bleibt: Bei gesperrtem Bildschirm bekommt eine Web-App kein GPS. In Kamera und Karte bleibt der Bildschirm von selbst an. Vibration kann Safari auf dem iPhone nicht. Auf dem Rad gehört das Handy in eine Halterung; in der Hand halten ist auch dort verboten.')}
         ${faq('Eine Tour am Rechner ansehen',
-          'Die GPX-Datei einfach auf die Startseite ziehen, oder „Tour aus GPX-Datei laden“ und dann „Ansehen: Karte, Profil, Panorama“. Dann zeigt BergFuchs die Tour groß: eine Reliefkarte zum Verschieben und Zoomen, das Höhenprofil und ein Panorama. Fährst du mit der Maus übers Profil, wandert der Punkt auf der Karte mit.',
+          'Die GPX-Datei einfach auf die Startseite ziehen, oder „Tour aus GPX-Datei laden“ und dann „Ansehen: Karte, Profil, Panorama“. Auf der Karte kannst du zwischen „Mit Landschaft“ und „Nur Relief“ wechseln, sie verschieben und zoomen. Mit Landschaft siehst du beim Hineinzoomen auch kleine Wege. Fährst du mit der Maus übers Höhenprofil, wandert der Punkt auf der Karte mit.',
           'Ein Klick ins Profil, auf die Tour, einen Gipfel oder irgendeinen Punkt der Karte zeigt, was man von dort sieht – etwa vom Gipfel. Das Panorama rechnet BergFuchs aus dem Geländemodell, bis 150 km weit, mit Erdkrümmung; Bäume und Häuser kennt es nicht. Die Tour liegt darin rosa, gestrichelt, wo ein Hang sie verdeckt. Ziehen dreht den Blick, der Rundblick darunter wählt die Richtung. Fehlen der Datei Höhen, nimmt BergFuchs sie aus dem Geländemodell. „Aufs Handy · QR-Code“ bringt die Tour danach aufs Handy.')}
         ${faq('Wann verschwindet die Sonne hinter dem Berg?',
           'Unter ⚙ „☀️ Sonne & Mond“ einschalten. Dann zeigt das Kamerabild Sonne und Mond mit ihrer Bahn über den Tag und den vollen Stunden, auch den Mond in seiner Phase. Die Leiste unten sagt, wann die Sonne hinter welchem Grat verschwindet oder hervorkommt, etwa „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km)“, und wie lange sie heute über dem Grat steht, verglichen mit dem flachen Land.',
@@ -78,6 +78,7 @@ export const ABOUT_MARKUP = `
           'Das geht nur mit dem Regler auf „Jetzt“. Viele Handykameras zeigen nachts nur den Mond und die hellsten Planeten; mit bloßem Auge hinter dem Handy vorbei geht es auch.')}
         ${faq('Mit dem Fahrrad unterwegs',
           'Im Tourblatt „Fahrradmodus“ wählen. Dann bleibt die Karte, auch wenn das Handy am Lenker kippt, die Kamera ist aus und der Bildschirm bleibt an. Unten stehen groß der Rest der Tour, die Höhenmeter und deine Geschwindigkeit, dazu ein großer Pfeil zum Weiterweg und vor Kurven „In 40 m links“. 🔊 schaltet Thorstens Ansagen aus und ein. Das Handy gehört in eine Halterung.',
+          '„Mit Landschaft“ zeigt Straßen, Radwege und kleinere Wege aus OpenStreetMap. Mit zwei Fingern kannst du näher heranzoomen. „Nur Relief“ blendet die zusätzlichen Kartendetails aus. BergFuchs merkt sich deine Auswahl. Die GPX-Linie bleibt in beiden Ansichten sichtbar, auch wenn keine Kartenkacheln verfügbar sind.',
           'Sobald GPS eine Fahrtrichtung erkennt, dreht sich die Karte mit der Fahrt. Im Stand folgt sie dem Kompass, sofern dein Gerät die Richtung freigibt. Ohne Kompass bleibt die Karte auf Nord, bis du fährst. „Beenden“ führt zurück.')}
         ${faq('Eine Fahrt aufzeichnen',
           'Starte auf der Startseite „Freie Fahrt starten“ oder lade eine Tour und wähle „Mit Führung fahren“. Tippe in der Kartenansicht auf „Fahrt aufzeichnen“. Die türkis gestrichelte Linie zeigt die aufgezeichnete Strecke. BergFuchs speichert die Fahrt laufend auf deinem Gerät.',
@@ -124,7 +125,7 @@ export const ABOUT_MARKUP = `
         <h3 id="about-privacy">🔒 Datenschutz – häufige Fragen</h3>
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
-          'Kamerabild, GPS-Standort und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Die Anbieter erhalten Anfragen nach den Kacheln um die Tour. Für automatisches Archivwetter erhält Open-Meteo die grobe Tourregion und die Tourtage. Du kannst den Abruf unter „Wetter & Tourzeit“ ausschalten. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
+          'Kamerabild, genaue GPS-Koordinaten und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. In der Tourübersicht und im Fahrradmodus richten sich die Kachelanfragen nach dem sichtbaren Kartenbereich. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Für automatisches Archivwetter erhält Open-Meteo die grobe Tourregion und die Tourtage. Du kannst den Abruf unter „Wetter & Tourzeit“ ausschalten. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
           'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',

@@ -1,0 +1,41 @@
+.map-style {
+  position: absolute;
+  z-index: 6;
+  top: 10px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+}
+.map-style-buttons {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #ffffff36;
+  border-radius: 999px;
+  background: #071714e8;
+}
+.map-style-buttons button {
+  min-height: 44px;
+  padding: 0 clamp(10px, 3vw, 16px);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #edf7f3;
+  background: transparent;
+  font-size: .88rem;
+  font-weight: 760;
+}
+.map-style-buttons button[aria-pressed="true"] {
+  border-color: #80e2d5;
+  background: #086c62;
+  color: white;
+}
+.map-style-buttons button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.map-style-status, .map-osm-source {
+  width: fit-content;
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: #071714e0;
+  color: #edf7f3;
+  font-size: .72rem;
+}
+.map-osm-source a { color: inherit; }

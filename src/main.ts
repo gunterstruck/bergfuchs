@@ -23,6 +23,7 @@ import type { AlignResult } from './registration/aligner';
 import { solveOffsetFromAnchors, type TimedAnchor } from './render/anchors';
 import { labelBoxes, labelPriority, LabelLayer, layoutLabels, type LabelCandidate, type PlacedLabel } from './render/labels';
 import { coverRadius, drawMap, hitAt, mapOrigin, PLACE_MAX_MPP, type MapFrame, type MapHit, type MapPoi, type ReliefLayer } from './render/mapView';
+import { MapStyleControl } from './render/mapStyle';
 import { coverIntrinsics, focalFromLongSideFov, project, unproject, viewFov, type Intrinsics, type Pose } from './render/projection';
 import { DEFAULT_OVERLAY_STYLE, drawDemoLandscape, drawRidgeOverlay, type LineMode } from './render/ridgeOverlay';
 import { watchLocation, type LocationReading } from './sensors/location';
@@ -164,6 +165,7 @@ const transfer = new TransferUi({
 /** The QR scanner has the camera; the live view waits. */
 let scanHold = false;
 const bikePanel = byId<HTMLElement>('bike-panel');
+const bikeMapStyle = new MapStyleControl(byId('bike-map-style'), () => undefined);
 let bikeOnly = false;
 let viewSession = 0;
 let cameraSession: AbortController | null = null;
@@ -1050,6 +1052,7 @@ function renderDebug(now: number): void {
 const MAP_BELOW = -50;
 const CAMERA_ABOVE = -40;
 const MAP_RADIUS_RANGE: [number, number] = [300, 40_000];
+let bikeMapRadius = 1_000;
 const MAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z"/><path d="M9 4v13.5M15 6.5V20"/></svg>';
 const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11.5h-17Z"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
 
@@ -1085,7 +1088,9 @@ function setBike(on: boolean): void {
   state.bikeHeading = null;
   cameraScreen.classList.toggle('bike-mode', on);
   bikePanel.hidden = !on;
+  bikeMapStyle.element.hidden = !on;
   if (on) {
+    bikeMapStyle.open();
     // The tap on „Fahrradmodus“ lets the announcements speak later on iOS.
     tours.voice.unlock();
     showVoiceButton(tours.voice.settings.voice);
@@ -1094,8 +1099,8 @@ function setBike(on: boolean): void {
     closeSheets();
     stopPlacing();
     mapHintShown = true;
-    showToast('Fahrradmodus: Die Karte bleibt, auch wenn das Handy kippt. Kamera aus, Bildschirm bleibt an. Beim Fahren dreht sich die Karte mit der Fahrtrichtung.', 7_000);
   } else {
+    bikeMapStyle.stop();
     ride.pause();
     ride.updateLocation(null);
     state.viewChoice = null;
@@ -1201,16 +1206,16 @@ function currentMapFrame(): MapFrame | null {
   const skyOn = skyBox !== null && skyBox.width > view.width * 0.6;
   const skyTop = skyOn ? skyBox.top : Infinity;
   const floor = Math.min((state.bike ? bikePanel : cameraFooter).getBoundingClientRect().top, skyTop) - screenTop;
-  const top = (Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner)) + 4) / scale;
+  const top = (Math.max(below(cameraHeader), below(targetBar), below(tourBar), below(banner), below(bikeMapStyle.element)) + 4) / scale;
   const bottom = (floor - 4) / scale;
   return {
     width,
     height,
     originX: origin.x,
     // With the sky bar you stand higher up: room for the sun path chart around you.
-    originY: skyOn ? Math.min(origin.y, top + (bottom - top) * 0.6) : origin.y,
+    originY: state.bike || skyOn ? Math.min(origin.y, top + (bottom - top) * 0.7) : origin.y,
     heading,
-    mpp: state.mapRadius / (Math.min(width, height) / 2),
+    mpp: (state.bike ? bikeMapRadius : state.mapRadius) / (Math.min(width, height) / 2),
     center: { lat: location.lat, lon: location.lon },
     top,
     bottom,
@@ -1315,6 +1320,7 @@ function drawMapView(): void {
   const targetGeo = target ? geometryTo(target.poi) : null;
   mapHits = drawMap(ctx, frame, {
     relief,
+    landscape: state.bike ? bikeMapStyle.background : undefined,
     pois: mapPois(frame),
     places: placesForMap(frame),
     target: target && targetGeo ? { name: target.poi.name, lat: target.poi.lat, lon: target.poi.lon, distance: targetGeo.distance } : null,
@@ -1337,7 +1343,9 @@ function drawMapView(): void {
 }
 
 function setMapRadius(radius: number): void {
-  state.mapRadius = Math.max(MAP_RADIUS_RANGE[0], Math.min(MAP_RADIUS_RANGE[1], radius));
+  const bounds = Math.max(MAP_RADIUS_RANGE[0], Math.min(MAP_RADIUS_RANGE[1], radius));
+  if (state.bike) bikeMapRadius = bounds;
+  else state.mapRadius = bounds;
 }
 
 /** A tap on the map: a point opens its info; while adding an own target, the spot becomes the target. */
@@ -2064,7 +2072,7 @@ function attachInteraction(): void {
     onChange: (delta) => {
       if (state.view === 'map') {
         // Two fingers zoom the map; dragging does nothing (the map follows you and your direction).
-        setMapRadius(state.mapRadius * delta.fovScale);
+        setMapRadius((state.bike ? bikeMapRadius : state.mapRadius) * delta.fovScale);
         return;
       }
       state.alignment = applyGesture(state.alignment, delta);
@@ -2384,7 +2392,7 @@ mapToggle.addEventListener('click', () => {
 cameraScreen.addEventListener('wheel', (event) => {
   if (state.view !== 'map') return;
   event.preventDefault();
-  setMapRadius(state.mapRadius * Math.exp(event.deltaY * 0.0015));
+  setMapRadius((state.bike ? bikeMapRadius : state.mapRadius) * Math.exp(event.deltaY * 0.0015));
 }, { passive: false });
 byId('own-export').addEventListener('click', shareOwnTargets);
 byId('own-import').addEventListener('click', () => transfer.scan());

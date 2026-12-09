@@ -56,7 +56,10 @@
 .bike-mode .tour-bar,
 .bike-mode .live-status { display: none; }
 .bike-mode .camera-header .icon-button { width: 54px; height: 54px; }
-.bike-mode .target-bar { top: calc(78px + env(safe-area-inset-top)); }
+.bike-mode .target-bar { top: calc(156px + env(safe-area-inset-top)); }
+#bike-map-style { top: calc(78px + env(safe-area-inset-top)); }
+.bike-mode .banner { top: calc(164px + env(safe-area-inset-top)); }
+.bike-mode.has-target .banner { top: calc(206px + env(safe-area-inset-top)); }
 .bike-mode .attribution[open] { bottom: calc(190px + env(safe-area-inset-bottom)); }
 
 /* In the tour sheet. */
