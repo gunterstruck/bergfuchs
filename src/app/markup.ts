@@ -16,24 +16,32 @@ export const APP_MARKUP = `
     <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
       <h1>Berge erkennen.<br />Touren erleben.</h1>
-      ${HERO_SCENE_MARKUP}
-      <div class="hero-actions">
-        <button class="secondary" id="start" type="button">Berge erkennen</button>
-        <button class="primary" id="flight-demo" type="button">▶ 3D-Tour ausprobieren<small>Partnachklamm · ohne Standort</small></button>
+      <div class="hero-entries">
+        <div class="hero-entry">
+          ${HERO_SCENE_MARKUP}
+          <button class="hero-entry-action" id="start" type="button"><strong>Berge erkennen</strong><small>Live mit der Kamera</small></button>
+        </div>
+        <div class="hero-entry hero-entry-tour">
+          <div class="hero-tour-preview" aria-hidden="true">
+            <img class="hero-tour-landscape" src="/images/einstieg-baldeneysee.webp" alt="" decoding="async" fetchpriority="high" />
+            <span class="hero-tour-place">Baldeneysee</span>
+            <img class="hero-tour-photo" src="/images/einstieg-kampmannbruecke.webp" alt="" decoding="async" />
+          </div>
+          <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit Fotos</small></button>
+        </div>
       </div>
-      <button class="secondary example-film-button" id="example-film-open" type="button">▶ 30-Sekunden-Beispielfilm mit Fotos</button>
       ${LANDING_TOUR_MARKUP}
+      <button class="secondary example-film-button" id="example-film-open" type="button">▶ 30-Sekunden-Beispielfilm mit Fotos</button>
       <div class="ride-landing">
         <button type="button" class="secondary" id="ride-free">Freie Fahrt starten</button>
         <button type="button" class="secondary" id="ride-recover" hidden>Aufnahme fortsetzen</button>
       </div>
-      <p class="lead">Erkenne Gipfel mit der Kamera oder mach aus deiner Tour einen Film mit eigenen Fotos.</p>
       <details class="demo-picker">
         <summary class="demo-more">Weitere Beispiele ohne Standort</summary>
         <div class="demo-spots">
           <button type="button" class="demo-now demo-wide" id="demo-now" data-demo="wank">Panorama vom Wank<small>Blick zur Zugspitze, ohne Kamera</small></button>
           ${DEMO_SPOTS.filter((spot) => spot.id !== 'wank').map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
-          <button type="button" class="demo-3d" id="flight-baldeney">Baldeneysee in 3D<small>9 km am Abend · mit Fotos</small></button>
+          <button type="button" class="demo-3d" id="flight-demo">Partnachklamm in 3D<small>Tourflug ohne Standort</small></button>
         </div>
       </details>
       <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>

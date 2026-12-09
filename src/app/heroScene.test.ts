@@ -9,12 +9,21 @@ const centre = { lat: 51.16, lon: 10.45 };
 const garmisch = { lat: 47.49, lon: 11.1 };
 
 describe('start scene', () => {
-  it('is part of the landing page and hidden from screen readers', () => {
+  it('shows the peak name in the first frame and keeps the illustration decorative', () => {
     expect(APP_MARKUP).toContain('id="hero-scene"');
     expect(HERO_SCENE_MARKUP).toContain('aria-hidden="true"');
     expect(HERO_SCENE_MARKUP).toContain('▲ Zugspitze');
     expect(HERO_SCENE_MARKUP).toContain('2962 m');
     expect(HERO_SCENE_MARKUP).toContain('id="hero-info"');
+  });
+
+  it('offers the live summit view and the Baldeneysee flight as direct entries', () => {
+    const entries = APP_MARKUP.slice(APP_MARKUP.indexOf('class="hero-entries"'), APP_MARKUP.indexOf('class="landing-tour"'));
+    expect(entries).toContain('id="start" type="button"><strong>Berge erkennen</strong>');
+    expect(entries).toContain('id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong>');
+    expect(entries).toContain('/images/einstieg-baldeneysee.webp');
+    expect(entries).toContain('/images/einstieg-kampmannbruecke.webp');
+    expect(APP_MARKUP.slice(APP_MARKUP.indexOf('class="demo-picker"'))).toContain('id="flight-demo">Partnachklamm in 3D');
   });
 
   it('lets the beam towards the peak start at the glowing phone', () => {
