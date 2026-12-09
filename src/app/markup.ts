@@ -15,7 +15,7 @@ export const APP_MARKUP = `
   <main class="landing" id="landing">
     <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
-      <h1>Berge erkennen.<br />Touren erleben.</h1>
+      <h1>Berge erkennen.<br /> Touren erleben.</h1>
       <div class="hero-entries" id="hero-entries">
         <div class="hero-entry">
           ${HERO_SCENE_MARKUP}

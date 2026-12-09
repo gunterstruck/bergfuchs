@@ -57,6 +57,42 @@
   font-weight: 650;
 }
 .hero-preview-toggle span:first-child { margin-right: .25em; }
+
+/* Leave room for the header, heading, captions and play/pause button on short landscape screens. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .landing > .brand {
+    height: auto;
+    flex: none;
+    padding-block: max(4px, env(safe-area-inset-top)) 4px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+  .landing > .brand img { width: 36px; height: 36px; border-radius: 10px; }
+  .landing > .brand :is(.film-button, .info-button) { min-height: 44px; }
+  .landing > .brand .info-button { width: 44px; }
+  .landing .hero {
+    --entry-gap: 12px;
+    --image-space: calc(100svh - 187px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    --entry-width: clamp(136px, calc(var(--image-space) * 20 / 13), 274px);
+    --entries-width: min(100%, calc(2 * var(--entry-width) + var(--entry-gap)));
+    margin: 0 auto;
+    padding-top: 8px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+  .landing .hero h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.25rem, 5.6svh, 1.8rem);
+    line-height: 1.15;
+  }
+  .hero h1 br { display: none; }
+  .hero-entries { gap: var(--entry-gap); width: var(--entries-width); }
+  .hero-preview-controls { width: var(--entries-width); }
+  .hero-entry { border-radius: 14px; }
+  .hero-entry-action { min-height: 48px; gap: 2px; padding-block: 4px 5px; }
+  .hero-entry-action strong { font-size: clamp(.81rem, 4.4svh, 1.06rem); }
+  .hero-entry-action small { font-size: clamp(.66rem, 3.3svh, .8rem); }
+  .hero-entries :is(.hero-peak-tag, .hero-tour-place) { font-size: clamp(.65rem, 3.8svh, .82rem); }
+}
+
 .hero-tour-preview {
   position: relative;
   overflow: hidden;
