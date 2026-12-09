@@ -2,9 +2,10 @@ import { downloadFile } from '../app/shareFile';
 import type { LocationReading } from '../sensors/location';
 import { formatNumber } from '../ui/describe';
 import { gpxFileName, writeGpx } from './gpx';
-import { RIDE_ACCURACY, RIDE_DRAFT_KEY, RideRecorder, type RideDraft, type RidePoint } from './rideRecorder';
+import { MAX_START_FIX_AGE, RIDE_DRAFT_KEY, RideRecorder, usableRideFix, type RideDraft, type RidePoint } from './rideRecorder';
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const GPS_STATUS_MAX_AGE = 12_000;
 
 interface RideHost {
   guide(): string | null;
@@ -23,7 +24,8 @@ export class RideUi {
   private readonly discard = byId<HTMLButtonElement>('ride-record-discard');
   private readonly recover = byId<HTMLButtonElement>('ride-recover');
   private readonly result = document.createElement('dialog');
-  private goodFix = false;
+  private latestFix: LocationReading | null = null;
+  private gpsTimer = 0;
   private saving = false;
   private finished: { draft: RideDraft; name: string } | null = null;
   private trace: RidePoint[] = [];
@@ -40,7 +42,10 @@ export class RideUi {
     this.toggle.addEventListener('click', () => {
       if (this.recorder.recording) this.pause();
       else {
-        this.recorder.resume(host.guide());
+        const now = Date.now();
+        this.recorder.resume(host.guide(), now);
+        const fix = this.latestFix;
+        if (usableRideFix(fix) && fix.timestamp >= now - MAX_START_FIX_AGE && fix.timestamp <= now) this.recorder.push(fix);
         this.render();
       }
     });
@@ -90,14 +95,13 @@ export class RideUi {
   }
 
   updateLocation(reading: LocationReading | null): void {
-    this.goodFix = reading !== null && reading.accuracy <= RIDE_ACCURACY;
-    if (reading && this.recorder.push(reading)) this.trace = this.recorder.draft!.points.slice(-450);
+    this.latestFix = reading;
+    if (reading) this.recorder.push(reading);
     this.render();
   }
 
   pause(): void {
     this.recorder.pause();
-    this.goodFix = false;
     this.render();
   }
 
@@ -108,9 +112,14 @@ export class RideUi {
 
   private render(): void {
     const { recording, draft, full, storageFailed, canSave, distance } = this.recorder;
+    window.clearTimeout(this.gpsTimer);
+    const remaining = this.latestFix && usableRideFix(this.latestFix) ? this.latestFix.timestamp + GPS_STATUS_MAX_AGE - Date.now() : 0;
+    if (recording && remaining > 0) this.gpsTimer = window.setTimeout(() => this.render(), remaining);
     if (this.trace.at(-1) !== draft?.points.at(-1)) this.trace = draft?.points.slice(-450) ?? [];
+    const recordingLabel = remaining <= 0 ? 'Warte auf genaues GPS'
+      : distance > 0 ? '● Aufnahme läuft' : 'GPS bereit · Losfahren';
     const label = full ? 'Aufnahme voll · Fahrt speichern'
-      : recording ? (this.goodFix ? '● Aufnahme läuft' : 'Warte auf genaues GPS')
+      : recording ? recordingLabel
       : draft ? 'Aufnahme pausiert' : 'GPS-Aufnahme';
     const note = storageFailed ? `${label} · Entwurf nur in dieser Sitzung` : label;
     if (this.status.textContent !== note) this.status.textContent = note;
