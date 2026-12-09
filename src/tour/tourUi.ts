@@ -286,7 +286,7 @@ export class TourUi {
   }
 
   /** Reads GPX files (from the picker, dragged in, or shared on Android) and makes the last one active. */
-  async importFiles(files: File[], from: 'landing' | 'sheet'): Promise<Tour | null> {
+  async importFiles(files: File[], from: 'landing' | 'sheet'): Promise<{ tour: Tour | null; message: string }> {
     const messages: string[] = [];
     let loaded: Tour | null = null;
     for (const file of files) {
@@ -314,7 +314,7 @@ export class TourUi {
     if (from === 'landing') this.renderLanding(text);
     else this.host.showToast(text, 7_000);
     this.host.toursChanged(loaded, text);
-    return loaded;
+    return { tour: loaded, message: text };
   }
 
   /** A tour received by link or QR code: stored, made active, and a message saying so. */

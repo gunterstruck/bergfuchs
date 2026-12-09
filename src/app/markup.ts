@@ -2,6 +2,7 @@ import { DEMO_SPOTS } from './demoSpots';
 import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
+import { FLIGHT_ENTRY_MARKUP } from './flightEntry';
 import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
 import { BIKE_PANEL_MARKUP } from '../tour/bike';
 import { mapStyleMarkup, osmAttribution } from '../render/mapStyle';
@@ -24,11 +25,11 @@ export const APP_MARKUP = `
         <div class="hero-entry hero-entry-tour">
           <div class="hero-tour-preview" aria-hidden="true">
             <img class="hero-tour-landscape" src="/images/einstieg-baldeneysee.webp" alt="" decoding="async" fetchpriority="high" />
-            <video class="hero-tour-video" data-src="/video/einstieg-baldeneysee.mp4" muted playsinline preload="none"></video>
+            <video class="hero-tour-video" data-src="/video/einstieg-baldeneysee-flug.mp4" muted playsinline preload="none"></video>
             <span class="hero-tour-place">Baldeneysee</span>
             <img class="hero-tour-photo" src="/images/einstieg-kampmannbruecke.webp" alt="" decoding="async" />
           </div>
-          <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit Fotos<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
+          <button class="hero-entry-action" id="flight-entry-open" type="button" aria-haspopup="dialog" aria-controls="flight-entry"><strong>Tour in 3D erleben</strong><small>Eigene Tour oder Beispiel<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
         </div>
       </div>
       <div class="hero-preview-controls" hidden>
@@ -57,6 +58,7 @@ export const APP_MARKUP = `
     <footer><span class="landing-legal"><button type="button" class="link-button" data-about="about-imprint-section">Impressum</button> · <a href="/datenschutz.html" target="_blank">Datenschutz</a> · <a href="/lizenz.html" target="_blank">Lizenz</a></span><br />Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
     ${ABOUT_MARKUP}
   </main>
+  ${FLIGHT_ENTRY_MARKUP}
   <dialog class="about example-film-player" id="example-film" aria-labelledby="example-film-title">
     <header class="about-head">
       <h2 id="example-film-title">Partnachklamm in 30 Sekunden</h2>
