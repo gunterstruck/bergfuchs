@@ -1,12 +1,12 @@
 /**
- * The tour on the computer: a large relief map to move and zoom, the height profile, and the
- * panorama from any point (on the tour, a summit, or anywhere on the map), all from the terrain
- * model, nothing from other servers. Its own worker for the terrain; it ends when the view closes.
+ * Tour overview with a map to move and zoom, an elevation profile and a panorama from any point.
+ * The terrain worker ends when the view closes.
  */
 import './desk.css';
 import { haversineDistance } from '../geo/distance';
 import { labelPriority } from '../render/labels';
 import { drawMap, hitAt, mapPoint, PLACE_MAX_MPP, type MapFrame, type MapHit, type MapPoi, type ReliefLayer } from '../render/mapView';
+import { MapStyleControl, mapStyleMarkup, osmAttribution } from '../render/mapStyle';
 import { TOUR_COLOUR } from '../render/tourLayer';
 import { HorizonClient, type HorizonResult } from '../terrain/horizonClient';
 import { fromLocal, toLocal } from '../terrain/reliefMap';
@@ -43,13 +43,15 @@ export const DESK_MARKUP = `
       </div>
     </header>
     <section class="desk-map" aria-label="Karte">
-      <canvas id="desk-map" role="img" aria-label="Reliefkarte mit der Tour. Ein Klick wählt den Punkt für das Panorama."></canvas>
+      <canvas id="desk-map" role="img" aria-label="Karte mit der Tour. Ein Klick wählt den Punkt für das Panorama."></canvas>
+      ${mapStyleMarkup('desk-map-style', 'desk-map')}
       <div class="desk-map-tools">
         <button type="button" id="desk-zoom-in" aria-label="Karte vergrößern" title="Vergrößern">+</button>
         <button type="button" id="desk-zoom-out" aria-label="Karte verkleinern" title="Verkleinern">−</button>
         <button type="button" id="desk-fit" aria-label="Ganze Tour zeigen" title="Ganze Tour zeigen">⤢</button>
       </div>
       <p class="desk-map-hint" id="desk-map-hint">Ziehen verschiebt, Mausrad zoomt. Ein Klick auf die Tour, einen Gipfel oder irgendeinen Punkt zeigt das Panorama von dort.</p>
+      <p class="map-osm-source" id="desk-map-source">${osmAttribution}</p>
     </section>
     <aside class="desk-side">
       <section class="desk-card">
@@ -151,6 +153,8 @@ const coord = (value: number) => value.toFixed(4).replace('.', ',');
 export class DeskView {
   private readonly root = byId('desk');
   private readonly mapCanvas = byId<HTMLCanvasElement>('desk-map');
+  private readonly mapStyle = new MapStyleControl(byId('desk-map-style'), () => this.invalidate(true, false));
+  private readonly mapSource = byId('desk-map-source');
   private readonly panoCanvas = byId<HTMLCanvasElement>('desk-pano');
   private readonly overviewCanvas = byId<HTMLCanvasElement>('desk-overview');
   private readonly profileBox = byId('desk-profile-box');
@@ -237,6 +241,7 @@ export class DeskView {
   /** Shows the view with a tour. */
   show(tour: Tour): void {
     this.root.hidden = false;
+    this.mapStyle.open();
     window.scrollTo(0, 0);
     this.client ??= new HorizonClient();
     for (const element of [this.mapCanvas.parentElement!, this.panoCanvas.parentElement!, this.profileBox, this.overviewCanvas]) this.resize.observe(element);
@@ -262,6 +267,7 @@ export class DeskView {
   /** Hides the view and ends its worker (the terrain in memory goes with it). */
   hide(): void {
     this.root.hidden = true;
+    this.mapStyle.stop();
     this.resize.disconnect();
     cancelAnimationFrame(this.frame);
     this.frame = 0;
@@ -361,7 +367,7 @@ export class DeskView {
     const box = this.mapCanvas.parentElement!;
     const width = box.clientWidth || 600;
     const height = box.clientHeight || 400;
-    return { width, height, originX: width / 2, originY: height / 2, heading: 0, mpp: this.mpp, center: this.center, top: 0, bottom: height };
+    return { width, height, originX: width / 2, originY: height / 2, heading: 0, mpp: this.mpp, center: this.center, top: this.mapStyle.element.offsetHeight + 14, bottom: height };
   }
 
   private toGeo(frame: MapFrame, x: number, y: number): { lat: number; lon: number } {
@@ -611,9 +617,12 @@ export class DeskView {
     this.maybeRelief(frame);
     this.ensureMapData(frame);
     const geometry = this.geometry;
+    const landscape = this.mapStyle.background;
+    this.mapSource.hidden = !landscape;
     this.font ||= getComputedStyle(this.root).fontFamily;
     this.mapHits = drawMap(ctx, frame, {
       relief: this.relief,
+      landscape,
       pois: this.mapPoisFor(frame),
       places: this.placesFor(frame),
       target: null,

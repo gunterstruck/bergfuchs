@@ -86,6 +86,8 @@ export interface ReliefLayer {
 
 export interface MapScene {
   relief: ReliefLayer | null;
+  /** Draws the selected map layer below the GPX route, labels and rider. */
+  landscape?: (ctx: CanvasRenderingContext2D, frame: MapFrame) => void;
   pois: MapPoi[];
   /** Place names around (all kinds; drawMap picks those that suit the scale). */
   places: Place[];
@@ -244,6 +246,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
     ctx.drawImage(bitmap, (offset.east - halfSide) / mpp, (-offset.north - halfSide) / mpp, (2 * halfSide) / mpp, (2 * halfSide) / mpp);
     ctx.restore();
   }
+  scene.landscape?.(ctx, frame);
 
   // Darker at the top and bottom, behind the header and footer.
   const shade = ctx.createLinearGradient(0, 0, 0, height);
@@ -259,7 +262,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, frame: MapFrame, scene: M
   // Distance rings, about two within the shorter half of the screen.
   const self = scene.self !== false;
   const step = niceStep((Math.min(width, height) / 2) * mpp / 2);
-  const farthest = self ? coverRadius(frame) : 0;
+  const farthest = self && !scene.landscape ? coverRadius(frame) : 0;
   ctx.save();
   ctx.font = font(700, 11);
   ctx.textAlign = 'center';

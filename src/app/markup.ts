@@ -4,6 +4,7 @@ import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
 import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
 import { BIKE_PANEL_MARKUP } from '../tour/bike';
+import { mapStyleMarkup, osmAttribution } from '../render/mapStyle';
 import { TRANSFER_MARKUP } from '../share/transferUi';
 import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
 import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
@@ -64,7 +65,7 @@ export const APP_MARKUP = `
     <canvas id="demo-canvas" class="layer" hidden aria-hidden="true"></canvas>
     <div class="shade"></div>
     <canvas id="ridge-canvas" class="layer" aria-hidden="true"></canvas>
-    <canvas id="map-canvas" class="layer" role="img" aria-label="Reliefkarte in Blickrichtung mit deinem Standort und den Zielen der Umgebung" hidden></canvas>
+    <canvas id="map-canvas" class="layer" role="img" aria-label="Karte in Blickrichtung mit deinem Standort, der aktiven Tour und den Zielen der Umgebung" hidden></canvas>
     <div class="peak-overlay" id="peak-overlay" aria-live="polite"></div>
     <header class="camera-header">
       <button class="icon-button" id="close" aria-label="Kamera schließen">←</button>
@@ -76,6 +77,7 @@ export const APP_MARKUP = `
         <button class="icon-button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel" aria-label="Messwerte anzeigen">⚙</button>
       </div>
     </header>
+    ${mapStyleMarkup('bike-map-style', 'map-canvas', true)}
     <div class="target-bar" id="target-bar" hidden>
       <button type="button" class="target-chip" id="target-chip"><span class="target-dot" aria-hidden="true"></span><span id="target-text"></span></button>
       <button type="button" class="target-clear" id="target-clear" aria-label="Zielführung beenden">×</button>
@@ -177,7 +179,8 @@ export const APP_MARKUP = `
     </div>
     ${BIKE_PANEL_MARKUP.trim()}
     <details class="attribution" id="attribution">
-      <summary>© OpenStreetMap · Wikidata · Höhen: Mapterhorn u. a.</summary>
+      <summary>© OpenStreetMap-Mitwirkende · Wikidata · Höhen: Mapterhorn u. a.</summary>
+      <p>${osmAttribution} · Wege und Landschaft: <a href="https://versatiles.org/terms/" target="_blank" rel="noreferrer">VersaTiles</a></p>
       <div id="attribution-list"></div>
     </details>
   </main>
