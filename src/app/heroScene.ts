@@ -1,13 +1,12 @@
 /**
  * The hiker and fox introduce the named peak, followed by a glimpse of a real panorama.
  * The illustration's sky follows the sun's position (dawn, day,
- * dusk, night with the moon in its real phase), clothes by season. A few lines of info:
- * greeting, moon phase and, if the location is already allowed, sunrise or sunset.
+ * dusk, night with the moon in its real phase), clothes by season.
  * Everything is computed on the device; the start page never asks for the location.
  */
 import './heroScene.css';
 import { moonLitPath, moonPhase } from '../sky/moon';
-import { sunElevation, sunTimes } from '../sky/sun';
+import { sunElevation } from '../sky/sun';
 
 export type ScenePhase = 'dawn' | 'day' | 'dusk' | 'night';
 export type SceneSeason = 'winter' | 'summer' | 'mild';
@@ -69,7 +68,7 @@ export const HERO_SCENE_MARKUP = `
       <path class="hs-shade" d="M120 44Q126 50 131 58L146 74Q152 78 158 84L186 112Q196 120 206 128L240 156L280 190H150L132 120L124 80Z" />
       <path class="hs-snow" d="M120 44Q126 50 131 58L137 64L131 63L126 70L121 62L115 69L110 63L104 66L108 58Q114 50 120 44Z" />
       <polygon class="hs-beam" points="${PHONE.x},${PHONE.y} 140,30 128,80" fill="url(#hs-beam-grad)" />
-      <path class="hs-ridge" d="${RIDGE}" pathLength="1" />
+      <path class="hs-ridge" d="${RIDGE}" />
       <g class="hs-label">
         <circle class="hs-pulse" cx="120" cy="41" r="4" />
         <circle class="hs-peak-dot" cx="120" cy="41" r="2.3" />
@@ -204,7 +203,6 @@ export const HERO_SCENE_MARKUP = `
       </g>
     </svg>
     <p class="hero-peak-tag">▲ Zugspitze <span>2962 m</span></p>
-    <p class="hero-info" id="hero-info"><strong id="hero-greeting">Hallo</strong><span id="hero-sun" hidden></span><span id="hero-moon"></span></p>
   </div>
 `;
 
@@ -222,30 +220,6 @@ export function sceneSeason(now: Date): SceneSeason {
   if (month === 11 || month <= 1) return 'winter';
   if (month >= 5 && month <= 7) return 'summer';
   return 'mild';
-}
-
-export function greeting(now: Date): string {
-  const hour = now.getHours();
-  if (hour >= 5 && hour < 10) return 'Guten Morgen';
-  if (hour >= 10 && hour < 17) return 'Guten Tag';
-  if (hour >= 17 && hour < 22) return 'Guten Abend';
-  return 'Hallo, Nachteule';
-}
-
-const clock = (date: Date): string => date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-
-/** The next sun event at the place: „Sonnenuntergang 16:21“, „Sonnenaufgang morgen 08:20“. */
-export function sunInfo(now: Date, lat: number, lon: number): string {
-  const today = sunTimes(now, lat, lon);
-  if (today.sunrise && now < today.sunrise) return `Sonnenaufgang ${clock(today.sunrise)}`;
-  if (today.sunset && now < today.sunset) return `Sonnenuntergang ${clock(today.sunset)}`;
-  const tomorrow = sunTimes(new Date(now.getTime() + 86_400_000), lat, lon);
-  return tomorrow.sunrise ? `Sonnenaufgang morgen ${clock(tomorrow.sunrise)}` : '';
-}
-
-export function moonInfo(now: Date): string {
-  const moon = moonPhase(now);
-  return `${moon.emoji} ${moon.name} · ${Math.round(moon.illumination * 100)} %`;
 }
 
 /**
@@ -279,22 +253,13 @@ function render(scene: HTMLElement, now = new Date()): void {
   scene.dataset.phase = scenePhase(now, place.lat, place.lon);
   scene.dataset.season = sceneSeason(now);
   scene.querySelector('.hs-moon-lit')?.setAttribute('d', moonLitPath(moonPhase(now), 0, 0, 11));
-  const sun = scene.querySelector<HTMLElement>('#hero-sun');
-  if (sun) {
-    sun.textContent = knownPlace ? sunInfo(now, knownPlace.lat, knownPlace.lon) : '';
-    sun.hidden = !sun.textContent;
-  }
-  const hello = scene.querySelector('#hero-greeting');
-  if (hello) hello.textContent = greeting(now);
-  const moon = scene.querySelector('#hero-moon');
-  if (moon) moon.textContent = moonInfo(now);
 }
 
 type PlaceNavigator = Pick<Navigator, 'geolocation'> & { permissions?: Pick<Permissions, 'query'> };
 
 /**
  * Uses the location only if the browser already allows it; never asks on the start page.
- * The place stays in memory and is only used here, for the sun times.
+ * The place stays in memory and is used here to choose the sky colours.
  */
 export async function lookUpPlaceIfAllowed(
   onPlace: (place: { lat: number; lon: number }) => void,
@@ -309,7 +274,7 @@ export async function lookUpPlaceIfAllowed(
       { enableHighAccuracy: false, maximumAge: 3_600_000, timeout: 8_000 },
     );
   } catch {
-    /* Permissions API missing: keep the scene without sun times */
+    /* If the Permissions API is unavailable, the colours use the default location. */
   }
 }
 

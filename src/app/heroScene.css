@@ -56,7 +56,14 @@
   font-size: clamp(.65rem, 2.9vw, .88rem);
   font-weight: 750;
 }
-.hero-peak-tag span { font-size: .88em; color: #b6f4ea; }
+.hero-peak-tag {
+  right: 7px;
+  left: auto;
+  line-height: 1.15;
+  text-align: right;
+  white-space: nowrap;
+}
+.hero-peak-tag span { display: block; margin-top: 2px; font-size: .88em; color: #b6f4ea; }
 .hero-tour-photo {
   position: absolute;
   right: 7%;
@@ -101,7 +108,6 @@
   aspect-ratio: 20 / 13;
   overflow: hidden;
   isolation: isolate;
-  container-type: inline-size;
   /* day */
   --sky-a: #9fd6ea; --sky-b: #cfeef0; --sky-c: #f3fbf6;
   --far: #b9dbd9; --mid: #8fbcb8; --main: #5f9690; --shade: #4d807b; --snow: #f7fbfa;
@@ -148,8 +154,7 @@
 .hs-photo-label text { fill: #f3fffd; font: 700 29px system-ui, sans-serif; text-anchor: middle; }
 .is-playing .hs-svg { animation: hs-lift 3.2s ease-in-out both; }
 .is-playing .hs-panorama { animation: hs-panorama 3.2s ease-in-out both; }
-.is-playing .hero-info,
-.is-playing .hero-peak-tag { animation: hs-panorama-sky 3.2s ease-in-out both; }
+.is-playing .hero-peak-tag { animation: hs-peak-tag 3.2s ease-in-out both; }
 @keyframes hs-lift {
   0%, 44%, 100% { transform: none; }
   63%, 88% { transform: scale(1.12) translate(-2%, 5%); }
@@ -159,7 +164,7 @@
   67%, 88% { opacity: 1; visibility: visible; transform: scale(1); }
   100% { opacity: 0; visibility: hidden; }
 }
-@keyframes hs-panorama-sky { 0%, 55%, 100% { opacity: 1; } 67%, 88% { opacity: 0; } }
+@keyframes hs-peak-tag { 0%, 55%, 100% { opacity: 1; } 67%, 88% { opacity: 0; } }
 .hs-sky-a { stop-color: var(--sky-a); }
 .hs-sky-b { stop-color: var(--sky-b); }
 .hs-sky-c { stop-color: var(--sky-c); }
@@ -176,7 +181,7 @@
 .hs-cloud { fill: var(--cloud); opacity: .9; }
 .hero-scene[data-phase="night"] .hs-cloud { opacity: .35; }
 
-/* Sun by day top left (clear of the info text), low on the hills at dawn and dusk; the moon at night in its real phase. */
+/* Sun high by day and low at dawn and dusk, moon at night in its real phase. */
 .hs-sun { transform: translate(40px, 42px); }
 .hs-sun-disc { fill: var(--sun); }
 .hero-scene[data-phase="dawn"] .hs-sun,
@@ -191,13 +196,15 @@
 .hs-stars circle { animation: hs-twinkle 3s ease-in-out infinite; }
 
 /* Ridge line and label, like in the camera view. */
-.hs-ridge { fill: none; stroke: #f4fffd; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; filter: drop-shadow(0 0 2px #0d9488); }
+.hs-ridge { fill: none; stroke: #f4fffd; stroke-width: 2.4; stroke-opacity: .9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #0d9488); }
 .hs-beam { opacity: .22; mix-blend-mode: screen; }
 .hs-peak-dot { fill: #fff; }
 .hs-pulse { fill: none; stroke: #fff; stroke-width: 1.2; transform-origin: 120px 41px; animation: hs-pulse 1.5s ease-out .25s; opacity: 0; }
 
 /* Figures: colours, night dimming. The hiker is seen from behind, lit from the upper left. */
 .hs-walker, .hs-fox { filter: var(--figure-filter); }
+/* Keep the fox's tail in frame when the landscape is cropped to the preview card. */
+.hs-fox { translate: -16px 0; }
 .hs-shadow { fill: #0b2a28; opacity: .2; }
 .hs-jacket { fill: url(#hs-jacket-grad); }
 .hs-jacket-hem { fill: #12544f; }
@@ -324,26 +331,6 @@
 @keyframes hs-drift { from { transform: translateX(-60px); } to { transform: translateX(440px); } }
 @keyframes hs-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes hs-pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(3.2); } }
-
-/* The day's sky information sits below the peak marker. */
-.hero-info {
-  position: absolute;
-  bottom: 5px;
-  left: 5px;
-  margin: 0;
-  max-width: calc(100% - 10px);
-  display: flex;
-  flex-direction: column;
-  padding: 3px 6px;
-  border-radius: 6px;
-  background: #12282be6;
-  color: #fff;
-  text-align: left;
-  line-height: 1.25;
-  pointer-events: none;
-}
-.hero-info strong { font-size: clamp(.64rem, 4.2cqw, .88rem); font-weight: 800; }
-.hero-info span { font-size: clamp(.56rem, 3.6cqw, .73rem); font-weight: 650; }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-scene *, .hero-scene.is-playing * { animation: none !important; }

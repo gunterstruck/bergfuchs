@@ -1,12 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { sunTimes } from '../sky/sun';
-import { HERO_SCENE_MARKUP, greeting, lookUpPlaceIfAllowed, moonInfo, nextFigure, sceneSeason, scenePhase, sunInfo } from './heroScene';
+import { HERO_SCENE_MARKUP, lookUpPlaceIfAllowed, nextFigure, sceneSeason, scenePhase } from './heroScene';
 import { APP_MARKUP } from './markup';
 
 /** Middle of Germany, what the scene uses while the location is unknown. */
 const centre = { lat: 51.16, lon: 10.45 };
-/** Garmisch-Partenkirchen, below the Zugspitze. */
-const garmisch = { lat: 47.49, lon: 11.1 };
 
 describe('start scene', () => {
   it('shows the peak name in the first frame and keeps the illustration decorative', () => {
@@ -14,7 +11,8 @@ describe('start scene', () => {
     expect(HERO_SCENE_MARKUP).toContain('aria-hidden="true"');
     expect(HERO_SCENE_MARKUP).toContain('▲ Zugspitze');
     expect(HERO_SCENE_MARKUP).toContain('2962 m');
-    expect(HERO_SCENE_MARKUP).toContain('id="hero-info"');
+    expect(HERO_SCENE_MARKUP).toContain('class="hs-ridge"');
+    expect(HERO_SCENE_MARKUP).not.toMatch(/hero-(greeting|sun|moon|info)/);
   });
 
   it('offers the live summit view and the Baldeneysee flight as direct entries', () => {
@@ -83,32 +81,6 @@ describe('start scene', () => {
     expect(sceneSeason(new Date(2026, 5, 1))).toBe('summer');
     expect(sceneSeason(new Date(2026, 7, 31))).toBe('summer');
     expect(sceneSeason(new Date(2026, 8, 1))).toBe('mild');
-  });
-
-  it('greets by the local hour', () => {
-    const at = (hour: number, minute = 0) => greeting(new Date(2026, 11, 5, hour, minute));
-    expect(at(4, 59)).toBe('Hallo, Nachteule');
-    expect(at(5)).toBe('Guten Morgen');
-    expect(at(9, 59)).toBe('Guten Morgen');
-    expect(at(10)).toBe('Guten Tag');
-    expect(at(16, 59)).toBe('Guten Tag');
-    expect(at(17)).toBe('Guten Abend');
-    expect(at(21, 59)).toBe('Guten Abend');
-    expect(at(22)).toBe('Hallo, Nachteule');
-  });
-
-  it('names the next sunrise or sunset at the place', () => {
-    const clock = (date: Date | null) => date!.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    const today = sunTimes(new Date('2026-12-05T12:00:00Z'), garmisch.lat, garmisch.lon);
-    const tomorrow = sunTimes(new Date('2026-12-06T12:00:00Z'), garmisch.lat, garmisch.lon);
-    expect(sunInfo(new Date('2026-12-05T05:00:00Z'), garmisch.lat, garmisch.lon)).toBe(`Sonnenaufgang ${clock(today.sunrise)}`);
-    expect(sunInfo(new Date('2026-12-05T11:00:00Z'), garmisch.lat, garmisch.lon)).toBe(`Sonnenuntergang ${clock(today.sunset)}`);
-    expect(sunInfo(new Date('2026-12-05T20:00:00Z'), garmisch.lat, garmisch.lon)).toBe(`Sonnenaufgang morgen ${clock(tomorrow.sunrise)}`);
-  });
-
-  it('shows the moon phase with name and lit share', () => {
-    expect(moonInfo(new Date('2025-03-14T06:59:00Z'))).toBe('🌕 Vollmond · 100 %');
-    expect(moonInfo(new Date('2026-12-05T11:30:00Z'))).toMatch(/^🌘 Abnehmende Sichel · 1\d %$/);
   });
 });
 
