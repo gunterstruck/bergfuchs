@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.61';
+export const APP_VERSION = 'Prototyp 0.62';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -98,7 +98,7 @@ export const ABOUT_MARKUP = `
           '„Weitere Beispiele ohne Standort“ auf der Startseite enthält das Panorama vom Wank zur Zugspitze, weitere Orte und den Partnachklamm-Tourflug. Den Rundgang mit Erklärungen zeigt der Film.')}
         ${faq('Der Tourflug in 3D (Vorschau)',
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
-          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Der Schieber springt an jede Stelle der Tour. Während des Flugs zeigt ein Tipp auf die Landschaft oder „Steuerung“ die übrigen Bedienelemente. „Tour in 3D erleben“ auf der Startseite öffnet den Baldeneysee-Flug mit Fotos. Unter „Weitere Beispiele ohne Standort“ liegt der Partnachklamm-Flug bei Garmisch.',
+          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Der Schieber springt an jede Stelle der Tour. Während des Flugs zeigt ein Tipp auf die Landschaft oder „Steuerung“ die übrigen Bedienelemente. Über „Tour in 3D erleben“ auf der Startseite kannst du eine GPX-Datei laden, eine gespeicherte Tour auswählen oder das Baldeneysee-Beispiel mit Fotos fliegen. Unter „Weitere Beispiele ohne Standort“ liegt der Partnachklamm-Flug bei Garmisch.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Luftbilder gibt es darin nicht; die Farben folgen Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
           '„Mit Landschaft“ zeigt bundesweit Landbedeckung aus ESA WorldCover und Wege, Häuser, Gewässer und Brücken aus OpenStreetMap.',
           '„Detailliert“ zeigt für Touren in Nordrhein-Westfalen das fotorealistische 3D-Mesh von Geobasis NRW. Das Mesh bildet Gebäude und Vegetation aus Luftbildern ab. BergFuchs bereitet die 3D-Kacheln entlang der Tour vor und hält die für den jeweiligen Blick benötigten Kacheln im Grafikspeicher. Beide Filmformate verwenden die gewählte Landschaft. „Baldeneysee in 3D“ zeigt rund 9 km mit Abendlicht am Südufer, vom Schloss Baldeney über die Kampmannbrücke bis Haus Scheppen.',

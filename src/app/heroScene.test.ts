@@ -17,15 +17,19 @@ describe('start scene', () => {
     expect(Math.abs(Number(x) + Number(width) / 2 - 816)).toBeLessThan(12);
   });
 
-  it('offers the live summit view and the Baldeneysee flight as direct entries', () => {
+  it('offers the live summit view and a choice of own or example tours', () => {
     const entries = APP_MARKUP.slice(APP_MARKUP.indexOf('class="hero-entries"'), APP_MARKUP.indexOf('class="landing-tour"'));
     expect(entries).toContain('id="start" type="button"><strong>Berge erkennen</strong>');
-    expect(entries).toContain('id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong>');
+    expect(entries).toContain('id="flight-entry-open" type="button" aria-haspopup="dialog" aria-controls="flight-entry"><strong>Tour in 3D erleben</strong>');
     expect(entries).toContain('/images/einstieg-baldeneysee.webp');
     expect(entries).toContain('/images/einstieg-kampmannbruecke.webp');
-    expect(entries).toContain('data-src="/video/einstieg-baldeneysee.mp4" muted playsinline preload="none"');
+    expect(entries).toContain('data-src="/video/einstieg-baldeneysee-flug.mp4" muted playsinline preload="none"');
     expect(entries).toContain('aria-controls="hero-entries"');
     expect(entries.match(/class="hero-entry-arrow"/g)).toHaveLength(2);
+    const dialog = APP_MARKUP.slice(APP_MARKUP.indexOf('id="flight-entry"'), APP_MARKUP.indexOf('id="example-film"'));
+    expect(dialog).toContain('Eigene GPX-Datei wählen');
+    expect(dialog).toContain('Gespeicherte Tour');
+    expect(dialog).toContain('Beispiel am Baldeneysee fliegen');
     expect(APP_MARKUP.slice(APP_MARKUP.indexOf('class="demo-picker"'))).toContain('id="flight-demo">Partnachklamm in 3D');
   });
 

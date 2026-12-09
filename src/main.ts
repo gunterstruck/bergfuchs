@@ -7,6 +7,7 @@ import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
+import { initFlightEntry } from './app/flightEntry';
 import { initHeroPreviews, initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
 import { isAndroid, isIos, isStandalone, unsupportedBrowser } from './app/platform';
@@ -1939,7 +1940,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
   const photoDemo = id === BALDENEY_DEMO_ID;
   const tour = id && memoryId === null && !photoDemo ? tours.store.get(id) : null;
   if (id && memoryId === null && !tour && !photoDemo) {
-    showToast('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.', 5_000);
+    report('Diese Tour ist auf diesem Gerät nicht mehr gespeichert.');
     clearFlightHash();
     return;
   }
@@ -1952,14 +1953,14 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
       const geometry = new TourGeometry(tour.points);
       const step = Math.max(1, Math.floor(geometry.points.length / 200));
       if (!geometry.points.some((point, i) => i % step === 0 && regionFor(state.regions, point))) {
-        showToast('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.', 7_000);
+        report('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.');
         clearFlightHash();
         return;
       }
     }
     const memory = memoryId === null ? undefined : await getMemory(memoryId);
     if (memoryId !== null && !memory) {
-      showToast('Diese Erinnerung ist auf diesem Gerät nicht mehr gespeichert.', 5_000);
+      report('Diese Erinnerung ist auf diesem Gerät nicht mehr gespeichert.');
       clearFlightHash();
       return;
     }
@@ -1969,7 +1970,7 @@ async function openFlight(push = true, id: string | null = null): Promise<void> 
     landing.hidden = true;
     flight = openTourFlight({ onClose: leaveFlight, memory, photoDemo, tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null });
   } catch {
-    showToast('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.', 7_000);
+    report('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.');
     clearFlightHash();
   } finally {
     flightOpening = false;
@@ -1998,7 +1999,8 @@ async function dropFiles(files: File[]): Promise<void> {
     else gpx.push(file);
   }
   if (!gpx.length) return;
-  const tour = await tours.importFiles(gpx, state.running ? 'sheet' : 'landing');
+  if (flightEntry.takeFiles(gpx)) return;
+  const { tour } = await tours.importFiles(gpx, state.running ? 'sheet' : 'landing');
   if (tour && !state.running && !desk.open) openDesk(tour);
 }
 
@@ -2514,8 +2516,8 @@ if (window.location.hash === DESK_HASH) {
 const reloadedFlight = flightFromHash(window.location.hash);
 if (reloadedFlight !== undefined) void openFlight(false, reloadedFlight);
 initHeroPreviews(landing, reloadedFlight === undefined);
+const flightEntry = initFlightEntry(app, tours, (id) => void openFlight(true, id));
 byId('flight-demo').addEventListener('click', () => void openFlight());
-byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID));
 initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));
 
 // The video lab (/?labor=video): a test page for real devices, not in the menu; loaded only then.
