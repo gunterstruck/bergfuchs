@@ -59,7 +59,6 @@ const MARKUP = `
   <pre class="flight-stats" hidden></pre>
   <div class="flight-free-controls" hidden>
     <button type="button" aria-label="Steuerung einblenden" aria-keyshortcuts="Escape">Steuerung</button>
-    <a href="/lizenz.html" target="_blank" rel="noreferrer">Quellen</a>
   </div>
   <footer class="flight-foot">
     <div class="flight-credits" hidden></div>
@@ -72,7 +71,7 @@ const MARKUP = `
       </div>
       <p class="flight-light-weather" hidden></p>
     </fieldset>
-    <div class="flight-moments" hidden>
+    <div class="flight-moments" id="flight-moments" hidden>
       <div class="flight-moment-buttons" role="group" aria-label="Wetter und Licht entlang der Tour">
         ${MOMENT_NAMES.map((name) => `<button type="button" aria-pressed="false" aria-describedby="flight-moment-reading"><strong>${name}</strong><span></span></button>`).join('')}
       </div>
@@ -88,6 +87,7 @@ const MARKUP = `
       <button type="button" class="flight-play" aria-pressed="false" disabled>▶ Tourflug</button>
       <button type="button" class="flight-photos-open" aria-label="Fotos zur Tour" aria-expanded="false" hidden>Fotos</button>
       <button type="button" class="flight-video-open" aria-label="Film erstellen" hidden>Film</button>
+      <button type="button" class="flight-moments-toggle" aria-controls="flight-moments" aria-expanded="false" hidden>Etappen</button>
       <details class="flight-more" hidden>
         <summary>Mehr</summary>
         <div class="flight-options">
@@ -105,13 +105,14 @@ const MARKUP = `
           <details class="flight-sources">
             <summary>Quellen &amp; Bedienung</summary>
             <p class="flight-note">Ziehen dreht, zwei Finger zoomen. <span class="flight-what">Nur Höhenmodell (Gitter 30 m), ohne Bäume, Häuser und Wege.</span> Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<span class="flight-land-credit"></span><span class="flight-tour-credit"></span><span class="flight-landmark-credit" hidden> · Sehenswürdigkeiten: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a> (ODbL) · <a href="https://www.wikidata.org/" target="_blank" rel="noreferrer">Wikidata</a> (CC0)</span><span class="flight-weather-credit" hidden> · Archivwetter: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>)</span></p>
+            <a class="flight-source-link" href="/lizenz.html" target="_blank" rel="noreferrer">Alle Quellen</a>
           </details>
         </div>
       </details>
       <a class="flight-source-link" href="/lizenz.html" target="_blank" rel="noreferrer">Quellen</a>
+      <button type="button" class="flight-gpx" hidden>Eigene GPX laden</button>
+      <input class="flight-gpx-file" type="file" hidden />
     </div>
-    <button type="button" class="flight-gpx" hidden>Eigene GPX laden</button>
-    <input class="flight-gpx-file" type="file" hidden />
   </footer>
 `;
 
@@ -219,6 +220,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly lightPanel: HTMLFieldSetElement;
   private readonly lightWeather: HTMLElement;
   private readonly moments: HTMLElement;
+  private readonly momentsToggle: HTMLButtonElement;
   private readonly momentButtons: readonly HTMLButtonElement[];
   private readonly momentReading: HTMLElement;
   private lightMode = readLightMode();
@@ -317,6 +319,7 @@ class TourFlightView implements TourFlightHandle {
     this.lightPanel = $('.flight-light-preview');
     this.lightWeather = $('.flight-light-weather');
     this.moments = $('.flight-moments');
+    this.momentsToggle = $('.flight-moments-toggle');
     this.momentReading = $('.flight-moment-reading');
     this.momentButtons = [...this.moments.querySelectorAll('button')];
     this.momentButtons.forEach((button, index) => button.addEventListener('click', () => {
@@ -344,6 +347,8 @@ class TourFlightView implements TourFlightHandle {
     $('.flight-land-off').addEventListener('click', () => this.setLandscape(false));
     $('.flight-land-on').addEventListener('click', () => this.setLandscape(true));
     this.meshButton.addEventListener('click', () => void this.togglePhotoMesh());
+    this.momentsToggle.addEventListener('click', () => this.showMoments(this.momentsToggle.getAttribute('aria-expanded') !== 'true'));
+    this.more.addEventListener('toggle', () => { if (this.more.open) this.showMoments(false); });
     this.more.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !this.more.open) return;
       event.preventDefault();
@@ -372,6 +377,12 @@ class TourFlightView implements TourFlightHandle {
       this.lightButton.focus();
     });
     this.freeControls.querySelector('button')!.addEventListener('click', () => this.setFreeView(false));
+    this.root.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || this.freeControls.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.setFreeView(false);
+    });
     this.progress.addEventListener('input', () => this.scrub(Number(this.progress.value) / 1_000));
     // Off, or blocked by the browser: a tap (a user gesture) switches it on.
     this.musicButton.addEventListener('click', () => this.music.setEnabled(!this.music.audible));
@@ -438,7 +449,7 @@ class TourFlightView implements TourFlightHandle {
       this.atmospherePanel = new FlightAtmospherePanel(
         this.root, this.root.querySelector<HTMLButtonElement>('.flight-atmosphere-toggle')!, tour.times,
         frame.center, this.atmosphereChoice, (choice) => this.setAtmosphere(choice),
-        () => { this.showLightPreview(false); this.more.open = false; this.closePhotos(); this.pause(); this.hideCredits(); },
+        () => { this.showLightPreview(false); this.showMoments(false); this.more.open = false; this.closePhotos(); this.pause(); this.hideCredits(); },
       );
       this.setAtmosphere(this.atmosphereChoice);
       if (this.memory) {
@@ -693,7 +704,7 @@ class TourFlightView implements TourFlightHandle {
     void this.photoMesh?.data?.prepare(this.along);
     let state = this.state!;
     // A photo moment: while flying, or held there (paused in it, or just set to this place).
-    const photoView = world && this.started && !this.transition && !this.lightView && !this.root.classList.contains('free-view');
+    const photoView = world && this.started && !this.transition && !this.lightView && (this.playing || this.freeControls.hidden === true);
     const after = photoView ? this.afterFrame() : null;
     const moment = photoView ? (after ? after.moment : this.timeline.momentAt(this.time)) : null;
     const indices = after ? this.afterChapter!.indices : this.routePhotoIndices;
@@ -798,6 +809,7 @@ class TourFlightView implements TourFlightHandle {
   private openPhotos(): void {
     if (!this.world || this.photoPanel) return;
     this.showLightPreview(false);
+    this.showMoments(false);
     this.more.open = false;
     this.pause();
     this.atmospherePanel?.hide();
@@ -889,7 +901,7 @@ class TourFlightView implements TourFlightHandle {
 
   private updateProgress(): void {
     if (!this.plan) return;
-    if (document.activeElement !== this.progress) this.progress.value = String(Math.round((this.along / this.plan.length) * 1_000));
+    if (this.playing || document.activeElement !== this.progress) this.progress.value = String(Math.round((this.along / this.plan.length) * 1_000));
     this.kmText.textContent = this.time > this.timeline.duration && this.time < this.playbackDuration
       ? 'Nach der Tour' : `${km(this.along)} / ${km(this.plan.length)} km`;
     this.photoPanel?.update();
@@ -899,6 +911,7 @@ class TourFlightView implements TourFlightHandle {
   private updateMomentReading(): void {
     const atmosphere = this.atmosphere;
     this.moments.hidden = !atmosphere?.moments.length;
+    this.momentsToggle.hidden = this.moments.hidden;
     if (!atmosphere?.moments.length || this.playing) return;
     const tolerance = (this.plan?.length ?? 0) / 2_000 + 1e-6;
     const active = atmosphere.moments.findIndex(({ along }) => Math.abs(along - this.along) <= tolerance);
@@ -914,27 +927,34 @@ class TourFlightView implements TourFlightHandle {
     if (this.momentReading.textContent !== text) this.momentReading.textContent = text;
   }
 
+  private showMoments(open: boolean): void {
+    if (open) {
+      this.showLightPreview(false);
+      this.more.open = false;
+      this.closePhotos();
+      this.atmospherePanel?.hide();
+      this.hideCredits();
+      this.pause();
+    }
+    this.momentsToggle.setAttribute('aria-expanded', String(open));
+  }
+
   private updateControls(): void {
     const atEnd = this.time >= this.playbackDuration;
     const flying = this.playing || Boolean(this.transition?.intoFlight);
-    if (flying && !this.freeControls.hidden) this.setFreeView(false);
     this.playButton.textContent = flying ? '⏸ Pause' : this.started && !atEnd ? '▶ Weiter' : '▶ Tourflug';
     this.playButton.setAttribute('aria-pressed', String(flying));
     this.root.classList.toggle('is-flying', flying);
   }
 
   private toggleControls(): void {
-    if (!this.plan) return;
-    if (!this.root.classList.contains('is-flying')) {
-      this.setFreeView(!this.root.classList.contains('free-view'));
-      return;
-    }
-    this.more.open = false;
+    if (this.plan) this.setFreeView(!this.root.classList.contains('free-view'));
   }
 
   private setFreeView(show: boolean): void {
     if (show) {
       this.showLightPreview(false);
+      this.showMoments(false);
       this.more.open = false;
       this.closePhotos();
       this.atmospherePanel?.hide();
@@ -949,6 +969,7 @@ class TourFlightView implements TourFlightHandle {
   private togglePlay(): void {
     if (!this.plan) return;
     this.showLightPreview(false);
+    this.showMoments(false);
     this.more.open = false;
     if (this.playing || this.transition?.intoFlight) this.pause();
     else if (!this.started || this.time >= this.playbackDuration) this.restart();
@@ -1042,6 +1063,7 @@ class TourFlightView implements TourFlightHandle {
     const mesh = this.photoMesh;
     if (mesh && !mesh.data) return;
     this.showLightPreview(false);
+    this.showMoments(false);
     this.more.open = false;
     this.pause();
     this.hideCredits();
@@ -1149,6 +1171,7 @@ class TourFlightView implements TourFlightHandle {
     if (open === !this.lightPanel.hidden || !this.state) return;
     if (open) {
       this.pause();
+      this.showMoments(false);
       this.closePhotos();
       this.atmospherePanel?.hide();
       this.more.open = false;
@@ -1453,12 +1476,6 @@ class TourFlightView implements TourFlightHandle {
       this.zoomBy(Math.exp(event.deltaY * 0.0015));
     }, { passive: false });
     canvas.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !this.freeControls.hidden) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.setFreeView(false);
-        return;
-      }
       const keys: Record<string, () => void> = {
         ArrowLeft: () => this.turn(-5, 0),
         ArrowRight: () => this.turn(5, 0),

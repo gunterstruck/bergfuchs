@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.65';
+export const APP_VERSION = 'Prototyp 0.66';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -98,14 +98,14 @@ export const ABOUT_MARKUP = `
           '„Weitere Beispiele ohne Standort“ auf der Startseite enthält das Panorama vom Wank zur Zugspitze, weitere Orte und den Partnachklamm-Tourflug. Den Rundgang mit Erklärungen zeigt der Film.')}
         ${faq('Der Tourflug in 3D (Vorschau)',
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
-          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Der Schieber springt an jede Stelle der Tour. „Tour in 3D erleben“ startet den Baldeneysee-Flug mit Fotos. Unten in der Steuerung öffnet „Eigene GPX laden“ die Dateiauswahl und startet nach dem Import deinen eigenen Flug. Über „Steuerung“ kehrst du aus der freien Kartenansicht zu den Bedienelementen zurück. Unter „Weitere Beispiele ohne Standort“ liegt der Partnachklamm-Flug bei Garmisch.',
+          'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Im Querformat stehen die Bedienelemente rechts. Ein Tipp auf die Landschaft schaltet zur freien Ansicht mit dem Schieber für die Tourposition. Erneut tippen oder „Steuerung“ wählen, um die Knöpfe einzublenden. „Tour in 3D erleben“ startet den Baldeneysee-Flug mit Fotos. „Eigene GPX laden“ öffnet die Dateiauswahl und startet nach dem Import deinen eigenen Flug. Unter „Weitere Beispiele ohne Standort“ liegt der Partnachklamm-Flug bei Garmisch.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Luftbilder gibt es darin nicht; die Farben folgen Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',
           '„Mit Landschaft“ zeigt bundesweit Landbedeckung aus ESA WorldCover und Wege, Häuser, Gewässer und Brücken aus OpenStreetMap.',
           '„Detailliert“ zeigt für Touren in Nordrhein-Westfalen das fotorealistische 3D-Mesh von Geobasis NRW. Das Mesh bildet Gebäude und Vegetation aus Luftbildern ab. BergFuchs bereitet die 3D-Kacheln entlang der Tour vor und hält die für den jeweiligen Blick benötigten Kacheln im Grafikspeicher. Beide Filmformate verwenden die gewählte Landschaft. „Baldeneysee in 3D“ zeigt rund 9 km mit Abendlicht am Südufer, vom Schloss Baldeney über die Kampmannbrücke bis Haus Scheppen.',
           'Dazu läuft die Musik aus dem Film; ♫ oben schaltet sie aus und ein. Am Ziel blendet sie aus, und ein kurzer Abspann nennt Musik, Höhendaten, mit Landschaft deren Quellen und bei der Beispieltour den Weg. Ohne Netz bleibt der Flug still.',
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Tourzeit und Wetter im Tourflug',
-          '„Start“, „Mitte“ und „Ziel“ springen im pausierten Flug direkt an diese Stellen. Bei Touren mit GPX-Zeit und in der Baldeneysee-Demo zeigen sie Ortszeit, den berechneten Sonnenstand und verfügbares Archivwetter. Im Film erscheinen dieselben Etappen. Am Baldeneysee sind die Uhrzeiten eine Vorschau, die Wetterwerte stammen aus dem regionalen Modellarchiv.',
+          '„Start“, „Mitte“ und „Ziel“ springen direkt an diese Stellen. Im Querformat stehen die drei Sprungmarken unter „Etappen“. Bei Touren mit GPX-Zeit und in der Baldeneysee-Demo zeigen sie Ortszeit, den berechneten Sonnenstand und verfügbares Archivwetter. Im Film erscheinen dieselben Etappen. Am Baldeneysee sind die Uhrzeiten eine Vorschau, die Wetterwerte stammen aus dem regionalen Modellarchiv.',
           'Bei aufgezeichneten GPX-Touren folgt das Licht der Aufnahmezeit an der jeweiligen Stelle. Über die Sonnenanzeige am Schieber kannst du das Licht umschalten oder für eine Route ohne Aufnahmezeit Datum und Uhrzeit für die Sonnenvorschau wählen.',
           'Bei aufgezeichneten Touren lädt BergFuchs Archivwetter automatisch, soweit Daten vorliegen. Unter „Wetter & Tourzeit“ kannst du das abstellen oder sonniges Licht für Flug und Film wählen. Gespeicherte Erinnerungen behalten die geladenen Wetterwerte auf dem Gerät.')}
         ${faq('Fotos im Tourflug',
