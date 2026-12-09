@@ -49,6 +49,21 @@ describe('memory film director', () => {
     expect([...seen]).toEqual([0, 1, 2]);
   });
 
+  it('holds a separate midpoint long enough to read its caption without dropping photos or extending the film', () => {
+    const geo = tourOf([[0, 0], [9_100, 0]]);
+    const ground = () => 55;
+    const line = drapeTour(geo, center, 15, ground);
+    const midpoint = line.length / 2;
+    const script = directFilm({
+      line, ground, aspect: ASPECT, overview: overviewState(tourFrame(geo), ground, 200, ASPECT),
+      photos: [0, 2_500, midpoint, 6_700, 9_000], seconds: 30, viewpoint: 8_300, pauseAt: midpoint,
+    });
+    const pictures = frames(script);
+    expect(script.acts.at(-1)?.end).toBeCloseTo(30, 8);
+    expect(pictures.filter(({ along, moment }) => along === midpoint && !moment).length).toBeGreaterThanOrEqual(34);
+    expect(new Set(pictures.flatMap(({ moment }) => moment?.weight === 1 ? [moment.index] : []))).toEqual(new Set([0, 1, 2, 3, 4]));
+  });
+
   it('rides from the start to the high point and on to the finish', () => {
     const { script } = setup([[0, 0], [6_000, 0]], () => 400);
     const at = (time: number) => script.frameAt(time);

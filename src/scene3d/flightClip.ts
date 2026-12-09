@@ -188,6 +188,7 @@ export class FlightClip {
     let routeFrame: (seconds: number) => ClipFrame;
     let endOfRoute: number;
     if (film?.seconds !== undefined) {
+      const middle = (overlays.time || overlays.weather) ? this.moments.find(({ name }) => name === 'Mitte') : undefined;
       const script = directFilm({
         line,
         ground: world.ground,
@@ -197,6 +198,7 @@ export class FlightClip {
         seconds: film.seconds,
         afterSeconds,
         viewpoint: shot?.along,
+        pauseAt: middle ? middle.along - offset : undefined,
       });
       this.duration = film.seconds;
       routeFrame = (seconds) => script.frameAt(seconds);
