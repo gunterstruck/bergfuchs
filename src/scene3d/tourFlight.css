@@ -13,7 +13,7 @@
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
-  right: 12px;
+  right: max(12px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -34,6 +34,14 @@
 .flight-title { min-width: 0; flex: 0 1 auto; padding: 6px 14px 7px; border-radius: 14px; background: #071714a6; backdrop-filter: blur(6px); }
 .flight-title p { margin: 0; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #83f1df; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flight-title h1 { margin: 0; font-size: 1.02rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flight-head-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+.flight-head-actions button { pointer-events: auto; }
 .flight-status {
   position: absolute;
   left: 50%;
@@ -206,7 +214,7 @@
 }
 .flight-bar button[aria-pressed="true"] { background: #0d9488; }
 
-.flight.free-view :is(.flight-head, .flight-land-status, .flight-stats),
+.flight.free-view :is(.flight-back, .flight-title, .flight-light-open, .flight-land-status, .flight-stats),
 .flight.free-view .flight-foot > :not(.flight-progress-row) { display: none; }
 .flight.free-view .flight-progress-row {
   width: min(100%, 460px);
@@ -273,9 +281,6 @@
   font: 650 .71rem system-ui, sans-serif;
 }
 .flight-light-open {
-  pointer-events: auto;
-  flex: none;
-  margin-left: auto;
   font: 750 .84rem system-ui, sans-serif;
 }
 .flight-light-open[aria-expanded="true"] { background: #0e655c; }
@@ -317,10 +322,7 @@
 }
 .flight-canvas:focus-visible { outline-offset: -4px; }
 
-.flight-free-controls button {
-  position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  right: max(10px, env(safe-area-inset-right));
+.flight-free-controls, .flight-fullscreen {
   border: 0;
   border-radius: 20px;
   background: #071714c7;
@@ -328,6 +330,34 @@
   min-height: 44px;
   padding: 0 13px;
   font: 750 .8rem system-ui, sans-serif;
+}
+.flight-fullscreen {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+.flight-fullscreen svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.flight:not(:fullscreen) .flight-fullscreen-exit,
+.flight:fullscreen .flight-fullscreen-enter { display: none; }
+.flight-fullscreen-status {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  right: max(12px, env(safe-area-inset-right));
+  max-width: min(80vw, 350px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #071714e6;
+  font-size: .82rem;
 }
 .flight-stats {
   position: absolute;
@@ -408,7 +438,6 @@
 @media (orientation: landscape) {
   .flight-head {
     top: max(8px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
   }
   .flight-foot {
     --rail-width: clamp(142px, 22vw, 174px);
