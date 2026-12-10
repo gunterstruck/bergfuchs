@@ -52,14 +52,21 @@ const MARKUP = `
   <header class="flight-head">
     <button type="button" class="flight-back" aria-label="Zurück">←</button>
     <div class="flight-title"><p>Tourflug · Vorschau</p><h1>Tour wird geladen</h1></div>
-    <button type="button" class="flight-light-open" aria-label="Licht für den Tourflug wählen" aria-controls="flight-light-preview" aria-expanded="false" hidden>☀ Licht</button>
+    <div class="flight-head-actions">
+      <button type="button" class="flight-light-open" aria-label="Licht für den Tourflug wählen" aria-controls="flight-light-preview" aria-expanded="false" hidden>☀ Licht</button>
+      <button type="button" class="flight-free-controls" aria-label="Steuerung einblenden" aria-keyshortcuts="Escape" hidden>Steuerung</button>
+      <button type="button" class="flight-fullscreen" aria-label="Vollbild" title="Vollbild" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="flight-fullscreen-enter" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" />
+          <path class="flight-fullscreen-exit" d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5" />
+        </svg>
+      </button>
+    </div>
   </header>
   <p class="flight-land-status" id="flight-land-status" role="status" hidden></p>
   <p class="flight-status" role="status">Tour und Landschaft werden geladen …</p>
+  <p class="flight-fullscreen-status" role="status" hidden>Vollbild ist hier gerade nicht verfügbar.</p>
   <pre class="flight-stats" hidden></pre>
-  <div class="flight-free-controls" hidden>
-    <button type="button" aria-label="Steuerung einblenden" aria-keyshortcuts="Escape">Steuerung</button>
-  </div>
   <footer class="flight-foot">
     <div class="flight-credits" hidden></div>
     <fieldset class="flight-light-preview" id="flight-light-preview" hidden>
@@ -225,7 +232,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly momentReading: HTMLElement;
   private lightMode = readLightMode();
   private lightView: OrbitState | null = null;
-  private readonly freeControls: HTMLElement;
+  private readonly freeControls: HTMLButtonElement;
   private photoMesh: PhotoMeshSession | null = null;
   private photoSupported = false;
   private readonly landStatus: HTMLElement;
@@ -376,9 +383,9 @@ class TourFlightView implements TourFlightHandle {
       this.showLightPreview(false);
       this.lightButton.focus();
     });
-    this.freeControls.querySelector('button')!.addEventListener('click', () => this.setFreeView(false));
+    this.freeControls.addEventListener('click', () => this.setFreeView(false));
     this.root.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || this.freeControls.hidden) return;
+      if (event.key !== 'Escape' || this.freeControls.hidden || document.fullscreenElement === this.root) return;
       event.preventDefault();
       event.stopPropagation();
       this.setFreeView(false);
@@ -475,6 +482,7 @@ class TourFlightView implements TourFlightHandle {
       this.state = { ...this.overview, heading: this.overview.heading - 16, distance: Math.min(ORBIT_LIMITS.maxDistance, this.overview.distance * 1.12) };
       this.status.hidden = true;
       this.progressRow.hidden = false;
+      this.bindFullscreen();
       this.photoSupported = tour.points.some(nearNrw);
       this.meshButton.hidden = !world.landscape && !this.photoSupported;
       if (!this.meshButton.hidden) this.root.querySelector<HTMLElement>('.flight-land')!.hidden = false;
@@ -497,7 +505,8 @@ class TourFlightView implements TourFlightHandle {
       if (this.photoDemo || (this.memory?.detailedLandscape && this.photoSupported)) void this.openPhotoMesh();
       this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
         if ((!this.photoDemo || this.demoActions?.autoplay) && !this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
-          && !this.lightView && !this.more.open && !this.atmospherePanel?.isOpen && this.freeControls.hidden) this.restart();
+          && !this.lightView && !this.more.open && !this.atmospherePanel?.isOpen
+          && (this.freeControls.hidden || document.fullscreenElement === this.root)) this.restart();
       }, 350));
     } catch (error) {
       if (!this.closed) this.showStatus(`Der Tourflug ließ sich nicht laden: ${error instanceof Error ? error.message : String(error)}`);
@@ -529,6 +538,43 @@ class TourFlightView implements TourFlightHandle {
       } finally {
         button.disabled = false;
         if (!this.closed && this.freeControls.hidden) button.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  private bindFullscreen(): void {
+    if (!document.fullscreenEnabled || typeof this.root.requestFullscreen !== 'function') return;
+    const button = this.root.querySelector<HTMLButtonElement>('.flight-fullscreen')!;
+    const status = this.root.querySelector<HTMLElement>('.flight-fullscreen-status')!;
+    let previousFreeView: boolean | undefined;
+    button.hidden = false;
+    this.root.addEventListener('fullscreenchange', () => {
+      const active = document.fullscreenElement === this.root;
+      const title = active ? 'Vollbild verlassen' : 'Vollbild';
+      button.setAttribute('aria-label', title);
+      button.title = title;
+      if (active && previousFreeView === undefined) {
+        previousFreeView = this.root.classList.contains('free-view');
+        if (!previousFreeView) this.setFreeView(true);
+      } else if (!document.fullscreenElement && previousFreeView !== undefined) {
+        if (previousFreeView !== this.root.classList.contains('free-view')) this.setFreeView(previousFreeView);
+        previousFreeView = undefined;
+      }
+    });
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      status.hidden = true;
+      try {
+        if (document.fullscreenElement === this.root) await document.exitFullscreen();
+        else await this.root.requestFullscreen({ navigationUI: 'hide' });
+      } catch {
+        if (!this.closed) {
+          status.hidden = false;
+          this.later(() => { status.hidden = true; }, 5_000);
+        }
+      } finally {
+        button.disabled = false;
+        if (!this.closed) button.focus({ preventScroll: true });
       }
     });
   }
