@@ -147,8 +147,8 @@
   opacity: 0;
   transform: translateY(12%) rotate(4deg);
 }
-.hero .example-film-button { min-height: 44px; margin-top: 8px; padding: 6px 12px; font-size: .88rem; }
 .example-film-player { max-width: min(460px, calc(100vw - 24px)); }
+.example-film-player[data-wide] { max-width: min(560px, calc(100vw - 24px)); }
 .example-film-player video {
   display: block;
   width: 100%;
@@ -158,6 +158,7 @@
   border-radius: 12px;
   background: #000;
 }
+.example-film-player[data-wide] video { aspect-ratio: 16 / 9; }
 .example-film-player .ride-actions a {
   display: inline-flex;
   align-items: center;

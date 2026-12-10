@@ -5,6 +5,7 @@ import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
+import { EXAMPLE_FILMS } from './app/exampleFilms';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
 import { initHeroPreviews, initHeroScene, setHeroPlace } from './app/heroScene';
@@ -2329,12 +2330,18 @@ const ride = new RideUi({
 byId('start').addEventListener('click', () => void start(null));
 const exampleFilm = byId<HTMLDialogElement>('example-film');
 const examplePlayer = exampleFilm.querySelector('video')!;
-byId('example-film-open').addEventListener('click', () => {
-  examplePlayer.poster = '/images/partnachklamm-film.jpg';
-  examplePlayer.src = '/video/partnachklamm-beispiel.mp4';
-  exampleFilm.showModal();
-  void examplePlayer.play().catch(() => undefined);
-});
+for (const [id, example] of Object.entries(EXAMPLE_FILMS)) {
+  byId(id).addEventListener('click', () => {
+    exampleFilm.toggleAttribute('data-wide', example.wide);
+    byId('example-film-title').textContent = example.title;
+    byId<HTMLAnchorElement>('example-film-credits').href = example.credits;
+    examplePlayer.setAttribute('aria-label', example.description);
+    examplePlayer.poster = example.poster;
+    examplePlayer.src = example.source;
+    exampleFilm.showModal();
+    void examplePlayer.play().catch(() => undefined);
+  });
+}
 byId('example-film-close').addEventListener('click', () => exampleFilm.close());
 byId('example-film-own').addEventListener('click', () => {
   exampleFilm.close();
