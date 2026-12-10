@@ -27,8 +27,7 @@
   z-index: -1;
   inset: 0;
   background:
-    repeating-radial-gradient(ellipse at 92% 20%, transparent 0 10px, #76b5a025 11px 12px, transparent 13px 15px),
-    repeating-radial-gradient(ellipse at 100% 110%, transparent 0 9px, #76b5a020 10px 11px, transparent 12px 16px);
+    repeating-radial-gradient(ellipse at 92% 20%, transparent 0 10px, #76b5a022 11px 12px, transparent 13px 15px);
   mask-image: linear-gradient(90deg, transparent 46%, black);
   content: '';
 }
@@ -49,6 +48,7 @@
   text-align: left;
 }
 .landing-cards button:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 2px; }
+:where(.dark) .landing-cards button:focus-visible { outline-color: #9ceede; }
 .landing-card-copy { display: grid; min-width: 0; gap: 3px; line-height: 1.2; }
 .landing-card-copy strong { font-size: clamp(.85rem, 3.6vw, 1rem); }
 .landing-card-copy small { color: var(--muted); font-size: .78rem; }
@@ -84,6 +84,13 @@
   color: #155750;
   box-shadow: 0 0 13px #d4ffefe0;
 }
+.landing-film-play::before {
+  width: 0;
+  height: 0;
+  border-block: 8px solid transparent;
+  border-left: 12px solid currentColor;
+  content: '';
+}
 .landing-film-duration {
   position: absolute;
   top: 6px;
@@ -112,6 +119,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+:where(.dark) .landing-utility svg { color: #94e5d6; }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .landing-cards { width: var(--entries-width); }

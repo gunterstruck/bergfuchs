@@ -45,7 +45,7 @@ export const APP_MARKUP = `
         <button class="landing-film-card" id="example-film-open" type="button">
           <span class="landing-film-preview" aria-hidden="true">
             <img src="${BALDENEY_FILM.poster}" alt="" loading="lazy" decoding="async" />
-            <span class="landing-film-play">▶</span>
+            <span class="landing-film-play"></span>
             <span class="landing-film-duration">0:30</span>
           </span>
           <span class="landing-card-copy">
