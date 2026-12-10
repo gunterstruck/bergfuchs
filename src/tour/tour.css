@@ -121,25 +121,23 @@
 }
 
 /* Start page. */
-.landing-tour { width: min(410px, 100%); margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.landing-tour { display: grid; gap: 8px; }
 .landing-tour-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
 .landing-tour-row[hidden] { display: none; }
-.tour-landing-scan { color: #9d174d; }
-:where(.dark) .tour-landing-scan { color: #ffc2d9; }
 .tour-landing-load {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--teal-dark);
+  border-radius: 8px;
+  background: #0c6258;
+  color: #fff;
   font-weight: 750;
-  font-size: .92rem;
+  font-size: .88rem;
 }
-.tour-landing-load svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.landing-tour .tour-landing-load { min-height: 44px; }
+.tour-landing-load svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .landing-tour-note {
   margin: 0;
   padding: 10px 14px;
@@ -166,6 +164,5 @@
   background: #0e655c;
   color: #fff;
 }
-:where(.dark) .tour-landing-load { color: #5eead4; }
 :where(.dark) .tour-landing-offline { background: transparent; border-color: #7a2149; color: #ffc2d9; }
 :where(.dark) .landing-tour-note { background: #3a0d22; border-color: #7a2149; color: #ffe4ee; }

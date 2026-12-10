@@ -2,7 +2,8 @@ import { DEMO_SPOTS } from './demoSpots';
 import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
-import { LANDING_TOUR_MARKUP, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
+import { EXAMPLE_FILMS } from './exampleFilms';
+import { LANDING_TOUR_MARKUP, SCAN_ICON, TOUR_BAR_MARKUP, TOUR_FILE_INPUT, TOUR_ICON, TOUR_SHEET_MARKUP } from '../tour/tourUi';
 import { BIKE_PANEL_MARKUP } from '../tour/bike';
 import { mapStyleMarkup, osmAttribution } from '../render/mapStyle';
 import { TRANSFER_MARKUP } from '../share/transferUi';
@@ -10,6 +11,11 @@ import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
 import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
 import { NIGHT_CONTROLS_MARKUP } from '../sky/nightSettings';
 import { WEATHER_LINK, WEATHER_URL } from '../ui/describe';
+import './landingCards.css';
+
+const BALDENEY_FILM = EXAMPLE_FILMS['example-film-open'];
+const RIDE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 11 8-3-3 8-2-3-3-2Z" fill="currentColor" stroke="none"/></svg>';
+const MEMORIES_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h8a2 2 0 0 1 2 2v3M2 9h19"/><rect x="11" y="13" width="11" height="8" rx="2"/><circle cx="16.5" cy="17" r="1.7"/></svg>';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
@@ -34,11 +40,25 @@ export const APP_MARKUP = `
       <div class="hero-preview-controls" hidden>
         <button class="hero-preview-toggle" type="button" aria-controls="hero-entries"><span aria-hidden="true">Ⅱ</span> <span>Vorschau pausieren</span></button>
       </div>
-      ${LANDING_TOUR_MARKUP}
-      <button class="secondary example-film-button" id="example-film-open" type="button">▶ 30-Sekunden-Beispielfilm mit Fotos</button>
-      <div class="ride-landing">
-        <button type="button" class="secondary" id="ride-free">Freie Fahrt starten</button>
-        <button type="button" class="secondary" id="ride-recover" hidden>Aufnahme fortsetzen</button>
+      <div class="landing-cards">
+        ${LANDING_TOUR_MARKUP}
+        <button class="landing-film-card" id="example-film-open" type="button">
+          <span class="landing-film-preview" aria-hidden="true">
+            <img src="${BALDENEY_FILM.poster}" alt="" loading="lazy" decoding="async" />
+            <span class="landing-film-play">▶</span>
+            <span class="landing-film-duration">0:30</span>
+          </span>
+          <span class="landing-card-copy">
+            <strong>30-Sekunden-Beispielfilm</strong>
+            <small>Baldeneysee-Tour mit Fotos</small>
+          </span>
+        </button>
+        <div class="landing-utilities">
+          <button type="button" class="landing-utility landing-utility-wide" id="ride-recover" hidden>${RIDE_ICON}<strong>Aufnahme fortsetzen</strong></button>
+          <button type="button" class="landing-utility" id="landing-tour-scan">${SCAN_ICON}<span class="landing-card-copy"><strong>QR-Code scannen</strong><small>Tour sofort öffnen</small></span></button>
+          <button type="button" class="landing-utility" id="ride-free">${RIDE_ICON}<span class="landing-card-copy"><strong>Freie Fahrt starten</strong><small>Ohne Route loslegen</small></span></button>
+          <button type="button" class="landing-utility landing-utility-wide" id="memories-open">${MEMORIES_ICON}<span class="landing-card-copy"><strong>Meine Erinnerungen</strong><small>Gespeicherte Touren und 3D-Flüge</small></span></button>
+        </div>
       </div>
       <details class="demo-picker">
         <summary class="demo-more">Weitere Beispiele ohne Standort</summary>
@@ -46,9 +66,9 @@ export const APP_MARKUP = `
           <button type="button" class="demo-now demo-wide" id="demo-now" data-demo="wank">Panorama vom Wank<small>Blick zur Zugspitze, ohne Kamera</small></button>
           ${DEMO_SPOTS.filter((spot) => spot.id !== 'wank').map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
           <button type="button" class="demo-3d" id="flight-demo">Partnachklamm in 3D<small>Tourflug ohne Standort</small></button>
+          <button type="button" class="demo-3d" id="example-film-partnach">Partnachklamm als Film<small>30 Sekunden mit Fotos</small></button>
         </div>
       </details>
-      <button type="button" class="secondary" id="memories-open">Meine Erinnerungen</button>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
       <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamera, Standort und Sensordaten verarbeitet BergFuchs lokal. Deine Strecke speichert es, wenn du die Fahrtaufzeichnung startest.</p></div>
@@ -59,14 +79,14 @@ export const APP_MARKUP = `
   </main>
   <dialog class="about example-film-player" id="example-film" aria-labelledby="example-film-title">
     <header class="about-head">
-      <h2 id="example-film-title">Partnachklamm in 30 Sekunden</h2>
+      <h2 id="example-film-title">${BALDENEY_FILM.title}</h2>
       <button type="button" class="about-close" id="example-film-close">Schließen</button>
     </header>
     <div class="about-body">
-      <video controls playsinline preload="none" aria-label="Tourfilm Partnachklamm mit drei Fotos"></video>
+      <video controls playsinline preload="none" aria-label="${BALDENEY_FILM.description}"></video>
       <div class="ride-actions">
         <button type="button" class="ride-primary" id="example-film-own">Mit eigener Tour ausprobieren</button>
-        <a href="/lizenz.html#beispielfilm">Foto- und Musikquellen</a>
+        <a id="example-film-credits" href="${BALDENEY_FILM.credits}">Foto- und Musikquellen</a>
       </div>
     </div>
   </dialog>

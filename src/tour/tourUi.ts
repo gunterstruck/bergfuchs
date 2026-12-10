@@ -63,11 +63,24 @@ export const TOUR_SHEET_MARKUP = `
 
 export const LANDING_TOUR_MARKUP = `
       <div class="landing-tour">
-        <div class="landing-tour-row">
-          <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>Eigene GPX-Tour laden</span></button>
-          <button type="button" class="tour-landing-load tour-landing-scan" id="landing-tour-scan">${SCAN_ICON}<span>QR-Code scannen</span></button>
-        </div>
-        <p class="landing-drop-hint">Am Rechner: GPX-Datei einfach auf diese Seite ziehen.</p>
+        <section class="landing-gpx" aria-labelledby="landing-gpx-title">
+          <svg class="landing-gpx-map" viewBox="0 0 56 56" aria-hidden="true">
+            <path d="m4 15 14-6 15 5 15-6v31l-15 6-15-5-14 6Z" fill="#d2eee3" stroke="#286761" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M18 9v31m15-26v31" fill="none" stroke="#75a79d" stroke-width="1.3"/>
+            <path d="m10 36 9-12 11 4 9-12" fill="none" stroke="#bc5578" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="10" cy="36" r="2.6" fill="#fff" stroke="#bc5578" stroke-width="1.5"/>
+            <path d="M46 9c0 3-6 10-6 10s-6-7-6-10a6 6 0 0 1 12 0Z" fill="#dc8ba2" stroke="#78384d" stroke-width="1.4"/>
+            <circle cx="40" cy="9" r="2" fill="#fff5f7"/>
+            <circle cx="44" cy="43" r="10" fill="#0c776c" stroke="#fff" stroke-width="2.5"/>
+            <path d="M40 43h8m-4-4v8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div class="landing-gpx-copy">
+            <h2 id="landing-gpx-title">Eigene GPX-Tour laden</h2>
+            <p>Deine Route in 3D erleben, mit Höhenprofil und eigenen Fotos.</p>
+            <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>GPX-Datei laden</span></button>
+            <p class="landing-drop-hint">Am Rechner kannst du die Datei hierher ziehen.</p>
+          </div>
+        </section>
         <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
         <div class="landing-tour-row" id="landing-tour-actions" hidden>
           <button type="button" class="tour-landing-offline tour-landing-flight" id="landing-tour-flight">▶ Eigene Tour in 3D fliegen</button>
