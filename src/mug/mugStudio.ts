@@ -10,13 +10,16 @@ import { TourGeometry, type TourPoint } from '../tour/tour';
 import type { TimeProfile } from '../tour/timeProfile';
 import { formatNumber } from '../ui/describe';
 import {
-  defaultDesign, drawGuides, drawMugArt, MUG_BACKGROUNDS, mugFacts, mugFileName, mugLayout, TRACK_COLORS,
-  type MugBackground, type MugDesign, type MugFacts, type MugTour,
+  defaultDesign, drawGuides, drawMugArt, MUG_BACKGROUNDS, mugFacts, mugFileName, mugLayout, routeFit, TRACK_COLORS,
+  type GroundPicture, type MugBackground, type MugDesign, type MugFacts, type MugTour,
 } from './mugArt';
+import { MUG_GROUNDS, type MugGround, type MugLightMood } from './mugGround';
 import { MUG_DPI, MUG_FORMATS, pixelLabel, SHOPS, shopLink, sizeLabel, type MugFormat } from './mugFormats';
+import { routeTurn } from './mugMotion';
 import { pngWithDpi } from './png';
 
 type MugScene = import('../scene3d/mugScene').MugScene;
+type MugLandscape = import('../scene3d/mugLandscape').MugLandscape;
 
 export interface MugStudioTour {
   name: string;
@@ -86,6 +89,12 @@ const MARKUP = `
     `<button type="button" role="radio" class="mug-swatch" data-track="${color.id}" aria-checked="false"><span class="mug-dot" style="background:${color.color}"></span>${color.label}</button>`).join('')}</div>
       </fieldset>
       <fieldset class="mug-group">
+        <legend>Karte unter der Route</legend>
+        <div class="mug-swatches" role="radiogroup" aria-label="Karte unter der Route" id="mug-grounds">${(Object.keys(MUG_GROUNDS) as MugGround[]).map((id) =>
+    `<button type="button" role="radio" class="mug-swatch" data-ground="${id}" aria-checked="false"><span class="mug-dot" style="background:${MUG_GROUNDS[id].swatch}"></span>${MUG_GROUNDS[id].label}</button>`).join('')}</div>
+        <p class="mug-small">Die Landschaft der Tour von oben, wie im Tourflug: Höhen, Wald, Wiesen, Wasser und Wege, im Licht des Tages, der goldenen Stunde oder des Mondes. Sie wird beim ersten Wählen geladen.</p>
+      </fieldset>
+      <fieldset class="mug-group">
         <legend>Foto</legend>
         <div class="mug-photo-row">
           <button type="button" class="mug-photo-add">＋ Foto wählen</button>
@@ -133,6 +142,11 @@ class MugStudio {
   private readonly art = document.createElement('canvas');
   private scene: MugScene | null = null;
   private sceneLoading: Promise<void> | null = null;
+  private landscape: MugLandscape | null = null;
+  private landscapeLoading: Promise<MugLandscape | null> | null = null;
+  /** Pictures of the landscape by format and light, drawn once each. */
+  private readonly groundPictures = new Map<string, HTMLCanvasElement>();
+  private webgl: boolean | null = null;
   private view: '3d' | 'sheet' = '3d';
   private showGuides = true;
   private redraw = 0;
@@ -198,6 +212,11 @@ class MugStudio {
       this.renderChoices();
       this.schedule();
     });
+    this.part('#mug-grounds').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-ground]');
+      if (!button) return;
+      void this.chooseGround(button.dataset.ground as MugGround);
+    });
     this.part('#mug-tracks').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-track]');
       if (!button) return;
@@ -247,6 +266,9 @@ class MugStudio {
     for (const button of this.dialog.querySelectorAll<HTMLButtonElement>('[data-track]')) {
       button.setAttribute('aria-checked', String(button.dataset.track === this.design.track));
     }
+    for (const button of this.dialog.querySelectorAll<HTMLButtonElement>('[data-ground]')) {
+      button.setAttribute('aria-checked', String(button.dataset.ground === this.design.ground));
+    }
     const spec = MUG_FORMATS[this.design.format];
     this.part('#mug-file').textContent = `${pixelLabel(spec)} · ${MUG_DPI} DPI · ${sizeLabel(spec)} · RGB`;
     const link = shopLink(SHOP, this.design.format);
@@ -278,7 +300,7 @@ class MugStudio {
       cancelAnimationFrame(this.redraw);
       this.redraw = 0;
     }
-    drawMugArt(this.art, this.tour, this.design, this.photo, this.geometry, this.facts);
+    drawMugArt(this.art, this.tour, this.design, this.photo, this.geometry, this.facts, this.groundPicture());
     this.renderChoices();
     this.drawSheet();
     if (!this.scene) return;
@@ -306,6 +328,77 @@ class MugStudio {
     this.part('#mug-tab-sheet').setAttribute('aria-selected', String(view === 'sheet'));
     this.scene?.setActive(view === '3d');
     if (view === 'sheet') this.drawSheet();
+  }
+
+  /** The landscape for the current format and light, drawn now if it is loaded and not yet drawn. */
+  private groundPicture(): GroundPicture | null {
+    const ground = this.design.ground;
+    if (ground === 'lines' || !this.landscape) return null;
+    const format = this.design.format;
+    const key = `${format}|${ground}`;
+    let image = this.groundPictures.get(key);
+    if (!image) {
+      const route = mugLayout(format).route;
+      const fit = routeFit(this.tour.points, format, ground);
+      try {
+        image = this.landscape.draw({ width: route.width, height: route.height, at: (x, y) => fit.unproject(route.x + x, route.y + y) }, ground as MugLightMood);
+      } catch {
+        this.setStatus('Die Landschaft ließ sich auf diesem Gerät nicht zeichnen (3D-Grafik fehlt).');
+        this.design.ground = 'lines';
+        return null;
+      }
+      this.groundPictures.set(key, image);
+    }
+    return { image, credit: this.landscape.credit };
+  }
+
+  /** Whether this browser draws 3D (WebGL 2, as three.js needs): the landscapes are drawn with it. Asked once. */
+  private canDraw3d(): boolean {
+    if (this.webgl === null) {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      this.webgl = Boolean(gl);
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    return this.webgl;
+  }
+
+  private async chooseGround(ground: MugGround): Promise<void> {
+    if (ground === this.design.ground) return;
+    if (ground === 'lines') {
+      this.design.ground = ground;
+      this.draw();
+      this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
+      return;
+    }
+    if (!this.canDraw3d()) {
+      this.setStatus('Die Landschaft ließ sich auf diesem Gerät nicht zeichnen (3D-Grafik fehlt).');
+      return;
+    }
+    this.design.ground = ground;
+    this.renderChoices();
+    if (!this.landscape) {
+      this.setStatus('Die Landschaft wird geladen: Höhen, Landbedeckung und Wege um die Tour …');
+      this.landscapeLoading ??= import('../scene3d/mugLandscape')
+        .then(({ loadMugLandscape }) => loadMugLandscape(this.tour, () => this.closed))
+        .catch(() => null);
+      const landscape = await this.landscapeLoading;
+      if (this.closed) {
+        landscape?.dispose();
+        return;
+      }
+      if (!landscape) {
+        this.landscapeLoading = null;
+        this.design.ground = 'lines';
+        this.draw();
+        this.setStatus('Die Landschaft ließ sich nicht laden. Es gibt sie für Touren in Deutschland; beim ersten Mal braucht sie Netz.');
+        return;
+      }
+      this.landscape = landscape;
+      // Another light may have been chosen while it loaded: draw the one chosen last.
+    }
+    this.setStatus(`Karte unter der Route: ${MUG_GROUNDS[this.design.ground].label}.`);
+    this.draw();
+    this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
   }
 
   private async loadScene(): Promise<void> {
@@ -414,6 +507,10 @@ class MugStudio {
     if (this.redraw) cancelAnimationFrame(this.redraw);
     this.scene?.dispose();
     this.scene = null;
+    this.landscape?.dispose();
+    this.landscape = null;
+    void this.landscapeLoading?.then((landscape) => landscape?.dispose());
+    this.groundPictures.clear();
     this.dialog.remove();
     // Opened with its own history entry: leave it again (the back button already did).
     if ((history.state as { mug?: boolean } | null)?.mug) history.back();
