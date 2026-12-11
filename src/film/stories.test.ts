@@ -5,6 +5,7 @@ import { parseGpx } from '../tour/gpx';
 import { TourGeometry } from '../tour/tour';
 import { FILM_CHOICE_MARKUP } from './chooser';
 import { FLIGHT_PROMO_AT, FLIGHT_PROMO_SCENES, FLIGHT_PROMO_STORY } from './flightPromoStory';
+import { LANDSCAPE_PROMO_SCENES, LANDSCAPE_PROMO_STORY } from './mugLandscapePromoStory';
 import { MUG_PROMO_SCENES, MUG_PROMO_STORY } from './mugPromoStory';
 import { PROMO_SCENES, PROMO_STORY } from './promoStory';
 import { FILM_STORIES, HIDDEN_STORIES, storyById } from './stories';
@@ -25,6 +26,7 @@ const sources: Record<string, string> = {
   werbung: source('./promoStory.ts'),
   'werbung-tasse': source('./mugPromoStory.ts'),
   'werbung-tourflug': source('./flightPromoStory.ts'),
+  'werbung-tasse-landschaft': source('./mugLandscapePromoStory.ts'),
 };
 
 describe('film list', () => {
@@ -99,6 +101,30 @@ describe('promo film of the Tassen-Studio', () => {
     // The cursor only points at the shop link: a click would open the shop in a new window.
     expect(code).toContain("film.point('.mug-shop')");
     expect(code).not.toMatch(/film\.click\('\.mug-shop'\)/);
+  });
+});
+
+describe('promo film of the landscape on the mug', () => {
+  it('is hidden like the other promo films and has a button for the recording tool', () => {
+    expect(FILM_STORIES).not.toContain(LANDSCAPE_PROMO_STORY);
+    expect(storyById('werbung-tasse-landschaft')).toBe(LANDSCAPE_PROMO_STORY);
+    const list = FILM_CHOICE_MARKUP.slice(FILM_CHOICE_MARKUP.indexOf('film-choice-list'), FILM_CHOICE_MARKUP.indexOf('</ul>'));
+    expect(list).not.toContain('data-film="werbung-tasse-landschaft"');
+    expect(FILM_CHOICE_MARKUP).toContain('<button type="button" tabindex="-1" data-film="werbung-tasse-landschaft">');
+  });
+
+  it('speaks nothing, marks its four scenes in order and shows each light of the landscape', () => {
+    const code = sources['werbung-tasse-landschaft'];
+    expect(Object.keys(LANDSCAPE_PROMO_STORY.lines)).toEqual([]);
+    expect(code).not.toMatch(/film\.say\(/);
+    const scenes = [...code.matchAll(/scene\(film, '(\w+)'/g)].map((match) => match[1]);
+    expect(scenes).toEqual([...LANDSCAPE_PROMO_SCENES]);
+    expect(code).toMatch(/film\.mark\(name\);\s*await body\(\);\s*film\.mark\(''\);/);
+    const grounds = [...code.matchAll(/chooseGround\(film, '(\w+)'\)/g)].map((match) => match[1]);
+    expect(grounds).toEqual(['day', 'golden', 'moon']);
+    // The example tour only: the landscape of the Partnachklamm comes from the own server.
+    expect(code).toContain('tours.loadExample()');
+    expect(code).not.toContain('.mug-shop');
   });
 });
 
