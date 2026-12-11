@@ -243,8 +243,10 @@ async function record(browser, url, filmId, formatName, workdir, slow = 1, { fil
     colorScheme: 'light',
     serviceWorkers: 'block',
   });
-  const own = new URL(url).host;
-  await context.route(/^https?:\/\//, (route) => (new URL(route.request().url()).host === own ? route.continue() : route.abort()));
+  // Only the app's own server, and the hosts a film names (the promo of the tour flight: the 3D
+  // mesh and aerial images of Geobasis NRW, as the app loads them for its users too).
+  const allowed = new Set([new URL(url).host, ...(film.hosts ?? [])]);
+  await context.route(/^https?:\/\//, (route) => (allowed.has(new URL(route.request().url()).host) ? route.continue() : route.abort()));
   if (slow > 1) await context.addInitScript(warpScript(slow));
   await context.addInitScript(LISTEN);
   const page = await context.newPage();
