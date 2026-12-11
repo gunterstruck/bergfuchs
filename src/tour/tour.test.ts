@@ -153,6 +153,27 @@ describe('tour store', () => {
     });
   });
 
+  it('lends itself to a film: empty, in memory, and the device untouched afterwards', () => {
+    const storage = new MemoryStorage();
+    const store = new TourStore(storage);
+    const own = store.add(gpx, 'wank.gpx');
+    const before = new Map(storage.data);
+    store.borrow();
+    expect(store.borrowed).toBe(true);
+    expect(store.list()).toEqual([]);
+    expect(store.active()).toBeNull();
+    // Even past MAX_TOURS nothing of the device's tours goes.
+    for (let i = 0; i <= MAX_TOURS; i++) store.add(gpx, `film-${i}.gpx`);
+    expect(store.list()).toHaveLength(MAX_TOURS);
+    store.setActive(null);
+    expect(storage.data).toEqual(before);
+    store.giveBack();
+    expect(store.borrowed).toBe(false);
+    expect(store.list().map((tour) => tour.id)).toEqual([own.tour.id]);
+    expect(store.active()?.id).toBe(own.tour.id);
+    expect(storage.data).toEqual(before);
+  });
+
   it('keeps tours across restarts, newest first, the new one active', () => {
     const storage = new MemoryStorage();
     const store = new TourStore(storage);

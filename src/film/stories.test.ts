@@ -11,6 +11,9 @@ const sources: Record<string, string> = {
   sonne: source('./sunStory.ts'),
   sterne: source('./starStory.ts'),
   damals: source('./thenNowStory.ts'),
+  gpx: source('./gpxStory.ts'),
+  kurs: source('./courseStory.ts'),
+  teilen: source('./shareStory.ts'),
 };
 
 describe('film list', () => {
@@ -24,6 +27,13 @@ describe('film list', () => {
       expect(storyById(story.id)).toBe(story);
     }
     expect(storyById('gibt-es-nicht')).toBeUndefined();
+  });
+
+  it('shows tours only in films that borrow the tour store for their example', () => {
+    for (const story of FILM_STORIES) {
+      const usesTours = /host\.tours|tours\.loadExample/.test(sources[story.id]);
+      expect(Boolean(story.tours), `${story.id}: tours und Beispieltour passen nicht zusammen`).toBe(usesTours);
+    }
   });
 
   it('speaks every sentence of a film, and only its own', () => {

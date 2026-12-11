@@ -41,7 +41,9 @@ export class MapStyleControl {
   }
 
   open(): void {
-    try { this.style = localStorage.getItem(PREF) === 'relief' ? 'relief' : 'landscape'; } catch { /* Keep the current style. */ }
+    // A film shows the relief only, so that it fetches nothing from other servers by itself.
+    if (document.body.classList.contains('film-running')) this.style = 'relief';
+    else try { this.style = localStorage.getItem(PREF) === 'relief' ? 'relief' : 'landscape'; } catch { /* Keep the current style. */ }
     this.update();
   }
 

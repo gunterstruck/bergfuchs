@@ -15,6 +15,8 @@ export interface FilmStory {
   sky?: boolean;
   /** Stars, planets and constellations stay drawn while it runs (other films hide them). */
   stars?: boolean;
+  /** Shows the example tour: tours live in memory while it runs, the device's tours stay hidden and untouched. */
+  tours?: boolean;
   /** Text of the end card. */
   endText?: string;
   run(film: Film): Promise<void>;

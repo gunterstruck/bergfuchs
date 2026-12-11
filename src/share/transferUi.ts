@@ -283,6 +283,15 @@ export class TransferUi {
     byId('transfer-send-status').textContent = options.fileDone(file.name, result === 'shared');
   }
 
+  /**
+   * The question the other device asks when the link of `tour` arrives (the film shows it on this
+   * one, without camera or network).
+   */
+  showReceived(tour: Tour): boolean {
+    const link = tourCode(tour, LINK_BYTES);
+    return link ? this.offer(`${linkPrefix(appBase(location.href), 'tour')}${link.code}`, false) : false;
+  }
+
   // ---------- receiving ----------
 
   /** Opens the scanner: camera, picture, file or pasted link. */

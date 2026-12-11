@@ -45,6 +45,7 @@ const FORMATS = {
 
 const DESK = 'Am Schreibtisch aufgenommen: Bild aus dem Höhenmodell, kein Kamerabild.';
 const TERRAIN = 'Gipfel © OpenStreetMap-Mitwirkende (ODbL) · Wikidata (CC0) · Höhen © Mapterhorn u. a.';
+const EXAMPLE_TOUR = 'Beispieltour Partnachklamm © OpenStreetMap-Mitwirkende (ODbL)';
 /** Per film: title card, which page to load once before (its data is then cached), credit lines of the outro. */
 const FILMS = {
   tour: { title: 'BergFuchs in zwei Minuten', kicker: 'Die große Runde', warm: '/?demo=garmisch', credits: [DESK, TERRAIN] },
@@ -56,6 +57,9 @@ const FILMS = {
     warm: '/?demo=garmisch',
     credits: [`${DESK} Himmel am Aufnahmetag.`, `${TERRAIN} · Sterne: HYG-Datenbank (CC BY-SA 4.0) · Sternbilder: d3-celestial (BSD-3-Clause)`],
   },
+  gpx: { title: 'Tour laden und ansehen', kicker: 'Wie sieht meine Tour aus?', warm: '/?demo=garmisch', credits: [DESK, `${TERRAIN} · ${EXAMPLE_TOUR}`] },
+  kurs: { title: 'Auf Kurs bleiben', kicker: 'Wo geht es weiter?', warm: '/?demo=garmisch', credits: [`${DESK} Der Weg entlang der Tour ist nachgestellt.`, `${TERRAIN} · ${EXAMPLE_TOUR}`] },
+  teilen: { title: 'Teilen per QR-Code', kicker: 'Eine Tour aufs andere Handy', warm: null, credits: [EXAMPLE_TOUR] },
   damals: {
     title: 'Damals und heute',
     kicker: 'Der Baldeneysee 1952 und 2024',

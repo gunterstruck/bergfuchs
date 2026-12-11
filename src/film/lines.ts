@@ -74,7 +74,44 @@ export const THEN_NOW_LINES = {
   bye: 'Bisher gibt es das am Baldeneysee, auch im Tourflug unter „Mehr“. Viel Spaß beim Vergleichen!',
 } as const;
 
-export const FILM_LINE_SETS = { tour: LINES, berge: PEAK_LINES, sonne: SUN_LINES, sterne: STAR_LINES, damals: THEN_NOW_LINES } as const;
+/** „Tour laden und ansehen“: a GPX file on the start page, map and profile, the line in the picture. */
+export const GPX_LINES = {
+  hello: 'Eine Tour aus Komoot, Strava oder von deiner Uhr? Hier lädst du die GPX-Datei. Sie bleibt auf deinem Handy.',
+  example: 'Für den Film nehmen wir die Beispieltour durch die Partnachklamm bei Garmisch.',
+  card: 'Die Kachel zeigt die Länge der Tour. Darunter geht es weiter, etwa zu Karte und Profil.',
+  desk: 'Hier siehst du die ganze Runde mit Höhenprofil. Fehlen Höhen in der Datei, nimmt BergFuchs das Geländemodell.',
+  pano: 'Ein Klick ins Profil zeigt das Panorama von genau dieser Stelle der Tour.',
+  camera: 'Draußen liegt die Tour als rosa Linie im Kamerabild. Was ein Hang verdeckt, ist gestrichelt.',
+  sheet: 'Ein Tipp auf die Leiste oben öffnet das Tourblatt.',
+  offline: 'Vor dem Losgehen speicherst du hier Höhen und Namen entlang der Tour, für unterwegs ohne Netz.',
+  bye: 'Wie BergFuchs dich unterwegs führt, zeigt der Film „Auf Kurs bleiben“. Viel Spaß auf Tour!',
+} as const;
+
+/** „Auf Kurs bleiben“: walking the example tour in the desk demo, the arrow, hints and the navigation app. */
+export const COURSE_LINES = {
+  hello: 'Unterwegs hält dich BergFuchs auf deiner Tour. Wir stellen uns an den Start der Beispieltour bei Garmisch.',
+  map: 'Liegt das Handy flach, zeigt die Karte die Tour und dich als Punkt.',
+  walk: 'Der Pfeil in der Leiste zeigt den Weiterweg. Daneben steht, wie weit es noch ist.',
+  turn: 'Vor einer deutlichen Kurve kommt rechtzeitig ein Hinweis.',
+  off: 'Gehst du mehr als vierzig Meter neben der Tour, warnt BergFuchs, und der Pfeil führt zurück.',
+  voice: 'Auf Wunsch sagt Thorsten die Hinweise an, und das Handy vibriert. Das stellst du im Tourblatt ein.',
+  navi: 'Zum Start bringt dich deine Navi-App. BergFuchs gibt ihr nur den Startpunkt.',
+  bye: 'Dein Standort bleibt dabei auf deinem Handy. Gute Tour!',
+} as const;
+
+/** „Teilen per QR-Code“: the example tour as QR code, link and file, and how it arrives on the other phone. */
+export const SHARE_LINES = {
+  hello: 'Eine Tour vom Rechner aufs Handy bringen, oder einer Freundin schicken? Das geht mit einem QR-Code.',
+  qr: 'Das andere Handy scannt diesen Code mit der Kamera. Die Tour steckt im Code selbst.',
+  link: 'Für eine Nachricht gibt es den Link, und die ganze Tour geht als GPX-Datei.',
+  privacy: 'Im Link steht die Tour hinter dem Rautezeichen. Diesen Teil schickt der Browser an keinen Server, auch nicht an BergFuchs.',
+  scan: 'Liegt BergFuchs auf dem Home-Bildschirm, scannst du besser in BergFuchs selbst, hier unter QR-Code.',
+  confirm: 'Dann zeigt BergFuchs die Tour zuerst. Gespeichert wird sie erst mit Übernehmen.',
+  targets: 'Eigene Ziele gibst du genauso weiter, in der Suche unter Eigene Ziele.',
+  bye: 'BergFuchs selbst bekommt davon nichts mit. Viel Spaß beim Teilen!',
+} as const;
+
+export const FILM_LINE_SETS = { tour: LINES, berge: PEAK_LINES, sonne: SUN_LINES, sterne: STAR_LINES, damals: THEN_NOW_LINES, gpx: GPX_LINES, kurs: COURSE_LINES, teilen: SHARE_LINES } as const;
 
 /** All sentences of all films, each once (the recordings are shared). */
 export function allFilmLines(): string[] {
@@ -102,6 +139,9 @@ export function yearWords(year: number): string {
 export function spokenText(text: string): string {
   return text
     .replaceAll('BergFuchs', 'Bergfuchs')
+    // Spelled out, else the voice reads them as one word.
+    .replace(/\bGPX\b/g, 'Ge-Pe-Ix')
+    .replace(/\bQR\b/g, 'Ku-Er')
     .replace(/[„“]/g, '')
     .replace(/\b1[1-9]\d\d\b/g, (year) => yearWords(Number(year)))
     .trim();
