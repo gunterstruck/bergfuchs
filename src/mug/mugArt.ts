@@ -135,6 +135,91 @@ export function mugFileName(title: string): string {
   return `bergfuchs-tasse-${fileSlug(title) || 'tour'}.png`;
 }
 
+// ---------- title ----------
+
+/** Font sizes of the title (px at 300 DPI): one line down to oneLineMin, then two lines from twoLineMax to min. */
+export interface TitleSizes {
+  max: number;
+  oneLineMin: number;
+  twoLineMax: number;
+  min: number;
+}
+
+export const TITLE_SIZES: Record<MugFormat, TitleSizes> = {
+  panorama: { max: 66, oneLineMin: 50, twoLineMax: 52, min: 34 },
+  emaille: { max: 60, oneLineMin: 44, twoLineMax: 44, min: 34 },
+};
+
+export interface TitleFit {
+  lines: string[];
+  size: number;
+}
+
+/** Words that never start the second line: „ET8 –“ stays together. */
+const JOINERS = new Set(['-', '–', '—', '·', '|', '/', '&', '+']);
+
+/** The text, cut with „…“ until it fits. */
+function ellipsize(text: string, fits: (text: string) => boolean): string {
+  if (fits(text)) return text;
+  let cut = text;
+  while (cut.length > 1 && !fits(`${cut.trimEnd()}…`)) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+
+/**
+ * Sets the title: on one line as long as it fits at oneLineMin or larger, otherwise on two lines at the
+ * largest size where some break between words fits; of those breaks the one whose longer line is
+ * shortest, so both lines are about equally long. Only a title too long even for two lines at the
+ * smallest size is cut with „…“ (at the end of the second line). `measure` gives the width of a text
+ * at a font size, in the same unit as `width`.
+ */
+export function fitTitle(text: string, width: number, measure: (text: string, size: number) => number, sizes: TitleSizes): TitleFit {
+  for (let size = sizes.max; size >= sizes.oneLineMin; size -= 2) {
+    if (measure(text, size) <= width) return { lines: [text], size };
+  }
+  const words = text.split(/\s+/).filter(Boolean);
+  const min = sizes.min;
+  const fitsAtMin = (line: string) => measure(line, min) <= width;
+  if (words.length < 2) return { lines: [ellipsize(text, fitsAtMin)], size: min };
+  for (let size = Math.min(sizes.twoLineMax, sizes.max); size >= min; size -= 2) {
+    let best: string[] | null = null;
+    let bestWidth = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      if (JOINERS.has(words[i])) continue;
+      const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      const wider = Math.max(measure(lines[0], size), measure(lines[1], size));
+      if (wider <= width && wider < bestWidth) {
+        best = lines;
+        bestWidth = wider;
+      }
+    }
+    if (best) return { lines: best, size };
+  }
+  // Too long for two lines: as many words as fit on the first, the rest cut on the second.
+  let i = 1;
+  while (i < words.length - 1 && fitsAtMin(words.slice(0, i + 1).join(' '))) i++;
+  if (JOINERS.has(words[i]) && i < words.length - 1 && fitsAtMin(words.slice(0, i + 1).join(' '))) i++;
+  return { lines: [ellipsize(words.slice(0, i).join(' '), fitsAtMin), ellipsize(words.slice(i).join(' '), fitsAtMin)], size: min };
+}
+
+/** How far the title moves what follows down: 62 px for one line as before, two lines need more. */
+export function titleAdvance(fit: TitleFit): number {
+  return fit.lines.length < 2 ? 62 : Math.round(fit.size * 0.98) + Math.round(fit.size * 1.12);
+}
+
+/** Height of the heading for a fit: brand line (panorama), title, subtitle and the row of figures. */
+export function headingHeight(format: MugFormat, fit: TitleFit, subtitle: boolean): number {
+  const panorama = format === 'panorama';
+  return (panorama ? 44 : 0) + titleAdvance(fit) + (subtitle ? 48 : 0) + 26 + (panorama ? 60 : 54);
+}
+
+/** The profile box, moved below the heading if a two-line title pushed it down (only the enamel mug). */
+export function profileBelow(profile: Box, headingBottom: number, gap = 10): Box {
+  const top = headingBottom + gap;
+  if (top <= profile.y) return profile;
+  return { ...profile, y: top, height: profile.y + profile.height - top };
+}
+
 // ---------- layout ----------
 
 export interface Box {
@@ -495,7 +580,8 @@ function drawRoute(ctx: Ctx, geometry: TourGeometry, box: Box, palette: MugPalet
   ctx.restore();
 }
 
-function drawHeading(ctx: Ctx, design: MugDesign, facts: MugFacts, box: Box, palette: MugPalette, panorama: boolean): void {
+/** Draws the heading and returns the y of its bottom edge. */
+function drawHeading(ctx: Ctx, design: MugDesign, facts: MugFacts, box: Box, palette: MugPalette, panorama: boolean): number {
   ctx.save();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -509,9 +595,20 @@ function drawHeading(ctx: Ctx, design: MugDesign, facts: MugFacts, box: Box, pal
     y += 44;
   }
   ctx.fillStyle = palette.ink;
-  const title = fitText(ctx, design.title.trim() || 'Meine Tour', 850, panorama ? 66 : 60, 34, box.width);
-  ctx.fillText(title, box.x, y + 62);
-  y += 62;
+  const measure = (text: string, size: number) => {
+    ctx.font = font(850, size);
+    return ctx.measureText(text).width;
+  };
+  const title = fitTitle(design.title.trim() || 'Meine Tour', box.width, measure, TITLE_SIZES[design.format]);
+  ctx.font = font(850, title.size);
+  if (title.lines.length < 2) {
+    ctx.fillText(title.lines[0], box.x, y + 62);
+  } else {
+    const first = y + Math.round(title.size * 0.98);
+    ctx.fillText(title.lines[0], box.x, first);
+    ctx.fillText(title.lines[1], box.x, first + Math.round(title.size * 1.12));
+  }
+  y += titleAdvance(title);
   if (design.subtitle.trim()) {
     ctx.fillStyle = palette.muted;
     ctx.fillText(fitText(ctx, design.subtitle.trim(), 600, 32, 22, box.width), box.x, y + 48);
@@ -536,6 +633,7 @@ function drawHeading(ctx: Ctx, design: MugDesign, facts: MugFacts, box: Box, pal
     x += w + 14;
   }
   ctx.restore();
+  return top + h;
 }
 
 function drawProfile(ctx: Ctx, geometry: TourGeometry, facts: MugFacts, box: Box, palette: MugPalette, color: string): void {
@@ -817,8 +915,8 @@ export function drawMugArt(canvas: HTMLCanvasElement, tour: MugTour, design: Mug
   ctx.setLineDash([]);
   const small = panorama ? 1 : 0.72;
   drawRoute(ctx, geometry, layout.route, palette, color, facts, small);
-  drawHeading(ctx, design, facts, layout.heading, palette, panorama);
-  drawProfile(ctx, geometry, facts, layout.profile, palette, color);
+  const headingBottom = drawHeading(ctx, design, facts, layout.heading, palette, panorama);
+  drawProfile(ctx, geometry, facts, profileBelow(layout.profile, headingBottom), palette, color);
   drawFooter(ctx, design, facts, layout.footer, palette, panorama);
   if (photo) drawPolaroid(ctx, photo, layout.side, '', small);
   else drawStamp(ctx, layout.side, facts, palette, color, panorama ? 1 : 0.66);

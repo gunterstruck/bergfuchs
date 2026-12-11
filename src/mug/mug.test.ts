@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TourPoint } from '../tour/tour';
 import {
-  contourSegments, defaultDesign, fileSlug, fitTrack, formatCoordinate, formatDuration, hillField, insideSafe, mugFacts, mugFileName,
-  mugLayout, niceScale, seededRandom,
+  contourSegments, defaultDesign, fileSlug, fitTitle, fitTrack, formatCoordinate, formatDuration, headingHeight, hillField, insideSafe,
+  mugFacts, mugFileName, mugLayout, niceScale, profileBelow, seededRandom, TITLE_SIZES, type TitleFit,
 } from './mugArt';
 import { MUG_FORMATS, mmToPx, pixelLabel, printSize, SHOPS, shopLink, sizeLabel, wrapShare, type Shop } from './mugFormats';
 import { bandAngles, ENTRANCE, entranceAt, HANDLE_ANGLE, heroTurn, idleTurn, printAngle } from './mugMotion';
@@ -268,6 +268,66 @@ describe('mug in 3D', () => {
     // Starts gently.
     expect(Math.abs(idleTurn(0.1, true))).toBeLessThan(0.001);
     for (let t = 0; t < 30; t += 0.5) expect(Math.abs(idleTurn(t, false))).toBeLessThanOrEqual(0.55);
+  });
+});
+
+describe('title on the mug', () => {
+  // A plain stand-in for the canvas: every character is 0.55 of the font size wide.
+  const measure = (text: string, size: number) => text.length * size * 0.55;
+  const width = mugLayout('panorama').heading.width;
+  const fitsIn = (fit: TitleFit, w: number) => fit.lines.every((line) => measure(line, fit.size) <= w);
+
+  it('keeps a short title on one line, as large as before', () => {
+    expect(fitTitle('Unser Klammtag', width, measure, TITLE_SIZES.panorama)).toEqual({ lines: ['Unser Klammtag'], size: 66 });
+  });
+
+  it('sets a long title on two lines of about equal length instead of cutting it', () => {
+    const title = 'AB3 - Gasthaus Lindenmühle bis Oberdorf';
+    const fit = fitTitle(title, width, measure, TITLE_SIZES.panorama);
+    expect(fit.lines).toEqual(['AB3 - Gasthaus', 'Lindenmühle bis Oberdorf']);
+    expect(fit.size).toBe(52);
+    expect(fit.lines.join(' ')).toBe(title);
+    expect(fitsIn(fit, width)).toBe(true);
+  });
+
+  it('never starts the second line with a dash', () => {
+    for (const title of ['AB3 – Lindenmühle', 'Tag 2 – Über den Grat zur Hütte am See', 'X - Y - Z - Höhenweg mit Blick ins Tal']) {
+      const fit = fitTitle(title, 400, measure, TITLE_SIZES.panorama);
+      expect(fit.lines.length, title).toBe(2);
+      expect(fit.lines[1], title).not.toMatch(/^[-–—]/);
+      expect(fitsIn(fit, 400), title).toBe(true);
+    }
+  });
+
+  it('cuts only a title too long even for two lines, at the end', () => {
+    const title = 'Große Runde vom Bahnhof über alle sieben Gipfel des Kamms bis zur Hütte und zurück ins Tal';
+    const fit = fitTitle(title, width, measure, TITLE_SIZES.panorama);
+    expect(fit.size).toBe(TITLE_SIZES.panorama.min);
+    expect(fit.lines.length).toBe(2);
+    expect(fit.lines[0].endsWith('…')).toBe(false);
+    expect(fit.lines[1].endsWith('…')).toBe(true);
+    expect(fitsIn(fit, width)).toBe(true);
+    // One very long word: one line, cut.
+    const word = fitTitle('Donaudampfschifffahrtsgesellschaftskapitänsmützenrundweg', width, measure, TITLE_SIZES.panorama);
+    expect(word.lines.length).toBe(1);
+    expect(word.lines[0].endsWith('…')).toBe(true);
+    expect(fitsIn(word, width)).toBe(true);
+  });
+
+  it('has room for two lines in the panorama and moves the enamel profile down only a little', () => {
+    const two = (format: 'panorama' | 'emaille'): TitleFit => ({ lines: ['a', 'b'], size: TITLE_SIZES[format].twoLineMax });
+    const panorama = mugLayout('panorama');
+    expect(headingHeight('panorama', two('panorama'), true)).toBeLessThanOrEqual(panorama.heading.height);
+    expect(profileBelow(panorama.profile, panorama.heading.y + headingHeight('panorama', two('panorama'), true))).toBe(panorama.profile);
+    // The enamel mug: one line fits its box as before; two lines push the profile down.
+    const emaille = mugLayout('emaille');
+    expect(headingHeight('emaille', { lines: ['a'], size: 60 }, true)).toBeLessThanOrEqual(emaille.heading.height);
+    expect(profileBelow(emaille.profile, emaille.heading.y + headingHeight('emaille', { lines: ['a'], size: 60 }, true))).toBe(emaille.profile);
+    const profile = profileBelow(emaille.profile, emaille.heading.y + headingHeight('emaille', two('emaille'), true));
+    expect(profile.y).toBeGreaterThan(emaille.profile.y);
+    expect(profile.y + profile.height).toBe(emaille.profile.y + emaille.profile.height);
+    expect(profile.height).toBeGreaterThanOrEqual(150);
+    expect(insideSafe(profile, emaille)).toBe(true);
   });
 });
 
