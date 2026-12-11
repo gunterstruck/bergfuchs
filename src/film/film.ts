@@ -19,6 +19,9 @@ import type { FilmStory } from './story';
 /** Seconds after a tap on the picture until the film continues by itself. */
 export const TOUCH_RESUME_SECONDS = 8;
 
+/** Event on window for Film.mark: `detail` is the scene's name, empty at its end. */
+export const FILM_MARK_EVENT = 'bergfuchs-film-mark';
+
 export const FILM_CREDITS_HTML = MUSIC_CREDIT_HTML + ', im Film leiser, wiederholt und ein- und ausgeblendet · Stimme: <a href="https://github.com/thorstenMueller/Thorsten-Voice" target="_blank" rel="noreferrer">Thorsten-Voice</a> (CC0), mit Piper künstlich erzeugt';
 
 /** What a film may ask of the app around it beyond clicks: sun and moon. */
@@ -237,6 +240,14 @@ export class Film {
     void this.play(story);
   }
 
+  /**
+   * Marks where a scene starts (its name) or ends (empty) for the recording tool, which cuts the
+   * promo film at these marks (scripts/record_promo.mjs). Nothing changes on screen.
+   */
+  mark(name: string): void {
+    window.dispatchEvent(new CustomEvent(FILM_MARK_EVENT, { detail: name }));
+  }
+
   /** `cleanup` runs once when the film ends (also when it is ended early). */
   atEnd(cleanup: (mode: 'self' | 'home') => void): void {
     this.cleanups.push(cleanup);
@@ -273,6 +284,30 @@ export class Film {
       if (waited >= timeout) throw new FilmFailure(failure);
       await this.playback.wait(150, { exact: true });
       waited += 150;
+    }
+  }
+
+  /**
+   * A smooth movement of `ms`: `step` gets the eased share done (0 to 1) about every 40 ms. By the
+   * clock, not by a count of steps: where drawing takes long (3D or the panorama without a
+   * graphics chip) the movement still takes `ms`, with fewer, larger steps. A pause of the film
+   * counts as one step, so the movement goes on where it stopped.
+   */
+  private async glide(ms: number, step: (eased: number) => void): Promise<void> {
+    if (!(ms > 0)) {
+      step(1);
+      return;
+    }
+    let done = 0;
+    let last = performance.now();
+    while (done < ms) {
+      this.playback.guard();
+      await this.playback.wait(40, { exact: true });
+      const now = performance.now();
+      done = Math.min(ms, done + Math.min(now - last, 250));
+      last = now;
+      const t = done / ms;
+      step(t * t * (3 - 2 * t));
     }
   }
 
@@ -372,14 +407,10 @@ export class Film {
     const from = Number(input.value);
     // The short way round, across north if need be.
     const turn = ((((to - from) % 360) + 540) % 360) - 180;
-    const steps = Math.max(1, Math.round(ms / 40));
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const eased = t * t * (3 - 2 * t);
+    await this.glide(ms, (eased) => {
       input.value = ((((from + turn * eased) % 360) + 360) % 360).toFixed(1);
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      await this.playback.wait(ms / steps, { exact: true });
-    }
+    });
   }
 
   async wheel(deltaY: number, times: number, selector = '#camera-screen'): Promise<void> {
@@ -406,23 +437,12 @@ export class Film {
     this.cursor?.classList.add('film-drag');
     pointer('pointerdown', start.x, start.y, 1);
     let at = start;
-    // By the clock, not by steps: where drawing a frame takes long (3D without a graphics chip),
-    // the drag still takes `ms`, with fewer, larger moves. A pause of the film counts as one step.
-    let done = 0;
-    let last = performance.now();
     try {
-      while (done < ms) {
-        this.playback.guard();
-        await this.playback.wait(40, { exact: true });
-        const now = performance.now();
-        done = Math.min(ms, done + Math.min(now - last, 250));
-        last = now;
-        const t = done / ms;
-        const eased = t * t * (3 - 2 * t);
+      await this.glide(ms, (eased) => {
         at = { x: start.x + dx * eased, y: start.y + dy * eased };
         this.moveCursor(at.x, at.y);
         pointer('pointermove', at.x, at.y, 1);
-      }
+      });
     } finally {
       // Let go also when the film is ended in the middle of the drag.
       pointer('pointerup', at.x, at.y, 0);
@@ -437,10 +457,7 @@ export class Film {
     this.cursor?.classList.add('film-drag');
     const from = Number(input.value);
     const step = Number(input.step) || 1;
-    const steps = Math.max(1, Math.round(ms / 40));
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const eased = t * t * (3 - 2 * t);
+    await this.glide(ms, (eased) => {
       const value = Math.round((from + (to - from) * eased) / step) * step;
       if (String(value) !== input.value) {
         input.value = String(value);
@@ -451,8 +468,7 @@ export class Film {
       const min = Number(input.min) || 0;
       const max = Number(input.max) || 100;
       this.moveCursor(rect.left + 10 + (rect.width - 20) * ((value - min) / (max - min || 1)), rect.top + rect.height / 2);
-      await this.playback.wait(ms / steps, { exact: true });
-    }
+    });
     this.cursor?.classList.remove('film-drag');
   }
 
@@ -464,17 +480,13 @@ export class Film {
     this.moveCursor(start.x, start.y);
     await this.pause(350);
     this.cursor?.classList.add('film-drag');
-    const steps = Math.max(1, Math.round(ms / 40));
     let done = { x: 0, y: 0 };
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const eased = t * t * (3 - 2 * t);
+    await this.glide(ms, (eased) => {
       const next = { x: dx * eased, y: dy * eased };
       area.scrollBy(next.x - done.x, next.y - done.y);
       done = next;
       this.moveCursor(start.x - next.x, start.y - next.y);
-      await this.playback.wait(ms / steps, { exact: true });
-    }
+    });
     this.cursor?.classList.remove('film-drag');
   }
 

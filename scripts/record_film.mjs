@@ -30,6 +30,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { concatList, duckExpression, speechCues, subtitles } from './film_cut.mjs';
 
 const require = createRequire(import.meta.url);
@@ -186,6 +187,8 @@ function warpScript(slow) {
 // Runs in the page before the app: notes when a clip really starts playing.
 const LISTEN = `
   window.__filmTon = [];
+  window.__filmMarken = [];
+  window.addEventListener('bergfuchs-film-mark', (event) => window.__filmMarken.push({ name: event.detail, at: window.__realNow ? window.__realNow() : performance.timeOrigin + performance.now() }));
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     const el = this;
@@ -223,9 +226,13 @@ function card(html) {
   return `(() => { const el = document.createElement('div'); el.className = 'film-video-card'; el.innerHTML = ${JSON.stringify(html)}; document.body.append(el); })()`;
 }
 
-async function record(browser, url, filmId, formatName, workdir, slow = 1) {
+/**
+ * Records one film in one format: its frames (JPEG files with their times), the sentences played
+ * and the scene marks (Film.mark), all in epoch ms of film time. `film` defaults to the entry in
+ * FILMS; without `cards` there are no title and address cards (the promo film draws its own).
+ */
+async function record(browser, url, filmId, formatName, workdir, slow = 1, { film = FILMS[filmId], cards = true } = {}) {
   const format = FORMATS[formatName];
-  const film = FILMS[filmId];
   const context = await browser.newContext({
     viewport: format.viewport,
     deviceScaleFactor: format.scale,
@@ -250,7 +257,7 @@ async function record(browser, url, filmId, formatName, workdir, slow = 1) {
     await page.waitForFunction(() => document.querySelectorAll('.peak-label').length > 0, null, { timeout: 60_000 }).catch(() => undefined);
   }
   await page.goto(url);
-  if (!film.warm) {
+  if (!film.warm || film.history) {
     // Aerial images: fetched once so that they are cached.
     await page.evaluate(async () => {
       const index = await (await fetch('/data/history/places.json')).json();
@@ -292,33 +299,41 @@ async function record(browser, url, filmId, formatName, workdir, slow = 1) {
   });
   const realNow = () => page.evaluate(() => (window.__realNow ? window.__realNow() : performance.timeOrigin + performance.now()));
   const [width, height] = format.size;
-  await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><small>BergFuchs · Film</small><h1>${film.title}</h1><p>${film.kicker}</p>`));
+  if (cards) await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><small>BergFuchs · Film</small><h1>${film.title}</h1><p>${film.kicker}</p>`));
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: width, maxHeight: height, everyNthFrame: 1 });
   const startMs = await realNow();
-  await page.waitForTimeout(INTRO_MS * slow);
-  await page.evaluate(() => document.querySelector('.film-video-card')?.remove());
+  if (cards) {
+    await page.waitForTimeout(INTRO_MS * slow);
+    await page.evaluate(() => document.querySelector('.film-video-card')?.remove());
+  }
 
-  // The real way in: 🎬, then the film in the list (a real tap: music and voice may play).
+  // The real way in: 🎬, then the film in the list (a real tap: music and voice may play). A film
+  // outside the list (the promo film) has a hidden button: a click without a tap.
   await page.click('#film-start');
   await page.waitForSelector('#film-choice[open]');
   await page.waitForTimeout(500 * slow);
-  await page.click(`[data-film="${filmId}"]`);
+  const button = `[data-film="${filmId}"]`;
+  if (await page.isVisible(button)) await page.click(button);
+  else await page.dispatchEvent(button, 'click');
   const end = await page.waitForSelector('.film-card', { state: 'attached', timeout: 6 * 60_000 * slow });
   if ((await end.getAttribute('aria-label')) === 'Film hängen geblieben') {
     throw new Error(`Film hängen geblieben: ${await end.textContent()}`);
   }
   await page.waitForTimeout(600 * slow);
-  const credits = await page.evaluate(() => document.querySelector('.film-credits')?.textContent?.trim() ?? '');
-  await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><h1>BergFuchs</h1><p class="url">bergfuchs.vercel.app</p>
-    <p>Kostenlos · ohne Konto · im Browser</p>
-    <p class="credits">${film.credits.join('<br />')}<br />
-    ${credits.replace(/</g, '&lt;')}<br />
-    Alle Quellen: bergfuchs.vercel.app/lizenz.html</p>`));
-  await page.waitForTimeout(OUTRO_MS * slow);
+  if (cards) {
+    const credits = await page.evaluate(() => document.querySelector('.film-credits')?.textContent?.trim() ?? '');
+    await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><h1>BergFuchs</h1><p class="url">bergfuchs.vercel.app</p>
+      <p>Kostenlos · ohne Konto · im Browser</p>
+      <p class="credits">${film.credits.join('<br />')}<br />
+      ${credits.replace(/</g, '&lt;')}<br />
+      Alle Quellen: bergfuchs.vercel.app/lizenz.html</p>`));
+    await page.waitForTimeout(OUTRO_MS * slow);
+  }
   const stopMs = await realNow();
   await cdp.send('Page.stopScreencast');
   if (waiting) keep(waiting);
   const plays = await page.evaluate(() => window.__filmTon);
+  const marks = await page.evaluate(() => window.__filmMarken);
   await context.close();
   if (problems.length) console.warn(`Hinweise aus der Seite: ${problems.join(' | ')}`);
   // Back to the film's own time: a real second of slow motion is 1/slow seconds of film.
@@ -326,6 +341,7 @@ async function record(browser, url, filmId, formatName, workdir, slow = 1) {
   return {
     frames: frames.map((frame) => ({ ...frame, at: filmTime(frame.at) })),
     plays: plays.map((play) => ({ ...play, at: filmTime(play.at) })),
+    marks: marks.map((mark) => ({ ...mark, at: filmTime(mark.at) })),
     startMs,
     stopMs: filmTime(stopMs),
   };
@@ -380,23 +396,30 @@ async function cut({ frames, plays, startMs, stopMs }, clips, music, formatName,
   return { duration, frames: shots.length, cues: cues.length, longestStill: Math.max(0, ...gaps) };
 }
 
-const options = args();
-const { chromium } = require('playwright');
-mkdirSync(options.out, { recursive: true });
-const work = mkdtempSync(join(tmpdir(), 'bergfuchs-film-'));
-const server = options.url ? { url: options.url, stop: () => undefined } : await preview();
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-try {
-  const clips = await speechClips();
-  for (const formatName of options.format === 'beide' ? Object.keys(FORMATS) : [options.format]) {
-    const base = join(options.out, `bergfuchs-${options.film}-${formatName}`);
-    console.log(`Aufnahme ${options.film} (${formatName})${options.slow > 1 ? `, Zeitlupe ${options.slow}×` : ''} …`);
-    const take = await record(browser, server.url, options.film, formatName, work, options.slow);
-    const result = await cut(take, clips, options.music, formatName, { work, mp4: `${base}.mp4`, srt: `${base}.srt` });
-    console.log(`${base}.mp4: ${result.duration.toFixed(1)} s, ${result.frames} Bilder aufgenommen, ${result.cues} Sätze, längstes Standbild ${result.longestStill.toFixed(2)} s`);
+export { DESK, EXAMPLE_TOUR, FORMATS, FPS, MUSIC, TERRAIN, ffmpeg, ffprobe, preview, record, run };
+
+// As a script (not when record_promo.mjs imports the parts above).
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+
+async function main() {
+  const options = args();
+  const { chromium } = require('playwright');
+  mkdirSync(options.out, { recursive: true });
+  const work = mkdtempSync(join(tmpdir(), 'bergfuchs-film-'));
+  const server = options.url ? { url: options.url, stop: () => undefined } : await preview();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+  try {
+    const clips = await speechClips();
+    for (const formatName of options.format === 'beide' ? Object.keys(FORMATS) : [options.format]) {
+      const base = join(options.out, `bergfuchs-${options.film}-${formatName}`);
+      console.log(`Aufnahme ${options.film} (${formatName})${options.slow > 1 ? `, Zeitlupe ${options.slow}×` : ''} …`);
+      const take = await record(browser, server.url, options.film, formatName, work, options.slow);
+      const result = await cut(take, clips, options.music, formatName, { work, mp4: `${base}.mp4`, srt: `${base}.srt` });
+      console.log(`${base}.mp4: ${result.duration.toFixed(1)} s, ${result.frames} Bilder aufgenommen, ${result.cues} Sätze, längstes Standbild ${result.longestStill.toFixed(2)} s`);
+    }
+  } finally {
+    await browser.close();
+    server.stop();
+    rmSync(work, { recursive: true, force: true });
   }
-} finally {
-  await browser.close();
-  server.stop();
-  rmSync(work, { recursive: true, force: true });
 }

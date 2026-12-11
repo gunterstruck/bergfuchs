@@ -1,5 +1,6 @@
-// Pure helpers of scripts/record_film.mjs: subtitles, the music level under the voice and the list of
-// frames for ffmpeg. No browser, no ffmpeg here, so the tests can check them (scripts/film_cut.test.mjs).
+// Pure helpers of scripts/record_film.mjs and record_promo.mjs: subtitles, the music level under the
+// voice, the list of frames for ffmpeg and the timeline of the promo film. No browser, no ffmpeg
+// here, so the tests can check them (scripts/film_cut.test.mjs).
 
 /** „00:01:02,345“ for SRT. */
 export function srtTime(seconds) {
@@ -66,4 +67,54 @@ export function speechCues(plays, clips, videoStartMs) {
     cues.push({ file: clip.file, text: clip.text, seconds: clip.seconds, start });
   }
   return cues;
+}
+
+// ---------- the promo film (scripts/record_promo.mjs) ----------
+
+/**
+ * Where each scene of the promo film lies in the recording: from the mark with its name to the
+ * next empty mark (Film.mark), in ms. `marks` = [{ name, at }] in the order they came.
+ */
+export function sceneWindows(marks, names) {
+  const windows = {};
+  for (const name of names) {
+    const start = marks.findIndex((mark) => mark.name === name);
+    if (start < 0) throw new Error(`Szene „${name}“ fehlt in der Aufnahme`);
+    const end = marks.slice(start + 1).find((mark) => mark.name === '');
+    windows[name] = { start: marks[start].at, end: end ? end.at : Infinity };
+  }
+  return windows;
+}
+
+/** Index of the last frame taken at or before `at` (ms), the first frame for earlier times. `frames` sorted by `at`. */
+export function frameAt(frames, at) {
+  let low = 0;
+  let high = frames.length - 1;
+  if (high < 0) throw new Error('Keine Bilder aufgenommen');
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (frames[middle].at <= at) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * The promo film's parts in seconds: the opening card, the scenes one after another, the closing
+ * card. `scenes` = [{ name, seconds }]; returns { total, parts: [{ kind, name, index, start, end }] }.
+ */
+export function promoTimeline(intro, scenes, outro) {
+  const parts = [{ kind: 'intro', name: 'intro', index: -1, start: 0, end: intro }];
+  let at = intro;
+  scenes.forEach((scene, index) => {
+    parts.push({ kind: 'scene', name: scene.name, index, start: at, end: at + scene.seconds });
+    at += scene.seconds;
+  });
+  parts.push({ kind: 'outro', name: 'outro', index: scenes.length, start: at, end: at + outro });
+  return { total: at + outro, parts };
+}
+
+/** The part shown at `t` seconds (the last one from its end on). */
+export function partAt(timeline, t) {
+  return timeline.parts.find((part) => t < part.end) ?? timeline.parts.at(-1);
 }

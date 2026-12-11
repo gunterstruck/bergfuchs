@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FILM_STORIES, storyById } from './stories';
+import { FILM_CHOICE_MARKUP } from './chooser';
+import { PROMO_SCENES, PROMO_STORY } from './promoStory';
+import { FILM_STORIES, HIDDEN_STORIES, storyById } from './stories';
 import { eveningMoments, namedStarNear, nightView } from './starStory';
 import { sliderMinutes, sunMoments } from './sunStory';
 
@@ -15,6 +17,7 @@ const sources: Record<string, string> = {
   kurs: source('./courseStory.ts'),
   teilen: source('./shareStory.ts'),
   tourflug: source('./flightStory.ts'),
+  werbung: source('./promoStory.ts'),
 };
 
 describe('film list', () => {
@@ -31,7 +34,7 @@ describe('film list', () => {
   });
 
   it('shows tours only in films that borrow the tour store for their example', () => {
-    for (const story of FILM_STORIES) {
+    for (const story of [...FILM_STORIES, ...HIDDEN_STORIES]) {
       const usesTours = /host\.tours|tours\.loadExample/.test(sources[story.id]);
       expect(Boolean(story.tours), `${story.id}: tours und Beispieltour passen nicht zusammen`).toBe(usesTours);
     }
@@ -45,6 +48,28 @@ describe('film list', () => {
       expect(new Set(spoken).size, `${story.id}: ein Satz kommt zweimal`).toBe(spoken.length);
       expect([...spoken].sort()).toEqual(Object.keys(story.lines).sort());
     }
+  });
+});
+
+describe('promo film', () => {
+  it('is not in the list, but the recording tool finds its hidden button', () => {
+    expect(FILM_STORIES).not.toContain(PROMO_STORY);
+    expect(storyById('werbung')).toBe(PROMO_STORY);
+    const ids = [...FILM_STORIES, ...HIDDEN_STORIES].map((story) => story.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const list = FILM_CHOICE_MARKUP.slice(FILM_CHOICE_MARKUP.indexOf('film-choice-list'), FILM_CHOICE_MARKUP.indexOf('</ul>'));
+    expect(list).not.toContain('data-film="werbung"');
+    expect(FILM_CHOICE_MARKUP).toMatch(/<div hidden><button type="button" tabindex="-1" data-film="werbung">/);
+  });
+
+  it('speaks nothing and marks each scene once, in order, with an end mark after each', () => {
+    const code = sources.werbung;
+    expect(Object.keys(PROMO_STORY.lines)).toEqual([]);
+    expect(code).not.toMatch(/film\.say\(/);
+    const scenes = [...code.matchAll(/scene\(film, '(\w+)'/g)].map((match) => match[1]);
+    expect(scenes).toEqual([...PROMO_SCENES]);
+    // The end mark comes from the helper, right after the scene's body.
+    expect(code).toMatch(/film\.mark\(name\);\s*await body\(\);\s*film\.mark\(''\);/);
   });
 });
 

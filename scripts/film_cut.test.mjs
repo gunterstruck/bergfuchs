@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { concatList, duckExpression, speechCues, srtTime, subtitles } from './film_cut.mjs';
+import { concatList, duckExpression, frameAt, partAt, promoTimeline, sceneWindows, speechCues, srtTime, subtitles } from './film_cut.mjs';
 
 describe('film cut helpers', () => {
   it('writes SRT times and blocks', () => {
@@ -39,5 +39,36 @@ describe('film cut helpers', () => {
       { src: 'http://localhost/audio/tropical-island-house-2024.mp3', at: 1000 },
     ];
     expect(speechCues(plays, clips, 1000)).toEqual([{ file: '/x/abc.mp3', text: 'Satz', seconds: 2, start: 2.5 }]);
+  });
+});
+
+describe('promo cut helpers', () => {
+  it('finds each scene between its mark and the next empty mark', () => {
+    const marks = [{ name: 'berge', at: 1000 }, { name: '', at: 7000 }, { name: 'flug', at: 9000 }, { name: '', at: 16000 }];
+    expect(sceneWindows(marks, ['berge', 'flug'])).toEqual({ berge: { start: 1000, end: 7000 }, flug: { start: 9000, end: 16000 } });
+    expect(sceneWindows([{ name: 'berge', at: 5 }], ['berge'])).toEqual({ berge: { start: 5, end: Infinity } });
+    expect(() => sceneWindows(marks, ['sterne'])).toThrow('sterne');
+  });
+
+  it('picks the last frame taken at or before a time', () => {
+    const frames = [{ at: 100 }, { at: 140 }, { at: 200 }, { at: 260 }];
+    expect(frameAt(frames, 50)).toBe(0);
+    expect(frameAt(frames, 100)).toBe(0);
+    expect(frameAt(frames, 199)).toBe(1);
+    expect(frameAt(frames, 200)).toBe(2);
+    expect(frameAt(frames, 10_000)).toBe(3);
+    expect(() => frameAt([], 0)).toThrow();
+  });
+
+  it('lays out opening card, scenes and closing card one after another', () => {
+    const timeline = promoTimeline(2.5, [{ name: 'a', seconds: 5 }, { name: 'b', seconds: 4 }], 4);
+    expect(timeline.total).toBe(15.5);
+    expect(timeline.parts.map((part) => [part.kind, part.name, part.start, part.end])).toEqual([
+      ['intro', 'intro', 0, 2.5], ['scene', 'a', 2.5, 7.5], ['scene', 'b', 7.5, 11.5], ['outro', 'outro', 11.5, 15.5],
+    ]);
+    expect(partAt(timeline, 0).kind).toBe('intro');
+    expect(partAt(timeline, 7.49).name).toBe('a');
+    expect(partAt(timeline, 7.5).name).toBe('b');
+    expect(partAt(timeline, 99).kind).toBe('outro');
   });
 });
