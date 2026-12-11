@@ -166,8 +166,10 @@ function warpScript(slow) {
     window.__realNow = () => performance.timeOrigin + realPerf();
     performance.now = () => p0 + (realPerf() - p0) / N;
     Date.now = () => Math.floor(d0 + (realDate() - d0) / N);
+    // Not the browser's frame time: Animation.setPlaybackRate (CSS, below) slows that already, from
+    // another starting point. The page's own slow clock keeps transitions and frames in step.
     const raf = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => raf((time) => callback(p0 + (time - p0) / N));
+    window.requestAnimationFrame = (callback) => raf(() => callback(performance.now()));
     const timeout = window.setTimeout.bind(window);
     const interval = window.setInterval.bind(window);
     window.setTimeout = (fn, ms = 0, ...rest) => timeout(fn, (Number(ms) || 0) * N, ...rest);
