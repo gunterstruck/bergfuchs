@@ -101,6 +101,7 @@ const MARKUP = `
           <button type="button" class="flight-overview" disabled>Karte frei erkunden</button>
           <button type="button" class="flight-restart" disabled>Neu starten</button>
           <button type="button" class="flight-memory" hidden>Erinnerung speichern</button>
+          <button type="button" class="flight-then-now" hidden>Damals und heute · 1952</button>
           <button type="button" class="flight-atmosphere-toggle" aria-label="Wetter &amp; Tourzeit" aria-expanded="false" hidden>☀ Wetter &amp; Tourzeit</button>
           <button type="button" class="flight-music" aria-pressed="true">Musik</button>
           <button type="button" class="flight-stats-toggle" aria-pressed="false">Messwerte</button>
@@ -349,6 +350,12 @@ class TourFlightView implements TourFlightHandle {
     });
     this.overviewButton.addEventListener('click', () => this.showOverview());
     $('.flight-memory').addEventListener('click', () => void this.saveAsMemory().catch(() => undefined));
+    // The Baldeneysee from above in 1952 and today (own images, see src/history).
+    $('.flight-then-now').addEventListener('click', () => {
+      this.more.open = false;
+      this.pause();
+      void import('../history/thenNow').then(({ openThenNow }) => openThenNow('baldeneysee'));
+    });
     this.videoButton.addEventListener('click', () => this.openVideo());
     this.photoButton.addEventListener('click', () => (this.photoPanel ? this.closePhotos() : this.openPhotos()));
     $('.flight-land-off').addEventListener('click', () => this.setLandscape(false));
@@ -493,6 +500,7 @@ class TourFlightView implements TourFlightHandle {
       this.root.querySelector('.flight-light-original')!.textContent = tour.times ? 'Tourzeit' : this.photoDemo ? 'Abend am See' : 'Touransicht';
       const memoryButton = this.root.querySelector<HTMLButtonElement>('.flight-memory')!;
       memoryButton.hidden = this.tour === null || this.photoDemo;
+      this.root.querySelector<HTMLButtonElement>('.flight-then-now')!.hidden = !this.photoDemo;
       if (this.memory) memoryButton.textContent = 'Erinnerung aktualisieren';
       this.updateControls();
       // "Video" only where the device has an H.264 encoder for WebCodecs.

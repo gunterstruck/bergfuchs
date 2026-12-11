@@ -18,19 +18,41 @@ BergFuchs nutzt bereits stündliches Open-Meteo-Archivwetter für einen gerundet
 
 **Abnahme:** Beim Verschieben zu einem der drei Punkte stimmen Ort und Ortszeit überein. Das Filmoverlay zeigt dieselbe Uhrzeit und Datenart. Der Film mit Fotos bleibt bei fehlenden Wetterdaten nutzbar.
 
-## 3. Geplante Startzeit mit Vorhersage
+## 3. Geplante Startzeit mit Vorhersage (gestrichen)
 
-In der GPX-Übersicht eine geplante Abfahrtszeit und die voraussichtliche Fahr- oder Gehzeit wählen. Die Zeitangaben für Start, Mitte und Ziel aktualisieren sich. Pro Abschnitt genügt ein passender Hinweis wie Regenfenster, Windböen oder Sonnenuntergang. Die geplante Zeit bleibt als Schätzung erkennbar. Ein passender amtlicher DWD-Hinweis kann später mit Quelle, betroffenem Abschnitt und Gültigkeitszeit erscheinen. Am Lenker hat die Führung Vorrang. [Open-Meteo-Vorhersage](https://open-meteo.com/en/docs) · [Amtliche DWD-Warnmeldungen](https://opendata.dwd.de/weather/alerts/cap/)
+**Entscheidung 11. Dezember 2026:** gestrichen. Eine geplante Abfahrt mit Wettervorhersage ist Tourenplanung und gehört zu Komoot und Co. (siehe [`POSITIONIERUNG.md`](POSITIONIERUNG.md)).
 
-**Abnahme:** Eine geänderte Abfahrt aktualisiert die Durchfahrtszeiten. Ausfall und veraltete Daten sind erkennbar. Kartenführung und Aufzeichnung bleiben bedienbar.
+## 4. Belag und markierte Wege im GPX-Profil (gestrichen)
 
-## 4. Belag und markierte Wege im GPX-Profil
-
-Nach eindeutiger Zuordnung zum Weg zeigt das Profil Asphalt, Schotter, weitere bekannte Beläge, Steigung und ausgeschilderte Radrouten. Bei Lücken steht „Belag unbekannt“. Strava und Komoot bieten eigene Heatmaps an. Für die Anzeige von Aktivitätsdaten gelten Stravas API-Bedingungen, und Komoots API ist ausgewählten Partnern vorbehalten. Eine spätere lokale Auswertung „Meine Spuren“ kann aus eigenen GPX-Touren einen Jahresrückblick bilden. [OSM-Belag](https://wiki.openstreetmap.org/wiki/Key:surface) · [OSM-Radrouten](https://wiki.openstreetmap.org/wiki/Tag:route%3Dbicycle) · [Strava API](https://www.strava.com/legal/api) · [Komoot API](https://support.komoot.com/hc/en-us/articles/10805168381210-komoot-API-for-partners)
+**Entscheidung 11. Dezember 2026:** gestrichen. Belag und ausgeschilderte Radrouten dienen der Planung und verlangen eine Zuordnung jeder Tour zum Wegenetz; das bleibt den Planungs-Apps überlassen.
 
 ## 5. Baldeneysee damals und heute
 
 Pilot mit zwei verifizierten Luftbildern für denselben Ausschnitt. Die rosa Linie bleibt beim Wechsel stehen. Die Aufnahmejahre 1952 und 2024 sind für den geprüften Ausschnitt verfügbar. Für 1952 nennt der Dienst Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW und den Bestand RW 0230 als Quellenvermerk unter DL-DE BY 2.0. Für 2024 gilt laut Dienst DL-DE Zero 2.0. Erst die Kartenansicht vergleichen, danach einen kurzen historischen Moment im Film testen. [Geobasis NRW – Jahrgänge und Nutzungsrechte](https://www.wms.nrw.de/geobasis/wms_nw_hist_dop?SERVICE=WMS&REQUEST=GetCapabilities)
+
+**Bleibt im Fahrplan** (Entscheidung 11. Dezember 2026). Weg (a), selbst abgelegte Ausschnitte, ist gewählt.
+
+**Status:** Kartenvergleich umgesetzt für Version 0.71 (`src/history/`). „Baldeneysee damals und heute“ unter „Weitere Beispiele ohne Standort“ und im Baldeneysee-Tourflug unter „Mehr“ zeigt 1952 links und 2024 rechts einer verschiebbaren Trennlinie, die Beispieltour rosa darüber. Die Bilder (2 m je Pixel, zusammen etwa 1,3 MB) liegen auf dem BergFuchs-Server; `scripts/build_history.py` liest vor dem Bau den Lizenzsatz im Dienst und bricht ab, wenn er sich geändert hat. Prüfung und Quellenvermerk siehe [`public/data/README.md`](../public/data/README.md#history). Offen: der kurze historische Moment im Film, weitere Orte und eigene Touren.
+
+**Quellenlage außerhalb des Baldeneysees** (Stand 11. Dezember 2026). Luftbilder sind Sache der Länder; es gibt keinen bundesweiten Dienst für alte Luftbilder.
+
+| Land | Jahrgänge | Lizenz | Geprüft |
+|---|---|---|---|
+| Nordrhein-Westfalen | jährlich 1951 bis 2024 (73 Jahrgänge) | 1951–1969 DL-DE BY 2.0 mit Quellenvermerk „Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230“; ab 1970 DL-DE Zero 2.0 | im Dienst selbst gelesen |
+| Bayern | ab 2003 (Farbe) | CC BY 4.0, kostenfrei | im Dienst selbst gelesen; ältere Luftbilder als offener Dienst nicht gefunden |
+| Hessen | 1952–1967 | DL-DE Zero 2.0 | nur laut Geodatenkatalog |
+| Berlin | 1953 (1928 uneinheitlich angegeben) | 1953: DL-DE Zero 2.0 | nur laut Geodatenkatalog |
+| Sachsen | historische Orthophotos, Jahrgänge offen | DL-DE BY 2.0 | nur laut Katalog und OSM-Wiki |
+| übrige Länder | unklar | unklar | nicht gefunden oder nicht eindeutig |
+
+**So werden Bilder und Lizenzen geprüft** (seit 0.71 für den Baldeneysee angewandt):
+1. Den amtlichen Dienst des Landes suchen (Geoportal des Landes, [Geodatenkatalog der GDI-DE](https://gdk.gdi-de.org/), GovData).
+2. Die Lizenz aus dem Dienst selbst lesen (WMS-Felder `Fees` und `AccessConstraints`) und mit dem Katalogeintrag vergleichen. Widersprechen sie sich, wird der Jahrgang nicht verwendet, bis das Land es klärt.
+3. Prüfen, dass die Lizenz alles erlaubt, was BergFuchs damit tut: anzeigen, auf dem eigenen Server ablegen, zuschneiden, überblenden und im geteilten Film zeigen. DL-DE Zero, DL-DE BY 2.0 und CC BY 4.0 erlauben das; bei BY mit Quellenvermerk.
+4. Festhalten in `public/data/README.md` und auf der Lizenzseite: Dienst, Jahrgang, Lizenz, wörtlicher Quellenvermerk, Prüfdatum. Der Quellenvermerk steht auch in der App unter dem Bild; im Abspann eines Films, sobald ein Film das Bild zeigt (noch nicht gebaut).
+5. `scripts/build_history.py --check` liest die Angaben der Dienste neu und meldet Änderungen; ein Test verlangt für jede Quelle Lizenz, Quellenvermerk und Prüfdatum. Von selbst in festen Abständen läuft die Prüfung noch nicht, sie wird bei jedem Bau und von Hand angestoßen.
+
+**Wie die Bilder in die App kommen** (entschieden am 11. Dezember 2026: zuerst (a); (b) später höchstens als bewusst einzuschaltende Option): (a) ausgewählte Orte vorab zuschneiden und vom eigenen Server liefern, ganz lokal, aber nur für diese Orte; (b) für eigene Touren auf Tipp direkt beim Dienst des Landes laden, überall dort, wo ein Land einen offenen Dienst hat, wobei der Server des Landes den Kartenausschnitt erfährt; (c) nur ein Link zum Kartenportal des Landes.
 
 ## Produktvergleich
 

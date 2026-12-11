@@ -180,6 +180,27 @@ python3 scripts/build_landscape_local.py --osm sachsen-latest.osm.pbf \
 
 Für einen eigenen größeren Datenstand dieselbe Ausgabe auf einem statischen Kachelspeicher unter einem versionierten Pfad bereitstellen. `VITE_OSM_DETAILS_PACK` verweist beim App-Build auf diesen Ordner, der `manifest.json` und `13/{x}/{y}.det` enthält. Bei einem eigenen Host müssen CORS und `connect-src` in `vercel.json` den Zugriff erlauben. Die eingebauten Kacheln haben Vorrang. VersaTiles ergänzt die Abdeckung entlang der Route.
 
+## `history/`
+
+Luftbilder für „Damals und heute“. `places.json` listet die Orte; zu jedem Ort gehören:
+
+- `bbox` (Süd, West, Nord, Ost in Grad) und `size` in Pixeln. Die Bilder sind in EPSG:4326 abgerufen, Breite und Länge laufen darin also linear über das Bild. So legt die App eine Tour ohne Umrechnung darüber.
+- `tour` und `tourCredit`: die Linie, die über beiden Jahren liegt (optional).
+- `images`, das älteste zuerst, je mit:
+  - `year` und `file` (WebP, Qualität 72)
+  - `service` und `layer`: woher das Bild kommt
+  - `licence` (Kennung, Name, Link), `attribution` (Quellenvermerk in der vom Anbieter verlangten Form), `dataset` (URI des Datensatzes) und `changes` (was BergFuchs geändert hat, Pflicht bei Namensnennung)
+  - `serviceText`: der Lizenzsatz wörtlich aus dem Dienst
+  - `checked`: Tag der letzten erfolgreichen Prüfung
+
+`python3 scripts/build_history.py` liest vor jedem Bau die Angaben des Dienstes (`GetCapabilities`, Felder `Fees` und Ebenen). Fehlt die Ebene oder steht der Lizenzsatz nicht mehr wörtlich dort, bricht das Skript für dieses Bild ab: Dann sind die neuen Bedingungen zu lesen und `places.json` anzupassen. Danach schneidet es den Ausschnitt per `GetMap` aus, prüft, dass der Jahrgang ihn ganz abdeckt (höchstens 0,5 % ohne Bild), und speichert WebP. `--check` prüft nur. Der Test `src/history/historyPlaces.test.ts` verlangt für jedes Bild eine bekannte offene Lizenz, Quellenvermerk, Datensatz, Änderungshinweis wo nötig, Prüfdatum und die angegebene Bildgröße.
+
+| Ort | Jahrgänge | Ausschnitt | Lizenz | Geprüft |
+|---|---|---|---|---|
+| Baldeneysee | 1952, 2024 | 5,1 × 3,2 km, 2 m je Pixel (2536 × 1614) | 1952: [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), Quellenvermerk „Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230“; 2024: [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0) | 11. Dezember 2026 im [Dienst Historische DOP](https://www.wms.nrw.de/geobasis/wms_nw_hist_dop?SERVICE=WMS&REQUEST=GetCapabilities) |
+
+Die Bilder sind etwa 445 KB (1952) und 840 KB (2024) groß. Sie werden erst beim Öffnen geladen und danach vom Service Worker behalten (`bergfuchs-history-v1`).
+
 ## `nrw/scene-roots.json`
 
 Der kleine Index enthält die erste Stufe der I3S-Kachelbäume für das NRW-Luftbild-Mesh und die LoD2-Gebäude. Damit findet die App die Kacheln des gewählten Abschnitts. Geometrie und Texturen kommen beim Antippen direkt von den I3S-Diensten. Beim Wechsel der Datenversion startet die Suche am aktuellen Dienstbaum. Der Schnellindex lässt sich mit `python3 scripts/build_nrw_scene_index.py` aktualisieren. [Luftbild-Mesh](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [3D-Gebäudemodelle](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle) · [Datenlizenz Deutschland – Zero – Version 2.0](https://www.govdata.de/dl-de/zero-2-0)

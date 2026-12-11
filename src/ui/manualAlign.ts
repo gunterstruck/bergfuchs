@@ -115,7 +115,7 @@ export function attachGestures(element: HTMLElement, handlers: GestureHandlers):
   };
 
   const down = (event: PointerEvent) => {
-    if ((event.target as HTMLElement | null)?.closest?.('button, input, a, label, details, .debug-panel, .sheet, .target-bar')) return;
+    if ((event.target as HTMLElement | null)?.closest?.('button, input, a, label, details, .debug-panel, .sheet, .target-bar, .sky-bar')) return;
     element.setPointerCapture?.(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1) {

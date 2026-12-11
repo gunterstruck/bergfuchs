@@ -2558,6 +2558,7 @@ if (reloadedFlight !== undefined) void openFlight(false, reloadedFlight);
 initHeroPreviews(landing, reloadedFlight === undefined);
 byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID, { autoplayDemo: true }));
 byId('flight-demo').addEventListener('click', () => void openFlight());
+byId('then-now-baldeney').addEventListener('click', () => void import('./history/thenNow').then(({ openThenNow }) => openThenNow('baldeneysee')));
 initMemories(byId('memories-open'), (id) => void openFlight(true, MEMORY_PREFIX + id));
 
 // The video lab (/?labor=video): a test page for real devices, not in the menu; loaded only then.

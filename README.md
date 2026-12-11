@@ -115,7 +115,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Texte (`skyText.ts`): „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km).“, darunter „Über dem Grat 08:58–15:00 · im Flachland 07:46–16:25“; für den Mond der nächste Auf- oder Untergang und die Phase („Abnehmende Sichel · 11 % beleuchtet“). Zeiten in der Zeitzone des Geräts.
 - Kamerabild (`src/render/skyLayer.ts`): Sonne als heller Kreis mit Schein, mindestens 10 px groß, Mond mit Phase, die helle Seite zur Sonne gedreht. Die Bahnen über den Tag gepunktet, wo der Grat sie verdeckt blasser, auf der Sonnenbahn die vollen Stunden. Verdeckt gezeichnete Sonne und Mond gestrichelt. Gezeichnet wird unter Gratlinie, Tour und Beschriftung: Gipfelnamen gehen vor.
 - Karte: ein Sonnenbahn-Diagramm um den Standort. Der Ring ist der Horizont, die Mitte senkrecht oben, gedreht wie die Karte. Dazu Stunden, „↑ 08:58“ und „↓ 15:00“ am Ring, wo die Sonne über dem Grat erscheint und verschwindet, und eine Linie vom Standort zur Sonne. Mit eingeschalteter Leiste rückt der Standort etwas nach oben.
-- Leiste mit Zeitregler (`skyBar.ts`): heute von 0 bis 24 Uhr in 5-Minuten-Schritten; „Jetzt“ führt zurück, „×“ schaltet aus. Im Fahrradmodus, beim Anlegen eines Ziels und im Film bleibt sie weg. Die Wahl liegt in `localStorage` (`bergfuchs.himmel.v1`).
+- Leiste mit Zeitregler (`skyBar.ts`): heute von 0 bis 24 Uhr in 5-Minuten-Schritten; „Jetzt“ führt zurück. Seit 0.71 ist sie zuerst eine schmale Zeile mit ☀️-Knopf, Regler, Uhrzeit und „Jetzt“, etwa 54 px hoch, damit das Bild mit der Sonnenbahn frei bleibt. Der ☀️-Knopf oder Wischen nach oben öffnet die Sätze darüber, Wischen nach unten schließt sie; „×“ in der offenen Leiste oder ☀ oben schaltet aus. Ziehen auf der Leiste dreht das Kamerabild nicht mehr mit. Im Fahrradmodus, beim Anlegen eines Ziels und im Film bleibt sie weg. Ein- und aufgeklappt liegen in `localStorage` (`bergfuchs.himmel.v1`, `bergfuchs.himmel.texte.v1`).
 - Rechenaufwand (`skyModel.ts`): Positionen alle 5 Sekunden, Texte jede Minute, Bahnen und Tageszeiten einmal am Tag und für jeden neuen Horizont, jeweils wenige Millisekunden.
 
 **Sterne und Sternbilder** (Schalter „✨ Sterne“ unter ⚙: Aus, Ab Dämmerung, Immer): die hellen Sterne mit ihren Namen, die Linien der Sternbilder, die fünf hellen Planeten und Großer Wagen, Sommerdreieck und Wintersechseck.
@@ -159,6 +159,12 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 **Detaillierte Luftbildansicht für eigene Touren in Nordrhein-Westfalen**
 
 Eine GPX-Tour laden, „Tourflug in 3D“ öffnen und „Detailliert“ einschalten. Das aus Luftbildern berechnete 3D-Mesh zeigt Gelände, Vegetation und Bebauung. Amtliche LoD2-Gebäudemodelle ergänzen die Ansicht. Digitale Orthophotos bilden den Hintergrund. BergFuchs lädt die 3D-Kacheln um die Tour vor und hält die für den jeweiligen Blick benötigten Kacheln im Grafikspeicher. Beide Videoformate warten vor dem Export auf die Vorbereitung und übernehmen die Ansicht mit den gewählten Tourfotos. Wo Luftbilder fehlen, erscheint die reguläre Landschaft. „Tour in 3D erleben“ auf der Startseite lädt eine rund 9 km lange Tour von Bredeney über Schloss Baldeney und die Kampmannbrücke bis Haus Scheppen. Der Flug zeigt drei Fotos und richtet die Kamera am Südufer auf die Abendsonne. [Digitale Orthophotos](https://www.wmts.nrw.de/geobasis/wmts_nw_dop/1.0.0/WMTSCapabilities.xml) · [Luftbild-Mesh](https://www.geoportal.de/info/34a63086-86cd-4645-866d-de9184f728b5) · [Gebäudemodelle](https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle)
+
+**Baldeneysee damals und heute (seit 0.71, Pilot):** Zwei Luftbilder desselben Ausschnitts, 1952 und 2024, mit der Beispieltour als rosa Linie darüber (`src/history/`). Zu finden unter „Weitere Beispiele ohne Standort“ und im Baldeneysee-Tourflug unter „Mehr“.
+- Ansicht (`thenNow.ts`): links das ältere, rechts das neuere Bild; die Trennlinie zieht man am Griff oder mit dem Regler darunter. Das Bild füllt die Höhe und lässt sich mit dem Finger verschieben, + und − zoomen in drei Stufen. Die Trennlinie bleibt dabei an ihrer Stelle im Fenster. Zurück, Esc und × schließen. Darunter der Quellenvermerk, den die Lizenz verlangt.
+- Bilder: vorab zugeschnitten vom Dienst „Historische DOP“ von Geobasis NRW, auf 2 m je Pixel (2536 × 1614, zusammen etwa 1,3 MB) und als WebP auf dem BergFuchs-Server. Beim Ansehen geht keine Anfrage an das Land; nach dem ersten Öffnen bleiben die Bilder im Gerät.
+- Lizenzen werden vor dem Bau im Dienst selbst gelesen (`scripts/build_history.py`, Ablauf in [`docs/FAHRPLAN-TOURZEIT.md`](docs/FAHRPLAN-TOURZEIT.md)): 1952 Datenlizenz Deutschland – Namensnennung 2.0 mit dem Quellenvermerk „Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230“ und dem Hinweis auf die Änderung, 2024 Datenlizenz Deutschland – Zero. Die App zeigt nur Bilder mit bekannter offener Lizenz, Quellenvermerk und Prüfdatum.
+- Noch nicht gebaut: weitere Orte, eigene Touren und ein historischer Moment im Film.
 
 **Tourzeit und Wetter im Tourflug:** BergFuchs lädt für Touren mit GPX-Uhrzeit automatisch verfügbare Modellwerte von Open-Meteo. Unter „Wetter & Tourzeit“ lassen sich der Abruf und die Verwendung ausschalten oder sonniges Licht wählen. Bei geplanten Routen steht eine Sonnenvorschau für Datum und Uhrzeit zur Verfügung. In beiden Videoformaten kannst du Uhrzeit, Wettersymbol mit Temperatur und ausgewählte Sehenswürdigkeiten einblenden. Gespeicherte Erinnerungen behalten die Einstellungen und Wetterwerte auf dem Gerät.
 
@@ -325,6 +331,13 @@ Beispieltour des Tourflugs (aus einem einmal über die OSM-API geladenen Ausschn
 python3 scripts/build_demo_tour.py area.osm public/data/demo/partnachklamm-osm.gpx
 ```
 
+Luftbilder „Damals und heute“ (liest zuerst die Lizenz im Dienst des Landes; ein geänderter Lizenzsatz bricht ab, `--check` prüft nur):
+
+```bash
+python3 scripts/build_history.py           # fehlende Bilder bauen, Prüfdatum setzen
+python3 scripts/build_history.py --check   # nur die Lizenzangaben der Dienste prüfen
+```
+
 Die Skripte brauchen Python 3.10+, Pillow, NumPy, Shapely und mapbox-vector-tile. Formate: [`public/data/README.md`](public/data/README.md).
 
 Stimme für den Film und die Ansagen auf der Tour (Piper mit dem Modell `de_DE-thorsten-high`, offline; Einrichtung und Prüfsummen in [`docs/licenses/thorsten-voice.md`](docs/licenses/thorsten-voice.md)):
@@ -339,6 +352,7 @@ PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_spee
 - Beispieltour des Tourflugs: aus Wegen von OpenStreetMap berechnet, © OpenStreetMap-Mitwirkende, ODbL (die Linie ebenfalls)
 - Landschaft im Tourflug (ganz Deutschland): Landbedeckung aus ESA WorldCover 10 m 2021 v200, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de); Gewässer, Straßen, Wege, Bahn, Brücken und Gebäude © OpenStreetMap-Mitwirkende, ODbL
 - Höhen: © Mapterhorn und 45 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), die Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
+- Luftbilder „Damals und heute“ am Baldeneysee: Geobasis NRW, Historische DOP. 1952: Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), [Datensatz](https://registry.gdi-de.org/id/de.nw/histDOP51), Daten geändert (Ausschnitt, verkleinert, WebP). 2024: Geobasis NRW, [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0)
 - Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)
 - Sterne: HYG-Datenbank v4.4, David Nash (astronexus), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de). Der Auszug `public/data/sky.json` steht ebenfalls unter CC BY-SA 4.0.
 - Sternbilder (Linien und deutsche Namen): [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD-3-Clause; Lizenztext auf `/lizenz.html`

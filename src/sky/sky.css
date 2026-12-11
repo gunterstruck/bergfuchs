@@ -1,4 +1,5 @@
-/* Sun and moon: the bar over the camera footer with the time slider. */
+/* Sun and moon: the bar over the camera footer with the time slider. Narrow by default (one row),
+   the sentences open above the row. */
 
 .sky-bar {
   position: absolute;
@@ -17,6 +18,38 @@
   backdrop-filter: blur(12px);
 }
 .sky-bar.chosen { border-color: #fbbf24b3; }
+.sky-bar.compact { padding: 4px 6px; border-radius: 999px; }
+/* Open: a grip on top says „swipe down to close“. */
+.sky-bar:not(.compact)::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: -3px auto 7px;
+  border-radius: 2px;
+  background: #ffffff40;
+}
+.sky-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 56px;
+  height: 44px;
+  padding: 0 6px 0 8px;
+  border-radius: 999px;
+  border: 1px solid #fbbf2440;
+  background: #fbbf241a;
+  color: #fde68a;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.sky-more[aria-expanded="true"] { background: #fbbf2433; border-color: #fbbf2480; }
+.sky-chevron { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.sky-more[aria-expanded="true"] .sky-chevron { transform: rotate(180deg); }
+.sky-bar.compact .sky-close { display: none; }
+@media (prefers-reduced-motion: reduce) { .sky-chevron { transition: none; } }
 .sky-line { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; }
 .sky-icon { flex: none; width: 20px; font-size: 1rem; line-height: 1.25; text-align: center; }
 .sky-text { display: flex; flex-direction: column; min-width: 0; }
@@ -37,9 +70,9 @@
   line-height: 1;
 }
 .sky-time { display: flex; align-items: center; gap: 8px; }
-.sky-time input { flex: 1; min-width: 0; height: 44px; accent-color: #fbbf24; }
+.sky-time input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #fbbf24; }
 .sky-time output { flex: none; min-width: 42px; color: #fde68a; font-weight: 800; font-size: .82rem; text-align: right; font-variant-numeric: tabular-nums; }
-.sky-time button:not(.sky-close) {
+.sky-time button:not(.sky-close, .sky-more) {
   flex: none;
   min-height: 44px;
   padding: 0 12px;
@@ -57,6 +90,7 @@
 
 @media (orientation: landscape) and (max-height: 520px) {
   .sky-bar { left: auto; right: 12px; width: min(420px, 48vw); bottom: calc(64px + env(safe-area-inset-bottom)); padding-top: 8px; }
+  .sky-bar.compact { padding-top: 4px; }
   .sky-line { margin-bottom: 4px; }
   .sky-text strong { font-size: .78rem; }
 }

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "places": [
+    {
+      "id": "baldeneysee",
+      "name": "Baldeneysee",
+      "bbox": {
+        "south": 51.383,
+        "west": 7.013,
+        "north": 51.412,
+        "east": 7.086
+      },
+      "size": [
+        2536,
+        1614
+      ],
+      "metresPerPixel": 2,
+      "tour": "/data/demo/baldeneysee/abendrunde.gpx",
+      "tourCredit": "Tour: © OpenStreetMap-Mitwirkende (ODbL), mit BRouter berechnet",
+      "images": [
+        {
+          "year": 1952,
+          "file": "/data/history/baldeneysee/1952.webp",
+          "service": "https://www.wms.nrw.de/geobasis/wms_nw_hist_dop",
+          "layer": "nw_hist_dop_1952",
+          "licence": {
+            "id": "dl-de/by-2-0",
+            "name": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+            "url": "https://www.govdata.de/dl-de/by-2-0"
+          },
+          "attribution": "Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230",
+          "dataset": "https://registry.gdi-de.org/id/de.nw/histDOP51",
+          "changes": "Ausschnitt, auf 2 m je Pixel verkleinert, als WebP gespeichert",
+          "serviceText": "Bei der Nutzung der Orthophotos von 1951 bis 1969 gelten die durch den IT-Planungsrat im Datenportal für Deutschland (GovData) veröffentlichten einheitlichen Lizenzbedingungen „Datenlizenz Deutschland - Namensnennung - Version 2.0“ (https://www.govdata.de/dl-de/by-2-0). Dabei ist folgender Quellenvermerk anzugeben: „Geobasis NRW, Bezeichnung des Urhebers (Hansa Luftbild AG), des Eigentümers (Landesarchiv NRW) sowie des Bestandes (RW 0230)“.",
+          "checked": "2026-12-11"
+        },
+        {
+          "year": 2024,
+          "file": "/data/history/baldeneysee/2024.webp",
+          "service": "https://www.wms.nrw.de/geobasis/wms_nw_hist_dop",
+          "layer": "nw_hist_dop_2024",
+          "licence": {
+            "id": "dl-de/zero-2-0",
+            "name": "Datenlizenz Deutschland – Zero – Version 2.0",
+            "url": "https://www.govdata.de/dl-de/zero-2-0"
+          },
+          "attribution": "Geobasis NRW",
+          "dataset": "https://registry.gdi-de.org/id/de.nw/histDOP",
+          "changes": "Ausschnitt, auf 2 m je Pixel verkleinert, als WebP gespeichert",
+          "serviceText": "Bei der Nutzung der Orthophotos ab 1970 gelten die durch den IT-Planungsrat im Datenportal für Deutschland (GovData) veröffentlichten einheitlichen Lizenzbedingungen „Datenlizenz Deutschland – Zero“ (https://www.govdata.de/dl-de/zero-2-0). Jede Nutzung ist ohne Einschränkungen oder Bedingungen zulässig.",
+          "checked": "2026-12-11"
+        }
+      ]
+    }
+  ]
+}
