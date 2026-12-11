@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TourPoint } from '../tour/tour';
 import {
@@ -267,5 +268,28 @@ describe('mug in 3D', () => {
     // Starts gently.
     expect(Math.abs(idleTurn(0.1, true))).toBeLessThan(0.001);
     for (let t = 0; t < 30; t += 0.5) expect(Math.abs(idleTurn(t, false))).toBeLessThanOrEqual(0.55);
+  });
+});
+
+describe('mug studio layout', () => {
+  // A long tour name once made the studio wider than a phone in portrait: a plain grid column grows to the
+  // title's width. The real check is in the browser; this keeps the rules that prevent it.
+  const css = readFileSync('src/mug/mugStudio.css', 'utf8');
+  const rule = (selector: string): string => {
+    const start = css.indexOf(`\n${selector} {`);
+    expect(start, selector).toBeGreaterThanOrEqual(0);
+    return css.slice(start, css.indexOf('}', start));
+  };
+
+  it('keeps every grid column of the studio no wider than the screen', () => {
+    for (const selector of ['.mug-box', '.mug-main', '.mug-stage', '.mug-panel']) {
+      expect(rule(selector), selector).toContain('grid-template-columns: minmax(0, 1fr);');
+    }
+    expect(rule('.mug-formats')).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
+  });
+
+  it('lets the fieldsets and inputs shrink', () => {
+    expect(rule('.mug-group')).toContain('min-width: 0;');
+    expect(rule('.mug-field input')).toContain('min-width: 0;');
   });
 });

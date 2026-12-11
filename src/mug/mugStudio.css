@@ -1,6 +1,10 @@
 /*
  * Tassen-Studio: full screen on the phone (the mug on top, the choices below), a large window with two
  * columns on the computer. Colours from the Farbwelten of the start page (src/app/farbwelten.css).
+ *
+ * Every grid column here is minmax(0, 1fr), and the fieldsets may shrink: with a plain grid column, a
+ * long tour name (the title in the head and in the input) made the whole studio wider than a phone in
+ * portrait, and the right side was cut off.
  */
 
 .mug-studio {
@@ -33,6 +37,7 @@
 
 .mug-box {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100%;
 }
@@ -54,12 +59,25 @@
   color: var(--bf-ink, #144234);
   font-size: 1.25rem;
 }
-.mug-head-text { min-width: 0; }
+.mug-head-text { flex: 1; min-width: 0; }
 .mug-eyebrow { margin: 0; color: var(--bf-accent, #d6561e); font-size: .7rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
 .mug-head h2 { margin: 1px 0 0; overflow: hidden; font-size: 1.08rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+/* In portrait a long tour name gets two lines instead of being cut after a few words. */
+@media (max-width: 599px) {
+  .mug-head h2 {
+    display: -webkit-box;
+    font-size: 1rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
 
 .mug-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(320px, 54svh) auto;
   min-height: 0;
   overflow-y: auto;
@@ -78,6 +96,7 @@
 .mug-stage {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   padding: 10px max(12px, env(safe-area-inset-left)) 6px;
@@ -179,6 +198,7 @@
 
 .mug-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 12px;
   padding: 6px max(14px, env(safe-area-inset-right)) 18px max(14px, env(safe-area-inset-left));
@@ -187,6 +207,7 @@
   .mug-panel { overflow-y: auto; padding: 16px 18px 24px 4px; overscroll-behavior: contain; }
 }
 .mug-group {
+  min-width: 0;
   margin: 0;
   padding: 12px 14px 14px;
   border: 1px solid var(--bf-card-line, #e6dfd2);
@@ -207,7 +228,7 @@
 }
 .mug-group legend + * { clear: both; }
 
-.mug-formats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mug-formats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .mug-format { position: relative; display: block; cursor: pointer; }
 .mug-format input { position: absolute; opacity: 0; pointer-events: none; }
 .mug-format span {
@@ -230,6 +251,8 @@
 .mug-label { margin-top: 10px; margin-bottom: 6px; }
 .mug-label:first-of-type { margin-top: 0; }
 .mug-field input {
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 8px 11px;
   border: 1px solid var(--bf-dashed, #c7b99f);
