@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FILM_CHOICE_MARKUP } from './chooser';
+import { MUG_PROMO_SCENES, MUG_PROMO_STORY } from './mugPromoStory';
 import { PROMO_SCENES, PROMO_STORY } from './promoStory';
 import { FILM_STORIES, HIDDEN_STORIES, storyById } from './stories';
 import { eveningMoments, namedStarNear, nightView } from './starStory';
@@ -18,6 +19,7 @@ const sources: Record<string, string> = {
   teilen: source('./shareStory.ts'),
   tourflug: source('./flightStory.ts'),
   werbung: source('./promoStory.ts'),
+  'werbung-tasse': source('./mugPromoStory.ts'),
 };
 
 describe('film list', () => {
@@ -70,6 +72,28 @@ describe('promo film', () => {
     expect(scenes).toEqual([...PROMO_SCENES]);
     // The end mark comes from the helper, right after the scene's body.
     expect(code).toMatch(/film\.mark\(name\);\s*await body\(\);\s*film\.mark\(''\);/);
+  });
+});
+
+describe('promo film of the Tassen-Studio', () => {
+  it('is hidden like the first promo film and has a button for the recording tool', () => {
+    expect(FILM_STORIES).not.toContain(MUG_PROMO_STORY);
+    expect(storyById('werbung-tasse')).toBe(MUG_PROMO_STORY);
+    const list = FILM_CHOICE_MARKUP.slice(FILM_CHOICE_MARKUP.indexOf('film-choice-list'), FILM_CHOICE_MARKUP.indexOf('</ul>'));
+    expect(list).not.toContain('data-film="werbung-tasse"');
+    expect(FILM_CHOICE_MARKUP).toContain('<button type="button" tabindex="-1" data-film="werbung-tasse">');
+  });
+
+  it('speaks nothing, marks its four scenes in order and never opens the shop', () => {
+    const code = sources['werbung-tasse'];
+    expect(Object.keys(MUG_PROMO_STORY.lines)).toEqual([]);
+    expect(code).not.toMatch(/film\.say\(/);
+    const scenes = [...code.matchAll(/scene\(film, '(\w+)'/g)].map((match) => match[1]);
+    expect(scenes).toEqual([...MUG_PROMO_SCENES]);
+    expect(code).toMatch(/film\.mark\(name\);\s*await body\(\);\s*film\.mark\(''\);/);
+    // The cursor only points at the shop link: a click would open the shop in a new window.
+    expect(code).toContain("film.point('.mug-shop')");
+    expect(code).not.toMatch(/film\.click\('\.mug-shop'\)/);
   });
 });
 

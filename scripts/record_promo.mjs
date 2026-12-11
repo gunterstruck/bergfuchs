@@ -1,20 +1,23 @@
-// Records the BergFuchs promo film (under 30 s) as MP4, 16:9 and 9:16: the hidden film „werbung“
-// (src/film/promoStory.ts) runs in the real app without voice, record_film.mjs takes the picture,
-// and this script cuts its four scenes into a stage of its own: an opening card, the app in a
-// rounded frame with the step's title beside or above it and a progress bar, and a closing card
-// with address and sources. Music underneath (or none). Nothing is uploaded.
+// Records the BergFuchs promo films (about 30 s each) as MP4, 16:9 and 9:16: a hidden film
+// („werbung“, src/film/promoStory.ts, or „werbung-tasse“, src/film/mugPromoStory.ts) runs in the
+// real app without voice, record_film.mjs takes the picture, and this script cuts its four scenes
+// into a stage of its own: an opening card, the app in a rounded frame with the step's title beside
+// or above it and a progress bar, and a closing card with address and sources. Music underneath
+// (or none). Nothing is uploaded.
 //
 //   npx vite build
-//   node scripts/record_promo.mjs                       (16:9 and 9:16)
+//   node scripts/record_promo.mjs                       (the BergFuchs film, 16:9 and 9:16)
+//   node scripts/record_promo.mjs --film=werbung-tasse  (the Tassen-Studio)
+//   node scripts/record_promo.mjs --film=alle           (both)
 //   node scripts/record_promo.mjs --format=hochkant --ohne-musik --out=/pfad/zum/ordner
-//   node scripts/record_promo.mjs --format=quer --zeitlupe=1   (quick look at the layout, flight jerky)
+//   node scripts/record_promo.mjs --format=quer --zeitlupe=1   (quick look at the layout, 3D jerky)
 //
 // The stage is HTML drawn frame by frame in the same headless browser (deterministic: every
 // picture is drawn for its own moment, nothing depends on how fast the machine is). The whole
-// recording runs in slow motion (8× by default, see record_film.mjs) because of the 3D flight.
+// recording runs in slow motion (8× by default, see record_film.mjs) because of the 3D views.
 //
-// Result (default folder film-ausgabe/, not in git): bergfuchs-werbung-quer.mp4 (1920 × 1080) and
-// bergfuchs-werbung-hochkant.mp4 (1080 × 1920), H.264/AAC, 30 fps.
+// Result (default folder film-ausgabe/, not in git): bergfuchs-<film>-quer.mp4 (1920 × 1080) and
+// bergfuchs-<film>-hochkant.mp4 (1080 × 1920), H.264/AAC, 30 fps.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -31,7 +34,7 @@ const OUTRO = 4.6;
 const MUSIC_FROM = 68;
 const MUSIC_LEVEL = 0.5;
 
-const SCENES = [
+const BERGFUCHS_SCENES = [
   {
     name: 'berge',
     seconds: 5.6,
@@ -66,26 +69,97 @@ const SCENES = [
   },
 ];
 
-const PROMO_FILM = { title: 'BergFuchs in 30 Sekunden', warm: '/?demo=wank', history: true };
-
-const CREDITS = [
+const BERGFUCHS_CREDITS = [
   'Echte App, im Browser am Schreibtisch aufgenommen: Berge und Himmel aus dem Höhenmodell, kein Kamerabild. Tourflug mit Software-Grafik, ohne Grafikkarte.',
   'Gipfel, Wege und Häuser © OpenStreetMap-Mitwirkende (ODbL) · Wikidata (CC0) · Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0) · Sterne: HYG-Datenbank (CC BY-SA 4.0) · Sternbilder: d3-celestial (BSD-3-Clause)',
   'Luftbild 1952: Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230 (dl-de/by-2-0), Ausschnitt verkleinert · Luftbild 2024: Geobasis NRW (dl-de/zero-2-0) · Touren © OpenStreetMap-Mitwirkende (ODbL)',
 ];
+
+const MUG_SCENES = [
+  {
+    name: 'auftritt',
+    seconds: 5.4,
+    step: 'Tour als Tasse',
+    title: 'Deine Tour auf der Tasse.',
+    lead: 'Ein Tipp auf der Tourkarte: Die Tasse erscheint in 3D, mit Linie, Profil und Zahlen.',
+    note: 'Beispieltour Partnachklamm · Höhenlinien ausgedacht',
+  },
+  {
+    name: 'gestalten',
+    seconds: 7.0,
+    step: 'Selbst gestalten',
+    title: 'Dein Titel, deine Farben.',
+    lead: 'Titel, Farben, eigenes Foto: Jede Änderung landet sofort auf der Tasse.',
+    note: 'Das Bild entsteht auf dem Gerät, hochgeladen wird nichts.',
+  },
+  {
+    name: 'emaille',
+    seconds: 4.4,
+    step: 'Zwei Formate',
+    title: 'Panorama oder Emaille.',
+    lead: 'Rundum auf der Keramiktasse oder eine Seite auf dem Emaille-Becher.',
+    note: 'Panorama 21 × 8,5 cm · Emaille 9,6 × 8,5 cm · 300 DPI',
+  },
+  {
+    name: 'druck',
+    seconds: 5.8,
+    step: 'Druckvorlage',
+    title: 'Speichern, drucken lassen.',
+    lead: 'Als PNG mit 300 DPI speichern und im Tassen-Editor bei CEWE hochladen.',
+    note: 'BergFuchs verkauft nichts und bekommt nichts dafür.',
+  },
+];
+
+const MUG_CREDITS = [
+  'Echte App, im Browser am Schreibtisch aufgenommen; die 3D-Tasse mit Software-Grafik, ohne Grafikkarte. Beispieltour Partnachklamm, Höhenlinien auf der Tasse ausgedacht.',
+  'Tour © OpenStreetMap-Mitwirkende (ODbL) · Höhen © Mapterhorn u. a.',
+  'CEWE ist ein eigener Anbieter: BergFuchs ist kein Partner und bekommt für Bestellungen nichts. Die Maße der Druckvorlage sind eine Standardvorlage; wie das Bild sitzt, zeigt der Editor des Shops.',
+];
+
+/**
+ * The promo films: the film in the app, its scenes (cut by their marks), the texts of the opening
+ * and closing cards and the sources. `film` goes to record_film.mjs (title, page to warm up).
+ */
+const PROMOS = {
+  werbung: {
+    film: { title: 'BergFuchs in 30 Sekunden', warm: '/?demo=wank', history: true },
+    scenes: BERGFUCHS_SCENES,
+    intro: {
+      kicker: 'BERGFUCHS · KOSTENLOS IM BROWSER',
+      title: 'Handy hoch,<br />Berg erkannt.',
+      points: ['Gipfelnamen im Kamerabild.', 'Sonne, Mond und Sterne über dem Grat.', 'Die Tour als Flug in 3D.'],
+    },
+    outro: { title: 'Berge erkennen.<br />Sterne finden.<br />Touren fliegen.', claims: 'Kostenlos · ohne Konto · im Browser' },
+    credits: BERGFUCHS_CREDITS,
+  },
+  'werbung-tasse': {
+    film: { title: 'Die Tour als Tasse', warm: null, history: false },
+    scenes: MUG_SCENES,
+    intro: {
+      kicker: 'BERGFUCHS · TASSEN-STUDIO',
+      title: 'Deine Tour.<br />Deine Tasse.',
+      points: ['Aus der GPX-Tour ein Druckbild.', 'Die Tasse in 3D, zum Drehen.', 'Speichern und drucken lassen.'],
+    },
+    outro: { title: 'Tour laden.<br />Tasse gestalten.<br />Drucken lassen.', claims: 'Kostenlos · ohne Konto · alles auf dem Gerät' },
+    credits: MUG_CREDITS,
+  },
+};
+
 const MUSIC_CREDIT = 'Musik: Tropical Island House 2024 von Sascha Ende – ende.app (CC BY 4.0), gekürzt, leiser, ein- und ausgeblendet';
 
 function args() {
-  const out = { format: 'beide', music: true, out: join(ROOT, 'film-ausgabe'), url: '', slow: 8 };
+  const out = { film: 'werbung', format: 'beide', music: true, out: join(ROOT, 'film-ausgabe'), url: '', slow: 8 };
   for (const arg of process.argv.slice(2)) {
     const [key, value = ''] = arg.replace(/^--/, '').split('=');
-    if (key === 'format') out.format = value;
+    if (key === 'film') out.film = value;
+    else if (key === 'format') out.format = value;
     else if (key === 'ohne-musik') out.music = false;
     else if (key === 'out') out.out = resolve(value);
     else if (key === 'url') out.url = value;
     else if (key === 'zeitlupe') out.slow = Number(value);
     else throw new Error(`Unbekannte Angabe: ${arg}`);
   }
+  if (out.film !== 'alle' && !PROMOS[out.film]) throw new Error(`--film=${Object.keys(PROMOS).join(', ')} oder alle`);
   if (out.format !== 'beide' && !FORMATS[out.format]) throw new Error('--format=quer, hochkant oder beide');
   if (!(out.slow >= 1 && out.slow <= 16)) throw new Error('--zeitlupe=1 bis 16');
   return out;
@@ -94,9 +168,10 @@ function args() {
 const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** The stage: one page for all frames; `window.draw(state)` sets it to one moment. */
-function stageHtml(formatName, music) {
+function stageHtml(promo, formatName, music) {
   const icon = pathToFileURL(join(ROOT, 'public/icons/bergfuchs.svg')).href;
-  const credits = [...CREDITS, ...(music ? [MUSIC_CREDIT] : []), 'Alle Quellen: bergfuchs.vercel.app/lizenz.html'];
+  const { scenes, intro, outro } = promo;
+  const credits = [...promo.credits, ...(music ? [MUSIC_CREDIT] : []), 'Alle Quellen: bergfuchs.vercel.app/lizenz.html'];
   return `<!doctype html><html lang="de"><head><meta charset="utf-8" /><style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -164,27 +239,27 @@ function stageHtml(formatName, music) {
     <header><img src="${icon}" alt="" /><b>BERGFUCHS</b><span>Echte App</span></header>
     <div class="text"><div class="step"><i></i><span></span></div><h2 class="title"></h2><p class="lead"></p></div>
     <div class="frame"><img class="before" alt="" /><img class="now" alt="" /></div>
-    <div class="bars">${SCENES.map(() => '<i><b></b></i>').join('')}</div>
+    <div class="bars">${scenes.map(() => '<i><b></b></i>').join('')}</div>
     <div class="note"></div>
   </div>
   <div id="intro" class="layer card">
     <img src="${icon}" alt="" />
-    <div class="kicker">BERGFUCHS · KOSTENLOS IM BROWSER</div>
-    <h1>Handy hoch,<br />Berg erkannt.</h1>
-    <ul><li>Gipfelnamen im Kamerabild.</li><li>Sonne, Mond und Sterne über dem Grat.</li><li>Die Tour als Flug in 3D.</li></ul>
+    <div class="kicker">${escape(intro.kicker)}</div>
+    <h1>${intro.title}</h1>
+    <ul>${intro.points.map((point) => `<li>${escape(point)}</li>`).join('')}</ul>
     <div class="accent"></div>
     <div class="url">bergfuchs.vercel.app</div>
   </div>
   <div id="outro" class="layer card">
     <img src="${icon}" alt="" />
-    <h1>Berge erkennen.<br />Sterne finden.<br />Touren fliegen.</h1>
+    <h1>${outro.title}</h1>
     <div class="accent"></div>
-    <div class="claims">Kostenlos · ohne Konto · im Browser</div>
+    <div class="claims">${escape(outro.claims)}</div>
     <div class="url">bergfuchs.vercel.app</div>
     <div class="credits">${credits.map((line) => `<p>${escape(line)}</p>`).join('')}</div>
   </div>
 <script>
-  const SCENES = ${JSON.stringify(SCENES)};
+  const SCENES = ${JSON.stringify(scenes)};
   const $ = (selector) => document.querySelector(selector);
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
@@ -245,8 +320,9 @@ function stageHtml(formatName, music) {
 }
 
 /** Draws every frame of the film on the stage and writes them as JPEG files. */
-async function compose(browser, take, formatName, workdir, music) {
+async function compose(browser, take, promo, formatName, workdir, music) {
   const [width, height] = FORMATS[formatName].size;
+  const SCENES = promo.scenes;
   const windows = sceneWindows(take.marks, SCENES.map((scene) => scene.name));
   for (const scene of SCENES) {
     const span = (windows[scene.name].end - windows[scene.name].start) / 1000;
@@ -260,7 +336,7 @@ async function compose(browser, take, formatName, workdir, music) {
     return pathToFileURL(frames[frameAt(frames, at)].file).href;
   };
   const stageFile = join(workdir, `${formatName}-stage.html`);
-  writeFileSync(stageFile, stageHtml(formatName, music));
+  writeFileSync(stageFile, stageHtml(promo, formatName, music));
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   // Only files: the stage and the frames.
   await context.route(/^https?:\/\//, (route) => route.abort());
@@ -308,7 +384,7 @@ async function encode({ dir, seconds }, music, target) {
   ]);
 }
 
-export { PROMO_FILM, compose, encode };
+export { PROMOS, compose, encode };
 
 // As a script (the parts above can be imported to cut a recording again).
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
@@ -321,14 +397,17 @@ async function main() {
   const server = options.url ? { url: options.url, stop: () => undefined } : await preview();
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
   try {
-    for (const formatName of options.format === 'beide' ? Object.keys(FORMATS) : [options.format]) {
-      const target = join(options.out, `bergfuchs-werbung-${formatName}.mp4`);
-      console.log(`Aufnahme werbung (${formatName}), Zeitlupe ${options.slow}× …`);
-      const take = await record(browser, server.url, 'werbung', formatName, work, options.slow, { film: PROMO_FILM, cards: false });
-      console.log(`Schnitt (${formatName}) …`);
-      const stage = await compose(browser, take, formatName, work, options.music);
-      await encode(stage, options.music, target);
-      console.log(`${target}: ${stage.seconds.toFixed(1)} s, ${stage.count} Bilder`);
+    for (const filmId of options.film === 'alle' ? Object.keys(PROMOS) : [options.film]) {
+      const promo = PROMOS[filmId];
+      for (const formatName of options.format === 'beide' ? Object.keys(FORMATS) : [options.format]) {
+        const target = join(options.out, `bergfuchs-${filmId}-${formatName}.mp4`);
+        console.log(`Aufnahme ${filmId} (${formatName}), Zeitlupe ${options.slow}× …`);
+        const take = await record(browser, server.url, filmId, formatName, work, options.slow, { film: promo.film, cards: false });
+        console.log(`Schnitt (${formatName}) …`);
+        const stage = await compose(browser, take, promo, formatName, work, options.music);
+        await encode(stage, options.music, target);
+        console.log(`${target}: ${stage.seconds.toFixed(1)} s, ${stage.count} Bilder`);
+      }
     }
   } finally {
     await browser.close();

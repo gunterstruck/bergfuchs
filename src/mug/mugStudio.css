@@ -20,7 +20,8 @@
 :root[data-theme="mint"] .mug-studio { --mug-stage-light: #f4fffc; --mug-stage-floor: #d7ece7; }
 :root[data-theme="nacht"] .mug-studio { --mug-stage-light: #23453d; --mug-stage-floor: #0b1f1a; }
 .mug-studio::backdrop { background: #071714b3; }
-@media (min-width: 900px) and (min-height: 640px) {
+/* As a window only where there is room to spare; on a laptop with a short screen it takes all of it. */
+@media (min-width: 900px) and (min-height: 780px) {
   .mug-studio {
     width: min(1240px, calc(100% - 48px));
     height: min(900px, calc(100% - 48px));
