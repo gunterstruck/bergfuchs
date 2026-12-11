@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BALDENEY_DEMO } from '../flight/baldeneyDemo';
+import { parseGpx } from '../tour/gpx';
+import { TourGeometry } from '../tour/tour';
 import { FILM_CHOICE_MARKUP } from './chooser';
+import { FLIGHT_PROMO_AT, FLIGHT_PROMO_SCENES, FLIGHT_PROMO_STORY } from './flightPromoStory';
 import { MUG_PROMO_SCENES, MUG_PROMO_STORY } from './mugPromoStory';
 import { PROMO_SCENES, PROMO_STORY } from './promoStory';
 import { FILM_STORIES, HIDDEN_STORIES, storyById } from './stories';
@@ -20,6 +24,7 @@ const sources: Record<string, string> = {
   tourflug: source('./flightStory.ts'),
   werbung: source('./promoStory.ts'),
   'werbung-tasse': source('./mugPromoStory.ts'),
+  'werbung-tourflug': source('./flightPromoStory.ts'),
 };
 
 describe('film list', () => {
@@ -94,6 +99,42 @@ describe('promo film of the Tassen-Studio', () => {
     // The cursor only points at the shop link: a click would open the shop in a new window.
     expect(code).toContain("film.point('.mug-shop')");
     expect(code).not.toMatch(/film\.click\('\.mug-shop'\)/);
+  });
+});
+
+describe('promo film of the tour flight', () => {
+  it('is hidden like the other promo films and has a button for the recording tool', () => {
+    expect(FILM_STORIES).not.toContain(FLIGHT_PROMO_STORY);
+    expect(storyById('werbung-tourflug')).toBe(FLIGHT_PROMO_STORY);
+    const list = FILM_CHOICE_MARKUP.slice(FILM_CHOICE_MARKUP.indexOf('film-choice-list'), FILM_CHOICE_MARKUP.indexOf('</ul>'));
+    expect(list).not.toContain('data-film="werbung-tourflug"');
+    expect(FILM_CHOICE_MARKUP).toContain('<button type="button" tabindex="-1" data-film="werbung-tourflug">');
+  });
+
+  it('speaks nothing, marks its four scenes in order and makes no video', () => {
+    const code = sources['werbung-tourflug'];
+    expect(Object.keys(FLIGHT_PROMO_STORY.lines)).toEqual([]);
+    expect(code).not.toMatch(/film\.say\(/);
+    const scenes = [...code.matchAll(/scene\(film, '(\w+)'/g)].map((match) => match[1]);
+    expect(scenes).toEqual([...FLIGHT_PROMO_SCENES]);
+    expect(code).toMatch(/film\.mark\(name\);\s*await body\(\);\s*film\.mark\(''\);/);
+    // The cursor stops on „Video erzeugen“: a click would start a video of a minute or more.
+    expect(code).toContain("film.point('.fv-make')");
+    expect(code).not.toMatch(/film\.click\('\.fv-make'\)/);
+  });
+
+  it('marks the photo and the evening sun a little before the demo tour reaches them', () => {
+    const gpx = parseGpx(readFileSync(new URL('../../public/data/demo/baldeneysee/abendrunde.gpx', import.meta.url), 'utf8'));
+    const tour = new TourGeometry(gpx.points.map(({ lat, lon }) => ({ lat, lon, ele: null })));
+    const share = (lat: number, lon: number) => (1000 * tour.locate(lat, lon)!.along) / tour.length;
+    const bridge = BALDENEY_DEMO.photos.find((photo) => photo.title === 'Kampmannbrücke')!.position;
+    const photo = share(bridge.lat, bridge.lon);
+    expect(FLIGHT_PROMO_AT.photo).toBeLessThan(photo - 20);
+    expect(FLIGHT_PROMO_AT.photo).toBeGreaterThan(photo - 80);
+    // The camera starts turning to the sun 850 m before the place of the sunset.
+    const turn = share(BALDENEY_DEMO.sunset.position.lat, BALDENEY_DEMO.sunset.position.lon) - (1000 * 850) / tour.length;
+    expect(FLIGHT_PROMO_AT.evening).toBeLessThan(turn);
+    expect(FLIGHT_PROMO_AT.evening).toBeGreaterThan(turn - 50);
   });
 });
 

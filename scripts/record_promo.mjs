@@ -1,6 +1,6 @@
 // Records the BergFuchs promo films (about 30 s each) as MP4, 16:9 and 9:16: a hidden film
-// („werbung“, src/film/promoStory.ts, or „werbung-tasse“, src/film/mugPromoStory.ts) runs in the
-// real app without voice, record_film.mjs takes the picture, and this script cuts its four scenes
+// („werbung“, src/film/promoStory.ts, „werbung-tasse“, src/film/mugPromoStory.ts, or
+// „werbung-tourflug“, src/film/flightPromoStory.ts) runs in the real app without voice, record_film.mjs takes the picture, and this script cuts its four scenes
 // into a stage of its own: an opening card, the app in a rounded frame with the step's title beside
 // or above it and a progress bar, and a closing card with address and sources. Music underneath
 // (or none). Nothing is uploaded.
@@ -8,13 +8,17 @@
 //   npx vite build
 //   node scripts/record_promo.mjs                       (the BergFuchs film, 16:9 and 9:16)
 //   node scripts/record_promo.mjs --film=werbung-tasse  (the Tassen-Studio)
-//   node scripts/record_promo.mjs --film=alle           (both)
+//   node scripts/record_promo.mjs --film=werbung-tourflug  (the tour flight over the Baldeneysee)
+//   node scripts/record_promo.mjs --film=alle           (all three)
 //   node scripts/record_promo.mjs --format=hochkant --ohne-musik --out=/pfad/zum/ordner
 //   node scripts/record_promo.mjs --format=quer --zeitlupe=1   (quick look at the layout, 3D jerky)
 //
 // The stage is HTML drawn frame by frame in the same headless browser (deterministic: every
 // picture is drawn for its own moment, nothing depends on how fast the machine is). The whole
-// recording runs in slow motion (8× by default, see record_film.mjs) because of the 3D views.
+// recording runs in slow motion (8× by default, 16× for the tour flight with the 3D mesh of
+// Geobasis NRW; see record_film.mjs) because of the 3D views. The tour flight's recording is the
+// only one that reaches past the app's own server: to www.gis.nrw.de and www.wmts.nrw.de, as the
+// app does for its users.
 //
 // Result (default folder film-ausgabe/, not in git): bergfuchs-<film>-quer.mp4 (1920 × 1080) and
 // bergfuchs-<film>-hochkant.mp4 (1080 × 1920), H.264/AAC, 30 fps.
@@ -116,9 +120,51 @@ const MUG_CREDITS = [
   'CEWE ist ein eigener Anbieter: BergFuchs ist kein Partner und bekommt für Bestellungen nichts. Die Maße der Druckvorlage sind eine Standardvorlage; wie das Bild sitzt, zeigt der Editor des Shops.',
 ];
 
+const FLIGHT_SCENES = [
+  {
+    name: 'abflug',
+    seconds: 5.6,
+    step: 'Tourflug in 3D',
+    title: 'Ein Tipp, und du fliegst.',
+    lead: 'Die Tour als Drohnenflug, die Linie liegt auf dem Gelände.',
+    note: 'Beispielrunde Baldeneysee · 3D aus Luftbildern: Geobasis NRW',
+  },
+  {
+    name: 'fotos',
+    seconds: 5.2,
+    step: 'Deine Fotos',
+    title: 'Fotos am Ort der Aufnahme.',
+    lead: 'Wo ein Foto entstand, bremst der Flug und zeigt es.',
+    note: 'Foto der Kampmannbrücke: Sleske, CC BY-SA 4.0',
+  },
+  {
+    name: 'abend',
+    seconds: 5.2,
+    step: 'Licht der Tour',
+    title: 'Abendsonne am Südufer.',
+    lead: 'Sonnenstand und Licht passen zur Tourzeit.',
+    note: 'Beispielrunde am Abend des 12. Juli 2026',
+  },
+  {
+    name: 'film',
+    seconds: 6.6,
+    step: 'Erinnerungsfilm',
+    title: 'Als Film teilen.',
+    lead: '30 Sekunden mit Musik, auf dem Gerät erzeugt. Start und Ziel auf Wunsch verborgen.',
+    note: 'Wo der Browser Videos erzeugen kann.',
+  },
+];
+
+const FLIGHT_CREDITS = [
+  'Echte App, im Browser am Schreibtisch aufgenommen: Tourflug mit Software-Grafik, ohne Grafikkarte. Beispielrunde Baldeneysee mit drei Beispielfotos.',
+  'Tour, Wege und Sehenswürdigkeiten © OpenStreetMap-Mitwirkende (ODbL) · Wikidata (CC0) · Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0) · Luftbilder, 3D-Mesh und Gebäude © Geobasis NRW (dl-de/zero-2-0) · Archivwetter: Open-Meteo (CC BY 4.0)',
+  'Fotos (Wikimedia Commons, verkleinert): Schloss Baldeney von Sir Gawain (CC BY-SA 2.0 DE) · Kampmannbrücke von Sleske (CC BY-SA 4.0) · Zeche Pörtingsiepen von Wiki05 (gemeinfrei)',
+];
+
 /**
  * The promo films: the film in the app, its scenes (cut by their marks), the texts of the opening
- * and closing cards and the sources. `film` goes to record_film.mjs (title, page to warm up).
+ * and closing cards and the sources. `film` goes to record_film.mjs (title, page to warm up, hosts
+ * the recording may reach) and says how slow the recording runs.
  */
 const PROMOS = {
   werbung: {
@@ -143,12 +189,23 @@ const PROMOS = {
     outro: { title: 'Tour laden.<br />Tasse gestalten.<br />Drucken lassen.', claims: 'Kostenlos · ohne Konto · alles auf dem Gerät' },
     credits: MUG_CREDITS,
   },
+  'werbung-tourflug': {
+    film: { title: 'Deine Tour von oben', warm: null, history: false, hosts: ['www.gis.nrw.de', 'www.wmts.nrw.de'], slow: 16 },
+    scenes: FLIGHT_SCENES,
+    intro: {
+      kicker: 'BERGFUCHS · TOURFLUG IN 3D',
+      title: 'Deine Tour.<br />Von oben.',
+      points: ['Die GPX-Tour als Drohnenflug.', 'Deine Fotos an ihrem Ort.', 'Als Erinnerungsfilm teilen.'],
+    },
+    outro: { title: 'GPX laden.<br />Abheben.<br />Als Film teilen.', claims: 'Kostenlos · ohne Konto · im Browser' },
+    credits: FLIGHT_CREDITS,
+  },
 };
 
 const MUSIC_CREDIT = 'Musik: Tropical Island House 2024 von Sascha Ende – ende.app (CC BY 4.0), gekürzt, leiser, ein- und ausgeblendet';
 
 function args() {
-  const out = { film: 'werbung', format: 'beide', music: true, out: join(ROOT, 'film-ausgabe'), url: '', slow: 8 };
+  const out = { film: 'werbung', format: 'beide', music: true, out: join(ROOT, 'film-ausgabe'), url: '', slow: null };
   for (const arg of process.argv.slice(2)) {
     const [key, value = ''] = arg.replace(/^--/, '').split('=');
     if (key === 'film') out.film = value;
@@ -161,7 +218,7 @@ function args() {
   }
   if (out.film !== 'alle' && !PROMOS[out.film]) throw new Error(`--film=${Object.keys(PROMOS).join(', ')} oder alle`);
   if (out.format !== 'beide' && !FORMATS[out.format]) throw new Error('--format=quer, hochkant oder beide');
-  if (!(out.slow >= 1 && out.slow <= 16)) throw new Error('--zeitlupe=1 bis 16');
+  if (out.slow !== null && !(out.slow >= 1 && out.slow <= 16)) throw new Error('--zeitlupe=1 bis 16');
   return out;
 }
 
@@ -401,8 +458,9 @@ async function main() {
       const promo = PROMOS[filmId];
       for (const formatName of options.format === 'beide' ? Object.keys(FORMATS) : [options.format]) {
         const target = join(options.out, `bergfuchs-${filmId}-${formatName}.mp4`);
-        console.log(`Aufnahme ${filmId} (${formatName}), Zeitlupe ${options.slow}× …`);
-        const take = await record(browser, server.url, filmId, formatName, work, options.slow, { film: promo.film, cards: false });
+        const slow = options.slow ?? promo.film.slow ?? 8;
+        console.log(`Aufnahme ${filmId} (${formatName}), Zeitlupe ${slow}× …`);
+        const take = await record(browser, server.url, filmId, formatName, work, slow, { film: promo.film, cards: false });
         console.log(`Schnitt (${formatName}) …`);
         const stage = await compose(browser, take, promo, formatName, work, options.music);
         await encode(stage, options.music, target);
