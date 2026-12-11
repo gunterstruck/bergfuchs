@@ -410,7 +410,8 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 
 ## Dokumentation
 
-- [`docs/EINSCHAETZUNG-PRODUKT.md`](docs/EINSCHAETZUNG-PRODUKT.md): Einschätzung aus Produktsicht (Marktvergleich, Alleinstellung, Risiken, Bestand in ein bis zwei Jahren, Empfehlungen) und ein Entwurf der Startseite als Weg von Punkt zu Punkt in [`docs/entwurf-startseite/`](docs/entwurf-startseite/README.md), noch nicht umgesetzt (0.84)
+- [`docs/EINSCHAETZUNG-PRODUKT.md`](docs/EINSCHAETZUNG-PRODUKT.md): Einschätzung aus Produktsicht (Marktvergleich, Alleinstellung, Risiken, Bestand in ein bis zwei Jahren, Empfehlungen) und ein Entwurf der Startseite als Weg von Punkt zu Punkt in [`docs/entwurf-startseite/`](docs/entwurf-startseite/README.md); nicht für BergFuchs, sondern als Vorlage für WanderFuchs (0.84)
+- [`docs/PLAN-WANDERFUCHS-KUESTENFUCHS.md`](docs/PLAN-WANDERFUCHS-KUESTENFUCHS.md): Plan für zwei eigene Repositories, die es noch nicht gibt: WanderFuchs (nur Tour → Film → Tasse, mit Partnerlinks zu CEWE) und KüstenFuchs (Wattenmeer mit dem Relief der Priele); BergFuchs bleibt unverändert
 - [`docs/POSITIONIERUNG.md`](docs/POSITIONIERUNG.md): Positionierung neben Komoot und Co., Navigation als Übergabe an eine Navi-App, Prüfung einer App für Android und iOS (Entscheidungsvorlage, 0.69)
 - [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md): Entscheidungsvorlage für Tourflug in 3D, Videoexport und persönliche Erinnerungsfilme; umgesetzt sind Phase 1 (Tourflug in 3D als Vorschau), der Versuch von Phase 2 (Videolabor), der Videoexport des Tourflugs (0.27), Fotos im Tourflug als Versuch von Phase 3 (0.28), die sich seit 0.30 nach Zeit und Ort selbst einordnen, und die Landschaft im Tourflug, erst als Versuch an der Partnachklamm (0.31), seit 0.33 für ganz Deutschland
 - [`docs/PLAN-WEITERENTWICKLUNG.md`](docs/PLAN-WEITERENTWICKLUNG.md): Plan nach 0.9 (Hell/Dunkel, Strom sparen, GPX-Touren, QR-Übergabe, Sonne, Mond und Sterne)

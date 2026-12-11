@@ -4,6 +4,8 @@ Stand 11. Dezember 2026, Prototyp 0.84. Ein Schritt zurück: Ist BergFuchs gut, 
 
 Die Positionierung von 0.69 steht in [`POSITIONIERUNG.md`](POSITIONIERUNG.md). Dieses Papier baut darauf auf und schlägt eine neue Startseite vor ([Entwurf](entwurf-startseite/README.md)).
 
+**Entschieden am selben Tag:** BergFuchs bleibt, wie es ist. Der Entwurf wird nicht hier gebaut, sondern ist die Vorlage für ein eigenes Repository WanderFuchs, das nur die Geschichte von der Tour zur Tasse trägt, mit Partnerlinks zu CEWE. Später kommt vielleicht KüstenFuchs für das Wattenmeer dazu. Einzelheiten: [`PLAN-WANDERFUCHS-KUESTENFUCHS.md`](PLAN-WANDERFUCHS-KUESTENFUCHS.md).
+
 ## Kurzfassung
 
 - **Ja, die App ist cool, aber nicht überall.** Am stärksten ist alles, was *nach* der Tour passiert: der Tourflug mit eigenen Fotos, der Erinnerungsfilm und die Tasse. Dass Tassen damit schon bestellt wurden, sagt mehr als jede Marktanalyse.
@@ -82,7 +84,7 @@ Das ist mehr als ein Spielzeug. Genau darin liegt aber auch das größte Risiko 
 
 ## 6. Die Startseite als Weg (Entwurf)
 
-Der Vorschlag macht aus der Startseite selbst eine Tour. Bilder und eine Seite zum Durchscrollen liegen in [`entwurf-startseite/`](entwurf-startseite/README.md); das ist ein Entwurf, **in der App ist nichts davon umgesetzt**.
+Der Vorschlag macht aus der Startseite selbst eine Tour. Bilder und eine Seite zum Durchscrollen liegen in [`entwurf-startseite/`](entwurf-startseite/README.md); das ist ein Entwurf, **in der App ist nichts davon umgesetzt**. Nach der Entscheidung vom 11. Dezember 2026 bleibt das in BergFuchs so; der Entwurf wird die Startseite von WanderFuchs ([Plan](PLAN-WANDERFUCHS-KUESTENFUCHS.md)).
 
 ![Übersicht: heutige Startseite und der Entwurf in vier Bildschirmen](entwurf-startseite/tafel.jpg)
 

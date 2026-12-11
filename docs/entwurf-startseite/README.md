@@ -1,6 +1,6 @@
 # Entwurf: Startseite als Weg von Punkt zu Punkt
 
-Stand 11. Dezember 2026, Prototyp 0.84. **Ein Entwurf, nicht die App:** In BergFuchs ist davon nichts umgesetzt. Begründung und offene Fragen: [`../EINSCHAETZUNG-PRODUKT.md`](../EINSCHAETZUNG-PRODUKT.md), Abschnitt 6.
+Stand 11. Dezember 2026, Prototyp 0.84. **Ein Entwurf, nicht die App:** In BergFuchs ist davon nichts umgesetzt, und das bleibt so. Der Entwurf ist die Vorlage für die Startseite von **WanderFuchs**, einem eigenen Repository, das es noch nicht gibt ([Plan](../PLAN-WANDERFUCHS-KUESTENFUCHS.md)). Begründung und offene Fragen: [`../EINSCHAETZUNG-PRODUKT.md`](../EINSCHAETZUNG-PRODUKT.md), Abschnitt 6.
 
 ![Übersicht: heutige Startseite und der Entwurf in vier Bildschirmen](tafel.jpg)
 
@@ -20,6 +20,15 @@ python3 -m http.server 4321 --bind 127.0.0.1
 ```
 
 und dann `http://127.0.0.1:4321/` mit der Handy-Ansicht der Entwicklerwerkzeuge öffnen.
+
+## Übernahme nach WanderFuchs
+
+Der Ordner ist in sich geschlossen: `index.html` und `bilder/` lassen sich 1:1 kopieren; es gibt keine Verweise nach außen und keine Bibliotheken. Für WanderFuchs dann abspecken:
+
+- Name und Zeichen: „BergFuchs“ und `bilder/bergfuchs.svg` durch WanderFuchs ersetzen (Titel, Kopf, Fuchs auf der Linie, Widmung prüfen).
+- Den Abschnitt `#abstecher` samt gepunktetem Abzweig (`#weg-abzweig` und das Stück in `bauen()`) und die Links darunter löschen.
+- Am Ziel: „Tasse gestalten“ führt ins Tassen-Studio, dessen letzter Schritt der gekennzeichnete Partnerlink zu CEWE ist (siehe Plan, Abschnitt „Partnerlinks“).
+- Die Bilder stammen aus BergFuchs und gehören mit ihren Quellen (unten) mit; `tafel.jpg` zeigt die heutige BergFuchs-Startseite und braucht WanderFuchs nicht.
 
 ## Wie die Bilder entstanden
 
