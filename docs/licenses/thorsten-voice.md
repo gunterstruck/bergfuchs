@@ -1,6 +1,6 @@
 # Thorsten: die Stimme im Film und bei den Ansagen auf der Tour
 
-Die MP3-Dateien unter `public/audio/thorsten/` (Film, Sätze aus `src/film/lines.ts`) und `public/audio/kurs/` (Ansagen beim Folgen einer Tour, Sätze aus `src/tour/courseLines.ts`) sind künstlich erzeugte Sprachaufnahmen fester Sätze.
+Die MP3-Dateien unter `public/audio/thorsten/` (alle Filme, Sätze aus `src/film/lines.ts`, je Film eine Gruppe in `FILM_LINE_SETS`) und `public/audio/kurs/` (Ansagen beim Folgen einer Tour, Sätze aus `src/tour/courseLines.ts`) sind künstlich erzeugte Sprachaufnahmen fester Sätze.
 Sie wurden lokal mit Piper (`piper-tts` 1.3.0) und dem Modell `de_DE-thorsten-high` erzeugt.
 
 - Einstellungen: length_scale 1.04, sentence_silence 0.3, Lautheit auf −16 LUFS angeglichen

@@ -52,6 +52,11 @@
   opacity: 0;
 }
 .film-cursor.film-click::after { animation: film-ripple .5s ease-out; }
+/* Dragging the slider: the cursor follows the thumb directly, a held finger shows under it. */
+.film-cursor.film-drag { transition: transform .06s linear; }
+.film-cursor.film-drag::after { opacity: .75; transform: scale(.9); }
+/* An invisible anchor at a point of the picture (the sun on the canvas). */
+.film-spot { position: fixed; width: 28px; height: 28px; pointer-events: none; z-index: 1; }
 @keyframes film-ripple {
   from { transform: scale(.2); opacity: .9; }
   to { transform: scale(2.4); opacity: 0; }
@@ -204,5 +209,35 @@
   .film-card, .film-resume.counting::before { animation: none; }
 }
 
+/* The film list behind 🎬. */
+.film-choice { width: min(480px, calc(100% - 24px)); }
+.about .film-choice-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.about .film-choice-list li + li { margin-top: 0; }
+.film-choice-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid #d6e7e4;
+  border-radius: 16px;
+  background: #f6fcfb;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+.film-choice-list button:hover { background: #e9f8f5; border-color: #b9e3dc; }
+.film-choice-list button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.film-choice-icon { flex: none; font-size: 1.4rem; }
+.film-choice-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.film-choice-text strong { font-size: .98rem; }
+.film-choice-text small { color: var(--muted); font-size: .82rem; line-height: 1.35; }
+.film-choice-length { flex: none; padding: 3px 9px; border-radius: 999px; background: #dff5f0; color: var(--teal-dark); font-weight: 800; font-size: .78rem; }
+.film-choice-hint { margin: 14px 0 0; color: var(--muted); font-size: .82rem; }
+
+:where(.dark) .film-choice-list button { background: #13272a; border-color: #24423f; color: inherit; }
+:where(.dark) .film-choice-list button:hover { background: #173235; }
+:where(.dark) .film-choice-length { background: #143a38; color: #8ff0de; }
 :where(.dark) .film-button { background: #102d2c; border-color: #24524d; color: #8ff0de; }
 :where(.dark) .film-button:hover { background: #143a38; }

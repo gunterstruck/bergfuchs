@@ -190,6 +190,11 @@ export class SkyBar {
     if (!on) this.minutes = null;
   }
 
+  /** Back to the current time: the slider follows the clock again. */
+  followNow(): void {
+    this.minutes = null;
+  }
+
   /** The moment to show: the chosen hour today, or now. */
   time(now = new Date()): Date {
     return chosenTime(now, this.minutes);
