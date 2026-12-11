@@ -138,6 +138,7 @@ const tours = new TourUi({
   scanCode: () => transfer.scan(),
   viewTour: (tour) => openDesk(tour),
   flyTour: (tour) => void openFlight(true, tour.id),
+  designMug: (tour) => void openMug(tour),
   voiceChanged: (on) => showVoiceButton(on),
   toursChanged: (loaded, message) => {
     desk.refreshTours();
@@ -1930,6 +1931,32 @@ function openDesk(tour: Tour): void {
   landing.hidden = true;
   desk.show(tour);
   if (window.location.hash !== DESK_HASH) history.pushState({ desk: true }, '', DESK_HASH);
+}
+
+/** The Tassen-Studio (src/mug, loaded only now): the tour as a print for a mug. */
+async function openMug(tour: Tour): Promise<void> {
+  try {
+    const { openMugStudio } = await import('./mug/mugStudio');
+    openMugStudio({ name: tour.name, points: tour.points, times: tour.times ?? null }, { terrainHeights: tourTerrainHeights });
+  } catch {
+    showToast('Das Tassen-Studio ließ sich nicht laden. Beim ersten Öffnen braucht es Netz.');
+  }
+}
+
+/** Heights of the terrain under a tour whose file has none, as in the view on the computer (null: outside the data). */
+async function tourTerrainHeights(points: readonly { lat: number; lon: number }[]): Promise<number[] | null> {
+  await loadStaticData();
+  const step = Math.max(1, Math.floor(points.length / 20));
+  const region = points.filter((_, i) => i % step === 0).map((point) => regionFor(state.regions, point)).find((found) => found !== null) ?? null;
+  if (!region) return null;
+  const client = new HorizonClient();
+  try {
+    const { heights } = await client.heights(region.terrain, Float64Array.from(points, (point) => point.lat), Float64Array.from(points, (point) => point.lon));
+    const list = Array.from(heights);
+    return list.some((h) => Number.isNaN(h)) ? null : list;
+  } finally {
+    client.terminate();
+  }
 }
 
 function closeDesk(): void {

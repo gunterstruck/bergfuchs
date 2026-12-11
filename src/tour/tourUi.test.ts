@@ -102,9 +102,18 @@ describe('tour entry points', () => {
     for (const words of ['Eigene GPX-Tour laden', 'GPX-Datei laden', 'Eigene Tour in 3D fliegen', 'Wechseln', 'Karte &amp; Profil', 'Höhen &amp; Panorama',
       'Mit Führung fahren', 'Audio &amp; Guide', 'Offline sichern', 'Für unterwegs', 'Aufs&nbsp;Handy (QR)', 'QR-Code anzeigen']) expect(card).toContain(words);
     // Each id only once on the page: the handlers find the one card.
-    for (const id of ['landing-tour-flight', 'landing-tour-view', 'landing-tour-offline', 'landing-tour-share', 'ride-guided', 'landing-tour-navi']) {
+    for (const id of ['landing-tour-flight', 'landing-tour-view', 'landing-tour-offline', 'landing-tour-share', 'ride-guided', 'landing-tour-navi', 'landing-tour-mug']) {
       expect(APP_MARKUP.split(`id="${id}"`)).toHaveLength(2);
     }
+  });
+
+  it('leads from the loaded tour to the Tassen-Studio', () => {
+    const card = APP_MARKUP.slice(APP_MARKUP.indexOf('id="landing-tour-actions"'), APP_MARKUP.indexOf('</section>', APP_MARKUP.indexOf('id="landing-gpx"')));
+    expect(card).toContain('id="landing-tour-mug"');
+    expect(card).toContain('Tour als Tasse');
+    // Under the four tiles, above the navigation link.
+    expect(card.indexOf('id="landing-tour-mug"')).toBeGreaterThan(card.indexOf('id="landing-tour-share"'));
+    expect(card.indexOf('id="landing-tour-mug"')).toBeLessThan(card.indexOf('id="landing-tour-navi"'));
   });
 
   it('offers the way to the start with a navigation app on the card and in the sheet', () => {

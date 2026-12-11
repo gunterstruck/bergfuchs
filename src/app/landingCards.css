@@ -180,6 +180,28 @@
 .landing-gpx-action .landing-card-copy strong { font-size: .84rem; text-wrap: balance; }
 .landing-gpx-action .landing-card-copy small { font-size: .74rem; text-wrap: balance; }
 
+/* Tassen-Studio: a wide tile under the four, with a warm tint so it reads as something to make. */
+.landing-gpx-mug {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  margin-top: -4px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--bf-accent) 40%, var(--bf-chip-line));
+  border-radius: 12px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--bf-accent) 13%, var(--bf-chip)) 0%, var(--bf-chip) 70%);
+  color: var(--bf-ink);
+  text-align: left;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.landing-gpx-mug:hover { border-color: var(--bf-accent); }
+.landing-gpx-mug > svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--bf-accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.landing-gpx-mug .landing-card-copy { flex: 1; gap: 2px; line-height: 1.15; }
+.landing-gpx-mug .landing-card-copy strong { font-size: .88rem; }
+.landing-gpx-mug .landing-card-copy small { font-size: .74rem; text-wrap: balance; }
+.landing-gpx-mug-go { flex: none; color: var(--bf-accent); font-size: 1.4rem; font-weight: 700; line-height: 1; }
+
 /* To the start with a navigation app: a quiet text button under the tiles. */
 .landing-gpx-navi {
   display: inline-flex;

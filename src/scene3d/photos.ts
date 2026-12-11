@@ -115,6 +115,11 @@ export async function readPhoto(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<R
   return { canvas: await drawCopy(file, maxEdge), clues };
 }
 
+/** Any image (JPEG, PNG, WebP, HEIC where the browser reads it) as an upright copy in a canvas. */
+export function readImageCopy(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<HTMLCanvasElement> {
+  return drawCopy(file, maxEdge);
+}
+
 async function drawCopy(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<HTMLCanvasElement> {
   let bitmap: ImageBitmap;
   try {

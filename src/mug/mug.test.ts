@@ -1,0 +1,271 @@
+import { describe, expect, it } from 'vitest';
+import type { TourPoint } from '../tour/tour';
+import {
+  contourSegments, defaultDesign, fileSlug, fitTrack, formatCoordinate, formatDuration, hillField, insideSafe, mugFacts, mugFileName,
+  mugLayout, niceScale, seededRandom,
+} from './mugArt';
+import { MUG_FORMATS, mmToPx, pixelLabel, printSize, SHOPS, shopLink, sizeLabel, wrapShare, type Shop } from './mugFormats';
+import { bandAngles, ENTRANCE, entranceAt, HANDLE_ANGLE, heroTurn, idleTurn, printAngle } from './mugMotion';
+import { crc32, dpiToPpm, pngDpi, pngWithDpi } from './png';
+
+/** A climb north from Garmisch and back: `n` points about 11 m apart. */
+function climb(n = 41): TourPoint[] {
+  return Array.from({ length: n }, (_, i) => {
+    const half = (n - 1) / 2;
+    const up = i <= half ? i : n - 1 - i;
+    return { lat: 47.49 + up * 0.0001, lon: 11.1 + i * 0.00005, ele: 700 + up * 10 };
+  });
+}
+
+describe('mug formats', () => {
+  it('derives the pixels from millimetres at 300 DPI', () => {
+    expect(mmToPx(25.4)).toBe(300);
+    expect(printSize(MUG_FORMATS.panorama)).toEqual({ width: 2480, height: 1004 });
+    expect(printSize(MUG_FORMATS.emaille)).toEqual({ width: 1134, height: 1004 });
+    expect(pixelLabel(MUG_FORMATS.panorama)).toBe('2480 × 1004 px');
+    expect(sizeLabel(MUG_FORMATS.panorama)).toBe('21 × 8,5 cm');
+    expect(sizeLabel(MUG_FORMATS.emaille)).toBe('9,6 × 8,5 cm');
+  });
+
+  it('wraps the panorama most of the way round and the enamel mug on one side', () => {
+    expect(wrapShare(MUG_FORMATS.panorama)).toBeGreaterThan(0.75);
+    expect(wrapShare(MUG_FORMATS.panorama)).toBeLessThan(1);
+    expect(wrapShare(MUG_FORMATS.emaille)).toBeLessThan(0.4);
+  });
+
+  it('keeps every zone inside the safe margin', () => {
+    for (const format of ['panorama', 'emaille'] as const) {
+      const layout = mugLayout(format);
+      expect(layout.safe).toBeGreaterThanOrEqual(40);
+      for (const box of [layout.route, layout.heading, layout.profile, layout.footer, layout.side]) {
+        expect(insideSafe(box, layout), `${format} ${JSON.stringify(box)}`).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the zones of the panorama apart', () => {
+    const layout = mugLayout('panorama');
+    const [left, right] = layout.dividers;
+    expect(layout.route.x + layout.route.width).toBeLessThan(left);
+    expect(layout.heading.x).toBeGreaterThan(left);
+    expect(layout.profile.x + layout.profile.width).toBeLessThan(right);
+    expect(layout.side.x).toBeGreaterThan(right);
+  });
+});
+
+describe('shop links', () => {
+  it('leads straight to CEWE without a partner programme and without „Werbung“', () => {
+    const shop: Shop = SHOPS.cewe;
+    expect(shop.isAffiliate).toBe(false);
+    expect(shop.redirect).toBeUndefined();
+    const panorama = shopLink(shop, 'panorama');
+    expect(panorama).toEqual({ href: 'https://www.cewe.de/fotogeschenke/fototassen-trinkgefaesse.html', text: 'Fototassen bei CEWE', advert: false });
+    expect(shopLink(shop, 'emaille').href).toBe('https://www.cewe.de/fotogeschenke/emaille-becher.html');
+  });
+
+  it('marks a partner link as advertising and passes the format on', () => {
+    const shop: Shop = { ...SHOPS.cewe, isAffiliate: true, refParam: 'clickref' };
+    const link = shopLink(shop, 'emaille');
+    expect(link.advert).toBe(true);
+    expect(new URL(link.href).searchParams.get('clickref')).toBe('emaille');
+  });
+
+  it('can go through a redirect of its own', () => {
+    const shop: Shop = { ...SHOPS.cewe, redirect: '/api/go' };
+    expect(shopLink(shop, 'panorama').href).toBe('/api/go?shop=cewe&typ=panorama');
+  });
+});
+
+describe('PNG resolution', () => {
+  /** The smallest PNG: 1 × 1 pixel, IHDR, IDAT, IEND. */
+  const TINY = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+
+  it('computes CRC-32 as PNG does', () => {
+    expect(crc32(new TextEncoder().encode('IEND'))).toBe(0xae426082);
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+  });
+
+  it('writes 300 DPI into the file right after the header', () => {
+    expect(pngDpi(TINY)).toBeNull();
+    const out = pngWithDpi(TINY, 300);
+    expect(out.length).toBe(TINY.length + 21);
+    expect(String.fromCharCode(...out.subarray(37, 41))).toBe('pHYs');
+    expect(pngDpi(out)).toBe(300);
+    expect(dpiToPpm(300)).toBe(11811);
+    // Its checksum is right.
+    const view = new DataView(out.buffer, out.byteOffset);
+    expect(view.getUint32(37 + 13)).toBe(crc32(out.subarray(37, 37 + 13)));
+  });
+
+  it('replaces a stated resolution instead of adding a second one', () => {
+    const twice = pngWithDpi(pngWithDpi(TINY, 72), 300);
+    expect(twice.length).toBe(TINY.length + 21);
+    expect(pngDpi(twice)).toBe(300);
+  });
+
+  it('leaves other bytes alone', () => {
+    const text = new TextEncoder().encode('kein Bild');
+    expect(pngWithDpi(text, 300)).toBe(text);
+  });
+});
+
+describe('mug print', () => {
+  it('collects the figures of a tour', () => {
+    const facts = mugFacts({ name: 'Wank', points: climb() });
+    expect(facts.distance).toMatch(/m$/);
+    expect(facts.ascent).toBe('↑ 200 m');
+    expect(facts.descent).toBe('↓ 200 m');
+    expect(facts.peak?.ele).toBe(900);
+    expect(facts.duration).toBeNull();
+    expect(facts.date).toBeNull();
+  });
+
+  it('takes date and duration only from the times of a recorded tour', () => {
+    const start = Date.UTC(2026, 8, 14, 9, 0, 0);
+    const facts = mugFacts({ name: 'Wank', points: climb(), times: { start, seconds: [0, 3600, 3 * 3600 + 25 * 60], along: [0, 100, 400] } });
+    expect(facts.duration).toBe('3:25 h');
+    expect(facts.date).toBe('14. September 2026');
+    expect(facts.year).toBe(2026);
+  });
+
+  it('starts with the tour name, the date and no coordinates', () => {
+    const tour = { name: 'Wank – Runde', points: climb() };
+    const design = defaultDesign(tour, mugFacts(tour));
+    expect(design.title).toBe('Wank – Runde');
+    expect(design.subtitle).toBe('');
+    expect(design.peak).toBe(false);
+    expect(design.format).toBe('panorama');
+  });
+
+  it('has no figures for heights a tour does not have', () => {
+    const facts = mugFacts({ name: 'Flach', points: climb().map((p) => ({ ...p, ele: null })) });
+    expect(facts.ascent).toBeNull();
+    expect(facts.peak).toBeNull();
+  });
+
+  it('writes durations and coordinates in German', () => {
+    expect(formatDuration(45 * 60)).toBe('45 min');
+    expect(formatDuration(6 * 3600 + 45 * 60)).toBe('6:45 h');
+    expect(formatCoordinate(47.42107, 10.98523)).toBe('47,4211° N · 10,9852° O');
+    expect(formatCoordinate(-33.5, -70.25)).toBe('33,5000° S · 70,2500° W');
+  });
+
+  it('makes file names without umlauts or special characters', () => {
+    expect(fileSlug('Zugspitze · Höllental')).toBe('zugspitze-hoellental');
+    expect(fileSlug('Straße über Grüße!')).toBe('strasse-ueber-gruesse');
+    expect(fileSlug('Côte d’Azur')).toBe('cote-d-azur');
+    expect(mugFileName('  ')).toBe('bergfuchs-tasse-tour.png');
+    expect(fileSlug('a'.repeat(80))).toHaveLength(48);
+  });
+
+  it('fits the route into its box with one scale for both directions', () => {
+    const points = [{ lat: 47.49, lon: 11.1 }, { lat: 47.5, lon: 11.1 }, { lat: 47.5, lon: 11.12 }];
+    const box = { x: 100, y: 50, width: 600, height: 400 };
+    const fit = fitTrack(points, box, 20);
+    for (const point of points) {
+      const [x, y] = fit.project(point);
+      expect(x).toBeGreaterThanOrEqual(box.x + 20 - 1e-6);
+      expect(x).toBeLessThanOrEqual(box.x + box.width - 20 + 1e-6);
+      expect(y).toBeGreaterThanOrEqual(box.y + 20 - 1e-6);
+      expect(y).toBeLessThanOrEqual(box.y + box.height - 20 + 1e-6);
+    }
+    // North is up.
+    expect(fit.project(points[1])[1]).toBeLessThan(fit.project(points[0])[1]);
+    // 0.01° of latitude is about 1113 m.
+    const [, y0] = fit.project(points[0]);
+    const [, y1] = fit.project(points[1]);
+    expect((y0 - y1) * fit.metresPerPixel).toBeCloseTo(1113.2, 0);
+    // East–west at the same scale: 0.02° of longitude at 47.5° N is about 1504 m.
+    const [x1] = fit.project(points[1]);
+    const [x2] = fit.project(points[2]);
+    expect((x2 - x1) * fit.metresPerPixel).toBeCloseTo(1504, -1);
+  });
+
+  it('picks a round length for the scale bar', () => {
+    expect(niceScale(5, 200)).toMatchObject({ metres: 1_000, label: '1 km' });
+    expect(niceScale(12, 200)).toMatchObject({ metres: 2_000, label: '2 km' });
+    expect(niceScale(0.9, 200)).toMatchObject({ metres: 100, label: '100 m' });
+    expect(niceScale(5, 200).px).toBe(200);
+  });
+
+  it('draws the same contour lines for the same tour', () => {
+    const a = seededRandom('Wank|41');
+    const b = seededRandom('Wank|41');
+    expect([a(), a(), a()]).toEqual([b(), b(), b()]);
+    expect(seededRandom('Wank|42')()).not.toBe(seededRandom('Wank|41')());
+    expect(hillField(20, 10, 'x')).toEqual(hillField(20, 10, 'x'));
+  });
+
+  it('traces a contour line around a hill', () => {
+    const size = 41;
+    const field = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) field[y * size + x] = 20 - Math.hypot(x - 20, y - 20);
+    const segments = contourSegments(field, size, size, 10);
+    expect(segments.length).toBeGreaterThan(40 * 4);
+    for (let i = 0; i < segments.length; i += 2) {
+      expect(Math.hypot(segments[i] - 20, segments[i + 1] - 20)).toBeCloseTo(10, 0);
+    }
+    expect(contourSegments(field, size, size, 50)).toEqual([]);
+  });
+});
+
+describe('mug in 3D', () => {
+  it('centres the panorama opposite the handle and the enamel print beside it', () => {
+    const panorama = bandAngles(MUG_FORMATS.panorama);
+    expect(panorama.start + panorama.length / 2).toBeCloseTo(HANDLE_ANGLE + Math.PI);
+    // The gap of the wrap is at the handle.
+    expect(panorama.start + panorama.length).toBeLessThan(HANDLE_ANGLE + 2 * Math.PI);
+    expect(panorama.start + 2 * Math.PI).toBeGreaterThan(HANDLE_ANGLE);
+    const enamel = bandAngles(MUG_FORMATS.emaille);
+    expect(enamel.start + enamel.length / 2).toBeCloseTo(0);
+    expect(enamel.length).toBeLessThan(Math.PI);
+  });
+
+  it('ends with the photo or stamp side in front and the handle to the right', () => {
+    for (const spec of [MUG_FORMATS.panorama, MUG_FORMATS.emaille]) {
+      const turn = heroTurn(spec);
+      const handle = HANDLE_ANGLE + turn;
+      // x = sin θ: the handle points right (and does not hide behind the mug).
+      expect(Math.sin(handle)).toBeGreaterThan(0.9);
+      const band = bandAngles(spec);
+      const front = spec === MUG_FORMATS.panorama ? printAngle(band, 0.824) : printAngle(band, 0.5);
+      expect(Math.cos(front + turn)).toBeGreaterThan(0.95);
+    }
+  });
+
+  it('runs the entrance from below to the finished print', () => {
+    const start = entranceAt(0);
+    expect(start.lift).toBeLessThan(-2);
+    expect(start.wipe).toBe(0);
+    expect(start.beam).toBe(0);
+    const printing = entranceAt((ENTRANCE.wipeFrom + ENTRANCE.wipeTo) / 2);
+    expect(printing.wipe).toBeGreaterThan(0.3);
+    expect(printing.wipe).toBeLessThan(0.7);
+    expect(printing.beam).toBe(1);
+    expect(printing.lift).toBeCloseTo(0);
+    const after = entranceAt(ENTRANCE.wipeTo + 0.3);
+    expect(after.wipe).toBe(1);
+    expect(after.ringAlpha).toBeGreaterThan(0);
+    const end = entranceAt(ENTRANCE.settle + 2);
+    expect(end).toMatchObject({ lift: 0, spin: 0, scale: 1, wipe: 1, beam: 0, steam: 1, dolly: 1, done: true });
+    // Smooth: no jumps between frames.
+    for (let t = 0; t < ENTRANCE.settle + 1; t += 1 / 60) {
+      const a = entranceAt(t);
+      const b = entranceAt(t + 1 / 60);
+      expect(Math.abs(b.spin - a.spin)).toBeLessThan(0.15);
+      expect(Math.abs(b.wipe - a.wipe)).toBeLessThan(0.05);
+    }
+  });
+
+  it('shows everything at once with reduced motion', () => {
+    expect(entranceAt(0, true)).toMatchObject({ wipe: 1, lift: 0, beam: 0, done: true });
+  });
+
+  it('turns all round the panorama and sways the one-sided mug', () => {
+    expect(idleTurn(0, true)).toBe(0);
+    expect(idleTurn(10, true)).toBeCloseTo(0.16 * 9);
+    // Starts gently.
+    expect(Math.abs(idleTurn(0.1, true))).toBeLessThan(0.001);
+    for (let t = 0; t < 30; t += 0.5) expect(Math.abs(idleTurn(t, false))).toBeLessThanOrEqual(0.55);
+  });
+});

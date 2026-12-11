@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.76';
+export const APP_VERSION = 'Prototyp 0.77';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -127,6 +127,10 @@ export const ABOUT_MARKUP = `
           'Die Musik darf im Video bleiben, auch auf YouTube oder TikTok: Ihr Urheber erlaubt Videos ausdrücklich und nennt die Namensnennung, die am Ende im Bild steht. Melde das Video aber nicht bei YouTube Content ID oder ähnlichen Systemen an; das verbietet er.',
           'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ und dem gewählten Übergang ins Video. Bei GPX-Touren mit Uhrzeiten folgen sie der Aufnahmezeit. Fotos von nach der Aufzeichnung erscheinen im Abschnitt „Nach der Tour“. Liegt ihr GPS-Ort im geladenen Gelände, fliegt die Kamera dorthin. Der Erinnerungsfilm behält die gewählte Länge. Bei verborgenem Start und Ziel bleiben spätere Fotos mit unbekanntem Ort oder einem Ort in einer Privatzone ausgeblendet.',
           'Den Knopf gibt es nur, wenn der Browser Videos selbst kodieren kann (WebCodecs mit H.264). Geprüft ist es bisher nur mit Chromium am Rechner. Ein Testvideo der Beispieltour lief vorher auf einem Android-Handy und einem iPhone, mit Ton, und ließ sich vom Android-Handy an WhatsApp weiterleiten. Das Video aus dem Tourflug selbst ist auf Handys noch nicht ausprobiert.')}
+        ${faq('Die Tour auf eine Tasse bringen',
+          '„Tour als Tasse“ auf der Tourkarte der Startseite öffnet das Tassen-Studio. Die Tasse erscheint in 3D mit dem Druckbild der Tour: Linie über ausgedachten Höhenlinien, Höhenprofil, Länge, Höhenmeter und Datum, dazu der BergFuchs-Stempel oder ein eigenes Foto. Ziehen dreht sie, „Druckbogen“ zeigt das flache Bild mit dem Sicherheitsrand.',
+          'Zwei Formate: Panorama-Keramiktasse (21 × 8,5 cm, rundum, 2480 × 1004 Pixel) und Emaille-Becher (9,6 × 8,5 cm, eine Seite, 1134 × 1004 Pixel), beide mit 300 DPI. Titel, Untertitel, Notiz, Hintergrund und Linienfarbe sind wählbar. Den höchsten Punkt mit Koordinaten gibt es nur auf Wunsch; Start und Ziel stehen nicht als Koordinaten auf der Tasse.',
+          '„Druckvorlage speichern“ legt eine PNG-Datei ab. Der zweite Knopf öffnet die passende Seite bei CEWE; dort wählst du die Tasse und lädst das Bild im Editor selbst hoch. BergFuchs verkauft nichts und bekommt nichts dafür. Die Maße sind eine Standardvorlage; ob das Bild genau sitzt, zeigt der Editor des Shops. Mit CEWE ist das noch nicht ausprobiert.')}
       </section>
 
       <section aria-labelledby="about-privacy">
@@ -134,7 +138,7 @@ export const ABOUT_MARKUP = `
         <p>Local first: Kamerabild, Standort und Sensordaten werden auf deinem Gerät verarbeitet und verlassen es nicht.</p>
         ${faq('Was verlässt mein Gerät?',
           'Kamerabild, genaue GPS-Koordinaten und Sensordaten bleiben auf deinem Gerät. Höhen-, Gipfel- und Ortsdaten kommen vom BergFuchs-Server. „Mit Landschaft“ lädt bei Bedarf OSM-Kacheln von VersaTiles. In der Tourübersicht und im Fahrradmodus richten sich die Kachelanfragen nach dem sichtbaren Kartenbereich. „Detailliert“ lädt in NRW Luftbilder und 3D-Daten von Geobasis NRW. Für automatisches Archivwetter erhält Open-Meteo die grobe Tourregion und die Tourtage. Du kannst den Abruf unter „Wetter & Tourzeit“ ausschalten. Die Tourdatei und Fotos bleiben auf deinem Gerät.',
-          'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht.',
+          'Eine GPX-Datei, die du auswählst oder auf die Seite ziehst, liest BergFuchs im Browser. Hochgeladen wird sie nicht. Das Bild für die Tasse entsteht ebenfalls im Browser.',
           'Andere Dienste spricht BergFuchs von sich aus nicht an.')}
         ${faq('Was steht in einem QR-Code oder Link von BergFuchs?',
           'Nur die Tour (Name, Linie, Höhen) oder die Namen und Orte deiner eigenen Ziele, und zwar im Link selbst, hinter dem „#“. Diesen Teil schickt kein Browser an einen Server, auch nicht an BergFuchs. Weitergegeben wird er nur, wohin du ihn schickst oder wem du den Code zeigst.',
@@ -146,7 +150,7 @@ export const ABOUT_MARKUP = `
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
           'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
         ${faq('Welche Knöpfe führen zu anderen Diensten?',
-          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. „Mit Navi-App“ öffnet auf deinen Tipp eine Karten-App mit dem Ziel, ohne deinen Standort. Die regionalen Wetterwerte im Tourflug stammen von Open-Meteo. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
+          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. „Mit Navi-App“ öffnet auf deinen Tipp eine Karten-App mit dem Ziel, ohne deinen Standort. Im Tassen-Studio führt ein Link zu CEWE, ohne Tour und ohne Bild. Die regionalen Wetterwerte im Tourflug stammen von Open-Meteo. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
           '„Weitergeben“ und „Messpunkt speichern“ erzeugen QR-Codes, Links und Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
       </section>
