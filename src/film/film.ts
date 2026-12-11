@@ -405,17 +405,23 @@ export class Film {
     }));
     this.cursor?.classList.add('film-drag');
     pointer('pointerdown', start.x, start.y, 1);
-    const steps = Math.max(1, Math.round(ms / 40));
     let at = start;
+    // By the clock, not by steps: where drawing a frame takes long (3D without a graphics chip),
+    // the drag still takes `ms`, with fewer, larger moves. A pause of the film counts as one step.
+    let done = 0;
+    let last = performance.now();
     try {
-      for (let i = 1; i <= steps; i++) {
+      while (done < ms) {
         this.playback.guard();
-        const t = i / steps;
+        await this.playback.wait(40, { exact: true });
+        const now = performance.now();
+        done = Math.min(ms, done + Math.min(now - last, 250));
+        last = now;
+        const t = done / ms;
         const eased = t * t * (3 - 2 * t);
         at = { x: start.x + dx * eased, y: start.y + dy * eased };
         this.moveCursor(at.x, at.y);
         pointer('pointermove', at.x, at.y, 1);
-        await this.playback.wait(ms / steps, { exact: true });
       }
     } finally {
       // Let go also when the film is ended in the middle of the drag.
@@ -557,11 +563,15 @@ export class Film {
     this.syncControls();
   }
 
-  /** Puts cursor, bubble, bar and card into the topmost open modal dialog, or back into the page. */
+  /**
+   * Puts cursor, bubble, bar and card into the topmost open modal dialog, or back into the page.
+   * Also when the dialog was closed and removed at once (the video sheet of the tour flight): the
+   * film's parts went out with it and come back here. Parts the film is done with are null.
+   */
   private syncLayer(): void {
     const host = layerHost();
     for (const el of [this.shield, this.bubble, this.cursor, this.bar, this.note, this.spot, this.card]) {
-      if (el && el.isConnected && el.parentElement !== host) host.append(el);
+      if (el && el.parentElement !== host) host.append(el);
     }
   }
 

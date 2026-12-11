@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.74';
+export const APP_VERSION = 'Prototyp 0.75';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -100,7 +100,7 @@ export const ABOUT_MARKUP = `
         ${faq('Ausprobieren ohne Berge',
           '„Weitere Beispiele ohne Standort“ auf der Startseite enthält das Panorama vom Wank zur Zugspitze, weitere Orte, den Partnachklamm-Tourflug und den Baldeneysee damals und heute. Rundgänge mit Erklärungen zeigen die Filme unter 🎬 Filme.')}
         ${faq('Der Tourflug in 3D (Vorschau)',
-          'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
+          'Mit geladener Tour öffnet „Eigene Tour in 3D fliegen“ auf der Startseite (in der Ansicht am Rechner „🏔 Tourflug in 3D“) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt. Vorgeführt in gut einer Minute, mit Fotos, Video und Erinnerung: 🎬 Filme, „Tourflug und Erinnerungsfilm“.',
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Im Querformat stehen die Bedienelemente rechts. Ein Tipp auf die Landschaft schaltet zur freien Ansicht mit dem Schieber für die Tourposition. Erneut tippen oder „Steuerung“ wählen, um die Knöpfe einzublenden. „Tour in 3D erleben“ startet den Baldeneysee-Flug mit Fotos. „Eigene GPX laden“ öffnet die Dateiauswahl und startet nach dem Import deinen eigenen Flug. Unter „Weitere Beispiele ohne Standort“ liegt der Partnachklamm-Flug bei Garmisch.',
           '„Vollbild“ oben rechts nutzt den Vollbildmodus des Browsers, sofern er verfügbar ist. Der Schieber bleibt dabei sichtbar. Über denselben Knopf beendest du das Vollbild.',
           'Die Landschaft rechnet dein Gerät selbst aus dem Höhenmodell (etwa 26 m Raster), um kurze Touren mit 30 m Gitter, um lange gröber, nach außen bis rund 45 km. Luftbilder gibt es darin nicht; die Farben folgen Höhe und Steilheit, und schmale Schluchten wie die Partnachklamm sind darin kaum zu sehen. Der 3D-Teil wird erst beim Öffnen geladen und danach gespeichert, ebenso die Höhen der Landschaft. Ohne Netz geht der Tourflug daher für Touren, deren Flug schon einmal mit Netz geöffnet war.',

@@ -47,7 +47,7 @@ async function run(film: Film): Promise<void> {
     await film.click('.flight-video-open');
     await film.until(shown('.fv-kind'), 4000, 'Das Videoblatt geht nicht auf.');
     await film.say('video', '.fv-kind');
-    await film.say('private', '.fv-private');
+    await film.say('private', '.fv-private', { prefer: 'above' });
     await film.click('.fv-setup .fv-close');
   }
 
@@ -64,7 +64,7 @@ export const FLIGHT_STORY: FilmStory = {
   id: 'tourflug',
   title: 'Tourflug und Erinnerungsfilm',
   summary: 'Die Tour als Flug in 3D, mit Fotos, als Video und als Erinnerung.',
-  length: '60 s',
+  length: '75 s',
   lines: FLIGHT_LINES,
   tours: true,
   endText: 'Jetzt du: eine Tour laden und „Eigene Tour in 3D fliegen“ tippen.',
