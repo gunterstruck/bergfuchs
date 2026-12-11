@@ -1,5 +1,6 @@
 import { DEMO_SPOTS } from './demoSpots';
-import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
+import { FILM_CHOICE_MARKUP } from '../film/chooser';
+import { FILM_CREDITS_HTML } from '../film/film';
 import { ABOUT_MARKUP, APP_VERSION, INFO_ICON } from './about';
 import { HERO_SCENE_MARKUP } from './heroScene';
 import { EXAMPLE_FILMS } from './exampleFilms';
@@ -21,7 +22,7 @@ const MEMORIES_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><button type="button" class="brand-fox" id="brand-fox" aria-label="Farbwelt wechseln"><img src="/icons/bergfuchs.svg" alt="" /></button><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
+    <header class="brand"><button type="button" class="brand-fox" id="brand-fox" aria-label="Farbwelt wechseln"><img src="/icons/bergfuchs.svg" alt="" /></button><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Filme ansehen" aria-haspopup="dialog"><span aria-hidden="true">🎬</span>Filme</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
       <h1>Berge erkennen.<br /> Touren erleben.</h1>
       <div class="hero-entries" id="hero-entries">
@@ -81,6 +82,7 @@ export const APP_MARKUP = `
     <div class="theme-toast" id="theme-toast" role="status" hidden><span class="theme-toast-dot" id="theme-toast-dot" aria-hidden="true"></span><span id="theme-toast-text"></span></div>
     ${ABOUT_MARKUP}
   </main>
+${FILM_CHOICE_MARKUP}
   <dialog class="about example-film-player" id="example-film" aria-labelledby="example-film-title">
     <header class="about-head">
       <h2 id="example-film-title">${BALDENEY_FILM.title}</h2>

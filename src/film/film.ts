@@ -1,32 +1,47 @@
 /**
- * The BergFuchs film: a ghost cursor works the real, running app (desk demo in Garmisch),
+ * BergFuchs films: a ghost cursor works the real, running app (desk demo in Garmisch),
  * speech bubbles explain each step, Thorsten reads them aloud, music plays quietly underneath.
- * It is no video file: everything on screen is the app itself.
+ * They are no video files: everything on screen is the app itself. Each film is a story
+ * (src/film/stories.ts) that this class plays.
  *
  * Real taps hit a shield during the film and pause it; the ghost clicks are programmatic.
  * Escape or „Beenden“ ends the film and returns to the start page.
  */
 import './film.css';
-import { DEMO_SPOTS } from '../app/demoSpots';
+import type { SkySnapshot } from '../sky/skyModel';
 import { FilmMusic, FilmSpeech, MUSIC_CREDIT_HTML, MUSIC_END_FADE_MS } from './audio';
-import { LINES, type LineId } from './lines';
 import { FilmAbort, FilmPlayback } from './playback';
+import type { FilmStory } from './story';
 
-export const FILM_TITLE = 'BergFuchs in zwei Minuten';
 /** Seconds after a tap on the picture until the film continues by itself. */
 export const TOUCH_RESUME_SECONDS = 8;
-const SPOT = DEMO_SPOTS.find((spot) => spot.id === 'garmisch')!;
-/** Bearing from Garmisch Ortsmitte to the Wank summit. */
-const WANK_BEARING = 63;
-const LINE_IDS = Object.keys(LINES) as LineId[];
 
 export const FILM_CREDITS_HTML = MUSIC_CREDIT_HTML + ', im Film leiser, wiederholt und ein- und ausgeblendet · Stimme: <a href="https://github.com/thorstenMueller/Thorsten-Voice" target="_blank" rel="noreferrer">Thorsten-Voice</a> (CC0), mit Piper künstlich erzeugt';
 
+/** What a film may ask of the app around it beyond clicks: sun and moon. */
+export interface FilmSkyHost {
+  readonly enabled: boolean;
+  setEnabled(on: boolean): void;
+  readonly detailsOpen: boolean;
+  setOpen(open: boolean, remember?: boolean): void;
+  /** Back to the current time (the slider follows the clock again). */
+  followNow(): void;
+  /** Sun and moon as last drawn; null while hidden. */
+  snapshot(): SkySnapshot | null;
+  /** Where the sun stands in the camera picture (viewport pixels), null outside of it. */
+  sunPoint(): { x: number; y: number } | null;
+}
+
+export interface FilmHost {
+  sky?: FilmSkyHost;
+}
+
 const CURSOR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 L4 19 L8.6 14.6 L11.8 21.6 L14.6 20.4 L11.5 13.6 L18 13.6 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
-type Anchor = string | (() => Element | null) | null;
+export type Anchor = string | (() => Element | null) | null;
 
-class FilmFailure extends Error {}
+/** A step of a film did not work out; the message is shown on the card. */
+export class FilmFailure extends Error {}
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, html = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -35,13 +50,13 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return node;
 }
 
-function visible(el: Element | null): el is HTMLElement {
+export function visible(el: Element | null): el is HTMLElement {
   if (!(el instanceof HTMLElement) || el.closest('[hidden]')) return false;
   const rect = el.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0;
 }
 
-function resolveAnchor(anchor: Anchor): HTMLElement | null {
+export function resolveAnchor(anchor: Anchor): HTMLElement | null {
   if (!anchor) return null;
   const el = typeof anchor === 'string' ? document.querySelector(anchor) : anchor();
   return visible(el) ? el : null;
@@ -54,7 +69,7 @@ function overlap(a: DOMRect, b: DOMRect): number {
 }
 
 /** Labels on the picture, nearest to the middle first. */
-function labelsByCenter(): HTMLElement[] {
+export function labelsByCenter(): HTMLElement[] {
   const middle = window.innerWidth / 2;
   return [...document.querySelectorAll<HTMLElement>('#peak-overlay .peak-label:not(.place-label)')]
     .filter(visible)
@@ -70,7 +85,7 @@ function labelName(label: Element): string {
   return (label.querySelector('strong')?.textContent ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
 }
 
-function labelNamed(...names: string[]): HTMLElement | null {
+export function labelNamed(...names: string[]): HTMLElement | null {
   const labels = labelsByCenter();
   for (const name of names) {
     const hit = labels.find((label) => labelName(label) === name || labelName(label).startsWith(`${name} `));
@@ -118,6 +133,11 @@ export class Film {
   private bar: HTMLElement | null = null;
   private card: HTMLElement | null = null;
   private note: HTMLElement | null = null;
+  private spot: HTMLElement | null = null;
+  private story: FilmStory | null = null;
+  private lineIds: string[] = [];
+  /** Run once when the film ends, in whatever way: a story puts back what it changed. */
+  private cleanups: ((mode: 'self' | 'home') => void)[] = [];
   private readonly reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private readonly onKey = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') this.end('home');
@@ -139,7 +159,7 @@ export class Film {
     }
   };
 
-  constructor() {
+  constructor(readonly host: FilmHost = {}) {
     this.playback = new FilmPlayback(() => this.syncControls());
     this.music = new FilmMusic(() => this.syncControls());
     this.speech = new FilmSpeech(() => {
@@ -152,16 +172,28 @@ export class Film {
     return this.running;
   }
 
-  /** Called in the tap on the film button: audio has to start inside that tap (iOS, autoplay rules). */
-  start(): void {
-    if (this.running) return;
-    this.running = true;
-    this.music.start();
-    this.speech.start();
-    void this.play();
+  /** The film running or last run. */
+  get current(): FilmStory | null {
+    return this.story;
   }
 
-  private async play(): Promise<void> {
+  /** Called in the tap that chooses the film: audio has to start inside that tap (iOS, autoplay rules). */
+  start(story: FilmStory): void {
+    if (this.running) return;
+    this.running = true;
+    this.story = story;
+    this.lineIds = Object.keys(story.lines);
+    this.music.start();
+    this.speech.start();
+    void this.play(story);
+  }
+
+  /** `cleanup` runs once when the film ends (also when it is ended early). */
+  atEnd(cleanup: (mode: 'self' | 'home') => void): void {
+    this.cleanups.push(cleanup);
+  }
+
+  private async play(story: FilmStory): Promise<void> {
     this.playback.aborted = false;
     this.playback.paused = false;
     this.playback.speed = this.reducedMotion ? 0.35 : 1;
@@ -172,90 +204,21 @@ export class Film {
     try {
       // Without the list of recordings the film runs with bubbles only; do not wait long for it.
       await Promise.race([this.speech.ready(), this.playback.wait(2500, { exact: true })]);
-      await this.script();
-      this.showEndCard();
+      await story.run(this);
+      this.showEndCard(story);
     } catch (error) {
       if (error instanceof FilmAbort) return;
       this.showFailure(error instanceof FilmFailure ? error.message : 'Ein Schritt hat nicht geklappt.');
     }
   }
 
-  // ---------- the script ----------
-
-  private async script(): Promise<void> {
-    await this.say('hello', '.hero h1');
-    await this.say('start', '#start');
-    const picker = document.querySelector<HTMLDetailsElement>('.demo-picker');
-    if (picker && !picker.open) await this.click('.demo-picker summary');
-    const spotButton = `[data-demo="${SPOT.id}"]`;
-    await this.say('desk', spotButton);
-    await this.click(spotButton);
-    await this.until(() => labelsByCenter().length > 0, 40_000, 'Die Höhendaten für Garmisch kommen gerade nicht an. Prüfe die Internetverbindung und starte den Film noch einmal.');
-    await this.pause(1200);
-
-    await this.say('labels', () => labelsByCenter()[0] ?? null);
-    await this.say('turn', null, {
-      during: async () => {
-        await this.turn(SPOT.heading + 30, 2600);
-        await this.turn(SPOT.heading, 2600);
-      },
-    });
-    await this.pause(600);
-
-    const peak = labelNamed('Zugspitze', 'Alpspitze', 'Kramerspitz') ?? labelsByCenter()[0];
-    if (!peak) throw new FilmFailure('Im Bild ist gerade kein Gipfel beschriftet.');
-    await this.click(() => peak.isConnected ? peak.querySelector('strong') ?? peak : labelsByCenter()[0] ?? null);
-    await this.until(() => visible(document.querySelector('#info-sheet')), 4000, 'Das Info-Blatt ist nicht aufgegangen.');
-    // Bubbles above the sheet, over the picture: the sheet itself stays readable.
-    await this.say('tap', '#info-facts', { bubbleAt: '#info-sheet', prefer: 'above' });
-    await this.say('section', '#info-section', { bubbleAt: '#info-sheet', prefer: 'above' });
-    await this.click('#info-close');
-
-    await this.click('#search-open');
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    await this.say('search', '#search-input');
-    await this.type('#search-input', 'Wank');
-    const wank = (): HTMLElement | null => [...document.querySelectorAll<HTMLElement>('#search-results button')]
-      .find((button) => button.querySelector('strong')?.textContent?.startsWith('Wank')) ?? null;
-    await this.until(() => visible(wank()), 6000, 'Die Suche hat den Wank nicht gefunden.');
-    await this.say('dictate', wank);
-    await this.say('own', '#own-add');
-    await this.click(wank);
-    await this.until(() => visible(document.querySelector('#target-bar')), 4000, 'Die Zielführung ist nicht angesprungen.');
-    await this.pause(500);
-    await this.say('arrow', () => resolveAnchor('#target-arrow') ?? resolveAnchor('#target-chip'));
-    await this.turn(WANK_BEARING, 4200);
-    await this.until(() => visible(labelNamed('Wank')), 6000, 'Der Wank erscheint nicht im Bild.');
-    await this.pause(500);
-    await this.say('found', () => labelNamed('Wank'));
-
-    await this.click('#map-toggle');
-    await this.until(() => visible(document.querySelector('#map-canvas')), 4000, 'Die Karte ist nicht aufgegangen.');
-    await this.pause(1500);
-    await this.say('map', null);
-    await this.say('zoom', null, {
-      during: async () => {
-        this.moveCursor(window.innerWidth / 2, window.innerHeight * 0.55);
-        await this.wheel(140, 7);
-        await this.pause(700);
-        await this.wheel(-140, 4);
-      },
-    });
-    await this.pause(800);
-    await this.click('#map-toggle');
-    await this.pause(600);
-    await this.click('#target-clear');
-    await this.say('privacy', null);
-    await this.say('bye', null);
-  }
-
   // ---------- actions ----------
 
-  private pause(ms: number): Promise<void> {
+  pause(ms: number): Promise<void> {
     return this.playback.wait(ms);
   }
 
-  private async until(test: () => boolean, timeout: number, failure: string): Promise<void> {
+  async until(test: () => boolean, timeout: number, failure: string): Promise<void> {
     let waited = 0;
     while (!test()) {
       if (waited >= timeout) throw new FilmFailure(failure);
@@ -264,7 +227,7 @@ export class Film {
     }
   }
 
-  private moveCursor(x: number, y: number): void {
+  moveCursor(x: number, y: number): void {
     if (!this.cursor) return;
     this.cursor.hidden = false;
     // The tip of the arrow sits at (4, 2) in the 30 px symbol.
@@ -293,7 +256,7 @@ export class Film {
     return el;
   }
 
-  private async click(anchor: Anchor): Promise<void> {
+  async click(anchor: Anchor): Promise<void> {
     const target = await this.find(anchor);
     await this.moveTo(target);
     this.playback.guard();
@@ -308,7 +271,7 @@ export class Film {
     this.cursor?.classList.remove('film-click');
   }
 
-  private async type(selector: string, text: string): Promise<void> {
+  async type(selector: string, text: string): Promise<void> {
     const input = await this.find(selector) as HTMLInputElement;
     await this.moveTo(input);
     input.value = '';
@@ -321,7 +284,7 @@ export class Film {
   }
 
   /** Turns the desk demo to a new viewing direction, smoothly. */
-  private async turn(to: number, ms: number): Promise<void> {
+  async turn(to: number, ms: number): Promise<void> {
     const input = document.querySelector<HTMLInputElement>('#demo-heading');
     if (!input) return;
     const from = Number(input.value);
@@ -335,7 +298,7 @@ export class Film {
     }
   }
 
-  private async wheel(deltaY: number, times: number): Promise<void> {
+  async wheel(deltaY: number, times: number): Promise<void> {
     const screen = document.querySelector('#camera-screen');
     for (let i = 0; i < times; i++) {
       screen?.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }));
@@ -343,14 +306,54 @@ export class Film {
     }
   }
 
+  /** Moves a range input smoothly to `to`, as a finger would drag it. */
+  async slide(selector: string, to: number, ms: number): Promise<void> {
+    const input = await this.find(selector) as HTMLInputElement;
+    this.focus = input;
+    this.cursor?.classList.add('film-drag');
+    const from = Number(input.value);
+    const step = Number(input.step) || 1;
+    const steps = Math.max(1, Math.round(ms / 40));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const eased = t * t * (3 - 2 * t);
+      const value = Math.round((from + (to - from) * eased) / step) * step;
+      if (String(value) !== input.value) {
+        input.value = String(value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      // The cursor holds the thumb.
+      const rect = input.getBoundingClientRect();
+      const min = Number(input.min) || 0;
+      const max = Number(input.max) || 100;
+      this.moveCursor(rect.left + 10 + (rect.width - 20) * ((value - min) / (max - min || 1)), rect.top + rect.height / 2);
+      await this.playback.wait(ms / steps, { exact: true });
+    }
+    this.cursor?.classList.remove('film-drag');
+  }
+
+  /**
+   * A point on the picture as anchor (the sun drawn on the canvas has no element of its own):
+   * a small invisible box at (x, y). Null when there is no point.
+   */
+  spotAt(point: { x: number; y: number } | null): HTMLElement | null {
+    if (!point) return null;
+    this.spot ??= element('div', 'film-spot');
+    if (!this.spot.isConnected) document.body.append(this.spot);
+    this.spot.style.left = `${point.x - 14}px`;
+    this.spot.style.top = `${point.y - 14}px`;
+    return this.spot;
+  }
+
   /** Shows a sentence, points at what it explains, reads it aloud, optionally while something happens. */
-  private async say(
-    id: LineId,
+  async say(
+    id: string,
     anchor: Anchor,
     { during, prefer = 'below', bubbleAt }: { during?: () => Promise<void>; prefer?: 'below' | 'above'; bubbleAt?: Anchor } = {},
   ): Promise<void> {
-    const text = LINES[id];
-    this.step = LINE_IDS.indexOf(id) + 1;
+    const text = this.story?.lines[id];
+    if (!text) throw new FilmFailure(`Satz „${id}“ fehlt im Drehbuch.`);
+    this.step = this.lineIds.indexOf(id) + 1;
     this.syncControls();
     const target = anchor ? await this.find(anchor, 2500).catch(() => null) : null;
     if (target) await this.moveTo(target);
@@ -381,11 +384,12 @@ export class Film {
     this.bubble.setAttribute('role', 'status');
     this.bubble.hidden = true;
     this.bar = element('div', 'film-bar', `
-      <span class="film-title"><span aria-hidden="true">🎬</span><b class="film-txt">${FILM_TITLE}</b><span class="film-progress"></span></span>
+      <span class="film-title"><span aria-hidden="true">🎬</span><b class="film-txt"></b><span class="film-progress"></span></span>
       <button type="button" class="film-voice" aria-pressed="true"><span aria-hidden="true">🗣</span><span class="film-txt">Thorsten</span></button>
       <button type="button" class="film-music" aria-pressed="true"><span aria-hidden="true">♫</span><span class="film-txt">Musik</span></button>
       <button type="button" class="film-pause" aria-pressed="false"><span aria-hidden="true" class="film-pause-icon">❚❚</span><span class="film-txt film-pause-text">Pause</span></button>
       <button type="button" class="film-end"><span aria-hidden="true">✕</span><span class="film-txt">Beenden</span></button>`);
+    this.bar.querySelector('.film-title b')!.textContent = this.story?.title ?? 'Film';
     this.bar.setAttribute('role', 'group');
     this.bar.setAttribute('aria-label', 'Film steuern');
     this.note = element('p', 'film-note');
@@ -400,6 +404,7 @@ export class Film {
     this.bar.querySelector('.film-end')!.addEventListener('click', () => this.end('home'));
     document.body.append(this.shield, this.bubble, this.cursor, this.bar, this.note);
     document.body.classList.add('film-running');
+    document.body.classList.toggle('film-sky', Boolean(this.story?.sky));
     this.moveCursor(window.innerWidth / 2, window.innerHeight / 2);
     this.placeBar();
     this.syncControls();
@@ -408,7 +413,7 @@ export class Film {
   private syncControls(): void {
     const bar = this.bar;
     if (!bar) return;
-    bar.querySelector('.film-progress')!.textContent = this.step ? `${this.step}/${LINE_IDS.length}` : '';
+    bar.querySelector('.film-progress')!.textContent = this.step ? `${this.step}/${this.lineIds.length}` : '';
     const voice = bar.querySelector<HTMLButtonElement>('.film-voice')!;
     voice.ariaPressed = String(this.speech.enabled);
     voice.ariaLabel = this.speech.enabled ? 'Thorsten ausschalten' : 'Thorsten einschalten';
@@ -529,16 +534,17 @@ export class Film {
     this.syncControls();
   }
 
-  private showEndCard(): void {
+  private showEndCard(story: FilmStory): void {
     this.hideBubble();
     if (this.cursor) this.cursor.hidden = true;
     this.music.stop(4000);
-    const card = this.showCard(`<b>Das war ${FILM_TITLE}</b>
-      <p>Jetzt du: hier am Schreibtisch oder draußen mit „Berge ansehen“.</p>
+    const card = this.showCard(`<b>Das war „<span class="film-end-title"></span>“</b>
+      <p>${story.endText ?? 'Jetzt du: hier am Schreibtisch oder draußen mit „Berge ansehen“.'}</p>
       <button type="button" class="film-primary film-self">✋ Selbst ausprobieren</button>
       <button type="button" class="film-again">↺ Noch einmal</button>
       <button type="button" class="film-home">Zur Startseite</button>
       <small class="film-credits">${FILM_CREDITS_HTML}</small>`);
+    card.querySelector('.film-end-title')!.textContent = story.title;
     card.setAttribute('aria-label', 'Film zu Ende');
     this.wireEnd(card);
   }
@@ -561,9 +567,10 @@ export class Film {
     card.querySelector('.film-self')?.addEventListener('click', () => this.end('self'));
     card.querySelector('.film-home')?.addEventListener('click', () => this.end('home'));
     card.querySelector('.film-again')?.addEventListener('click', () => {
+      const story = this.story;
       this.end('home');
       // Still inside the tap: music and voice may start again.
-      this.start();
+      if (story) this.start(story);
     });
   }
 
@@ -579,11 +586,18 @@ export class Film {
     this.hideCard();
     document.removeEventListener('keydown', this.onKey);
     document.removeEventListener('visibilitychange', this.onVisibility);
-    for (const el of [this.shield, this.cursor, this.bubble, this.bar, this.note]) el?.remove();
-    this.shield = this.cursor = this.bubble = this.bar = this.note = null;
+    for (const el of [this.shield, this.cursor, this.bubble, this.bar, this.note, this.spot]) el?.remove();
+    this.shield = this.cursor = this.bubble = this.bar = this.note = this.spot = null;
     this.focus = null;
     this.pausedByTouch = this.pausedByHiding = false;
-    document.body.classList.remove('film-running');
+    document.body.classList.remove('film-running', 'film-sky');
+    for (const cleanup of this.cleanups.splice(0)) {
+      try {
+        cleanup(mode);
+      } catch {
+        // Putting back is best effort; the film is over either way.
+      }
+    }
     const search = document.querySelector<HTMLInputElement>('#search-input');
     if (search && document.activeElement === search) search.blur();
     if (mode === 'home') {

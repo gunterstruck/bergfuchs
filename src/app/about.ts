@@ -1,8 +1,8 @@
-import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
+import { FILM_CREDITS_HTML } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.71';
+export const APP_VERSION = 'Prototyp 0.72';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -24,7 +24,7 @@ export const ABOUT_MARKUP = `
       <button type="button" class="about-close" id="about-close">Schließen</button>
     </header>
     <div class="about-body">
-      <button type="button" class="primary about-film" id="about-film" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span> Film ansehen · 2 Minuten</button>
+      <button type="button" class="primary about-film" id="about-film" aria-haspopup="dialog"><span aria-hidden="true">🎬</span> Filme ansehen</button>
       <p>BergFuchs legt eine Gratlinie aus dem Höhenmodell über das Kamerabild und beschriftet die Gipfel, Türme und Burgen, die du von deinem Standort aus wirklich sehen kannst. Für ganz Deutschland, ohne Konto und ohne Werbung.</p>
       <p class="about-note"><b>Privates, nicht-kommerzielles Projekt.</b> Nutzung auf eigene Gefahr, ohne Gewähr und ohne Haftung. BergFuchs ist eine <b>Orientierungshilfe, kein Sicherheitswerkzeug</b>: Plane Touren mit Karte und Wetterbericht und verlass dich im Gelände nicht allein auf die App.</p>
       <div class="about-setting" role="group" aria-labelledby="about-theme">
@@ -72,7 +72,7 @@ export const ABOUT_MARKUP = `
           'Ein Klick ins Profil, auf die Tour, einen Gipfel oder irgendeinen Punkt der Karte zeigt, was man von dort sieht – etwa vom Gipfel. Das Panorama rechnet BergFuchs aus dem Geländemodell, bis 150 km weit, mit Erdkrümmung; Bäume und Häuser kennt es nicht. Die Tour liegt darin rosa, gestrichelt, wo ein Hang sie verdeckt. Ziehen dreht den Blick, der Rundblick darunter wählt die Richtung. Fehlen der Datei Höhen, nimmt BergFuchs sie aus dem Geländemodell. „Aufs Handy · QR-Code“ (auf der Startseite „Aufs Handy (QR)“) bringt die Tour danach aufs Handy.')}
         ${faq('Wann verschwindet die Sonne hinter dem Berg?',
           'Unter ⚙ „☀️ Sonne & Mond“ einschalten. Dann zeigt das Kamerabild Sonne und Mond mit ihrer Bahn über den Tag und den vollen Stunden, auch den Mond in seiner Phase. Die Leiste unten sagt, wann die Sonne hinter welchem Grat verschwindet oder hervorkommt, etwa „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km)“, und wie lange sie heute über dem Grat steht, verglichen mit dem flachen Land.',
-          'Die Leiste ist zuerst schmal: nur ☀️ und der Regler, damit das Bild frei bleibt. Ein Tipp auf ☀️ oder nach oben wischen zeigt die Sätze, nach unten wischen blendet sie wieder aus; BergFuchs merkt sich das. Ganz ausschalten: ☀ oben oder × in der offenen Leiste. Mit dem Regler schiebst du die Uhrzeit und siehst, wo Sonne und Mond dann stehen; „Jetzt“ führt zurück. In der Karte liegt die Sonnenbahn als Kreis um dich: am Rand tief, zur Mitte hoch, dazu die Zeiten von Auf- und Untergang. Gerechnet wird mit dem Geländemodell, Bäume und Häuser kennt es nicht. Gipfelnamen liegen immer obenauf.')}
+          'Die Leiste ist zuerst schmal: nur ☀️ und der Regler, damit das Bild frei bleibt. Ein Tipp auf ☀️ oder nach oben wischen zeigt die Sätze, nach unten wischen blendet sie wieder aus; BergFuchs merkt sich das. Ganz ausschalten: ☀ oben oder × in der offenen Leiste. Mit dem Regler schiebst du die Uhrzeit und siehst, wo Sonne und Mond dann stehen; „Jetzt“ führt zurück. In der Karte liegt die Sonnenbahn als Kreis um dich: am Rand tief, zur Mitte hoch, dazu die Zeiten von Auf- und Untergang. Gerechnet wird mit dem Geländemodell, Bäume und Häuser kennt es nicht. Gipfelnamen liegen immer obenauf. Vorgeführt in 50 Sekunden: 🎬 Filme, „Sonne und Mond“.')}
         ${faq('Welcher Stern ist das?',
           'Ab der Dämmerung zeigt das Kamerabild die hellen Sterne mit Namen, die Linien der Sternbilder und die Planeten, etwa „Venus“ oder „Jupiter“. Großer Wagen, Sommerdreieck und Wintersechseck sind eigens benannt. Unter ⚙ „✨ Sterne“ wählst du Aus, Ab Dämmerung oder Immer; bei Tag zeigt „Immer“ nur die hellen Sterne mit dunklem Rand.',
           'Wo steht um 22 Uhr der Große Wagen? Schalte „☀️ Sonne & Mond“ ein und schieb den Regler auf 22 Uhr: Die Sterne drehen mit, die Leiste nennt die Planeten in Sicht. Gipfelnamen gehen auch hier vor, Sternnamen weichen ihnen aus. „🔴 Rotes Nachtlicht“ färbt alles rot und dunkel, damit sich die Augen nicht ans helle Display gewöhnen.')}
@@ -98,7 +98,7 @@ export const ABOUT_MARKUP = `
           'Die Kamera läuft nur, wenn ihr Bild gebraucht wird. Liegt das Handy flach und zeigt die Karte, geht sie nach gut zwei Sekunden aus, im Fahrradmodus sofort. Wechselst du in eine andere App, ebenfalls. Hältst du das Handy zwei Minuten völlig still, bleibt das letzte Bild stehen und die Kamera pausiert; eine Bewegung oder ein Tipp weckt sie wieder. Das schont Akku und hält das Handy kühler.',
           'In Kamera und Karte bleibt der Bildschirm an, etwa am Fahrradlenker mit Ladekabel. Auf der Startseite geht er wie gewohnt aus. Im Energiesparmodus kann das Handy das Wachhalten verweigern, dann sagt BergFuchs Bescheid.')}
         ${faq('Ausprobieren ohne Berge',
-          '„Weitere Beispiele ohne Standort“ auf der Startseite enthält das Panorama vom Wank zur Zugspitze, weitere Orte, den Partnachklamm-Tourflug und den Baldeneysee damals und heute. Den Rundgang mit Erklärungen zeigt der Film.')}
+          '„Weitere Beispiele ohne Standort“ auf der Startseite enthält das Panorama vom Wank zur Zugspitze, weitere Orte, den Partnachklamm-Tourflug und den Baldeneysee damals und heute. Rundgänge mit Erklärungen zeigen die Filme unter 🎬 Filme.')}
         ${faq('Der Tourflug in 3D (Vorschau)',
           'Mit geladener Tour öffnet „🏔 Tourflug in 3D“ (auf der Startseite und in der Ansicht am Rechner) die Landschaft um deine Tour. Die Tour liegt als pinke Linie auf dem Gelände, Start und Ziel sind markiert; was ein Hügel verdeckt, ist gestrichelt. Erst kommt die Übersicht, dann folgt die Kamera der Tour wie eine Drohne, von hinten und von oben, und steigt vor Bergen so weit, dass sie nicht hineinfliegt und die Tour sichtbar bleibt.',
           'Ziehen dreht, zwei Finger (oder Mausrad) zoomen, auch während des Flugs. Im Querformat stehen die Bedienelemente rechts. Ein Tipp auf die Landschaft schaltet zur freien Ansicht mit dem Schieber für die Tourposition. Erneut tippen oder „Steuerung“ wählen, um die Knöpfe einzublenden. „Tour in 3D erleben“ startet den Baldeneysee-Flug mit Fotos. „Eigene GPX laden“ öffnet die Dateiauswahl und startet nach dem Import deinen eigenen Flug. Unter „Weitere Beispiele ohne Standort“ liegt der Partnachklamm-Flug bei Garmisch.',
@@ -172,8 +172,8 @@ export const ABOUT_MARKUP = `
   </dialog>
 `;
 
-/** Opens and closes the info window; „Film ansehen“ starts the film in the same tap. */
-export function initAbout(startFilm: () => void): void {
+/** Opens and closes the info window; „Filme ansehen“ closes it and opens the film list. */
+export function initAbout(openFilms: () => void): void {
   const dialog = document.querySelector<HTMLDialogElement>('#about');
   if (!dialog) return;
   const body = dialog.querySelector<HTMLElement>('.about-body');
@@ -200,6 +200,6 @@ export function initAbout(startFilm: () => void): void {
   });
   dialog.querySelector('#about-film')?.addEventListener('click', () => {
     close();
-    startFilm();
+    openFilms();
   });
 }

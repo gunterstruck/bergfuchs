@@ -1,9 +1,11 @@
 /**
- * Everything the film says, as speech bubble and as recorded narration.
+ * Everything the films say, as speech bubble and as recorded narration.
  * Pure data without imports: scripts/build_speech.mjs reads this file directly with Node.
  * A changed sentence needs a new recording (`node scripts/build_speech.mjs`), the test
  * src/film/lines.test.ts reports sentences without one.
  */
+
+/** „BergFuchs in zwei Minuten“: the big round through the desk demo. */
 export const LINES = {
   hello: 'Hallo! In knapp zwei Minuten zeige ich dir, was BergFuchs kann.',
   start: 'Draußen tippst du auf „Berge ansehen“ und hältst dein Handy in die Landschaft.',
@@ -23,7 +25,27 @@ export const LINES = {
   bye: 'Jetzt bist du dran. Viel Spaß in den Bergen!',
 } as const;
 
+/** „Sonne und Mond“: when the sun goes behind the ridge (desk demo Garmisch). */
+export const SUN_LINES = {
+  hello: 'Wann verschwindet die Sonne hinter dem Berg? Schauen wir von Garmisch aus.',
+  on: 'Ein Tipp auf die Sonne oben rechts blendet Sonne und Mond ein.',
+  slider: 'Mit dem Regler wählst du die Uhrzeit. Die Sonne wandert auf ihrer Bahn mit.',
+  ridge: 'Hier verschwindet sie hinter dem Grat. Im Tal oft viel früher als im Flachland.',
+  times: 'Der kleine Pfeil zeigt die Zeiten dazu: hinter welchem Gipfel, und wann im Flachland.',
+  moon: 'Darunter steht der Mond, mit seiner Phase.',
+  now: '„Jetzt“ bringt dich zurück zur aktuellen Uhrzeit.',
+  bye: 'So weißt du vorher, wo und wie lange du Sonne hast. Viel Spaß draußen!',
+} as const;
+
 export type LineId = keyof typeof LINES;
+
+/** Every film's sentences, by film. */
+export const FILM_LINE_SETS = { tour: LINES, sonne: SUN_LINES } as const;
+
+/** All sentences of all films, each once (the recordings are shared). */
+export function allFilmLines(): string[] {
+  return [...new Set(Object.values(FILM_LINE_SETS).flatMap((lines) => Object.values(lines) as string[]))];
+}
 
 /** What the voice reads: the bubble text, with spellings a speech synthesizer gets wrong. */
 export function spokenText(text: string): string {

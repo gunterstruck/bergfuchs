@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LINES, spokenText } from './lines';
+import { allFilmLines, FILM_LINE_SETS, spokenText } from './lines';
 
 const root = new URL('../../public/audio/thorsten/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', root), 'utf8')) as Record<string, string>;
 
 describe('film narration', () => {
   it('has a recording for every sentence, and none for sentences that are gone', () => {
-    const texts = Object.values(LINES) as string[];
+    const texts = allFilmLines();
     for (const text of texts) {
       const file = index[text];
       expect(file, `keine Aufnahme für „${text}“ – node scripts/build_speech.mjs`).toBeTruthy();
@@ -22,7 +22,15 @@ describe('film narration', () => {
   });
 
   it('keeps sentences short enough for a speech bubble on a phone', () => {
-    for (const text of Object.values(LINES)) expect(text.length).toBeLessThanOrEqual(130);
+    for (const text of allFilmLines()) expect(text.length).toBeLessThanOrEqual(130);
+  });
+
+  it('collects every film once, even when two films share a sentence', () => {
+    const all = allFilmLines();
+    expect(new Set(all).size).toBe(all.length);
+    for (const lines of Object.values(FILM_LINE_SETS)) {
+      for (const text of Object.values(lines) as string[]) expect(all).toContain(text);
+    }
   });
 
   it('reads the app name as one word', () => {

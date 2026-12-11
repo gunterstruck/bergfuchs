@@ -1,5 +1,5 @@
 // Records everything BergFuchs says with Piper and the Thorsten voice (de_DE-thorsten-high), offline:
-// the film narration (src/film/lines.ts → public/audio/thorsten) and the announcements while
+// the narration of all films (src/film/lines.ts → public/audio/thorsten) and the announcements while
 // following a tour (src/tour/courseLines.ts → public/audio/kurs).
 // Piper and the model stay on the author's machine; the app only loads the finished MP3 files.
 //
@@ -14,11 +14,11 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { LINES, spokenText } from '../src/film/lines.ts';
+import { allFilmLines, spokenText } from '../src/film/lines.ts';
 import { COURSE_LINES } from '../src/tour/courseLines.ts';
 
 const SETS = [
-  { name: 'Film', output: resolve('public/audio/thorsten'), lines: Object.values(LINES) },
+  { name: 'Film', output: resolve('public/audio/thorsten'), lines: allFilmLines() },
   { name: 'Tour', output: resolve('public/audio/kurs'), lines: Object.values(COURSE_LINES) },
 ];
 const python = process.env.PIPER_PYTHON || 'python3';
