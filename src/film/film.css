@@ -110,6 +110,8 @@
   white-space: nowrap;
 }
 .film-bar.at-bottom { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); }
+/* A full-screen window keeps its title clear of the bar while a film runs in it. */
+body.film-running .then-now-box { padding-top: calc(62px + env(safe-area-inset-top)); }
 .film-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .film-title b { overflow: hidden; text-overflow: ellipsis; }
 .film-progress { color: #83f1df; font-variant-numeric: tabular-nums; }

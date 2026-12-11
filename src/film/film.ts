@@ -8,7 +8,9 @@
  * Escape or „Beenden“ ends the film and returns to the start page.
  */
 import './film.css';
+import type { NightSky } from '../sky/nightSky';
 import type { SkySnapshot } from '../sky/skyModel';
+import type { StarMode } from '../sky/stars';
 import { FilmMusic, FilmSpeech, MUSIC_CREDIT_HTML, MUSIC_END_FADE_MS } from './audio';
 import { FilmAbort, FilmPlayback } from './playback';
 import type { FilmStory } from './story';
@@ -32,8 +34,23 @@ export interface FilmSkyHost {
   sunPoint(): { x: number; y: number } | null;
 }
 
+/** The switches for the night under ⚙ and the stars as last drawn. */
+export interface FilmNightHost {
+  readonly mode: StarMode;
+  setMode(mode: StarMode): void;
+  readonly nightLight: boolean;
+  setNightLight(on: boolean): void;
+  /** Stars, planets and moon as last drawn; null while none are shown. */
+  snapshot(): NightSky | null;
+  /** Where a direction in the sky lies in the camera picture (viewport pixels), null outside of it. */
+  point(azimuth: number, elevation: number): { x: number; y: number } | null;
+  /** Where it would lie once the desk demo looks towards `azimuth`; null outside the picture or outside the demo. */
+  pointFacing(azimuth: number, elevation: number): { x: number; y: number } | null;
+}
+
 export interface FilmHost {
   sky?: FilmSkyHost;
+  night?: FilmNightHost;
 }
 
 const CURSOR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 L4 19 L8.6 14.6 L11.8 21.6 L14.6 20.4 L11.5 13.6 L18 13.6 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
@@ -48,6 +65,18 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   node.className = className;
   node.innerHTML = html;
   return node;
+}
+
+/** Where the film's layer belongs: the topmost open modal dialog, else the page. */
+function layerHost(): HTMLElement {
+  const modal = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].filter((dialog) => {
+    try {
+      return dialog.matches(':modal');
+    } catch {
+      return false;
+    }
+  });
+  return modal.at(-1) ?? document.body;
 }
 
 export function visible(el: Element | null): el is HTMLElement {
@@ -136,6 +165,8 @@ export class Film {
   private spot: HTMLElement | null = null;
   private story: FilmStory | null = null;
   private lineIds: string[] = [];
+  /** Moves the film's layer into a full-screen window (modal dialog) while one is open. */
+  private layerWatch: MutationObserver | null = null;
   /** Run once when the film ends, in whatever way: a story puts back what it changed. */
   private cleanups: ((mode: 'self' | 'home') => void)[] = [];
   private readonly reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -288,11 +319,13 @@ export class Film {
     const input = document.querySelector<HTMLInputElement>('#demo-heading');
     if (!input) return;
     const from = Number(input.value);
+    // The short way round, across north if need be.
+    const turn = ((((to - from) % 360) + 540) % 360) - 180;
     const steps = Math.max(1, Math.round(ms / 40));
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       const eased = t * t * (3 - 2 * t);
-      input.value = (from + (to - from) * eased).toFixed(1);
+      input.value = ((((from + turn * eased) % 360) + 360) % 360).toFixed(1);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await this.playback.wait(ms / steps, { exact: true });
     }
@@ -332,6 +365,28 @@ export class Film {
     this.cursor?.classList.remove('film-drag');
   }
 
+  /** Moves a scrolling area by (dx, dy) as a finger would: the cursor drags the other way. */
+  async pan(selector: string, dx: number, dy: number, ms: number): Promise<void> {
+    const area = await this.find(selector);
+    const rect = area.getBoundingClientRect();
+    const start = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    this.moveCursor(start.x, start.y);
+    await this.pause(350);
+    this.cursor?.classList.add('film-drag');
+    const steps = Math.max(1, Math.round(ms / 40));
+    let done = { x: 0, y: 0 };
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const eased = t * t * (3 - 2 * t);
+      const next = { x: dx * eased, y: dy * eased };
+      area.scrollBy(next.x - done.x, next.y - done.y);
+      done = next;
+      this.moveCursor(start.x - next.x, start.y - next.y);
+      await this.playback.wait(ms / steps, { exact: true });
+    }
+    this.cursor?.classList.remove('film-drag');
+  }
+
   /**
    * A point on the picture as anchor (the sun drawn on the canvas has no element of its own):
    * a small invisible box at (x, y). Null when there is no point.
@@ -339,7 +394,7 @@ export class Film {
   spotAt(point: { x: number; y: number } | null): HTMLElement | null {
     if (!point) return null;
     this.spot ??= element('div', 'film-spot');
-    if (!this.spot.isConnected) document.body.append(this.spot);
+    if (this.spot.parentElement !== layerHost()) layerHost().append(this.spot);
     this.spot.style.left = `${point.x - 14}px`;
     this.spot.style.top = `${point.y - 14}px`;
     return this.spot;
@@ -405,9 +460,22 @@ export class Film {
     document.body.append(this.shield, this.bubble, this.cursor, this.bar, this.note);
     document.body.classList.add('film-running');
     document.body.classList.toggle('film-sky', Boolean(this.story?.sky));
+    document.body.classList.toggle('film-stars', Boolean(this.story?.stars));
+    // A modal dialog lies above everything else and makes the rest inert: the film goes along into it.
+    this.layerWatch = new MutationObserver(() => this.syncLayer());
+    this.layerWatch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    this.syncLayer();
     this.moveCursor(window.innerWidth / 2, window.innerHeight / 2);
     this.placeBar();
     this.syncControls();
+  }
+
+  /** Puts cursor, bubble, bar and card into the topmost open modal dialog, or back into the page. */
+  private syncLayer(): void {
+    const host = layerHost();
+    for (const el of [this.shield, this.bubble, this.cursor, this.bar, this.note, this.spot, this.card]) {
+      if (el && el.isConnected && el.parentElement !== host) host.append(el);
+    }
   }
 
   private syncControls(): void {
@@ -483,7 +551,7 @@ export class Film {
     this.hideCard();
     const card = element('div', 'film-card', html);
     card.setAttribute('role', 'dialog');
-    document.body.append(card);
+    layerHost().append(card);
     this.card = card;
     return card;
   }
@@ -539,7 +607,7 @@ export class Film {
     if (this.cursor) this.cursor.hidden = true;
     this.music.stop(4000);
     const card = this.showCard(`<b>Das war „<span class="film-end-title"></span>“</b>
-      <p>${story.endText ?? 'Jetzt du: hier am Schreibtisch oder draußen mit „Berge ansehen“.'}</p>
+      <p>${story.endText ?? 'Jetzt du: hier am Schreibtisch oder draußen mit „Berge erkennen“.'}</p>
       <button type="button" class="film-primary film-self">✋ Selbst ausprobieren</button>
       <button type="button" class="film-again">↺ Noch einmal</button>
       <button type="button" class="film-home">Zur Startseite</button>
@@ -586,11 +654,13 @@ export class Film {
     this.hideCard();
     document.removeEventListener('keydown', this.onKey);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.layerWatch?.disconnect();
+    this.layerWatch = null;
     for (const el of [this.shield, this.cursor, this.bubble, this.bar, this.note, this.spot]) el?.remove();
     this.shield = this.cursor = this.bubble = this.bar = this.note = this.spot = null;
     this.focus = null;
     this.pausedByTouch = this.pausedByHiding = false;
-    document.body.classList.remove('film-running', 'film-sky');
+    document.body.classList.remove('film-running', 'film-sky', 'film-stars');
     for (const cleanup of this.cleanups.splice(0)) {
       try {
         cleanup(mode);

@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.72';
+export const APP_VERSION = 'Prototyp 0.73';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -41,7 +41,7 @@ export const ABOUT_MARKUP = `
         <h3 id="about-how">🧭 So funktioniert’s</h3>
         ${faq('Wie erkennt BergFuchs die Berge?',
           'Ohne Bilderkennung im Internet. BergFuchs rechnet aus deinem Standort und einem Höhenmodell, welche Gratlinie du sehen musst, mit Erdkrümmung und Lichtbrechung. Kompass und Bewegungssensor sagen, wohin das Handy zeigt. Beschriftet wird nur, was nicht hinter einem näheren Hang verschwindet.',
-          'Hältst du das Handy ruhig, vergleicht BergFuchs die berechnete Linie mit der Silhouette im Kamerabild und rastet ein. Dann ist die Linie durchgezogen, vorher gestrichelt („ungefähr“). Das Bild wird dafür nur auf dem Gerät ausgewertet.')}
+          'Hältst du das Handy ruhig, vergleicht BergFuchs die berechnete Linie mit der Silhouette im Kamerabild und rastet ein. Dann ist die Linie durchgezogen, vorher gestrichelt („ungefähr“). Das Bild wird dafür nur auf dem Gerät ausgewertet. Vorgeführt in einer Minute: 🎬 Filme, „Berge erkennen“.')}
         ${faq('Die Linie liegt daneben. Was tun?',
           'Kompasse irren gern um einige Grad, besonders neben Autos, Geländern oder Hochspannungsleitungen. Schwenke das Handy einmal in einer liegenden Acht, das kalibriert den Kompass.',
           'Von Hand: Ziehen verschiebt die Linie, zwei Finger ändern Sichtfeld und Neigung. Am genauesten ist ein Anker: Namen antippen, „Im Bild ausrichten“ wählen und dann die echte Spitze im Bild antippen. BergFuchs merkt sich die Korrektur für dein Gerät. Unter ⚙ setzt „Ausrichtung zurücksetzen“ sie zurück.')}
@@ -75,7 +75,7 @@ export const ABOUT_MARKUP = `
           'Die Leiste ist zuerst schmal: nur ☀️ und der Regler, damit das Bild frei bleibt. Ein Tipp auf ☀️ oder nach oben wischen zeigt die Sätze, nach unten wischen blendet sie wieder aus; BergFuchs merkt sich das. Ganz ausschalten: ☀ oben oder × in der offenen Leiste. Mit dem Regler schiebst du die Uhrzeit und siehst, wo Sonne und Mond dann stehen; „Jetzt“ führt zurück. In der Karte liegt die Sonnenbahn als Kreis um dich: am Rand tief, zur Mitte hoch, dazu die Zeiten von Auf- und Untergang. Gerechnet wird mit dem Geländemodell, Bäume und Häuser kennt es nicht. Gipfelnamen liegen immer obenauf. Vorgeführt in 50 Sekunden: 🎬 Filme, „Sonne und Mond“.')}
         ${faq('Welcher Stern ist das?',
           'Ab der Dämmerung zeigt das Kamerabild die hellen Sterne mit Namen, die Linien der Sternbilder und die Planeten, etwa „Venus“ oder „Jupiter“. Großer Wagen, Sommerdreieck und Wintersechseck sind eigens benannt. Unter ⚙ „✨ Sterne“ wählst du Aus, Ab Dämmerung oder Immer; bei Tag zeigt „Immer“ nur die hellen Sterne mit dunklem Rand.',
-          'Wo steht um 22 Uhr der Große Wagen? Schalte „☀️ Sonne & Mond“ ein und schieb den Regler auf 22 Uhr: Die Sterne drehen mit, die Leiste nennt die Planeten in Sicht. Gipfelnamen gehen auch hier vor, Sternnamen weichen ihnen aus. „🔴 Rotes Nachtlicht“ färbt alles rot und dunkel, damit sich die Augen nicht ans helle Display gewöhnen.')}
+          'Wo steht um 22 Uhr der Große Wagen? Schalte „☀️ Sonne & Mond“ ein und schieb den Regler auf 22 Uhr: Die Sterne drehen mit, die Leiste nennt die Planeten in Sicht. Gipfelnamen gehen auch hier vor, Sternnamen weichen ihnen aus. „🔴 Rotes Nachtlicht“ färbt alles rot und dunkel, damit sich die Augen nicht ans helle Display gewöhnen. Am Schreibtisch wird der gemalte Himmel dabei dunkel. Vorgeführt in 55 Sekunden: 🎬 Filme, „Sterne in der Nacht“.')}
         ${faq('Nachts ausrichten',
           'Im Dunkeln sieht die Kamera keinen Grat, das Einrasten fällt aus. Dann hilft der Himmel: Tippe auf den Mond, einen Planeten oder einen hellen Stern, so wie BergFuchs ihn zeichnet. Danach tippe dorthin, wo du ihn im Kamerabild wirklich siehst. Ein Anker korrigiert Richtung und Neigung, ein zweiter auch die Schräglage.',
           'Das geht nur mit dem Regler auf „Jetzt“. Viele Handykameras zeigen nachts nur den Mond und die hellsten Planeten; mit bloßem Auge hinter dem Handy vorbei geht es auch.')}
@@ -110,7 +110,7 @@ export const ABOUT_MARKUP = `
           '„Messwerte“ zeigt Bilder pro Sekunde und Größe der Landschaft; das hilft beim Testen auf verschiedenen Handys.')}
         ${faq('Baldeneysee damals und heute',
           'Unter „Weitere Beispiele ohne Standort“ oder im Baldeneysee-Tourflug unter „Mehr“ öffnet „Damals und heute“ zwei Luftbilder desselben Ausschnitts: links 1952, rechts 2024, darüber rosa die Beispieltour. Die Trennlinie ziehst du am Griff oder mit dem Regler darunter, das Bild verschiebst du mit dem Finger, + und − zoomen.',
-          'Beide Bilder stammen vom Dienst „Historische DOP“ von Geobasis NRW und liegen zugeschnitten auf dem BergFuchs-Server; beim Ansehen geht keine Anfrage an das Land. 1952 steht unter der Datenlizenz Deutschland – Namensnennung 2.0 (Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230), 2024 unter Datenlizenz Deutschland – Zero. Der Quellenvermerk steht unter den Bildern. Weitere Orte kommen nur dazu, wenn ihre Lizenz im Dienst des Landes geprüft ist.')}
+          'Beide Bilder stammen vom Dienst „Historische DOP“ von Geobasis NRW und liegen zugeschnitten auf dem BergFuchs-Server; beim Ansehen geht keine Anfrage an das Land. 1952 steht unter der Datenlizenz Deutschland – Namensnennung 2.0 (Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230), 2024 unter Datenlizenz Deutschland – Zero. Der Quellenvermerk steht unter den Bildern. Weitere Orte kommen nur dazu, wenn ihre Lizenz im Dienst des Landes geprüft ist. Vorgeführt in 45 Sekunden: 🎬 Filme, „Damals und heute“.')}
         ${faq('Tourzeit und Wetter im Tourflug',
           '„Start“, „Mitte“ und „Ziel“ springen direkt an diese Stellen. Im Querformat stehen die drei Sprungmarken unter „Etappen“. Bei Touren mit GPX-Zeit und in der Baldeneysee-Demo zeigen sie Ortszeit, den berechneten Sonnenstand und verfügbares Archivwetter. Im Film erscheinen dieselben Etappen. Am Baldeneysee sind die Uhrzeiten eine Vorschau, die Wetterwerte stammen aus dem regionalen Modellarchiv.',
           'Bei aufgezeichneten GPX-Touren folgt das Licht der Aufnahmezeit an der jeweiligen Stelle. Über die Sonnenanzeige am Schieber kannst du das Licht umschalten oder für eine Route ohne Aufnahmezeit Datum und Uhrzeit für die Sonnenvorschau wählen.',

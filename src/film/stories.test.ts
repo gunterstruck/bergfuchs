@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FILM_STORIES, storyById } from './stories';
+import { eveningMoments, namedStarNear, nightView } from './starStory';
 import { sliderMinutes, sunMoments } from './sunStory';
 
+const source = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
 const sources: Record<string, string> = {
-  tour: readFileSync(new URL('./tourStory.ts', import.meta.url), 'utf8'),
-  sonne: readFileSync(new URL('./sunStory.ts', import.meta.url), 'utf8'),
+  tour: source('./tourStory.ts'),
+  berge: source('./peakStory.ts'),
+  sonne: source('./sunStory.ts'),
+  sterne: source('./starStory.ts'),
+  damals: source('./thenNowStory.ts'),
 };
 
 describe('film list', () => {
@@ -46,5 +51,57 @@ describe('sun film', () => {
     expect(moments.from).toBeLessThan(moments.times);
     expect(moments.times).toBeLessThan(moments.before);
     expect(moments.before).toBeLessThan(moments.after);
+  });
+});
+
+describe('star film', () => {
+  it('goes to dusk after sunset and to night three hours later, not past midnight', () => {
+    expect(eveningMoments(16 * 60 + 24)).toEqual({ dusk: 16 * 60 + 45, night: 19 * 60 + 25 });
+    expect(eveningMoments(21 * 60 + 15)).toEqual({ dusk: 21 * 60 + 35, night: 23 * 60 + 55 });
+  });
+
+  const point = (azimuth: number, elevation: number, hidden = false) => ({ azimuth, elevation, hidden, v: [0, 0, 0] as [number, number, number] });
+  const constellation = (name: string, azimuth: number, elevation: number, hidden = false) => ({ name, ...point(azimuth, elevation, hidden) });
+
+  it('looks at a well-known figure that stands clear of the ridge and fits the picture', () => {
+    const sky = {
+      asterisms: [{ name: 'Großer Wagen', lines: false, chains: [], label: point(20, 25) }],
+      constellations: [constellation('Orion', 100, 18), constellation('Leier', 300, 20)],
+      planets: [],
+    };
+    expect(nightView(sky)).toEqual({ name: 'Orion', azimuth: 100, elevation: 18 });
+    // Orion behind the ridge or too high: the Wagen.
+    expect(nightView({ ...sky, constellations: [constellation('Orion', 100, 18, true)] })?.name).toBe('Großer Wagen');
+    expect(nightView({ ...sky, constellations: [constellation('Orion', 100, 60)] })?.name).toBe('Großer Wagen');
+    // The picture decides: where the ridge stands high, Orion does not fit at its azimuth.
+    expect(nightView(sky, (view) => view.azimuth !== 100)?.name).toBe('Großer Wagen');
+  });
+
+  it('points at the brightest named star near the figure that is in the picture', () => {
+    const toRad = Math.PI / 180;
+    const vector = (azimuth: number, elevation: number) => [Math.cos(elevation * toRad) * Math.sin(azimuth * toRad), Math.cos(elevation * toRad) * Math.cos(azimuth * toRad), Math.sin(elevation * toRad)];
+    // Beteigeuze and Rigel near the view, Sirius far off, an unnamed bright star, Rigel behind the ridge in the second case.
+    const at = [vector(95, 22), vector(100, 12), vector(160, 15), vector(96, 18)];
+    const sky = {
+      catalog: { mag: new Float32Array([0.45, 0.15, -1.46, -0.5]), names: new Map([[0, 'Beteigeuze'], [1, 'Rigel'], [2, 'Sirius']]) } as never,
+      stars: new Float32Array(at.flat()),
+      hidden: new Uint8Array([0, 0, 0, 0]),
+    };
+    const view = { azimuth: 92, elevation: 18 };
+    const rigel = namedStarNear(sky, view);
+    expect(rigel?.name).toBe('Rigel');
+    expect(rigel?.azimuth).toBeCloseTo(100, 4);
+    expect(rigel?.elevation).toBeCloseTo(12, 4);
+    expect(namedStarNear({ ...sky, hidden: new Uint8Array([0, 1, 0, 0]) }, view)?.name).toBe('Beteigeuze');
+    expect(namedStarNear(sky, view, (star) => star.elevation > 15)?.name).toBe('Beteigeuze');
+    expect(namedStarNear(sky, { azimuth: 300, elevation: 20 })).toBeNull();
+  });
+
+  it('falls back to the brightest planet, then to any constellation', () => {
+    const planet = (name: string, magnitude: number, elevation: number) => ({ id: name, name, magnitude, ...point(150, elevation) });
+    const none = { asterisms: [], constellations: [constellation('Pegasus', 250, 22)], planets: [planet('Saturn', 0.9, 20), planet('Jupiter', -2.4, 25)] };
+    expect(nightView(none as never)?.name).toBe('Jupiter');
+    expect(nightView({ asterisms: [], constellations: [constellation('Pegasus', 250, 22)], planets: [] })?.name).toBe('Pegasus');
+    expect(nightView({ asterisms: [], constellations: [], planets: [] })).toBeNull();
   });
 });

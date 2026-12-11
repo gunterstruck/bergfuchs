@@ -874,12 +874,24 @@ function currentSky(): SkySnapshot | null {
   return skyModel.snapshot({ observer: { lat: here.lat, lon: here.lon, height }, profile: state.horizon?.horizon ?? null, summits: skySummits.summits }, skyBar.time());
 }
 
-/** Where the sun stands in the camera picture (viewport pixels) for the film about it; null outside of it. */
-function filmSunPoint(): { x: number; y: number } | null {
+/** Where a direction in the sky lies in the camera picture (viewport pixels), for the films; null outside of it. */
+function filmSkyPoint(azimuth: number, elevation: number): { x: number; y: number } | null {
   const sensor = currentSensorPose();
-  if (!sensor || !skyShown || state.view === 'map') return null;
+  if (!sensor || state.view === 'map') return null;
   const { width, height } = viewSize();
-  const p = project(effectivePose(sensor), viewIntrinsics(), skyShown.sun.azimuth, skyShown.sun.elevation);
+  const p = project(effectivePose(sensor), viewIntrinsics(), azimuth, elevation);
+  if (!p.inFront || p.x < 0 || p.x > width || p.y < 0 || p.y > height) return null;
+  const rect = cameraScreen.getBoundingClientRect();
+  return { x: rect.left + p.x, y: rect.top + p.y };
+}
+
+/** Where a point of the sky would be once the desk demo looks towards `azimuth` (its pitch follows the ridge there). */
+function filmSkyPointFacing(azimuth: number, elevation: number): { x: number; y: number } | null {
+  if (!state.demo || state.view === 'map') return null;
+  const skyline = state.horizon ? skylineAt(state.horizon.horizon, azimuth) : 0;
+  const pose = effectivePose({ heading: azimuth, pitch: Number.isFinite(skyline) ? skyline - 3 : 0, roll: 0 });
+  const { width, height } = viewSize();
+  const p = project(pose, viewIntrinsics(), azimuth, elevation);
   if (!p.inFront || p.x < 0 || p.x > width || p.y < 0 || p.y > height) return null;
   const rect = cameraScreen.getBoundingClientRect();
   return { x: rect.left + p.x, y: rect.top + p.y };
@@ -887,7 +899,8 @@ function filmSunPoint(): { x: number; y: number } | null {
 
 /** The stars for the place and the chosen time; null while switched off, by day („Ab Dämmerung“) or still loading. */
 function currentNight(): { sky: NightSky; style: StarStyle; sunNow: number } | null {
-  if (nightControls.mode === 'off' || document.body.classList.contains('film-running')) return null;
+  const body = document.body.classList;
+  if (nightControls.mode === 'off' || (body.contains('film-running') && !body.contains('film-stars'))) return null;
   const here = state.location ?? state.horizonAt;
   if (!here) return null;
   if (!starCatalog) {
@@ -900,7 +913,8 @@ function currentNight(): { sky: NightSky; style: StarStyle; sunNow: number } | n
   const height = state.horizon?.horizon.observerHeight ?? state.location?.altitude ?? 0;
   const sky = nightModel.snapshot(starCatalog, { observer: { lat: here.lat, lon: here.lon, height }, profile: state.horizon?.horizon ?? null }, skyBar.time());
   // The camera shows the real sky: with the slider at another hour its light decides the drawing.
-  const sunNow = skyBar.live ? sky.sun.elevation : sunElevation(new Date(), here.lat, here.lon);
+  // The desk demo paints its sky for the slider's time (with sun and moon on), so the stars follow that.
+  const sunNow = skyBar.live || (state.demo && skyBar.enabled) ? sky.sun.elevation : sunElevation(new Date(), here.lat, here.lon);
   const style = starStyle(nightControls.mode, sky.sun.elevation, sunNow);
   return style.show ? { sky, style, sunNow } : null;
 }
@@ -972,7 +986,8 @@ function frame(now: number): void {
   if (state.demo) {
     const ctx = resizeCanvas(demoCanvas, width, height);
     const truth = demoTruthPose();
-    if (state.horizon && truth) drawDemoLandscape(ctx, state.horizon.horizon, truth, intrinsics, width, height);
+    // With sun and moon on, the painted sky follows the slider: dark when it stands at night.
+    if (state.horizon && truth) drawDemoLandscape(ctx, state.horizon.horizon, truth, intrinsics, width, height, skyShown?.sun.elevation ?? null);
   }
 
   const ctx = resizeCanvas(ridgeCanvas, width, height);
@@ -2388,7 +2403,20 @@ const film = new Film({
     setOpen: (open, remember) => skyBar.setOpen(open, remember),
     followNow: () => skyBar.followNow(),
     snapshot: () => skyShown,
-    sunPoint: () => filmSunPoint(),
+    sunPoint: () => skyShown ? filmSkyPoint(skyShown.sun.azimuth, skyShown.sun.elevation) : null,
+  },
+  night: {
+    get mode() {
+      return nightControls.mode;
+    },
+    setMode: (mode) => nightControls.setMode(mode),
+    get nightLight() {
+      return nightControls.nightLight;
+    },
+    setNightLight: (on) => nightControls.setNightLight(on),
+    snapshot: () => nightShown?.sky ?? null,
+    point: (azimuth, elevation) => filmSkyPoint(azimuth, elevation),
+    pointFacing: (azimuth, elevation) => filmSkyPointFacing(azimuth, elevation),
   },
 });
 initAbout(initFilmChooser(film, [byId('film-start')]));
