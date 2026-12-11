@@ -1,65 +1,220 @@
+/*
+ * Cards of the start page: the GPX card (empty: dashed, to load a file; with a tour: the same card,
+ * solid, with name, figures, the flight and four actions), the example film and the small tiles.
+ * Colours come from the colour world (src/app/farbwelten.css).
+ */
 .landing-cards {
-  --card-border: #64887d55;
-  --card-shadow: 0 3px 8px #153d3014;
   width: min(100%, 560px);
   display: grid;
   gap: 12px;
   margin-top: 8px;
   text-align: left;
 }
+.landing-cards button { -webkit-tap-highlight-color: transparent; }
+.landing-cards button:focus-visible { outline: 3px solid var(--bf-focus); outline-offset: 2px; }
+.landing-tour { display: grid; }
 
+/* --- The GPX card --- */
 .landing-gpx {
   position: relative;
-  isolation: isolate;
   display: grid;
-  grid-template-columns: clamp(36px, 12vw, 56px) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(8px, 2.8vw, 14px);
-  padding: clamp(10px, 3.2vw, 16px);
-  overflow: hidden;
-  border: 1.5px dashed #608c80;
-  border-radius: 16px;
-  background: linear-gradient(110deg, #f8fcfb, #e5f7f2);
-  box-shadow: var(--card-shadow);
+  gap: 12px;
+  padding: clamp(12px, 3.6vw, 18px);
+  border: 1.5px dashed var(--bf-dashed);
+  border-radius: 18px;
+  background: var(--bf-card);
+  color: var(--bf-ink);
+  box-shadow: var(--bf-card-shadow);
+  -webkit-backdrop-filter: var(--bf-card-blur);
+  backdrop-filter: var(--bf-card-blur);
+  transition: box-shadow .25s ease, border-color .25s ease;
 }
-.landing-gpx::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    repeating-radial-gradient(ellipse at 92% 20%, transparent 0 10px, #76b5a022 11px 12px, transparent 13px 15px);
-  mask-image: linear-gradient(90deg, transparent 46%, black);
-  content: '';
+/* Loaded: the same card turns solid and a little raised. */
+.landing-gpx[data-state="tour"] {
+  border: 1px solid var(--bf-card-line);
+  box-shadow: var(--bf-card-raised);
 }
-.landing-gpx-map { width: 100%; }
-.landing-gpx-copy h2 { margin: 0; font-size: clamp(1rem, 4vw, 1.24rem); line-height: 1.2; }
-.landing-gpx-copy p { margin: 4px 0 8px; color: var(--muted); font-size: .83rem; line-height: 1.35; }
-.landing-gpx-copy .landing-drop-hint { margin: 5px 0 0; font-size: .74rem; }
-:where(.dark) .landing-gpx { background: linear-gradient(110deg, #14252a, #123a35); }
+.landing-gpx[data-state="tour"] .landing-gpx-tour { animation: gpx-reveal .28s ease-out; }
+@keyframes gpx-reveal { from { opacity: 0; transform: translateY(4px); } }
 
+.landing-gpx-map { flex: none; width: 100%; height: auto; }
+.gpx-map-sheet { fill: var(--bf-chip); stroke: var(--bf-icon); stroke-width: 1.5; stroke-linejoin: round; }
+.gpx-map-fold { fill: none; stroke: var(--bf-icon); stroke-width: 1.1; opacity: .45; }
+.gpx-map-route { fill: none; stroke: var(--bf-route); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gpx-map-start { fill: var(--bf-card); stroke: var(--bf-route); stroke-width: 1.5; }
+.gpx-badge { stroke: var(--bf-card); stroke-width: 2.4; }
+.landing-gpx-empty .gpx-badge { fill: var(--bf-accent); }
+.landing-gpx-head .gpx-badge { fill: var(--bf-check); }
+.gpx-badge-mark { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* State A: no tour yet. */
+.landing-gpx-empty { display: grid; gap: 10px; }
+.landing-gpx-intro {
+  display: grid;
+  grid-template-columns: clamp(42px, 12vw, 52px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(10px, 3vw, 14px);
+}
+.landing-gpx-copy h2 { margin: 0; font-size: clamp(1.05rem, 4.4vw, 1.22rem); line-height: 1.2; color: var(--bf-ink); }
+.landing-gpx-copy > p { margin: 3px 0 0; color: var(--bf-muted); font-size: .86rem; line-height: 1.4; }
+.landing-gpx-empty .landing-gpx-load { width: 100%; margin-top: 2px; }
+/* One quiet line under the button. */
+.landing-gpx-formats {
+  margin: 0;
+  color: var(--bf-muted);
+  font-size: clamp(.68rem, 3.05vw, .76rem);
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.landing-gpx-empty .landing-drop-hint { margin: -4px 0 0; font-size: .74rem; color: var(--bf-muted); text-align: center; }
+
+/* The two strong buttons: „GPX-Datei laden“ and „Eigene Tour in 3D fliegen“. */
+.landing-gpx-load,
+.landing-gpx-fly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bf-accent);
+  color: var(--bf-accent-ink);
+  box-shadow: var(--bf-accent-shadow);
+  font-weight: 800;
+  font-size: .95rem;
+  transition: background-color .15s ease, transform .1s ease;
+}
+.landing-gpx-load:hover,
+.landing-gpx-fly:hover { background: var(--bf-accent-hover); }
+.landing-gpx-load:active,
+.landing-gpx-fly:active { transform: translateY(1px); }
+.landing-gpx-load svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.landing-gpx-fly { width: 100%; min-height: 52px; font-size: 1.05rem; }
+.landing-gpx-fly svg { flex: none; width: 17px; height: 17px; fill: currentColor; }
+
+/* State B: the loaded tour. */
+.landing-gpx-tour { display: grid; gap: 12px; }
+.landing-gpx-tour[hidden] { display: none; }
+.landing-gpx-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.landing-gpx-head .landing-gpx-map { width: 38px; }
+.landing-gpx-name {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(1rem, 4.2vw, 1.15rem);
+  line-height: 1.25;
+  color: var(--bf-ink);
+  white-space: nowrap;
+}
+.landing-gpx-name > span { flex: none; }
+.landing-gpx-name .landing-gpx-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.landing-gpx-switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  margin: -6px -6px -6px 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--bf-link);
+  font-weight: 700;
+  font-size: .82rem;
+}
+.landing-gpx-switch:hover { background: var(--bf-chip); }
+.landing-gpx-switch svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.landing-gpx-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.landing-gpx-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--bf-chip-line);
+  border-radius: 999px;
+  background: var(--bf-chip);
+  color: var(--bf-ink);
+  font-weight: 700;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.landing-gpx-facts svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--bf-icon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.landing-gpx-facts .landing-gpx-fact-muted { color: var(--bf-muted); font-weight: 600; }
+
+.landing-gpx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bf-divider);
+}
+.landing-gpx-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 9px 10px;
+  border: 1px solid var(--bf-chip-line);
+  border-radius: 12px;
+  background: var(--bf-chip);
+  color: var(--bf-ink);
+  text-align: left;
+  transition: background-color .15s ease;
+}
+.landing-gpx-action:hover { background: var(--bf-chip-hover); }
+.landing-gpx-action:disabled { opacity: .55; }
+.landing-gpx-action > svg { flex: none; width: 21px; height: 21px; fill: none; stroke: var(--bf-icon); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.landing-gpx-action .landing-card-copy { gap: 2px; line-height: 1.15; }
+/* Words may take a second line rather than being cut (German is long; „Mit Führung fahren“ on 360 px). */
+.landing-gpx-action .landing-card-copy strong { font-size: .84rem; text-wrap: balance; }
+.landing-gpx-action .landing-card-copy small { font-size: .74rem; text-wrap: balance; }
+
+/* Messages under the card: errors, saving offline, a tour from a link. Plain text, no box. */
+.landing-tour-note {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--bf-divider);
+  color: var(--bf-muted);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.landing-gpx[data-state="empty"] .landing-tour-note { border-top: 0; padding-top: 0; }
+
+/* --- Example film and the small tiles --- */
 .landing-film-card,
 .landing-utility {
   min-width: 0;
-  border: 1px solid var(--card-border);
+  border: 1px solid var(--bf-card-line);
   border-radius: 14px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--card-shadow);
+  background: var(--bf-card);
+  color: var(--bf-ink);
+  box-shadow: var(--bf-card-shadow);
+  -webkit-backdrop-filter: var(--bf-card-blur);
+  backdrop-filter: var(--bf-card-blur);
   text-align: left;
 }
-.landing-cards button:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 2px; }
-:where(.dark) .landing-cards button:focus-visible { outline-color: #9ceede; }
 .landing-card-copy { display: grid; min-width: 0; gap: 3px; line-height: 1.2; }
-.landing-card-copy strong { font-size: clamp(.85rem, 3.6vw, 1rem); }
-.landing-card-copy small { color: var(--muted); font-size: .78rem; }
+.landing-card-copy strong { font-size: clamp(.88rem, 3.7vw, 1rem); color: var(--bf-ink); }
+.landing-card-copy small { color: var(--bf-muted); font-size: .76rem; }
 
 .landing-film-card { display: grid; padding: 0; overflow: hidden; }
-.landing-film-card > .landing-card-copy { padding: 8px 12px 10px; }
+.landing-film-card > .landing-card-copy { padding: 9px 13px 11px; }
 .landing-film-preview {
   position: relative;
   display: grid;
   place-items: center;
-  height: clamp(60px, 19vw, 110px);
+  height: clamp(64px, 20vw, 112px);
   overflow: hidden;
   background: #355f52;
 }
@@ -80,9 +235,9 @@
   padding-left: 2px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #e6fff7ed;
-  color: #155750;
-  box-shadow: 0 0 13px #d4ffefe0;
+  background: rgba(255, 255, 255, .88);
+  color: #163f33;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .25);
 }
 .landing-film-play::before {
   width: 0;
@@ -95,9 +250,9 @@
   position: absolute;
   top: 6px;
   right: 7px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: #12282bec;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 24, 20, .82);
   color: #fff;
   font-size: .73rem;
   font-weight: 750;
@@ -105,23 +260,54 @@
 }
 
 .landing-utilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.landing-utility { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; }
+.landing-utility { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 9px 10px; }
 .landing-utility[hidden] { display: none; }
 .landing-utility-wide { grid-column: 1 / -1; }
 .landing-utility svg {
   flex: none;
-  width: clamp(19px, 5.3vw, 25px);
-  height: auto;
-  color: var(--teal-dark);
+  width: 21px;
+  height: 21px;
+  color: var(--bf-icon);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.65;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:where(.dark) .landing-utility svg { color: #94e5d6; }
+/* Short tiles: one line each, cut rather than wrapped on narrow phones. */
+.landing-utility .landing-card-copy strong,
+.landing-utility .landing-card-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.landing-utility .landing-card-copy small { font-size: clamp(.68rem, 3.05vw, .76rem); }
+.landing-utility > strong { color: var(--bf-ink); }
+
+/* Phones: the card gives its tiles a little more room. */
+@media (max-width: 430px) {
+  .landing-gpx { padding: 13px 12px; }
+}
+
+/* Narrow phones (360–380 px): a little tighter, so most words keep to one line. */
+@media (max-width: 380px) {
+  .landing-gpx { padding: 12px; }
+  .landing-gpx-grid { gap: 7px; }
+  .landing-gpx-action { gap: 7px; padding: 8px 8px; }
+  .landing-gpx-action > svg { width: 19px; height: 19px; }
+  .landing-gpx-action .landing-card-copy strong { font-size: .82rem; }
+  .landing-gpx-action .landing-card-copy small { font-size: .71rem; }
+  .landing-gpx-switch { padding-inline: 6px; }
+}
+
+/* Very narrow phones: icons above the words in the 2×2 actions. */
+@media (max-width: 359px) {
+  .landing-gpx-action { flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; text-align: center; }
+  .landing-gpx-action .landing-card-copy { justify-items: center; }
+  .landing-gpx-switch { font-size: .8rem; }
+  .landing-utility .landing-card-copy :is(strong, small) { white-space: normal; }
+}
 
 @media (orientation: landscape) and (max-height: 520px) {
   .landing-cards { width: var(--entries-width); }
   .landing-film-preview { height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-gpx[data-state="tour"] .landing-gpx-tour { animation: none; }
 }

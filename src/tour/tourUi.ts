@@ -61,35 +61,70 @@ export const TOUR_SHEET_MARKUP = `
       <p class="info-source">Touren bleiben auf diesem Gerät, im Speicher des Browsers, und werden nirgends hochgeladen. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“, dann hier laden<span id="tour-share-hint"></span>. Von einem anderen Gerät: dort „Weitergeben“ antippen und den QR-Code hier scannen.</p>
     </section>`;
 
+/** Fine line icons of the tour card on the start page (stroke in the colour of the world). */
+const LANDING_ICONS = {
+  map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.6 9 4l6 2.6L21 4v13.4L15 20l-6-2.6L3 20Z"/><path d="M9 4v13.4M15 6.6V20"/></svg>',
+  guide: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5Z"/></svg>',
+  offline: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8v11.4M7.4 10.6 12 15.2l4.6-4.6"/><path d="M4.8 19.6h14.4"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.2" y="2.6" width="11.6" height="18.8" rx="2.2"/><path d="M9.2 6.6h2.4V9H9.2zM12.4 9.8h2.4v2.4h-2.4zM12.4 6.6h2.4M9.2 9.8v2.4"/><path d="M10.6 18h2.8"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6Z"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2"/><path d="M19.6 4.4v4.4h-4.4"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.4M6.8 10.6 12 5.4l5.2 5.2"/></svg>',
+  down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13.6M6.8 13.4l5.2 5.2 5.2-5.2"/></svg>',
+};
+
+/** The map of the empty card with a plus badge, and of the loaded one with a check badge. */
+function landingMap(badge: 'plus' | 'check'): string {
+  const mark = badge === 'plus' ? '<path class="gpx-badge-mark" d="M41 43h8m-4-4v8"/>' : '<path class="gpx-badge-mark" d="m40.6 43.2 3 3 5.4-5.8"/>';
+  return `<svg class="landing-gpx-map" viewBox="0 0 56 56" aria-hidden="true"><path class="gpx-map-sheet" d="m5 15 13-6 14 5 14-6v29l-14 6-14-5-13 6Z"/><path class="gpx-map-fold" d="M18 9v29m14-24v29"/><path class="gpx-map-route" d="m10 35 8-11 10 4 9-12"/><circle class="gpx-map-start" cx="10" cy="35" r="2.4"/><circle class="gpx-badge" cx="45" cy="43" r="9.5"/>${mark}</svg>`;
+}
+
 export const LANDING_TOUR_MARKUP = `
       <div class="landing-tour">
-        <section class="landing-gpx" aria-labelledby="landing-gpx-title">
-          <svg class="landing-gpx-map" viewBox="0 0 56 56" aria-hidden="true">
-            <path d="m4 15 14-6 15 5 15-6v31l-15 6-15-5-14 6Z" fill="#d2eee3" stroke="#286761" stroke-width="1.6" stroke-linejoin="round"/>
-            <path d="M18 9v31m15-26v31" fill="none" stroke="#75a79d" stroke-width="1.3"/>
-            <path d="m10 36 9-12 11 4 9-12" fill="none" stroke="#bc5578" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="10" cy="36" r="2.6" fill="#fff" stroke="#bc5578" stroke-width="1.5"/>
-            <path d="M46 9c0 3-6 10-6 10s-6-7-6-10a6 6 0 0 1 12 0Z" fill="#dc8ba2" stroke="#78384d" stroke-width="1.4"/>
-            <circle cx="40" cy="9" r="2" fill="#fff5f7"/>
-            <circle cx="44" cy="43" r="10" fill="#0c776c" stroke="#fff" stroke-width="2.5"/>
-            <path d="M40 43h8m-4-4v8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <div class="landing-gpx-copy">
-            <h2 id="landing-gpx-title">Eigene GPX-Tour laden</h2>
-            <p>Deine Route in 3D erleben, mit Höhenprofil und eigenen Fotos.</p>
-            <button type="button" class="tour-landing-load" id="landing-tour-load">${TOUR_ICON}<span>GPX-Datei laden</span></button>
+        <section class="landing-gpx" id="landing-gpx" data-state="empty" aria-labelledby="landing-gpx-title">
+          <div class="landing-gpx-empty" id="landing-gpx-empty">
+            <div class="landing-gpx-intro">
+              ${landingMap('plus')}
+              <div class="landing-gpx-copy">
+                <h2 id="landing-gpx-title">Eigene GPX-Tour laden</h2>
+                <p>Deine Route in 3D erleben, mit Höhenprofil und eigenen Fotos.</p>
+              </div>
+            </div>
+            <button type="button" class="landing-gpx-load" id="landing-tour-load">${TOUR_ICON}<span>GPX-Datei laden</span></button>
+            <p class="landing-gpx-formats">GPX-Dateien aus Komoot, Strava, Garmin &amp; Co.</p>
             <p class="landing-drop-hint">Am Rechner kannst du die Datei hierher ziehen.</p>
           </div>
+          <div class="landing-gpx-tour" id="landing-tour-actions" hidden>
+            <header class="landing-gpx-head">
+              ${landingMap('check')}
+              <h2 class="landing-gpx-name"><span>Tour „</span><span class="landing-gpx-title" id="landing-tour-name"></span><span>“</span></h2>
+              <button type="button" class="landing-gpx-switch" id="landing-tour-switch" aria-label="Andere GPX-Datei laden">Wechseln ${LANDING_ICONS.swap}</button>
+            </header>
+            <ul class="landing-gpx-facts" id="landing-tour-facts" aria-label="Kennzahlen der Tour"></ul>
+            <button type="button" class="landing-gpx-fly" id="landing-tour-flight">${LANDING_ICONS.play}<span>Eigene Tour in 3D fliegen</span></button>
+            <div class="landing-gpx-grid">
+              <button type="button" class="landing-gpx-action" id="landing-tour-view">${LANDING_ICONS.map}<span class="landing-card-copy"><strong>Karte &amp; Profil</strong><small>Höhen &amp; Panorama</small></span></button>
+              <button type="button" class="landing-gpx-action" id="ride-guided">${LANDING_ICONS.guide}<span class="landing-card-copy"><strong>Mit Führung fahren</strong><small>Audio &amp; Guide</small></span></button>
+              <button type="button" class="landing-gpx-action" id="landing-tour-offline">${LANDING_ICONS.offline}<span class="landing-card-copy"><strong>Offline sichern</strong><small>Für unterwegs</small></span></button>
+              <button type="button" class="landing-gpx-action" id="landing-tour-share">${LANDING_ICONS.phone}<span class="landing-card-copy"><strong>Aufs&nbsp;Handy (QR)</strong><small>QR-Code anzeigen</small></span></button>
+            </div>
+          </div>
+          <p class="landing-tour-note" id="landing-tour-note" hidden></p>
+          <p class="visually-hidden" id="landing-tour-status" role="status"></p>
         </section>
-        <p class="landing-tour-note" id="landing-tour-note" role="status" hidden></p>
-        <div class="landing-tour-row" id="landing-tour-actions" hidden>
-          <button type="button" class="tour-landing-offline tour-landing-flight" id="landing-tour-flight">▶ Eigene Tour in 3D fliegen</button>
-          <button type="button" class="tour-landing-offline" id="ride-guided">Mit Führung fahren</button>
-          <button type="button" class="tour-landing-offline tour-landing-view" id="landing-tour-view">Karte, Profil, Panorama</button>
-          <button type="button" class="tour-landing-offline" id="landing-tour-offline">Für unterwegs offline speichern</button>
-          <button type="button" class="tour-landing-offline" id="landing-tour-share">Aufs Handy · QR-Code</button>
-        </div>
       </div>`;
+
+/** The figures of the loaded tour as chips: length, and up and down when the file has heights. */
+export function landingFacts(tour: TourGeometry): string {
+  const chips = [`<li>${TOUR_ICON}<span>${formatDistance(tour.length)}</span></li>`];
+  if (tour.hasHeights) {
+    chips.push(
+      `<li>${LANDING_ICONS.up}<span><span class="visually-hidden">bergauf </span>${formatNumber(tour.ascent)} m</span></li>`,
+      `<li>${LANDING_ICONS.down}<span><span class="visually-hidden">bergab </span>${formatNumber(tour.descent)} m</span></li>`,
+    );
+  } else chips.push('<li class="landing-gpx-fact-muted"><span>ohne Höhenangaben</span></li>');
+  return chips.join('');
+}
 
 /** The file input shared by the start page and the sheet. */
 export const TOUR_FILE_INPUT = '<input id="tour-file" type="file" hidden />';
@@ -211,6 +246,8 @@ export class TourUi {
     byId('tour-hide').addEventListener('click', () => this.activate(null));
     byId('tour-load').addEventListener('click', () => this.fileInput.click());
     byId('landing-tour-load').addEventListener('click', () => this.fileInput.click());
+    // „Wechseln“ on the loaded card: the same file dialog as before.
+    byId('landing-tour-switch').addEventListener('click', () => this.fileInput.click());
     byId('tour-offline').addEventListener('click', () => void this.saveOffline('sheet'));
     byId('bike-start').addEventListener('click', () => host.startBike());
     byId('landing-tour-offline').addEventListener('click', () => void this.saveOffline('landing'));
@@ -301,10 +338,13 @@ export class TourUi {
   /** Reads GPX files (from the picker, dragged in, or shared on Android) and makes the last one active. */
   async importFiles(files: File[], from: 'landing' | 'sheet'): Promise<{ tour: Tour | null; message: string }> {
     const messages: string[] = [];
+    // What the start page writes under the card: the card itself shows name and figures of the tour.
+    const shown: string[] = [];
     let loaded: Tour | null = null;
     for (const file of files) {
       if (file.size > MAX_GPX_BYTES) {
         messages.push(`„${file.name}“ ist zu groß für eine Tour.`);
+        shown.push(messages[messages.length - 1]);
         continue;
       }
       try {
@@ -312,19 +352,23 @@ export class TourUi {
         const result = await this.store.edit(() => this.store.add(parsed, file.name));
         loaded = result.tour;
         const geometry = new TourGeometry(result.tour.points);
-        let message = `Tour „${result.tour.name}“ geladen: ${tourSummary(geometry)}.`;
-        if (!geometry.hasHeights) message += ' Die Datei enthält keine Höhen, darum fehlt das Profil.';
-        if (result.dropped) message += ` Für sie ${result.dropped === 1 ? 'musste die älteste Tour' : `mussten die ${result.dropped} ältesten Touren`} weichen.`;
-        if (!result.stored) message += ' Achtung: Der Browser speichert gerade nichts (privater Modus oder Speicher voll), die Tour gilt nur bis zum Schließen.';
-        messages.push(message);
+        const lead = `Tour „${result.tour.name}“ geladen: ${tourSummary(geometry)}.`;
+        const extras: string[] = [];
+        if (result.dropped) extras.push(`Für sie ${result.dropped === 1 ? 'musste die älteste Tour' : `mussten die ${result.dropped} ältesten Touren`} weichen.`);
+        if (!result.stored) extras.push('Achtung: Der Browser speichert gerade nichts (privater Modus oder Speicher voll), die Tour gilt nur bis zum Schließen.');
+        const heights = geometry.hasHeights ? [] : ['Die Datei enthält keine Höhen, darum fehlt das Profil.'];
+        messages.push([lead, ...heights, ...extras].join(' '));
+        // One file: the card says the rest (its chips show „ohne Höhenangaben“). Several: each one in words.
+        shown.push(files.length > 1 ? messages[messages.length - 1] : extras.join(' '));
       } catch (error) {
         messages.push(`„${file.name}“: ${error instanceof Error ? error.message : 'Die Datei ließ sich nicht lesen.'}`);
+        shown.push(messages[messages.length - 1]);
       }
     }
     if (loaded) this.setTour(this.store.active());
     this.renderSheet();
     const text = messages.join(' ');
-    if (from === 'landing') this.renderLanding(text);
+    if (from === 'landing') this.renderLanding(text, shown.filter(Boolean).join(' '));
     else this.host.showToast(text, 7_000);
     this.host.toursChanged(loaded, text);
     return { tour: loaded, message: text };
@@ -583,13 +627,27 @@ export class TourUi {
     });
   }
 
-  /** The line on the start page: the active tour, or a message after loading. */
-  private renderLanding(message?: string): void {
-    const note = byId('landing-tour-note');
+  /**
+   * The tour card on the start page: without a tour the dashed card to load one, with a tour the same card
+   * turned into the tour (name, figures, flight and four actions). `message` is read out to screen readers;
+   * `shown` (by default the same) stands under the card.
+   */
+  private renderLanding(message?: string, shown = message): void {
     const active = this.active;
-    const text = message ?? (active ? `Aktive Tour: „${active.name}“ · ${tourSummary(this.geometry!)}. Unterwegs zeigen Kamerabild und Karte sie dir.` : '');
-    note.textContent = text;
-    note.hidden = !text;
-    byId('landing-tour-actions').hidden = !active;
+    const tour = this.geometry;
+    const loaded = Boolean(active && tour);
+    byId('landing-gpx').dataset.state = loaded ? 'tour' : 'empty';
+    byId('landing-gpx-empty').hidden = loaded;
+    byId('landing-tour-actions').hidden = !loaded;
+    if (active && tour) {
+      // The name comes from the file: as text.
+      byId('landing-tour-name').textContent = active.name;
+      byId('landing-tour-name').title = active.name;
+      byId('landing-tour-facts').innerHTML = landingFacts(tour);
+    }
+    const note = byId('landing-tour-note');
+    note.textContent = shown ?? '';
+    note.hidden = !shown;
+    byId('landing-tour-status').textContent = message ?? '';
   }
 }

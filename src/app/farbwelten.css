@@ -1,0 +1,330 @@
+/*
+ * Farbwelten of the start page: „sand“ (standard, warm outdoor editorial), „mint“ (the former light
+ * style) and „nacht“ (dark alpine glass). The layout is the same in all three; only these variables
+ * change. public/theme-boot.js and src/app/theme.ts set data-theme on <html>; „nacht“ also sets the
+ * class `dark`, which the other screens (info window, desk, legal pages) already follow.
+ * Magenta stays reserved for the track line in the 3D view: no button or status box uses it.
+ */
+
+:root:not([data-theme]),
+:root[data-theme="sand"] {
+  --ink: #144234;
+  --muted: #4e5d55;
+  --card: #fcfbf7;
+  --bf-page: #f6f1e7;
+  --bf-page-image: radial-gradient(circle at 82% 2%, #fffaf0 0, transparent 34%);
+  --bf-contour: rgba(20, 69, 52, .08);
+  --bf-bar: rgba(246, 241, 231, .88);
+  --bf-bar-line: #e6dfd2;
+  --bf-card: #fcfbf7;
+  --bf-card-line: #e6dfd2;
+  --bf-card-shadow: 0 1px 2px rgba(20, 66, 52, .05), 0 6px 18px rgba(92, 70, 34, .07);
+  --bf-card-raised: 0 1px 2px rgba(20, 66, 52, .06), 0 12px 28px rgba(92, 70, 34, .11);
+  --bf-card-blur: none;
+  --bf-dashed: #c7b99f;
+  --bf-ink: #144234;
+  --bf-muted: #4e5d55;
+  --bf-accent: #d6561e;
+  --bf-accent-hover: #be4815;
+  --bf-accent-ink: #fff;
+  --bf-accent-shadow: 0 6px 16px rgba(214, 86, 30, .24);
+  --bf-chip: #f2ede3;
+  --bf-chip-line: #ebe3d4;
+  --bf-chip-hover: #ece5d8;
+  --bf-icon: #144234;
+  --bf-route: #d6561e;
+  --bf-check: #2c7a57;
+  --bf-divider: #ece5d8;
+  --bf-link: #1c5a47;
+  --bf-entry-sub: #4e5d55;
+  --bf-tag: rgba(20, 66, 52, .92);
+  --bf-tag-ink: #fff;
+  --bf-tag-line: transparent;
+  --bf-toast: #144234;
+  --bf-toast-ink: #fcfbf7;
+  --bf-focus: #144234;
+  --bf-hint: #fbf1d9;
+  --bf-hint-line: #ecdcb2;
+  --bf-hint-ink: #5b4a17;
+}
+
+:root[data-theme="mint"] {
+  --ink: #162033;
+  --muted: #607084;
+  --card: rgba(255, 255, 255, .94);
+  --bf-page: #f8fafc;
+  --bf-page-image: radial-gradient(circle at 70% 5%, #d8faf3 0, transparent 32%), linear-gradient(160deg, #f8fafc 55%, #ecfdf8);
+  --bf-contour: rgba(13, 148, 136, .07);
+  --bf-bar: rgba(255, 255, 255, .84);
+  --bf-bar-line: #dfe7ea;
+  --bf-card: rgba(255, 255, 255, .94);
+  --bf-card-line: #c9dcd6;
+  --bf-card-shadow: 0 3px 8px #153d3014;
+  --bf-card-raised: 0 4px 10px #153d3016, 0 12px 26px #153d3012;
+  --bf-card-blur: none;
+  --bf-dashed: #608c80;
+  --bf-ink: #162033;
+  --bf-muted: #607084;
+  --bf-accent: #0e655c;
+  --bf-accent-hover: #0b544c;
+  --bf-accent-ink: #fff;
+  --bf-accent-shadow: 0 6px 16px #0e655c38;
+  --bf-chip: #effcf9;
+  --bf-chip-line: #cdeae5;
+  --bf-chip-hover: #e2f8f3;
+  --bf-icon: #08756d;
+  --bf-route: #0d9488;
+  --bf-check: #0e655c;
+  --bf-divider: #e1ece9;
+  --bf-link: #08756d;
+  --bf-entry-sub: #607084;
+  --bf-tag: #12282bf2;
+  --bf-tag-ink: #fff;
+  --bf-tag-line: transparent;
+  --bf-toast: #12282b;
+  --bf-toast-ink: #fff;
+  --bf-focus: #08756d;
+  --bf-hint: #fff7e0;
+  --bf-hint-line: #f1dfa8;
+  --bf-hint-ink: #5b4a17;
+}
+
+:root[data-theme="nacht"] {
+  --ink: #f4f7f5;
+  --muted: #a9beb6;
+  --card: rgba(16, 36, 31, .96);
+  --bf-page: #0a1f1a;
+  --bf-page-image: radial-gradient(circle at 88% 0%, rgba(16, 185, 129, .10) 0, transparent 42%), linear-gradient(180deg, #0a1f1a 0%, #071613 100%);
+  --bf-contour: rgba(45, 212, 160, .08);
+  --bf-bar: rgba(10, 31, 26, .74);
+  --bf-bar-line: rgba(255, 255, 255, .08);
+  --bf-card: rgba(20, 44, 38, .72);
+  --bf-card-line: rgba(255, 255, 255, .12);
+  --bf-card-shadow: 0 10px 28px rgba(0, 0, 0, .26);
+  --bf-card-raised: 0 14px 36px rgba(0, 0, 0, .34);
+  --bf-card-blur: blur(12px);
+  --bf-dashed: rgba(255, 255, 255, .26);
+  --bf-ink: #f4f7f5;
+  --bf-muted: #a9beb6;
+  --bf-accent: #0f9d75;
+  --bf-accent-hover: #10b981;
+  --bf-accent-ink: #fff;
+  --bf-accent-shadow: 0 8px 22px rgba(16, 185, 129, .24);
+  --bf-chip: rgba(255, 255, 255, .06);
+  --bf-chip-line: rgba(255, 255, 255, .12);
+  --bf-chip-hover: rgba(255, 255, 255, .1);
+  --bf-icon: #d9eee6;
+  --bf-route: #34d399;
+  --bf-check: #10b981;
+  --bf-divider: rgba(255, 255, 255, .1);
+  --bf-link: #6ee7b7;
+  --bf-entry-sub: #5fdcb0;
+  --bf-tag: rgba(7, 22, 19, .78);
+  --bf-tag-ink: #f4f7f5;
+  --bf-tag-line: rgba(255, 255, 255, .18);
+  --bf-toast: rgba(20, 44, 38, .94);
+  --bf-toast-ink: #f4f7f5;
+  --bf-focus: #6ee7b7;
+  --bf-hint: rgba(250, 204, 21, .08);
+  --bf-hint-line: rgba(250, 204, 21, .26);
+  --bf-hint-ink: #f5e6b8;
+}
+
+:root[data-theme] { color: var(--bf-ink); background: var(--bf-page); }
+
+/* A short blend while the world changes (src/app/theme.ts sets the class for 300 ms). */
+.theme-fading .landing,
+.theme-fading .landing * {
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease, fill .25s ease, stroke .25s ease !important;
+}
+
+/* Page with faint made-up contour lines (public/images/hoehenlinien.svg as a mask, coloured per world). */
+.landing {
+  position: relative;
+  isolation: isolate;
+  background: var(--bf-page-image), var(--bf-page);
+  background-color: var(--bf-page);
+  color: var(--bf-ink);
+}
+.landing::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--bf-contour);
+  -webkit-mask: url(/images/hoehenlinien.svg) top center / 100% auto repeat-y;
+  mask: url(/images/hoehenlinien.svg) top center / 100% auto repeat-y;
+  pointer-events: none;
+  content: '';
+}
+@media (min-width: 700px) {
+  .landing::before { -webkit-mask-size: 700px auto; mask-size: 700px auto; -webkit-mask-repeat: repeat; mask-repeat: repeat; }
+}
+
+/* Header: the fox (a button: it switches the world), name, Film and Info. */
+.landing .brand {
+  border-bottom: 1px solid var(--bf-bar-line);
+  background: var(--bf-bar);
+  color: var(--bf-ink);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.landing .brand .version { color: var(--bf-muted); }
+.brand-fox {
+  flex: none;
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  transform-origin: 50% 85%;
+  -webkit-tap-highlight-color: transparent;
+}
+.brand-fox img { display: block; }
+.brand-fox:active { transform: scale(.94); }
+.brand-fox:focus-visible { outline: 3px solid var(--bf-focus); outline-offset: 3px; }
+.brand-fox.fox-hint { animation: fox-tilt .6s ease-in-out; }
+@keyframes fox-tilt {
+  0%, 100% { transform: rotate(0); }
+  28% { transform: rotate(-9deg); }
+  64% { transform: rotate(9deg); }
+}
+.landing .brand :is(.film-button, .info-button) {
+  border: 1px solid var(--bf-card-line);
+  background: var(--bf-card);
+  color: var(--bf-ink);
+  box-shadow: var(--bf-card-shadow);
+  -webkit-backdrop-filter: var(--bf-card-blur);
+  backdrop-filter: var(--bf-card-blur);
+}
+.landing .brand :is(.film-button, .info-button):hover { background: var(--bf-chip); }
+.landing .brand :is(.film-button, .info-button):focus-visible { outline: 3px solid var(--bf-focus); outline-offset: 2px; }
+
+/* Phones: a little less margin, so the tiles keep their words on one line where they can. */
+@media (max-width: 480px) {
+  .landing .hero { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+}
+@media (max-width: 380px) {
+  .landing .hero { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+}
+
+/* Heading and the two entry cards. */
+.landing .hero h1 { color: var(--bf-ink); }
+.landing .hero-entry {
+  border: 1px solid var(--bf-card-line);
+  background: var(--bf-card);
+  box-shadow: var(--bf-card-shadow);
+  -webkit-backdrop-filter: var(--bf-card-blur);
+  backdrop-filter: var(--bf-card-blur);
+}
+.landing .hero-entry-action,
+.landing .hero-entry-tour .hero-entry-action { background: transparent; color: var(--bf-ink); }
+.landing .hero-entry-action small,
+.landing .hero-entry-tour .hero-entry-action small { color: var(--bf-entry-sub); }
+.landing .hero-entry-action:focus-visible { outline-color: var(--bf-focus); }
+.landing :is(.hero-tour-place, .hero-peak-tag) {
+  border: 1px solid var(--bf-tag-line);
+  background: var(--bf-tag);
+  color: var(--bf-tag-ink);
+}
+.landing .hero-preview-toggle { color: var(--bf-muted); }
+
+/* „Weitere Beispiele“, regions, iPhone hint, privacy, dedication, footer. */
+.landing .demo-more { color: var(--bf-ink); }
+.landing .demo-spots button {
+  border: 1px solid var(--bf-chip-line);
+  background: var(--bf-chip);
+  color: var(--bf-ink);
+}
+.landing .demo-spots .demo-3d {
+  border-color: var(--bf-card-line);
+  background: var(--bf-card);
+  color: var(--bf-ink);
+  box-shadow: var(--bf-card-shadow);
+}
+.landing .demo-spots :is(.demo-now small, .demo-3d small) { color: var(--bf-muted); opacity: 1; }
+.landing .regions { color: var(--bf-muted); }
+.landing .install-hint { border-color: var(--bf-hint-line); background: var(--bf-hint); color: var(--bf-hint-ink); }
+.landing .privacy {
+  align-items: flex-start;
+  border: 1px solid var(--bf-card-line);
+  background: var(--bf-card);
+  box-shadow: var(--bf-card-shadow);
+  -webkit-backdrop-filter: var(--bf-card-blur);
+  backdrop-filter: var(--bf-card-blur);
+}
+.landing .privacy p { color: var(--bf-muted); font-size: .9rem; line-height: 1.45; }
+.landing .privacy strong { color: var(--bf-ink); font-size: .95rem; }
+.privacy-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--bf-icon);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.landing .dedication { border-color: var(--bf-divider); color: var(--bf-muted); }
+.landing .dedication strong { color: var(--bf-ink); }
+.landing .dedication strong span { color: var(--bf-accent); }
+.landing footer { color: var(--bf-muted); }
+.landing a,
+.landing .link-button { color: var(--bf-link); }
+
+/* The toast after a tap on the fox: a small pill at the bottom, 1.5 s. */
+.theme-toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--bf-tag-line);
+  border-radius: 999px;
+  background: var(--bf-toast);
+  color: var(--bf-toast-ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+  font-size: .86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: theme-toast-in .2s ease-out;
+}
+.theme-toast.leaving { opacity: 0; transform: translate(-50%, 6px); transition: opacity .2s ease, transform .2s ease; }
+.theme-toast-dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, .14); }
+@keyframes theme-toast-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+
+/* The info window follows in sand with warm paper instead of white. */
+:root[data-theme="sand"] .about { background: #fcfbf7; }
+:root[data-theme="sand"] .about-head { border-color: #e6dfd2; }
+:root[data-theme="sand"] .about details { background: #f6f1e7; border-color: #e6dfd2; }
+:root[data-theme="sand"] .segmented { background: #efe8da; }
+
+/* Swatches of the worlds in the info window. */
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 2px; border-radius: 50%; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.swatch-sand { background: #e9dcc3; }
+.swatch-mint { background: #9ee8da; }
+.swatch-nacht { background: #0a1f1a; }
+
+/* Text only for screen readers. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-fox.fox-hint,
+  .theme-toast { animation: none; }
+}

@@ -242,7 +242,6 @@
 }
 .drop-zone strong { font-size: 1.5rem; }
 
-.tour-landing-view { border-color: transparent; background: linear-gradient(135deg, #ff4d8d, #d61f69); color: #fff; }
 .landing-drop-hint { display: none; margin: 0; color: var(--muted); font-size: .8rem; }
 @media (hover: hover) and (pointer: fine) { .landing-drop-hint { display: block; } }
 

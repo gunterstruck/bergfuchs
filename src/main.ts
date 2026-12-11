@@ -8,6 +8,8 @@ import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { EXAMPLE_FILMS } from './app/exampleFilms';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
+import { initFoxTheme } from './app/foxTheme';
+import { initFarbwelt } from './app/theme';
 import { initHeroPreviews, initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
 import { isAndroid, isIos, isStandalone, unsupportedBrowser } from './app/platform';
@@ -70,6 +72,8 @@ import { drawStarsInCamera, hitSkyTarget, type ScreenBox, type SkyTarget } from 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
 app.innerHTML = APP_MARKUP;
+initFarbwelt();
+initFoxTheme();
 initHeroScene();
 
 const byId = <T extends HTMLElement>(id: string) => {

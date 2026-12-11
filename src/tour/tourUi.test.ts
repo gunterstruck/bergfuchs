@@ -6,7 +6,7 @@ import type { MapFrame } from '../render/mapView';
 import { drawTourProfile } from './profile';
 import { findTurns, type CourseView } from './course';
 import { TourGeometry, type TourPoint } from './tour';
-import { SHARE_CACHE, tourBarText, tourSummary, tourWhereText } from './tourUi';
+import { landingFacts, SHARE_CACHE, tourBarText, tourSummary, tourWhereText } from './tourUi';
 
 /** 2.2 km north from Garmisch, climbing 200 m and dropping 50 m at the end (counted with hysteresis: 199 and 49). */
 const points: TourPoint[] = Array.from({ length: 201 }, (_, i) => ({ lat: 47.49 + i * 0.0001, lon: 11.1, ele: i <= 160 ? 700 + i * 1.25 : 900 - (i - 160) * 1.25 }));
@@ -91,6 +91,38 @@ describe('tour drawings', () => {
 describe('tour entry points', () => {
   it('has a button in the header, a bar, a sheet and a loader on the start page', () => {
     for (const id of ['tour-open', 'tour-bar', 'tour-sheet', 'tour-file', 'landing-tour-load', 'tour-profile']) expect(APP_MARKUP).toContain(`id="${id}"`);
+  });
+
+  it('turns the GPX card into the tour in place: one card, both states, every former action kept', () => {
+    const card = APP_MARKUP.slice(APP_MARKUP.indexOf('id="landing-gpx"'), APP_MARKUP.indexOf('</section>', APP_MARKUP.indexOf('id="landing-gpx"')));
+    for (const id of ['landing-gpx-empty', 'landing-tour-load', 'landing-tour-actions', 'landing-tour-name', 'landing-tour-switch', 'landing-tour-facts',
+      'landing-tour-flight', 'landing-tour-view', 'ride-guided', 'landing-tour-offline', 'landing-tour-share', 'landing-tour-note', 'landing-tour-status']) {
+      expect(card).toContain(`id="${id}"`);
+    }
+    for (const words of ['Eigene GPX-Tour laden', 'GPX-Datei laden', 'Eigene Tour in 3D fliegen', 'Wechseln', 'Karte &amp; Profil', 'Höhen &amp; Panorama',
+      'Mit Führung fahren', 'Audio &amp; Guide', 'Offline sichern', 'Für unterwegs', 'Aufs&nbsp;Handy (QR)', 'QR-Code anzeigen']) expect(card).toContain(words);
+    // Each id only once on the page: the handlers find the one card.
+    for (const id of ['landing-tour-flight', 'landing-tour-view', 'landing-tour-offline', 'landing-tour-share', 'ride-guided']) {
+      expect(APP_MARKUP.split(`id="${id}"`)).toHaveLength(2);
+    }
+  });
+
+  it('shows the figures of the tour as chips, and says so when the file has no heights', () => {
+    const chips = landingFacts(tour).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '|');
+    expect(chips).toContain('2,2 km');
+    expect(chips).toContain('199 m');
+    expect(chips).toContain('49 m');
+    const flat = landingFacts(new TourGeometry(points.map((p) => ({ ...p, ele: null }))));
+    expect(flat).toContain('ohne Höhenangaben');
+    expect(flat).not.toContain(' m</');
+  });
+
+  it('keeps magenta for the track line: no pink in the start page cards', () => {
+    // (The tour bar in the camera view keeps the colour of the line; it is not on the start page.)
+    for (const file of ['src/app/landingCards.css', 'src/app/farbwelten.css']) {
+      const css = readFileSync(file, 'utf8').toLowerCase();
+      for (const pink of ['#ff4d8d', '#d61f69', '#f9a8c9', '#fff1f6', '#9d174d', '#bc5578', '#dc8ba2']) expect(css, `${file} ${pink}`).not.toContain(pink);
+    }
   });
 
   it('receives files shared on Android through the service worker, never through a server', () => {
