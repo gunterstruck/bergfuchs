@@ -359,6 +359,7 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 
 ## Dokumentation
 
+- [`docs/POSITIONIERUNG.md`](docs/POSITIONIERUNG.md): Positionierung neben Komoot und Co., Navigation als Übergabe an eine Navi-App, Prüfung einer App für Android und iOS (Entscheidungsvorlage, 0.69)
 - [`docs/PLAN-3D-ERINNERUNG.md`](docs/PLAN-3D-ERINNERUNG.md): Entscheidungsvorlage für Tourflug in 3D, Videoexport und persönliche Erinnerungsfilme; umgesetzt sind Phase 1 (Tourflug in 3D als Vorschau), der Versuch von Phase 2 (Videolabor), der Videoexport des Tourflugs (0.27), Fotos im Tourflug als Versuch von Phase 3 (0.28), die sich seit 0.30 nach Zeit und Ort selbst einordnen, und die Landschaft im Tourflug, erst als Versuch an der Partnachklamm (0.31), seit 0.33 für ganz Deutschland
 - [`docs/PLAN-WEITERENTWICKLUNG.md`](docs/PLAN-WEITERENTWICKLUNG.md): Plan nach 0.9 (Hell/Dunkel, Strom sparen, GPX-Touren, QR-Übergabe, Sonne, Mond und Sterne)
 - [`docs/IOS.md`](docs/IOS.md): Prüfung auf iPhone und iPad, Einschätzung zur Apple Watch
