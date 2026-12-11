@@ -1,19 +1,21 @@
 /*
- * Sets the light or dark style before the first paint, so nothing flickers.
- * Same rule as src/app/theme.ts: a stored choice "light" or "dark" wins,
- * otherwise ("auto" or nothing stored) BergFuchs follows the device.
- * A plain script on purpose: it runs in <head> of the app and of the legal pages.
+ * Sets the colour world („Farbwelt“) before the first paint, so nothing flickers.
+ * Same rule as src/app/theme.ts: a stored "sand", "mint" or "nacht" wins; without one, the old
+ * choice "dark" (until 0.33) counts as "nacht", anything else as the standard "sand".
+ * A plain script file on purpose: the CSP allows no inline scripts, and as a blocking script in
+ * <head> of the app and of the legal pages it still runs before anything is drawn.
  */
 (function () {
-  var KEY = 'bergfuchs.theme.v1';
-  var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  function apply() {
-    var choice = 'auto';
-    try { choice = localStorage.getItem(KEY) || 'auto'; } catch (e) { /* storage blocked */ }
-    var dark = choice === 'dark' || (choice !== 'light' && !!(media && media.matches));
-    document.documentElement.classList.toggle('dark', dark);
-  }
-  apply();
-  // "Automatisch" follows the device even while the page is open.
-  if (media && media.addEventListener) media.addEventListener('change', apply);
+  var COLORS = { sand: '#F6F1E7', mint: '#F4FAF8', nacht: '#0A1F1A' };
+  var world = 'sand';
+  try {
+    var stored = localStorage.getItem('bergfuchs_theme');
+    if (stored === 'sand' || stored === 'mint' || stored === 'nacht') world = stored;
+    else if (localStorage.getItem('bergfuchs.theme.v1') === 'dark') world = 'nacht';
+  } catch (e) { /* storage blocked: the standard */ }
+  var root = document.documentElement;
+  root.setAttribute('data-theme', world);
+  root.classList.toggle('dark', world === 'nacht');
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', COLORS[world]);
 })();

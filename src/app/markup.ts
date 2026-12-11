@@ -12,14 +12,16 @@ import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
 import { NIGHT_CONTROLS_MARKUP } from '../sky/nightSettings';
 import { WEATHER_LINK, WEATHER_URL } from '../ui/describe';
 import './landingCards.css';
+import './farbwelten.css';
 
 const BALDENEY_FILM = EXAMPLE_FILMS['example-film-open'];
 const RIDE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 11 8-3-3 8-2-3-3-2Z" fill="currentColor" stroke="none"/></svg>';
+const LOCK_ICON = '<svg class="privacy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.6v2"/></svg>';
 const MEMORIES_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h8a2 2 0 0 1 2 2v3M2 9h19"/><rect x="11" y="13" width="11" height="8" rx="2"/><circle cx="16.5" cy="17" r="1.7"/></svg>';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><img src="/icons/bergfuchs.svg" alt="" /><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
+    <header class="brand"><button type="button" class="brand-fox" id="brand-fox" aria-label="Farbwelt wechseln"><img src="/icons/bergfuchs.svg" alt="" /></button><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Film ansehen: ${FILM_TITLE}"><span aria-hidden="true">🎬</span>Film</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
       <h1>Berge erkennen.<br /> Touren erleben.</h1>
       <div class="hero-entries" id="hero-entries">
@@ -55,8 +57,8 @@ export const APP_MARKUP = `
         </button>
         <div class="landing-utilities">
           <button type="button" class="landing-utility landing-utility-wide" id="ride-recover" hidden>${RIDE_ICON}<strong>Aufnahme fortsetzen</strong></button>
-          <button type="button" class="landing-utility" id="landing-tour-scan">${SCAN_ICON}<span class="landing-card-copy"><strong>QR-Code scannen</strong><small>Tour sofort öffnen</small></span></button>
-          <button type="button" class="landing-utility" id="ride-free">${RIDE_ICON}<span class="landing-card-copy"><strong>Freie Fahrt starten</strong><small>Ohne Route loslegen</small></span></button>
+          <button type="button" class="landing-utility" id="landing-tour-scan">${SCAN_ICON}<span class="landing-card-copy"><strong>QR-Code</strong><small>Tour sofort öffnen</small></span></button>
+          <button type="button" class="landing-utility" id="ride-free">${RIDE_ICON}<span class="landing-card-copy"><strong>Freie Fahrt</strong><small>Ohne Route loslegen</small></span></button>
           <button type="button" class="landing-utility landing-utility-wide" id="memories-open">${MEMORIES_ICON}<span class="landing-card-copy"><strong>Meine Erinnerungen</strong><small>Gespeicherte Touren und 3D-Flüge</small></span></button>
         </div>
       </div>
@@ -71,10 +73,11 @@ export const APP_MARKUP = `
       </details>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
-      <div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Bleibt auf deinem Gerät.</strong><br />Kamera, Standort und Sensordaten verarbeitet BergFuchs lokal. Deine Strecke speichert es, wenn du die Fahrtaufzeichnung startest.</p></div>
+      <div class="privacy">${LOCK_ICON}<p><strong>Bleibt auf deinem Gerät.</strong><br />Kamera, Standort und Sensordaten verarbeitet BergFuchs lokal. Deine Strecke speichert es, wenn du die Fahrtaufzeichnung startest.</p></div>
       <p class="dedication">Für meinen lieben Freund<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>
     </section>
     <footer><span class="landing-legal"><button type="button" class="link-button" data-about="about-imprint-section">Impressum</button> · <a href="/datenschutz.html" target="_blank">Datenschutz</a> · <a href="/lizenz.html" target="_blank">Lizenz</a></span><br />Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
+    <div class="theme-toast" id="theme-toast" role="status" hidden><span class="theme-toast-dot" id="theme-toast-dot" aria-hidden="true"></span><span id="theme-toast-text"></span></div>
     ${ABOUT_MARKUP}
   </main>
   <dialog class="about example-film-player" id="example-film" aria-labelledby="example-film-title">

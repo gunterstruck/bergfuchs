@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.68';
+export const APP_VERSION = 'Prototyp 0.69';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -28,11 +28,11 @@ export const ABOUT_MARKUP = `
       <p>BergFuchs legt eine Gratlinie aus dem Höhenmodell über das Kamerabild und beschriftet die Gipfel, Türme und Burgen, die du von deinem Standort aus wirklich sehen kannst. Für ganz Deutschland, ohne Konto und ohne Werbung.</p>
       <p class="about-note"><b>Privates, nicht-kommerzielles Projekt.</b> Nutzung auf eigene Gefahr, ohne Gewähr und ohne Haftung. BergFuchs ist eine <b>Orientierungshilfe, kein Sicherheitswerkzeug</b>: Plane Touren mit Karte und Wetterbericht und verlass dich im Gelände nicht allein auf die App.</p>
       <div class="about-setting" role="group" aria-labelledby="about-theme">
-        <p><b id="about-theme">🎨 Darstellung</b><br /><span>Automatisch folgt dem Hell- oder Dunkelmodus deines Handys. Die Kameraansicht bleibt immer dunkel.</span></p>
+        <p><b id="about-theme">🎨 Farbwelt</b><br /><span>Sand ist der Standard, Mint der frühere helle Stil, Nacht der dunkle. Auch ein Tipp auf den Fuchs oben links auf der Startseite wechselt sie. Die Kameraansicht bleibt immer dunkel.</span></p>
         <div class="segmented">
-          <button type="button" data-theme-choice="auto" aria-pressed="true">Automatisch</button>
-          <button type="button" data-theme-choice="light" aria-pressed="false"><span aria-hidden="true">☀️</span> Hell</button>
-          <button type="button" data-theme-choice="dark" aria-pressed="false"><span aria-hidden="true">🌙</span> Dunkel</button>
+          <button type="button" data-theme-choice="sand" aria-pressed="true"><span class="swatch swatch-sand" aria-hidden="true"></span> Sand</button>
+          <button type="button" data-theme-choice="mint" aria-pressed="false"><span class="swatch swatch-mint" aria-hidden="true"></span> Mint</button>
+          <button type="button" data-theme-choice="nacht" aria-pressed="false"><span class="swatch swatch-nacht" aria-hidden="true"></span> Nacht</button>
         </div>
       </div>
       <p><b>💬 Feedback und Ideen:</b> Fehler gefunden oder einen Wunsch? ${link(ISSUES_URL, 'Auf GitHub melden')} · <a href="mailto:${CONTACT_EMAIL}?subject=BergFuchs%20Feedback">E-Mail schreiben</a></p>
@@ -58,15 +58,15 @@ export const ABOUT_MARKUP = `
         ${faq('Was zeigt die Karte?',
           'Legst du das Handy flach hin, wird aus dem Kamerabild eine Reliefkarte in deiner Blickrichtung: Gelände, Ziele, Ortsnamen, die Linie zu deinem Ziel und deine Tour. Zwei Finger zoomen. Der Knopf unten rechts schaltet auch von Hand um. Straßen und Wege zeigt die Karte nicht.')}
         ${faq('Eine Tour ansehen (GPX)',
-          'Auf der Startseite „Tour aus GPX-Datei laden“ oder unterwegs oben der Knopf mit der Wegelinie. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“. Liegt BergFuchs auf dem Android-Startbildschirm, geht auch „Teilen“ → BergFuchs in der Dateien-App. Von einem anderen Gerät kommt sie per QR-Code (siehe unten).',
+          'Auf der Startseite „GPX-Datei laden“ oder unterwegs oben der Knopf mit der Wegelinie. Aus Komoot: Tour öffnen, „⋯“ → „GPX-Datei herunterladen“. Liegt BergFuchs auf dem Android-Startbildschirm, geht auch „Teilen“ → BergFuchs in der Dateien-App. Von einem anderen Gerät kommt sie per QR-Code (siehe unten).',
           'Die Reliefkarte zeigt die Tour mit Start und Ziel, das schon gelaufene Stück blasser. Im Kamerabild liegt sie als Linie auf dem Gelände: durchgezogen, wo du sie sehen kannst, gestrichelt, wo ein Hang oder Grat davor liegt. Die Leiste oben sagt, wie viele Kilometer und Höhenmeter noch vor dir liegen; antippen öffnet das Höhenprofil mit „Du bist hier“. BergFuchs plant keine Wege, er zeigt deine Tour in der Landschaft. Die Touren bleiben auf dem Gerät.')}
         ${faq('Auf der Tour bleiben',
           'Ist eine Tour aktiv, zeigt ein Pfeil in der Leiste oben, wo es weitergeht: im Kamerabild von deiner Blickrichtung aus, in der Karte nach oben. Bist du mehr als 40 m neben der Tour, wird die Leiste gelb („60 m neben der Tour“) und der Pfeil zeigt zurück. Vor einem deutlichen Richtungswechsel steht dort „In 40 m links“, am Ende „Am Ziel“. Thorsten sagt das an und das Handy vibriert; beides lässt sich im Tourblatt unter „Auf Kurs bleiben“ ausschalten, die Stimme auch mit 🔊 im Fahrradmodus.',
           'Ehrlich gesagt: Eine GPX-Datei enthält nur die Linie, keine Kreuzungen. Abbiegehinweise wie im Auto gehen darum nicht. BergFuchs meldet sich, wo die Linie deutlich abknickt; geht die Tour an einer Abzweigung geradeaus, sagt er nichts. Auf einer verschlungenen Strecke kommen die Hinweise oft, auf einem sanften Bogen gar nicht.',
           'Das alles geht nur, solange BergFuchs offen ist und der Bildschirm an bleibt: Bei gesperrtem Bildschirm bekommt eine Web-App kein GPS. In Kamera und Karte bleibt der Bildschirm von selbst an. Vibration kann Safari auf dem iPhone nicht. Auf dem Rad gehört das Handy in eine Halterung; in der Hand halten ist auch dort verboten.')}
         ${faq('Eine Tour am Rechner ansehen',
-          'Die GPX-Datei einfach auf die Startseite ziehen, oder „Tour aus GPX-Datei laden“ und dann „Ansehen: Karte, Profil, Panorama“. Auf der Karte kannst du zwischen „Mit Landschaft“ und „Nur Relief“ wechseln, sie verschieben und zoomen. Mit Landschaft siehst du beim Hineinzoomen auch kleine Wege. Fährst du mit der Maus übers Höhenprofil, wandert der Punkt auf der Karte mit.',
-          'Ein Klick ins Profil, auf die Tour, einen Gipfel oder irgendeinen Punkt der Karte zeigt, was man von dort sieht – etwa vom Gipfel. Das Panorama rechnet BergFuchs aus dem Geländemodell, bis 150 km weit, mit Erdkrümmung; Bäume und Häuser kennt es nicht. Die Tour liegt darin rosa, gestrichelt, wo ein Hang sie verdeckt. Ziehen dreht den Blick, der Rundblick darunter wählt die Richtung. Fehlen der Datei Höhen, nimmt BergFuchs sie aus dem Geländemodell. „Aufs Handy · QR-Code“ bringt die Tour danach aufs Handy.')}
+          'Die GPX-Datei einfach auf die Startseite ziehen, oder auf der Startseite „GPX-Datei laden“ und dann auf der Tourkarte „Karte & Profil“. Auf der Karte kannst du zwischen „Mit Landschaft“ und „Nur Relief“ wechseln, sie verschieben und zoomen. Mit Landschaft siehst du beim Hineinzoomen auch kleine Wege. Fährst du mit der Maus übers Höhenprofil, wandert der Punkt auf der Karte mit.',
+          'Ein Klick ins Profil, auf die Tour, einen Gipfel oder irgendeinen Punkt der Karte zeigt, was man von dort sieht – etwa vom Gipfel. Das Panorama rechnet BergFuchs aus dem Geländemodell, bis 150 km weit, mit Erdkrümmung; Bäume und Häuser kennt es nicht. Die Tour liegt darin rosa, gestrichelt, wo ein Hang sie verdeckt. Ziehen dreht den Blick, der Rundblick darunter wählt die Richtung. Fehlen der Datei Höhen, nimmt BergFuchs sie aus dem Geländemodell. „Aufs Handy · QR-Code“ (auf der Startseite „Aufs Handy (QR)“) bringt die Tour danach aufs Handy.')}
         ${faq('Wann verschwindet die Sonne hinter dem Berg?',
           'Unter ⚙ „☀️ Sonne & Mond“ einschalten. Dann zeigt das Kamerabild Sonne und Mond mit ihrer Bahn über den Tag und den vollen Stunden, auch den Mond in seiner Phase. Die Leiste unten sagt, wann die Sonne hinter welchem Grat verschwindet oder hervorkommt, etwa „Die Sonne verschwindet um 15:00 hinter dem Grat bei Höllentalspitzen (10,7 km)“, und wie lange sie heute über dem Grat steht, verglichen mit dem flachen Land.',
           'Mit dem Regler schiebst du die Uhrzeit und siehst, wo Sonne und Mond dann stehen; „Jetzt“ führt zurück. In der Karte liegt die Sonnenbahn als Kreis um dich: am Rand tief, zur Mitte hoch, dazu die Zeiten von Auf- und Untergang. Gerechnet wird mit dem Geländemodell, Bäume und Häuser kennt es nicht. Gipfelnamen liegen immer obenauf.')}
@@ -81,12 +81,12 @@ export const ABOUT_MARKUP = `
           '„Mit Landschaft“ zeigt Straßen, Radwege und kleinere Wege aus OpenStreetMap. Mit zwei Fingern kannst du näher heranzoomen. „Nur Relief“ blendet die zusätzlichen Kartendetails aus. BergFuchs merkt sich deine Auswahl. Die GPX-Linie bleibt in beiden Ansichten sichtbar, auch wenn keine Kartenkacheln verfügbar sind.',
           'Sobald GPS eine Fahrtrichtung erkennt, dreht sich die Karte mit der Fahrt. Im Stand folgt sie dem Kompass, sofern dein Gerät die Richtung freigibt. Ohne Kompass bleibt die Karte auf Nord, bis du fährst. „Beenden“ führt zurück.')}
         ${faq('Eine Fahrt aufzeichnen',
-          'Starte auf der Startseite „Freie Fahrt starten“ oder lade eine Tour und wähle „Mit Führung fahren“. Tippe in der Kartenansicht auf „Fahrt aufzeichnen“. Die türkis gestrichelte Linie zeigt die aufgezeichnete Strecke. BergFuchs speichert die Fahrt laufend auf deinem Gerät.',
+          'Starte auf der Startseite „Freie Fahrt“ oder lade eine Tour und wähle „Mit Führung fahren“. Tippe in der Kartenansicht auf „Fahrt aufzeichnen“. Die türkis gestrichelte Linie zeigt die aufgezeichnete Strecke. BergFuchs speichert die Fahrt laufend auf deinem Gerät.',
           '„GPS bereit · Losfahren“ zeigt, dass die Aufnahme auf Bewegung wartet. Beim Sperren des Displays oder beim App-Wechsel pausiert sie. Kehre auf die Karte zurück und tippe auf „Fortsetzen“. Die Tour behält an Pausen getrennte Abschnitte. Strecke und Höhenmeter zählen nur die aufgezeichneten Teile. Nach „Fahrt speichern“ kannst du den Tourflug ansehen oder die GPX-Datei mit den Aufnahmezeiten sichern.')}
         ${faq('Touren und Ziele aufs andere Handy bringen',
-          'Im Tourblatt „Weitergeben · QR-Code“ antippen, für eigene Ziele in der Suche unten „Weitergeben“. Dann erscheint ein QR-Code, den das andere Handy scannt. Plane am Rechner und übertrage so aufs Handy: Tour auf der Startseite laden, „Aufs Handy · QR-Code“. Statt des Codes geht auch ein Link per Nachricht oder eine Datei.',
+          'Im Tourblatt „Weitergeben · QR-Code“ antippen, für eigene Ziele in der Suche unten „Weitergeben“. Dann erscheint ein QR-Code, den das andere Handy scannt. Plane am Rechner und übertrage so aufs Handy: Tour auf der Startseite laden, „Aufs Handy (QR)“. Statt des Codes geht auch ein Link per Nachricht oder eine Datei.',
           'Für den Code wird die Tour vereinfacht, auf wenige Meter genau. Sehr lange Touren passen nicht in einen Code; sie gehen als Link oder als GPX-Datei mit allen Punkten. Doppelte Ziele werden beim Empfang übersprungen.',
-          'Auf dem iPhone hat BergFuchs vom Home-Bildschirm einen eigenen Speicher. Ein Code, den die normale Kamera liest, öffnet sich dagegen in Safari. Darum dort in BergFuchs scannen: Touren → „QR-Code scannen“, oder in der Suche „Empfangen“. Ein Link aus einer Nachricht lässt sich dort auch einfügen.')}
+          'Auf dem iPhone hat BergFuchs vom Home-Bildschirm einen eigenen Speicher. Ein Code, den die normale Kamera liest, öffnet sich dagegen in Safari. Darum dort in BergFuchs scannen: auf der Startseite „QR-Code“, unterwegs Touren → „QR-Code scannen“, oder in der Suche „Empfangen“. Ein Link aus einer Nachricht lässt sich dort auch einfügen.')}
         ${faq('Ohne Netz unterwegs',
           'Mit Tour: im Tourblatt oder auf der Startseite „Tour offline speichern“ tippen. Dann liegen Höhen, Ziele und Ortsnamen entlang der ganzen Tour auf dem Gerät, mit der vollen Fernsicht von jedem Punkt; für eine Tagestour meist 10 bis 20 MB. Ohne Tour: unter ⚙ „Umgebung offline speichern“ für die Gegend, in der du gerade bist.',
           'BergFuchs bittet den Browser dabei, die Daten nicht von selbst zu löschen, wenn der Speicher knapp wird.',
@@ -134,7 +134,7 @@ export const ABOUT_MARKUP = `
           'Nur die Tour (Name, Linie, Höhen) oder die Namen und Orte deiner eigenen Ziele, und zwar im Link selbst, hinter dem „#“. Diesen Teil schickt kein Browser an einen Server, auch nicht an BergFuchs. Weitergegeben wird er nur, wohin du ihn schickst oder wem du den Code zeigst.',
           'Der Scanner nutzt die Kamera nur, solange er offen ist. Das Bild wird auf dem Gerät nach dem Code durchsucht und weder gespeichert noch übertragen.')}
         ${faq('Was speichert BergFuchs auf meinem Gerät?',
-          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Darstellung (hell oder dunkel), ob Sonne und Mond eingeblendet sind, die Wahl für Sterne und rotes Nachtlicht, ob Ansagen und Vibration auf der Tour an sind und welche Figur zuletzt in der Startszene lief, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
+          'Deine eigenen Ziele, deine geladenen Touren, die Korrektur der Ausrichtung, die gewählte Farbwelt (Sand, Mint oder Nacht) und dass der Fuchs dir den Farbwechsel schon gezeigt hat, ob Sonne und Mond eingeblendet sind, die Wahl für Sterne und rotes Nachtlicht, ob Ansagen und Vibration auf der Tour an sind und welche Figur zuletzt in der Startszene lief, im Speicher des Browsers. Dazu die App selbst und die geladenen Daten, damit es auch offline geht. Ein Konto gibt es nicht. Löschst du die Websitedaten im Browser, ist alles weg.')}
         ${faq('Gibt es Cookies, Werbung oder eine Zählung?',
           'Nein. Keine Cookies, keine Analyse, keine Werbung, keine Nutzungszählung.')}
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
