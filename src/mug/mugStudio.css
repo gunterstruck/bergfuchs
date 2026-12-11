@@ -184,6 +184,56 @@
   pointer-events: auto;
 }
 
+/* Full screen and zoom: round buttons at the top right of the 3D view. */
+.mug-view-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 8px;
+}
+.mug-view-tools[hidden] { display: none; }
+.mug-tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--bf-card-line, #e6dfd2);
+  border-radius: 50%;
+  background: var(--bf-card, #fcfbf7);
+  color: var(--bf-ink, #144234);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 10px #0000001a;
+}
+.mug-tool[hidden] { display: none; }
+.mug-tool:disabled { opacity: .4; }
+.mug-tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mug-full .mug-full-close,
+.mug-full[aria-pressed="true"] .mug-full-open { display: none; }
+.mug-full[aria-pressed="true"] .mug-full-close { display: block; }
+/* The stage over the whole screen: real full screen where the browser allows it, otherwise over the page. */
+.mug-view-3d.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  border-radius: 0;
+}
+.mug-view-3d:fullscreen { border-radius: 0; }
+/* All fingers belong to the mug: turning, moving and two-finger zoom. */
+.mug-view-3d.is-full .mug-canvas { touch-action: none; border-radius: 0; }
+.mug-view-3d.is-full .mug-view-tools {
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+.mug-view-3d.is-full .mug-stage-foot {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+}
+
 .mug-view-sheet {
   display: grid;
   align-content: center;

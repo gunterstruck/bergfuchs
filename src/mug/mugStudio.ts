@@ -15,7 +15,7 @@ import {
 } from './mugArt';
 import { MUG_GROUNDS, type MugGround, type MugLightMood } from './mugGround';
 import { MUG_DPI, MUG_FORMATS, pixelLabel, SHOPS, shopLink, sizeLabel, type MugFormat } from './mugFormats';
-import { routeTurn } from './mugMotion';
+import { routeTurn, ZOOM_RANGE, zoomStep } from './mugMotion';
 import { pngWithDpi } from './png';
 
 type MugScene = import('../scene3d/mugScene').MugScene;
@@ -40,6 +40,14 @@ function formatOption(format: MugFormat, checked: boolean): string {
     + `<span><strong>${spec.name}</strong><small>${sizeLabel(spec)} · ${spec.summary}</small></span></label>`;
 }
 
+/** Four corners: bigger (full screen) and, turned inwards, back. */
+const FULL_ICON = '<svg class="mug-full-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>'
+  + '<svg class="mug-full-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+
+const FULL_HINT = window.matchMedia?.('(pointer: coarse)').matches
+  ? 'Ziehen dreht · zwei Finger zoomen'
+  : 'Ziehen dreht · Mausrad zoomt';
+
 const MARKUP = `
 <div class="mug-box">
   <header class="mug-head">
@@ -58,6 +66,11 @@ const MARKUP = `
       <div class="mug-view mug-view-3d" id="mug-view-3d" role="tabpanel" aria-labelledby="mug-tab-3d">
         <canvas class="mug-canvas" tabindex="0" aria-label="Die Tasse in 3D. Ziehen oder die Pfeiltasten drehen sie."></canvas>
         <p class="mug-3d-status" role="status">Die Tasse wird vorbereitet …</p>
+        <div class="mug-view-tools" hidden>
+          <button type="button" class="mug-tool mug-zoom" data-zoom="out" aria-label="Weiter weg" hidden>−</button>
+          <button type="button" class="mug-tool mug-zoom" data-zoom="in" aria-label="Näher heran" hidden>＋</button>
+          <button type="button" class="mug-tool mug-full" aria-pressed="false" aria-label="Tasse im Vollbild zeigen" title="Vollbild">${FULL_ICON}</button>
+        </div>
         <div class="mug-stage-foot">
           <span class="mug-drag-hint">Ziehen dreht die Tasse</span>
           <button type="button" class="mug-replay" aria-label="Den Auftritt der Tasse noch einmal zeigen">↻ Nochmal</button>
@@ -148,6 +161,11 @@ class MugStudio {
   private readonly groundPictures = new Map<string, HTMLCanvasElement>();
   private webgl: boolean | null = null;
   private view: '3d' | 'sheet' = '3d';
+  /** The 3D mug fills the screen (and may come closer). */
+  private full = false;
+  /** Full screen has its own history entry: the back button leaves it, not the studio. */
+  private skipPop = false;
+  private fullLeftAt = -Infinity;
   private showGuides = true;
   private redraw = 0;
   private closed = false;
@@ -250,8 +268,35 @@ class MugStudio {
       tab.addEventListener('click', () => this.showView(tab.id === 'mug-tab-3d' ? '3d' : 'sheet'));
     }
     this.part('.mug-replay').addEventListener('click', () => this.scene?.replay());
+    this.part('.mug-full').addEventListener('click', () => this.setFull(!this.full));
+    for (const button of this.dialog.querySelectorAll<HTMLButtonElement>('.mug-zoom')) {
+      button.addEventListener('click', () => {
+        if (!this.scene) return;
+        this.scene.setZoom(zoomStep(this.scene.zoomLevel, button.dataset.zoom === 'in' ? 1 : -1));
+      });
+    }
+    // Escape leaves full screen first (the browser's own full screen takes it itself), then the studio.
+    this.dialog.addEventListener('cancel', (event) => {
+      if (this.full || performance.now() - this.fullLeftAt < 600) {
+        event.preventDefault();
+        this.setFull(false);
+      }
+    });
+    const onFullscreen = () => {
+      if (this.full && !document.fullscreenElement) this.setFull(false);
+    };
+    document.addEventListener('fullscreenchange', onFullscreen);
+    this.dialog.addEventListener('close', () => document.removeEventListener('fullscreenchange', onFullscreen), { once: true });
     this.part('.mug-save').addEventListener('click', () => void this.save());
     const onPop = () => {
+      if (this.skipPop) {
+        this.skipPop = false;
+        return;
+      }
+      if (this.full) {
+        this.setFull(false, true);
+        return;
+      }
       if (this.dialog.open) this.dialog.close();
     };
     window.addEventListener('popstate', onPop);
@@ -401,6 +446,50 @@ class MugStudio {
     this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
   }
 
+  /**
+   * The 3D mug over the whole screen, with + and − and two-finger zoom; again: back to the studio.
+   * Where the browser allows it, real full screen (no address bar); elsewhere (the iPhone) the stage
+   * covers the page. `popped`: the back button already took the history entry of full screen.
+   */
+  private setFull(on: boolean, popped = false): void {
+    if (on === this.full) return;
+    if (on && (!this.scene || this.view !== '3d')) return;
+    this.full = on;
+    const stage = this.part('#mug-view-3d');
+    stage.classList.toggle('is-full', on);
+    this.dialog.classList.toggle('mug-is-full', on);
+    const button = this.part('.mug-full');
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', on ? 'Vollbild beenden' : 'Tasse im Vollbild zeigen');
+    button.title = on ? 'Vollbild beenden' : 'Vollbild';
+    for (const zoom of this.dialog.querySelectorAll<HTMLElement>('.mug-zoom')) zoom.hidden = !on;
+    this.part('.mug-drag-hint').textContent = on ? FULL_HINT : 'Ziehen dreht die Tasse';
+    this.scene?.setZoomable(on);
+    this.renderZoom(1);
+    if (on) {
+      history.pushState({ ...(history.state as object | null), mugFull: true }, '');
+      if (document.fullscreenEnabled && stage.requestFullscreen) {
+        stage.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
+      }
+      this.part<HTMLCanvasElement>('.mug-canvas').focus({ preventScroll: true });
+    } else {
+      this.fullLeftAt = performance.now();
+      if (document.fullscreenElement === stage) void document.exitFullscreen().catch(() => undefined);
+      if (!popped && (history.state as { mugFull?: boolean } | null)?.mugFull) {
+        this.skipPop = true;
+        history.back();
+      }
+      button.focus({ preventScroll: true });
+    }
+  }
+
+  /** The + and − buttons as far as the zoom goes. */
+  private renderZoom(zoom: number): void {
+    for (const button of this.dialog.querySelectorAll<HTMLButtonElement>('.mug-zoom')) {
+      button.disabled = button.dataset.zoom === 'in' ? zoom >= ZOOM_RANGE.max - 0.01 : zoom <= ZOOM_RANGE.min + 0.01;
+    }
+  }
+
   private async loadScene(): Promise<void> {
     const status = this.part('.mug-3d-status');
     this.sceneLoading ??= (async () => {
@@ -412,13 +501,17 @@ class MugStudio {
           art: this.art,
           spec: MUG_FORMATS[this.design.format],
           reducedMotion: this.reducedMotion,
+          onZoom: (zoom) => this.renderZoom(zoom),
         });
         status.hidden = true;
+        // Full screen and zoom only once there is a mug to show.
+        this.part('.mug-view-tools').hidden = false;
         this.scene.setActive(this.view === '3d');
       } catch {
         status.hidden = false;
         status.textContent = 'Die 3D-Tasse geht auf diesem Gerät nicht (ohne WebGL oder ohne Netz beim ersten Öffnen). Der Druckbogen zeigt das Bild.';
         this.part('.mug-stage-foot').hidden = true;
+        this.part('.mug-view-tools').hidden = true;
         this.showView('sheet');
       }
     })();
@@ -512,8 +605,11 @@ class MugStudio {
     void this.landscapeLoading?.then((landscape) => landscape?.dispose());
     this.groundPictures.clear();
     this.dialog.remove();
-    // Opened with its own history entry: leave it again (the back button already did).
-    if ((history.state as { mug?: boolean } | null)?.mug) history.back();
+    if (document.fullscreenElement && this.dialog.contains(document.fullscreenElement)) void document.exitFullscreen().catch(() => undefined);
+    // Opened with its own history entry (and one more in full screen): leave them again (the back button already did).
+    const state = history.state as { mug?: boolean; mugFull?: boolean } | null;
+    if (state?.mugFull) history.go(-2);
+    else if (state?.mug) history.back();
     if (current === this) current = null;
   }
 }

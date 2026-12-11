@@ -61,6 +61,50 @@ export function routeTurn(spec: MugFormatSpec): number {
   return heroTurn(spec);
 }
 
+// ---------- looking closer (full screen) ----------
+
+/** How close the mug comes in full screen: 1 shows all of it, 3.5 the print filling the screen. */
+export const ZOOM_RANGE = { min: 1, max: 3.5 } as const;
+
+export function clampZoom(zoom: number): number {
+  if (!Number.isFinite(zoom)) return ZOOM_RANGE.min;
+  return Math.min(ZOOM_RANGE.max, Math.max(ZOOM_RANGE.min, zoom));
+}
+
+/** One step of the + and − buttons: half as close again, or back; near 1 it snaps to the whole mug. */
+export function zoomStep(zoom: number, direction: 1 | -1): number {
+  const next = clampZoom(direction > 0 ? zoom * 1.5 : zoom / 1.5);
+  return next < 1.1 ? 1 : next;
+}
+
+/** Zoom while two fingers spread or close: the zoom at the start times the change in their distance. */
+export function pinchZoom(startZoom: number, startDistance: number, distance: number): number {
+  if (!(startDistance > 0) || !(distance > 0)) return clampZoom(startZoom);
+  return clampZoom(startZoom * (distance / startDistance));
+}
+
+/**
+ * How far the view may move up or down when close (world units, either way): none for the whole mug,
+ * up to half the mug's height at the closest, so the view never leaves the mug.
+ */
+export function panLimit(zoom: number, height: number): number {
+  return height * 0.5 * (1 - 1 / clampZoom(zoom));
+}
+
+export function clampPan(pan: number, zoom: number, height: number): number {
+  const limit = panLimit(zoom, height);
+  return Math.min(limit, Math.max(-limit, pan));
+}
+
+/**
+ * Where the camera looks when close: from the point that frames mug and handle (zoom 1) towards the
+ * middle of the print, the more the closer, plus the view moved by hand.
+ */
+export function zoomFocus(zoom: number, frame: { x: number; y: number }, printCentre: number, pan: number): { x: number; y: number } {
+  const toward = 1 - 1 / clampZoom(zoom);
+  return { x: frame.x * (1 - toward), y: frame.y + (printCentre - frame.y) * toward + pan };
+}
+
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 export const easeOutCubic = (t: number) => 1 - (1 - clamp01(t)) ** 3;
 export const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * clamp01(t))) / 2;
