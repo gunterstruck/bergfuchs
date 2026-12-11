@@ -2,6 +2,8 @@
 
 Stand 11. Dezember 2026, Version 0.69. Eine Einschätzung aus Sicht der Produktverantwortung: wo BergFuchs neben Komoot und Co. steht, was daraus für Navigation folgt und ob aus der Web-App eine App für Android und iOS werden sollte. Preise und Regeln der Stores sind aus öffentlichen Quellen (Liste am Ende) und können sich ändern.
 
+Nachtrag vom 11. Dezember 2026 (Prototyp 0.84): Eine Einschätzung aus Produktsicht mit Marktvergleich, Risiken und einem Entwurf für die Startseite steht in [`EINSCHAETZUNG-PRODUKT.md`](EINSCHAETZUNG-PRODUKT.md).
+
 ## Kurzfassung
 
 - **Nicht breiter, sondern schärfer.** BergFuchs ist der Begleiter neben dem Navi: Er sagt dir, welcher Berg das ist, und macht aus deiner GPX-Tour und deinen Fotos einen Film. Kostenlos, ohne Konto, die Daten bleiben bei dir.
