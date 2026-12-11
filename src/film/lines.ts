@@ -111,7 +111,19 @@ export const SHARE_LINES = {
   bye: 'BergFuchs selbst bekommt davon nichts mit. Viel Spaß beim Teilen!',
 } as const;
 
-export const FILM_LINE_SETS = { tour: LINES, berge: PEAK_LINES, sonne: SUN_LINES, sterne: STAR_LINES, damals: THEN_NOW_LINES, gpx: GPX_LINES, kurs: COURSE_LINES, teilen: SHARE_LINES } as const;
+export const FLIGHT_LINES = {
+  hello: 'Wie sah deine Tour von oben aus? „Eigene Tour in 3D fliegen“ macht daraus einen Flug über die Landschaft.',
+  example: 'Wir fliegen die Beispieltour durch die Partnachklamm. Die Kamera folgt der rosa Linie wie eine Drohne.',
+  land: 'Die Berge kommen aus dem Höhenmodell, Wald, Wiesen und Häuser aus offenen Karten.',
+  turn: 'Ziehen dreht den Blick, auch mitten im Flug. Mit zwei Fingern oder dem Mausrad zoomst du.',
+  photos: 'Unter Fotos legst du deine Bilder von unterwegs dazu. BergFuchs zeigt sie dort, wo sie entstanden sind.',
+  video: 'Unter Film wird daraus ein Video: ein Erinnerungsfilm von 30 oder 60 Sekunden oder der ganze Flug.',
+  private: 'Auf Wunsch verbirgt das Video Start und Ziel. Die sind oft die eigene Haustür.',
+  memory: 'Unter Mehr speicherst du alles als Erinnerung. Du findest sie auf der Startseite wieder.',
+  bye: 'Das Video entsteht nur auf deinem Gerät, und deine Erinnerungen bleiben dort. Guten Flug!',
+} as const;
+
+export const FILM_LINE_SETS = { tour: LINES, berge: PEAK_LINES, sonne: SUN_LINES, sterne: STAR_LINES, damals: THEN_NOW_LINES, gpx: GPX_LINES, kurs: COURSE_LINES, teilen: SHARE_LINES, tourflug: FLIGHT_LINES } as const;
 
 /** All sentences of all films, each once (the recordings are shared). */
 export function allFilmLines(): string[] {
@@ -142,6 +154,7 @@ export function spokenText(text: string): string {
     // Spelled out, else the voice reads them as one word.
     .replace(/\bGPX\b/g, 'Ge-Pe-Ix')
     .replace(/\bQR\b/g, 'Ku-Er')
+    .replace(/\b3D\b/g, 'drei-De')
     .replace(/[„“]/g, '')
     .replace(/\b1[1-9]\d\d\b/g, (year) => yearWords(Number(year)))
     .trim();

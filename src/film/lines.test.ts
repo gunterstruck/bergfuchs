@@ -37,9 +37,10 @@ describe('film narration', () => {
     expect(spokenText('Was BergFuchs kann: „Berge erkennen“')).toBe('Was Bergfuchs kann: Berge erkennen');
   });
 
-  it('spells GPX and QR letter by letter', () => {
+  it('spells GPX, QR and 3D letter by letter', () => {
     expect(spokenText('Hier lädst du die GPX-Datei.')).toBe('Hier lädst du die Ge-Pe-Ix-Datei.');
     expect(spokenText('Das geht mit einem QR-Code.')).toBe('Das geht mit einem Ku-Er-Code.');
+    expect(spokenText('„Eigene Tour in 3D fliegen“')).toBe('Eigene Tour in drei-De fliegen');
   });
 
   it('reads years before 2000 the way they are said', () => {

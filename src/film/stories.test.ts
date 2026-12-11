@@ -14,6 +14,7 @@ const sources: Record<string, string> = {
   gpx: source('./gpxStory.ts'),
   kurs: source('./courseStory.ts'),
   teilen: source('./shareStory.ts'),
+  tourflug: source('./flightStory.ts'),
 };
 
 describe('film list', () => {

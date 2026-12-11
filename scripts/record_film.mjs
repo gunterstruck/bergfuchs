@@ -60,6 +60,12 @@ const FILMS = {
   gpx: { title: 'Tour laden und ansehen', kicker: 'Wie sieht meine Tour aus?', warm: '/?demo=garmisch', credits: [DESK, `${TERRAIN} · ${EXAMPLE_TOUR}`] },
   kurs: { title: 'Auf Kurs bleiben', kicker: 'Wo geht es weiter?', warm: '/?demo=garmisch', credits: [`${DESK} Der Weg entlang der Tour ist nachgestellt.`, `${TERRAIN} · ${EXAMPLE_TOUR}`] },
   teilen: { title: 'Teilen per QR-Code', kicker: 'Eine Tour aufs andere Handy', warm: null, credits: [EXAMPLE_TOUR] },
+  tourflug: {
+    title: 'Tourflug und Erinnerungsfilm',
+    kicker: 'Wie sah meine Tour von oben aus?',
+    warm: null,
+    credits: ['Tourflug in Chromium mit Software-Grafik aufgenommen, auf dem Handy läuft er flüssiger.', `Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0) · Karte © OpenStreetMap-Mitwirkende (ODbL) · ${EXAMPLE_TOUR}`],
+  },
   damals: {
     title: 'Damals und heute',
     kicker: 'Der Baldeneysee 1952 und 2024',

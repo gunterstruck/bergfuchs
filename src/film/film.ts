@@ -382,11 +382,45 @@ export class Film {
     }
   }
 
-  async wheel(deltaY: number, times: number): Promise<void> {
-    const screen = document.querySelector('#camera-screen');
+  async wheel(deltaY: number, times: number, selector = '#camera-screen'): Promise<void> {
+    const screen = document.querySelector(selector);
     for (let i = 0; i < times; i++) {
       screen?.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }));
       await this.pause(160);
+    }
+  }
+
+  /**
+   * Drags across an element as a mouse with the button held would, by (dx, dy) from the point
+   * (fx, fy) of its box: pointer down, moves, pointer up. For views that turn by dragging (the 3D flight).
+   */
+  async drag(selector: string, dx: number, dy: number, ms: number, { fx = 0.5, fy = 0.5 }: { fx?: number; fy?: number } = {}): Promise<void> {
+    const target = await this.find(selector);
+    const rect = target.getBoundingClientRect();
+    const start = { x: rect.left + rect.width * fx, y: rect.top + rect.height * fy };
+    this.moveCursor(start.x, start.y);
+    await this.pause(350);
+    const pointer = (type: string, x: number, y: number, buttons: number) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons,
+    }));
+    this.cursor?.classList.add('film-drag');
+    pointer('pointerdown', start.x, start.y, 1);
+    const steps = Math.max(1, Math.round(ms / 40));
+    let at = start;
+    try {
+      for (let i = 1; i <= steps; i++) {
+        this.playback.guard();
+        const t = i / steps;
+        const eased = t * t * (3 - 2 * t);
+        at = { x: start.x + dx * eased, y: start.y + dy * eased };
+        this.moveCursor(at.x, at.y);
+        pointer('pointermove', at.x, at.y, 1);
+        await this.playback.wait(ms / steps, { exact: true });
+      }
+    } finally {
+      // Let go also when the film is ended in the middle of the drag.
+      pointer('pointerup', at.x, at.y, 0);
+      this.cursor?.classList.remove('film-drag');
     }
   }
 
