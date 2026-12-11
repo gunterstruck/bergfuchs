@@ -7,7 +7,7 @@ Stand 11. Dezember 2026, Version 0.69. Eine Einschätzung aus Sicht der Produktv
 - **Nicht breiter, sondern schärfer.** BergFuchs ist der Begleiter neben dem Navi: Er sagt dir, welcher Berg das ist, und macht aus deiner GPX-Tour und deinen Fotos einen Film. Kostenlos, ohne Konto, die Daten bleiben bei dir.
 - **Kein zweites Komoot:** keine eigene Tourenplanung, keine Aufzeichnung, keine Abbiege-Navigation, kein soziales Netzwerk. Das steht schon in der Vision von [`PLAN-3D-ERINNERUNG.md`](PLAN-3D-ERINNERUNG.md) und gilt weiter.
 - **Navigation:** Übergabe an eine Navi-App ja, eigene Wegberechnung vorerst nein.
-- **App:** Keine Neuentwicklung in Swift oder Kotlin. Zuerst Android im Play Store als Hülle um dieselbe Web-App; eine iPhone-App erst, wenn sie nachweislich gebraucht wird. Vorher den Namen prüfen lassen.
+- **App:** Keine Neuentwicklung in Swift oder Kotlin. Entschieden am 11. Dezember 2026: keine Veröffentlichung in den App Stores; BergFuchs bleibt ein privates Web-Projekt (Abschnitt 4 hält die Prüfung fest).
 
 ## 1. Wo BergFuchs im Markt steht
 
@@ -29,7 +29,7 @@ Stand 11. Dezember 2026, Version 0.69. Eine Einschätzung aus Sicht der Produktv
 - **Eigene Wegberechnung: vorerst nein.** Ein offline gerechneter Weg „zum Start“ oder „zurück zur Tour“ wäre technisch machbar, mit dem Wegenetz aus OpenStreetMap in Kacheln wie heute Höhen und Landschaft. Der Aufwand läge etwa beim Tourflug, und er stärkt nicht den Kern. Organic Maps und OsmAnd leisten das kostenlos und offline. Wieder prüfen, wenn Nutzer genau daran scheitern.
 - **Grenze bleibt:** Eine Web-App bekommt bei gesperrtem Bildschirm kein GPS. Die vorhandene Führung entlang einer GPX-Tour klappt nur mit eingeschaltetem Bildschirm.
 
-**Zum Fahrplan Tourzeit** ([`FAHRPLAN-TOURZEIT.md`](FAHRPLAN-TOURZEIT.md)): Empfehlung, die Punkte 3 (geplante Startzeit mit Vorhersage) und 4 (Belag und markierte Wege) zurückzustellen, weil beides Planung ist und damit Komoot-Gebiet. Punkt 5 (Baldeneysee damals und heute) passt gut zum Erinnern. Die Entscheidung liegt bei der Produktverantwortung.
+**Zum Fahrplan Tourzeit** ([`FAHRPLAN-TOURZEIT.md`](FAHRPLAN-TOURZEIT.md)): Die Punkte 3 (geplante Startzeit mit Vorhersage) und 4 (Belag und markierte Wege) sind gestrichen, weil beides Planung ist und damit Komoot-Gebiet. Punkt 5 (Baldeneysee damals und heute) bleibt, er passt zum Erinnern. Entschieden am 11. Dezember 2026.
 
 ## 3. Was Vorrang hätte
 
@@ -62,11 +62,11 @@ Stand 11. Dezember 2026, Version 0.69. Eine Einschätzung aus Sicht der Produktv
 3. **iPhone-App erst bei Bedarf,** etwa wenn Tester am GPX-Import scheitern. Dann als Hülle um dieselbe Web-App (zum Beispiel mit Capacitor) mit dem Teilen-Ziel als erstem nativen Baustein.
 4. **Vor jedem Store-Eintrag den Namen prüfen.** „BergFuchs“ klingt sehr nah an „bergfex“, einer großen Outdoor-Marke mit Apps in beiden Stores. Eine App namens BergFuchs haben wir in den Stores nicht gefunden. Ob der Name sicher nutzbar ist, sollte jemand mit Kenntnis im Markenrecht prüfen (DPMA, EUIPO).
 
-## Offene Entscheidungen
+## Entscheidungen (11. Dezember 2026)
 
-- Android-App im Play Store als Trusted Web Activity: ja oder nein, und mit welchem Konto (privat oder Organisation)?
-- Namensprüfung vor einem Store-Eintrag beauftragen?
-- Punkte 3 und 4 des Fahrplans Tourzeit zurückstellen?
+- **Keine Veröffentlichung in den App Stores.** BergFuchs bleibt eine Web-App und ein privates, nicht-kommerzielles Projekt. Die Prüfung in Abschnitt 4 bleibt als Grundlage stehen, falls sich das ändert.
+- **Der Name bleibt.** Eine Markenprüfung wird nicht beauftragt: BergFuchs ist privat, ohne Werbung und ohne Verkauf. Sollte es Einwände geben, wird der Name geändert.
+- **Fahrplan Tourzeit:** Punkte 3 und 4 gestrichen, Punkt 5 bleibt.
 
 ## Quellen
 
