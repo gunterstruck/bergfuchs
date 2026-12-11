@@ -382,11 +382,51 @@ export class Film {
     }
   }
 
-  async wheel(deltaY: number, times: number): Promise<void> {
-    const screen = document.querySelector('#camera-screen');
+  async wheel(deltaY: number, times: number, selector = '#camera-screen'): Promise<void> {
+    const screen = document.querySelector(selector);
     for (let i = 0; i < times; i++) {
       screen?.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }));
       await this.pause(160);
+    }
+  }
+
+  /**
+   * Drags across an element as a mouse with the button held would, by (dx, dy) from the point
+   * (fx, fy) of its box: pointer down, moves, pointer up. For views that turn by dragging (the 3D flight).
+   */
+  async drag(selector: string, dx: number, dy: number, ms: number, { fx = 0.5, fy = 0.5 }: { fx?: number; fy?: number } = {}): Promise<void> {
+    const target = await this.find(selector);
+    const rect = target.getBoundingClientRect();
+    const start = { x: rect.left + rect.width * fx, y: rect.top + rect.height * fy };
+    this.moveCursor(start.x, start.y);
+    await this.pause(350);
+    const pointer = (type: string, x: number, y: number, buttons: number) => target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons,
+    }));
+    this.cursor?.classList.add('film-drag');
+    pointer('pointerdown', start.x, start.y, 1);
+    let at = start;
+    // By the clock, not by steps: where drawing a frame takes long (3D without a graphics chip),
+    // the drag still takes `ms`, with fewer, larger moves. A pause of the film counts as one step.
+    let done = 0;
+    let last = performance.now();
+    try {
+      while (done < ms) {
+        this.playback.guard();
+        await this.playback.wait(40, { exact: true });
+        const now = performance.now();
+        done = Math.min(ms, done + Math.min(now - last, 250));
+        last = now;
+        const t = done / ms;
+        const eased = t * t * (3 - 2 * t);
+        at = { x: start.x + dx * eased, y: start.y + dy * eased };
+        this.moveCursor(at.x, at.y);
+        pointer('pointermove', at.x, at.y, 1);
+      }
+    } finally {
+      // Let go also when the film is ended in the middle of the drag.
+      pointer('pointerup', at.x, at.y, 0);
+      this.cursor?.classList.remove('film-drag');
     }
   }
 
@@ -523,11 +563,15 @@ export class Film {
     this.syncControls();
   }
 
-  /** Puts cursor, bubble, bar and card into the topmost open modal dialog, or back into the page. */
+  /**
+   * Puts cursor, bubble, bar and card into the topmost open modal dialog, or back into the page.
+   * Also when the dialog was closed and removed at once (the video sheet of the tour flight): the
+   * film's parts went out with it and come back here. Parts the film is done with are null.
+   */
   private syncLayer(): void {
     const host = layerHost();
     for (const el of [this.shield, this.bubble, this.cursor, this.bar, this.note, this.spot, this.card]) {
-      if (el && el.isConnected && el.parentElement !== host) host.append(el);
+      if (el && el.parentElement !== host) host.append(el);
     }
   }
 

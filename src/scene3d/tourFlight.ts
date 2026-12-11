@@ -508,7 +508,7 @@ class TourFlightView implements TourFlightHandle {
         if (ok && !this.closed) this.videoButton.hidden = false;
       });
       // The music comes with the arrival (where the browser allows it without a tap, else ♫ starts it).
-      this.music.start();
+      this.startMusic();
       // Arrival over the whole tour, a breath, then down into the flight.
       if (this.photoDemo || (this.memory?.detailedLandscape && this.photoSupported)) void this.openPhotoMesh();
       this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
@@ -1042,9 +1042,14 @@ class TourFlightView implements TourFlightHandle {
     this.playing = false;
     this.hideCredits();
     // From the start of the piece (a tap on Neustart also unblocks it where the browser blocked it).
-    this.music.start();
+    this.startMusic();
     this.startTransition(this.flightState(), 2_400, () => this.play(), true);
     this.updateControls();
+  }
+
+  /** In an explainer film the film's own music and voice play: the flight stays quiet. */
+  private startMusic(): void {
+    if (!document.body.classList.contains('film-running')) this.music.start();
   }
 
   private resume(): void {

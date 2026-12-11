@@ -7,6 +7,13 @@
 //   node scripts/record_film.mjs --film=sonne                 (16:9 and 9:16)
 //   node scripts/record_film.mjs --film=sonne --format=quer   (only 16:9)
 //   node scripts/record_film.mjs --film=tour --ohne-musik --out=/pfad/zum/ordner
+//   node scripts/record_film.mjs --film=tourflug --zeitlupe=8   (slow motion, see below)
+//
+// Slow motion (`--zeitlupe=N`, default per film, 8 for the tour flight): without a graphics chip,
+// Chromium draws the 3D flight with a few pictures a second. In slow motion the page runs N times
+// slower (performance.now, Date.now, requestAnimationFrame, setTimeout/setInterval, sound and video,
+// CSS animations), the recording takes N times as long, and the cut puts it back to normal speed:
+// N times as many pictures per second of film. The app itself is unchanged.
 //
 // Result (default folder film-ausgabe/, not in git):
 //   bergfuchs-<film>-quer.mp4       1920 × 1080, H.264/AAC, 30 fps, subtitles as a text track
@@ -60,6 +67,13 @@ const FILMS = {
   gpx: { title: 'Tour laden und ansehen', kicker: 'Wie sieht meine Tour aus?', warm: '/?demo=garmisch', credits: [DESK, `${TERRAIN} · ${EXAMPLE_TOUR}`] },
   kurs: { title: 'Auf Kurs bleiben', kicker: 'Wo geht es weiter?', warm: '/?demo=garmisch', credits: [`${DESK} Der Weg entlang der Tour ist nachgestellt.`, `${TERRAIN} · ${EXAMPLE_TOUR}`] },
   teilen: { title: 'Teilen per QR-Code', kicker: 'Eine Tour aufs andere Handy', warm: null, credits: [EXAMPLE_TOUR] },
+  tourflug: {
+    title: 'Tourflug und Erinnerungsfilm',
+    kicker: 'Wie sah meine Tour von oben aus?',
+    warm: null,
+    slow: 8,
+    credits: ['Tourflug aufgenommen in Chromium mit Software-Grafik, ohne Grafikkarte.', `Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0) · Wege, Häuser und Namen © OpenStreetMap-Mitwirkende (ODbL), Wikidata (CC0) · ${EXAMPLE_TOUR}`],
+  },
   damals: {
     title: 'Damals und heute',
     kicker: 'Der Baldeneysee 1952 und 2024',
@@ -69,7 +83,7 @@ const FILMS = {
 };
 
 function args() {
-  const out = { film: 'sonne', format: 'beide', music: true, out: join(ROOT, 'film-ausgabe'), url: '' };
+  const out = { film: 'sonne', format: 'beide', music: true, out: join(ROOT, 'film-ausgabe'), url: '', slow: 0 };
   for (const arg of process.argv.slice(2)) {
     const [key, value = ''] = arg.replace(/^--/, '').split('=');
     if (key === 'film') out.film = value;
@@ -77,10 +91,13 @@ function args() {
     else if (key === 'ohne-musik') out.music = false;
     else if (key === 'out') out.out = resolve(value);
     else if (key === 'url') out.url = value;
+    else if (key === 'zeitlupe') out.slow = Number(value);
     else throw new Error(`Unbekannte Angabe: ${arg}`);
   }
   if (!FILMS[out.film]) throw new Error(`Film „${out.film}“ gibt es nicht (${Object.keys(FILMS).join(', ')})`);
   if (out.format !== 'beide' && !FORMATS[out.format]) throw new Error('--format=quer, hochkant oder beide');
+  out.slow ||= FILMS[out.film].slow ?? 1;
+  if (!(out.slow >= 1 && out.slow <= 16)) throw new Error('--zeitlupe=1 bis 16');
   return out;
 }
 
@@ -137,13 +154,42 @@ async function speechClips() {
   return clips;
 }
 
+// Slow motion: runs in the page before the app (and before LISTEN). The page's clocks run `slow` times
+// slower; window.__realNow keeps the real time for the recorder.
+function warpScript(slow) {
+  return `(() => {
+    const N = ${slow};
+    const realPerf = performance.now.bind(performance);
+    const realDate = Date.now;
+    const p0 = realPerf();
+    const d0 = realDate();
+    window.__realNow = () => performance.timeOrigin + realPerf();
+    performance.now = () => p0 + (realPerf() - p0) / N;
+    Date.now = () => Math.floor(d0 + (realDate() - d0) / N);
+    // Not the browser's frame time: Animation.setPlaybackRate (CSS, below) slows that already, from
+    // another starting point. The page's own slow clock keeps transitions and frames in step.
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => raf(() => callback(performance.now()));
+    const timeout = window.setTimeout.bind(window);
+    const interval = window.setInterval.bind(window);
+    window.setTimeout = (fn, ms = 0, ...rest) => timeout(fn, (Number(ms) || 0) * N, ...rest);
+    window.setInterval = (fn, ms = 0, ...rest) => interval(fn, (Number(ms) || 0) * N, ...rest);
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.defaultPlaybackRate = 1 / N;
+      this.playbackRate = 1 / N;
+      return play.call(this);
+    };
+  })();`;
+}
+
 // Runs in the page before the app: notes when a clip really starts playing.
 const LISTEN = `
   window.__filmTon = [];
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     const el = this;
-    el.addEventListener('playing', () => window.__filmTon.push({ src: el.currentSrc || el.src, at: performance.timeOrigin + performance.now() }), { once: true });
+    el.addEventListener('playing', () => window.__filmTon.push({ src: el.currentSrc || el.src, at: window.__realNow ? window.__realNow() : performance.timeOrigin + performance.now() }), { once: true });
     return play.call(this);
   };
   try {
@@ -177,7 +223,7 @@ function card(html) {
   return `(() => { const el = document.createElement('div'); el.className = 'film-video-card'; el.innerHTML = ${JSON.stringify(html)}; document.body.append(el); })()`;
 }
 
-async function record(browser, url, filmId, formatName, workdir) {
+async function record(browser, url, filmId, formatName, workdir, slow = 1) {
   const format = FORMATS[formatName];
   const film = FILMS[filmId];
   const context = await browser.newContext({
@@ -192,6 +238,7 @@ async function record(browser, url, filmId, formatName, workdir) {
   });
   const own = new URL(url).host;
   await context.route(/^https?:\/\//, (route) => (new URL(route.request().url()).host === own ? route.continue() : route.abort()));
+  if (slow > 1) await context.addInitScript(warpScript(slow));
   await context.addInitScript(LISTEN);
   const page = await context.newPage();
   const problems = [];
@@ -217,44 +264,71 @@ async function record(browser, url, filmId, formatName, workdir) {
 
   const frames = [];
   const cdp = await context.newCDPSession(page);
+  if (slow > 1) {
+    // CSS transitions and animations (fades, the cursor's click ring) run slower too.
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / slow });
+  }
   const frameDir = join(workdir, `${formatName}-frames`);
   mkdirSync(frameDir, { recursive: true });
-  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+  // In slow motion at most FPS pictures per second of film are kept. A picture that came too soon
+  // waits: if nothing follows for a while (a still picture), it is kept after all.
+  const gap = slow > 1 ? (1000 / FPS) * slow * 0.9 : 0;
+  let keptAt = -Infinity;
+  let waiting = null;
+  const keep = (shot) => {
     const file = join(frameDir, `${String(frames.length).padStart(6, '0')}.jpg`);
-    writeFileSync(file, Buffer.from(data, 'base64'));
-    frames.push({ file, at: metadata.timestamp * 1000 });
+    writeFileSync(file, Buffer.from(shot.data, 'base64'));
+    frames.push({ file, at: shot.at });
+    keptAt = shot.at;
+  };
+  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
     cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => undefined);
+    const shot = { data, at: metadata.timestamp * 1000 };
+    if (waiting && shot.at - waiting.at >= gap) keep(waiting);
+    waiting = null;
+    if (shot.at - keptAt >= gap) keep(shot);
+    else waiting = shot;
   });
+  const realNow = () => page.evaluate(() => (window.__realNow ? window.__realNow() : performance.timeOrigin + performance.now()));
   const [width, height] = format.size;
   await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><small>BergFuchs · Film</small><h1>${film.title}</h1><p>${film.kicker}</p>`));
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: width, maxHeight: height, everyNthFrame: 1 });
-  const startMs = await page.evaluate(() => performance.timeOrigin + performance.now());
-  await page.waitForTimeout(INTRO_MS);
+  const startMs = await realNow();
+  await page.waitForTimeout(INTRO_MS * slow);
   await page.evaluate(() => document.querySelector('.film-video-card')?.remove());
 
   // The real way in: 🎬, then the film in the list (a real tap: music and voice may play).
   await page.click('#film-start');
   await page.waitForSelector('#film-choice[open]');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(500 * slow);
   await page.click(`[data-film="${filmId}"]`);
-  const end = await page.waitForSelector('.film-card', { state: 'attached', timeout: 6 * 60_000 });
+  const end = await page.waitForSelector('.film-card', { state: 'attached', timeout: 6 * 60_000 * slow });
   if ((await end.getAttribute('aria-label')) === 'Film hängen geblieben') {
     throw new Error(`Film hängen geblieben: ${await end.textContent()}`);
   }
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600 * slow);
   const credits = await page.evaluate(() => document.querySelector('.film-credits')?.textContent?.trim() ?? '');
   await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><h1>BergFuchs</h1><p class="url">bergfuchs.vercel.app</p>
     <p>Kostenlos · ohne Konto · im Browser</p>
     <p class="credits">${film.credits.join('<br />')}<br />
     ${credits.replace(/</g, '&lt;')}<br />
     Alle Quellen: bergfuchs.vercel.app/lizenz.html</p>`));
-  await page.waitForTimeout(OUTRO_MS);
-  const stopMs = await page.evaluate(() => performance.timeOrigin + performance.now());
+  await page.waitForTimeout(OUTRO_MS * slow);
+  const stopMs = await realNow();
   await cdp.send('Page.stopScreencast');
+  if (waiting) keep(waiting);
   const plays = await page.evaluate(() => window.__filmTon);
   await context.close();
   if (problems.length) console.warn(`Hinweise aus der Seite: ${problems.join(' | ')}`);
-  return { frames, plays, startMs, stopMs };
+  // Back to the film's own time: a real second of slow motion is 1/slow seconds of film.
+  const filmTime = (at) => startMs + (at - startMs) / slow;
+  return {
+    frames: frames.map((frame) => ({ ...frame, at: filmTime(frame.at) })),
+    plays: plays.map((play) => ({ ...play, at: filmTime(play.at) })),
+    startMs,
+    stopMs: filmTime(stopMs),
+  };
 }
 
 async function cut({ frames, plays, startMs, stopMs }, clips, music, formatName, target) {
@@ -316,8 +390,8 @@ try {
   const clips = await speechClips();
   for (const formatName of options.format === 'beide' ? Object.keys(FORMATS) : [options.format]) {
     const base = join(options.out, `bergfuchs-${options.film}-${formatName}`);
-    console.log(`Aufnahme ${options.film} (${formatName}) …`);
-    const take = await record(browser, server.url, options.film, formatName, work);
+    console.log(`Aufnahme ${options.film} (${formatName})${options.slow > 1 ? `, Zeitlupe ${options.slow}×` : ''} …`);
+    const take = await record(browser, server.url, options.film, formatName, work, options.slow);
     const result = await cut(take, clips, options.music, formatName, { work, mp4: `${base}.mp4`, srt: `${base}.srt` });
     console.log(`${base}.mp4: ${result.duration.toFixed(1)} s, ${result.frames} Bilder aufgenommen, ${result.cues} Sätze, längstes Standbild ${result.longestStill.toFixed(2)} s`);
   }
