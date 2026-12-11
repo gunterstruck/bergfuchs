@@ -340,6 +340,11 @@ export class Film {
     return el;
   }
 
+  /** Moves the cursor onto an element and rests there, without a click (a link that would leave the app). */
+  async point(anchor: Anchor): Promise<void> {
+    await this.moveTo(await this.find(anchor));
+  }
+
   async click(anchor: Anchor): Promise<void> {
     const target = await this.find(anchor);
     await this.moveTo(target);
