@@ -8,7 +8,7 @@
 /** „BergFuchs in zwei Minuten“: the big round through the desk demo. */
 export const LINES = {
   hello: 'Hallo! In knapp zwei Minuten zeige ich dir, was BergFuchs kann.',
-  start: 'Draußen tippst du auf „Berge ansehen“ und hältst dein Handy in die Landschaft.',
+  start: 'Draußen tippst du auf „Berge erkennen“ und hältst dein Handy in die Landschaft.',
   desk: 'Für diesen Film bleiben wir am Schreibtisch und reisen nach Garmisch-Partenkirchen.',
   labels: 'BergFuchs zeichnet die Gratlinie aus dem Höhenmodell und beschriftet die Gipfel, die du von hier wirklich sehen kannst.',
   turn: 'Drehst du dich, wandern die Namen mit.',
@@ -40,7 +40,41 @@ export const SUN_LINES = {
 export type LineId = keyof typeof LINES;
 
 /** Every film's sentences, by film. */
-export const FILM_LINE_SETS = { tour: LINES, sonne: SUN_LINES } as const;
+/** „Berge erkennen“: the picture with names, from the Wank towards the Zugspitze. */
+export const PEAK_LINES = {
+  hello: 'Welcher Berg ist das? Draußen tippst du auf „Berge erkennen“ und hältst das Handy in die Landschaft.',
+  desk: 'Am Schreibtisch geht es auch ohne Kamera. Wir schauen vom Wank aus zur Zugspitze.',
+  ridge: 'Die Linie ist der Grat aus dem Höhenmodell. Namen bekommen nur Gipfel, die du von hier wirklich siehst.',
+  turn: LINES.turn,
+  tap: LINES.tap,
+  section: LINES.section,
+  snap: 'Draußen vergleicht BergFuchs die Linie mit dem Kamerabild und rastet ein. Liegt sie daneben, ziehst du sie zurecht.',
+  bye: 'Gerechnet wird auf deinem Handy, ohne Bilderkennung im Internet. Viel Spaß beim Gipfelraten!',
+} as const;
+
+/** „Sterne in der Nacht“: the evening sky over Garmisch with the time slider. */
+export const STAR_LINES = {
+  hello: 'Welcher Stern ist das? Schauen wir uns den Abendhimmel über Garmisch an.',
+  on: 'Ein Tipp auf die Sonne oben rechts bringt den Zeitregler.',
+  evening: 'Wir schieben ihn in den Abend. Es dämmert, dann gehen die Sterne auf.',
+  names: 'Die hellen Sterne tragen Namen, und Linien verbinden die Sternbilder.',
+  planets: 'Die Leiste nennt die Planeten, die gerade über dem Grat stehen.',
+  light: 'Das rote Nachtlicht unter dem Zahnrad schont dabei deine Augen.',
+  align: 'Draußen richtest du nachts am Mond oder an einem hellen Planeten aus: erst antippen, dann seine echte Stelle im Bild.',
+  bye: '„Jetzt“ holt den Himmel von heute zurück. Schau heute Abend mal nach oben!',
+} as const;
+
+/** „Damals und heute“: aerial images of 1952 and 2024 at the Baldeneysee. */
+export const THEN_NOW_LINES = {
+  hello: 'Wie sah es hier früher aus? Am Baldeneysee in Essen liegen Luftbilder von 1952 und 2024 übereinander.',
+  slider: 'Mit dem Regler schiebst du die Grenze zwischen damals und heute hin und her.',
+  tour: 'Rosa liegt die Beispieltour darüber. So siehst du, was sich am Weg verändert hat.',
+  zoom: 'Mit Plus gehst du näher heran. Mit dem Finger verschiebst du das Bild.',
+  source: 'Die Luftbilder stammen von Geobasis NRW und kommen vom Server von BergFuchs.',
+  bye: 'Bisher gibt es das am Baldeneysee, auch im Tourflug unter „Mehr“. Viel Spaß beim Vergleichen!',
+} as const;
+
+export const FILM_LINE_SETS = { tour: LINES, berge: PEAK_LINES, sonne: SUN_LINES, sterne: STAR_LINES, damals: THEN_NOW_LINES } as const;
 
 /** All sentences of all films, each once (the recordings are shared). */
 export function allFilmLines(): string[] {
@@ -48,6 +82,27 @@ export function allFilmLines(): string[] {
 }
 
 /** What the voice reads: the bubble text, with spellings a speech synthesizer gets wrong. */
+const UNITS = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'];
+const TEENS = ['zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
+const TENS = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
+
+function belowHundred(n: number): string {
+  if (n < 10) return n === 1 ? 'eins' : UNITS[n];
+  if (n < 20) return TEENS[n - 10];
+  const unit = n % 10;
+  return unit ? `${UNITS[unit]}und${TENS[Math.floor(n / 10)]}` : TENS[Math.floor(n / 10)];
+}
+
+/** A year before 2000 as it is spoken: 1952 → „neunzehnhundertzweiundfünfzig“ (the voice would say „eintausend …“). */
+export function yearWords(year: number): string {
+  const rest = year % 100;
+  return `${belowHundred(Math.floor(year / 100))}hundert${rest ? belowHundred(rest) : ''}`;
+}
+
 export function spokenText(text: string): string {
-  return text.replaceAll('BergFuchs', 'Bergfuchs').replace(/[„“]/g, '').trim();
+  return text
+    .replaceAll('BergFuchs', 'Bergfuchs')
+    .replace(/[„“]/g, '')
+    .replace(/\b1[1-9]\d\d\b/g, (year) => yearWords(Number(year)))
+    .trim();
 }

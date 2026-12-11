@@ -1,4 +1,5 @@
 import type { HorizonProfile } from '../terrain/horizonProfile';
+import { demoPalette } from './demoSky';
 import { cameraBasis, projectWithBasis, viewFov, type Intrinsics, type Pose } from './projection';
 
 export type LineMode = 'locked' | 'approximate';
@@ -125,7 +126,10 @@ export function drawRidgeOverlay(
   ctx.restore();
 }
 
-/** Desk demo: paints a plain landscape below the DEM skyline so the overlay can be judged without a camera. */
+/**
+ * Desk demo: paints a plain landscape below the DEM skyline so the overlay can be judged without a camera.
+ * With `sunElevation` (sun and moon switched on) the colours follow the chosen time, dark at night.
+ */
 export function drawDemoLandscape(
   ctx: CanvasRenderingContext2D,
   horizon: HorizonProfile,
@@ -133,18 +137,20 @@ export function drawDemoLandscape(
   intrinsics: Intrinsics,
   width: number,
   height: number,
+  sunElevation: number | null = null,
 ): void {
+  const colours = demoPalette(sunElevation);
   const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#5b8fc7');
-  sky.addColorStop(0.55, '#a9c9e6');
-  sky.addColorStop(1, '#dfe9f1');
+  sky.addColorStop(0, colours.sky[0]);
+  sky.addColorStop(0.55, colours.sky[1]);
+  sky.addColorStop(1, colours.sky[2]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
   const segments = skylineSegments(horizon, pose, intrinsics, width, height);
   const ground = ctx.createLinearGradient(0, height * 0.3, 0, height);
-  ground.addColorStop(0, '#6d7b86');
-  ground.addColorStop(0.35, '#4f6152');
-  ground.addColorStop(1, '#2c3b2c');
+  ground.addColorStop(0, colours.ground[0]);
+  ground.addColorStop(0.35, colours.ground[1]);
+  ground.addColorStop(1, colours.ground[2]);
   ctx.fillStyle = ground;
   for (const segment of segments) {
     ctx.beginPath();
@@ -155,7 +161,7 @@ export function drawDemoLandscape(
     ctx.fill();
   }
   ctx.save();
-  ctx.strokeStyle = '#26332a';
+  ctx.strokeStyle = colours.ridge;
   ctx.globalAlpha = 0.55;
   ctx.lineWidth = 2;
   strokeSegments(ctx, ridgeSegments(horizon, pose, intrinsics, width, height));

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { allFilmLines, FILM_LINE_SETS, spokenText } from './lines';
+import { allFilmLines, FILM_LINE_SETS, spokenText, yearWords } from './lines';
 
 const root = new URL('../../public/audio/thorsten/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', root), 'utf8')) as Record<string, string>;
@@ -34,6 +34,15 @@ describe('film narration', () => {
   });
 
   it('reads the app name as one word', () => {
-    expect(spokenText('Was BergFuchs kann: „Berge ansehen“')).toBe('Was Bergfuchs kann: Berge ansehen');
+    expect(spokenText('Was BergFuchs kann: „Berge erkennen“')).toBe('Was Bergfuchs kann: Berge erkennen');
+  });
+
+  it('reads years before 2000 the way they are said', () => {
+    expect(yearWords(1952)).toBe('neunzehnhundertzweiundfünfzig');
+    expect(yearWords(1901)).toBe('neunzehnhunderteins');
+    expect(yearWords(1890)).toBe('achtzehnhundertneunzig');
+    expect(yearWords(1100)).toBe('elfhundert');
+    expect(spokenText('Luftbilder von 1952 und 2024.')).toBe('Luftbilder von neunzehnhundertzweiundfünfzig und 2024.');
+    expect(spokenText('2.743 m, 120 km')).toBe('2.743 m, 120 km');
   });
 });

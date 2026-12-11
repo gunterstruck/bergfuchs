@@ -13,6 +13,8 @@ export interface FilmStory {
   lines: Readonly<Record<string, string>>;
   /** Sun and moon stay drawn while it runs (other films hide them). */
   sky?: boolean;
+  /** Stars, planets and constellations stay drawn while it runs (other films hide them). */
+  stars?: boolean;
   /** Text of the end card. */
   endText?: string;
   run(film: Film): Promise<void>;

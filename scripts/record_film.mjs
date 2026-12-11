@@ -43,9 +43,25 @@ const FORMATS = {
   hochkant: { viewport: { width: 405, height: 720 }, scale: 1080 / 405, mobile: true, size: [1080, 1920] },
 };
 
+const DESK = 'Am Schreibtisch aufgenommen: Bild aus dem Höhenmodell, kein Kamerabild.';
+const TERRAIN = 'Gipfel © OpenStreetMap-Mitwirkende (ODbL) · Wikidata (CC0) · Höhen © Mapterhorn u. a.';
+/** Per film: title card, which page to load once before (its data is then cached), credit lines of the outro. */
 const FILMS = {
-  tour: { title: 'BergFuchs in zwei Minuten', kicker: 'Die große Runde' },
-  sonne: { title: 'Sonne und Mond', kicker: 'Wann verschwindet die Sonne hinter dem Grat?' },
+  tour: { title: 'BergFuchs in zwei Minuten', kicker: 'Die große Runde', warm: '/?demo=garmisch', credits: [DESK, TERRAIN] },
+  berge: { title: 'Berge erkennen', kicker: 'Welcher Berg ist das?', warm: '/?demo=wank', credits: [DESK, TERRAIN] },
+  sonne: { title: 'Sonne und Mond', kicker: 'Wann verschwindet die Sonne hinter dem Grat?', warm: '/?demo=garmisch', credits: [`${DESK} Sonne und Mond am Aufnahmetag.`, TERRAIN] },
+  sterne: {
+    title: 'Sterne in der Nacht',
+    kicker: 'Welcher Stern ist das?',
+    warm: '/?demo=garmisch',
+    credits: [`${DESK} Himmel am Aufnahmetag.`, `${TERRAIN} · Sterne: HYG-Datenbank (CC BY-SA 4.0) · Sternbilder: d3-celestial (BSD-3-Clause)`],
+  },
+  damals: {
+    title: 'Damals und heute',
+    kicker: 'Der Baldeneysee 1952 und 2024',
+    warm: null,
+    credits: ['Luftbild 1952: Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230 (dl-de/by-2-0), Ausschnitt verkleinert · Luftbild 2024: Geobasis NRW (dl-de/zero-2-0) · Tour © OpenStreetMap-Mitwirkende (ODbL)'],
+  },
 };
 
 function args() {
@@ -176,11 +192,21 @@ async function record(browser, url, filmId, formatName, workdir) {
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  // Load the desk demo once before: its terrain is then in the browser cache and the film does not
-  // show a black picture while it loads.
-  await page.goto(`${url}/?demo=garmisch`);
-  await page.waitForFunction(() => document.querySelectorAll('.peak-label').length > 0, null, { timeout: 60_000 }).catch(() => undefined);
+  // Load the film's place once before: its data is then in the browser cache and the film does not
+  // show an empty picture while it loads.
+  if (film.warm) {
+    await page.goto(`${url}${film.warm}`);
+    await page.waitForFunction(() => document.querySelectorAll('.peak-label').length > 0, null, { timeout: 60_000 }).catch(() => undefined);
+  }
   await page.goto(url);
+  if (!film.warm) {
+    // Aerial images: fetched once so that they are cached.
+    await page.evaluate(async () => {
+      const index = await (await fetch('/data/history/places.json')).json();
+      const base = new URL('/data/history/places.json', location.href);
+      await Promise.all(index.places.flatMap((place) => place.images.map((image) => fetch(new URL(image.file ?? image.url ?? '', base)).catch(() => undefined))));
+    }).catch(() => undefined);
+  }
   await page.addStyleTag({ content: VIDEO_CSS });
   await page.evaluate(() => document.body.classList.add('film-video'));
   await page.waitForTimeout(800);
@@ -215,8 +241,8 @@ async function record(browser, url, filmId, formatName, workdir) {
   const credits = await page.evaluate(() => document.querySelector('.film-credits')?.textContent?.trim() ?? '');
   await page.evaluate(card(`<img src="/icons/bergfuchs.svg" alt="" /><h1>BergFuchs</h1><p class="url">bergfuchs.vercel.app</p>
     <p>Kostenlos · ohne Konto · im Browser</p>
-    <p class="credits">Am Schreibtisch aufgenommen: Bild aus dem Höhenmodell, kein Kamerabild. Sonne und Mond am Aufnahmetag.<br />
-    Gipfel © OpenStreetMap-Mitwirkende (ODbL) · Wikidata (CC0) · Höhen © Mapterhorn u. a. · ${credits.replace(/</g, '&lt;')}<br />
+    <p class="credits">${film.credits.join('<br />')}<br />
+    ${credits.replace(/</g, '&lt;')}<br />
     Alle Quellen: bergfuchs.vercel.app/lizenz.html</p>`));
   await page.waitForTimeout(OUTRO_MS);
   const stopMs = await page.evaluate(() => performance.timeOrigin + performance.now());
