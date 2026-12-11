@@ -2391,6 +2391,8 @@ exampleFilm.addEventListener('close', () => {
   examplePlayer.removeAttribute('src');
   examplePlayer.load();
 });
+/** The example tour of the films: the same file as the example of the 3D flight (scene3d/flightWorld.ts). */
+const EXAMPLE_TOUR_URL = '/data/demo/partnachklamm-osm.gpx';
 const film = new Film({
   sky: {
     get enabled() {
@@ -2417,6 +2419,28 @@ const film = new Film({
     snapshot: () => nightShown?.sky ?? null,
     point: (azimuth, elevation) => filmSkyPoint(azimuth, elevation),
     pointFacing: (azimuth, elevation) => filmSkyPointFacing(azimuth, elevation),
+  },
+  tours: {
+    borrow: () => tours.filmBorrow(),
+    release: () => tours.filmRelease(),
+    loadExample: async () => {
+      const response = await fetch(EXAMPLE_TOUR_URL);
+      if (!response.ok) throw new Error('Die Beispieltour fehlt.');
+      const file = new File([await response.text()], 'Partnachklamm.gpx', { type: 'application/gpx+xml' });
+      await tours.importFiles([file], state.running ? 'sheet' : 'landing');
+    },
+    geometry: () => tours.filmGeometry,
+    place: (at) => {
+      const spot = state.demo;
+      if (!spot) return;
+      const where = at ?? spot;
+      state.location = { lat: where.lat, lon: where.lon, altitude: null, accuracy: 5, altitudeAccuracy: null, timestamp: Date.now() };
+      void maybeUpdateHorizon();
+    },
+    showReceived: () => {
+      const tour = tours.active;
+      return tour ? transfer.showReceived(tour) : false;
+    },
   },
 });
 initAbout(initFilmChooser(film, [byId('film-start')]));

@@ -324,6 +324,35 @@ export class TourUi {
     return this.tourId ? this.store.get(this.tourId) : null;
   }
 
+  /**
+   * A film shows its own example tour: the store starts empty and stays in memory until filmRelease().
+   * The tours on this device are neither shown nor changed meanwhile.
+   */
+  filmBorrow(): void {
+    if (this.store.borrowed) return;
+    this.store.borrow();
+    this.refreshAll();
+  }
+
+  /** The film is over: its tour is gone, the device's tours and the active one are back. */
+  filmRelease(): void {
+    if (!this.store.borrowed) return;
+    this.store.giveBack();
+    this.refreshAll();
+  }
+
+  /** The active tour's line, for a film that walks along it. */
+  get filmGeometry(): TourGeometry | null {
+    return this.store.borrowed ? this.geometry : null;
+  }
+
+  private refreshAll(): void {
+    this.load();
+    this.renderSheet();
+    this.renderLanding();
+    this.host.toursChanged(null, '');
+  }
+
   /** Makes a saved tour the active one (null: none). */
   select(id: string | null): void {
     this.activate(id);
@@ -462,9 +491,9 @@ export class TourUi {
     return !this.screen.hidden;
   }
 
-  /** The film shows the desk demo as it ships: without the user's own tour. */
+  /** The film shows the desk demo as it ships: without the user's own tour, only with its own example. */
   private filming(): boolean {
-    return document.body.classList.contains('film-running');
+    return document.body.classList.contains('film-running') && !this.store.borrowed;
   }
 
   /** What the bar says (empty without a tour); the bike panel shows it large. */

@@ -105,6 +105,18 @@ export interface TourSummary {
   created: string;
 }
 
+type TourStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Storage that lives only in memory: what a film puts in is gone when it ends. */
+function memoryStorage(): TourStorage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => { values.set(key, value); },
+    removeItem: (key) => { values.delete(key); },
+  };
+}
+
 /** The imported tours in localStorage, newest first, and which one is shown. */
 export class TourStore {
   private stored: StoredTour[] = [];
@@ -112,8 +124,12 @@ export class TourStore {
   private snapshot: string | null | undefined;
   private cache = new Map<string, Tour>();
   private sessionChanges = new Map<string, StoredTour | null>();
+  private storage: TourStorage | null;
+  /** While a film has borrowed the store: everything as it was before, to give back. */
+  private lent: { storage: TourStorage | null; stored: StoredTour[]; activeId: string | null; snapshot: string | null | undefined; sessionChanges: Map<string, StoredTour | null> } | null = null;
 
-  constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = TourStore.defaultStorage()) {
+  constructor(storage: TourStorage | null = TourStore.defaultStorage()) {
+    this.storage = storage;
     this.refresh();
     let active: string | null = null;
     try { active = this.storage?.getItem(ACTIVE_TOUR_KEY) ?? null; } catch { /* No persisted selection. */ }
@@ -126,6 +142,40 @@ export class TourStore {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * A film borrows the store: until giveBack() it starts empty and keeps what is added in memory. The
+   * tours on this device are neither shown nor changed, not even by MAX_TOURS making room.
+   */
+  borrow(): void {
+    if (this.lent) return;
+    this.lent = { storage: this.storage, stored: this.stored, activeId: this.activeId, snapshot: this.snapshot, sessionChanges: this.sessionChanges };
+    this.storage = memoryStorage();
+    this.stored = [];
+    this.activeId = null;
+    this.snapshot = undefined;
+    this.sessionChanges = new Map();
+    this.cache.clear();
+  }
+
+  /** Ends borrow(): the film's tours are gone, the device's tours and choice are back as they were. */
+  giveBack(): void {
+    const lent = this.lent;
+    if (!lent) return;
+    this.lent = null;
+    this.storage = lent.storage;
+    this.stored = lent.stored;
+    this.activeId = lent.activeId;
+    this.snapshot = lent.snapshot;
+    this.sessionChanges = lent.sessionChanges;
+    this.cache.clear();
+    this.refresh();
+    if (this.activeId && !this.stored.some((tour) => tour.id === this.activeId)) this.activeId = null;
+  }
+
+  get borrowed(): boolean {
+    return this.lent !== null;
   }
 
   /** Serialize read-modify-write operations across tabs of this app. */

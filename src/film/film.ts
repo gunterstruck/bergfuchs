@@ -11,6 +11,7 @@ import './film.css';
 import type { NightSky } from '../sky/nightSky';
 import type { SkySnapshot } from '../sky/skyModel';
 import type { StarMode } from '../sky/stars';
+import type { TourGeometry } from '../tour/tour';
 import { FilmMusic, FilmSpeech, MUSIC_CREDIT_HTML, MUSIC_END_FADE_MS } from './audio';
 import { FilmAbort, FilmPlayback } from './playback';
 import type { FilmStory } from './story';
@@ -48,9 +49,26 @@ export interface FilmNightHost {
   pointFacing(azimuth: number, elevation: number): { x: number; y: number } | null;
 }
 
+/** Tours in a film: its own example, never the tours on the device. */
+export interface FilmTourHost {
+  /** An empty store in memory instead of the device's tours (the engine calls it before the story). */
+  borrow(): void;
+  /** The device's tours back as they were (the engine calls it when the film ends, in whatever way). */
+  release(): void;
+  /** Loads the example tour Partnachklamm into the borrowed store, as the active tour. */
+  loadExample(): Promise<void>;
+  /** The active tour's line, while borrowed. */
+  geometry(): TourGeometry | null;
+  /** Moves the standpoint of the desk demo, as if walking; null: back to the demo's own spot. */
+  place(at: { lat: number; lon: number } | null): void;
+  /** Shows the active tour as another device receives its link: the question before taking it over. */
+  showReceived(): boolean;
+}
+
 export interface FilmHost {
   sky?: FilmSkyHost;
   night?: FilmNightHost;
+  tours?: FilmTourHost;
 }
 
 const CURSOR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 L4 19 L8.6 14.6 L11.8 21.6 L14.6 20.4 L11.5 13.6 L18 13.6 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
@@ -302,6 +320,39 @@ export class Film {
     this.cursor?.classList.remove('film-click');
   }
 
+  /**
+   * Clicks a point inside an element (fx, fy as fractions of its box), for pictures whose clicks
+   * depend on where they land, such as the height profile. The cursor glides there from `fromFx`,
+   * hovering as a mouse would.
+   */
+  async clickAt(selector: string, fx: number, fy: number, { fromFx = fx, ms = 0 }: { fromFx?: number; ms?: number } = {}): Promise<void> {
+    const target = await this.find(selector);
+    await this.moveTo(target);
+    const pointAt = (f: number) => {
+      const rect = target.getBoundingClientRect();
+      return { x: rect.left + rect.width * f, y: rect.top + rect.height * fy };
+    };
+    const hover = (f: number) => {
+      const { x, y } = pointAt(f);
+      this.moveCursor(x, y);
+      target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y }));
+    };
+    const steps = Math.max(1, Math.round(ms / 40));
+    for (let i = 0; i <= steps; i++) {
+      this.playback.guard();
+      const t = i / steps;
+      hover(fromFx + (fx - fromFx) * t * t * (3 - 2 * t));
+      if (ms > 0) await this.playback.wait(ms / steps, { exact: true });
+    }
+    this.cursor?.classList.add('film-click');
+    await this.pause(160);
+    this.playback.guard();
+    const { x, y } = pointAt(fx);
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    await this.pause(380);
+    this.cursor?.classList.remove('film-click');
+  }
+
   async type(selector: string, text: string): Promise<void> {
     const input = await this.find(selector) as HTMLInputElement;
     await this.moveTo(input);
@@ -458,6 +509,8 @@ export class Film {
     });
     this.bar.querySelector('.film-end')!.addEventListener('click', () => this.end('home'));
     document.body.append(this.shield, this.bubble, this.cursor, this.bar, this.note);
+    // Before anything is drawn for the film: its tours instead of the device's.
+    if (this.story?.tours) this.host.tours?.borrow();
     document.body.classList.add('film-running');
     document.body.classList.toggle('film-sky', Boolean(this.story?.sky));
     document.body.classList.toggle('film-stars', Boolean(this.story?.stars));
@@ -668,6 +721,8 @@ export class Film {
         // Putting back is best effort; the film is over either way.
       }
     }
+    // Always, also after „Selbst ausprobieren“: a tour loaded from now on belongs on the device.
+    this.host.tours?.release();
     const search = document.querySelector<HTMLInputElement>('#search-input');
     if (search && document.activeElement === search) search.blur();
     if (mode === 'home') {
