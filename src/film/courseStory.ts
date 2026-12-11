@@ -116,7 +116,7 @@ export const COURSE_STORY: FilmStory = {
   id: 'kurs',
   title: 'Auf Kurs bleiben',
   summary: 'Pfeil und Kurvenhinweis auf der Tour, Warnung daneben, Ansagen und Navi-App zum Start.',
-  length: '1 min',
+  length: '90 s',
   lines: COURSE_LINES,
   tours: true,
   endText: 'Jetzt du: eine Tour laden und draußen „Berge erkennen“ öffnen. Die Leiste oben führt dich.',

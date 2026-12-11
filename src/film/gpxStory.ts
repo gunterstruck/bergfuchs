@@ -80,7 +80,7 @@ export const GPX_STORY: FilmStory = {
   id: 'gpx',
   title: 'Tour laden und ansehen',
   summary: 'GPX-Datei laden, Profil und Panorama ansehen, die Tour im Kamerabild finden.',
-  length: '1 min',
+  length: '75 s',
   lines: GPX_LINES,
   tours: true,
   endText: 'Jetzt du: „GPX-Datei laden“ auf der Startseite. Die Datei bleibt auf deinem Gerät.',
