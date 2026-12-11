@@ -30,7 +30,9 @@ BergFuchs nutzt bereits stündliches Open-Meteo-Archivwetter für einen gerundet
 
 Pilot mit zwei verifizierten Luftbildern für denselben Ausschnitt. Die rosa Linie bleibt beim Wechsel stehen. Die Aufnahmejahre 1952 und 2024 sind für den geprüften Ausschnitt verfügbar. Für 1952 nennt der Dienst Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW und den Bestand RW 0230 als Quellenvermerk unter DL-DE BY 2.0. Für 2024 gilt laut Dienst DL-DE Zero 2.0. Erst die Kartenansicht vergleichen, danach einen kurzen historischen Moment im Film testen. [Geobasis NRW – Jahrgänge und Nutzungsrechte](https://www.wms.nrw.de/geobasis/wms_nw_hist_dop?SERVICE=WMS&REQUEST=GetCapabilities)
 
-**Bleibt im Fahrplan** (Entscheidung 11. Dezember 2026).
+**Bleibt im Fahrplan** (Entscheidung 11. Dezember 2026). Weg (a), selbst abgelegte Ausschnitte, ist gewählt.
+
+**Status:** Kartenvergleich umgesetzt für Version 0.71 (`src/history/`). „Baldeneysee damals und heute“ unter „Weitere Beispiele ohne Standort“ und im Baldeneysee-Tourflug unter „Mehr“ zeigt 1952 links und 2024 rechts einer verschiebbaren Trennlinie, die Beispieltour rosa darüber. Die Bilder (2 m je Pixel, zusammen etwa 1,3 MB) liegen auf dem BergFuchs-Server; `scripts/build_history.py` liest vor dem Bau den Lizenzsatz im Dienst und bricht ab, wenn er sich geändert hat. Prüfung und Quellenvermerk siehe [`public/data/README.md`](../public/data/README.md#history). Offen: der kurze historische Moment im Film, weitere Orte und eigene Touren.
 
 **Quellenlage außerhalb des Baldeneysees** (Stand 11. Dezember 2026). Luftbilder sind Sache der Länder; es gibt keinen bundesweiten Dienst für alte Luftbilder.
 
@@ -43,14 +45,14 @@ Pilot mit zwei verifizierten Luftbildern für denselben Ausschnitt. Die rosa Lin
 | Sachsen | historische Orthophotos, Jahrgänge offen | DL-DE BY 2.0 | nur laut Katalog und OSM-Wiki |
 | übrige Länder | unklar | unklar | nicht gefunden oder nicht eindeutig |
 
-**So würden Bilder und Lizenzen geprüft:**
+**So werden Bilder und Lizenzen geprüft** (seit 0.71 für den Baldeneysee angewandt):
 1. Den amtlichen Dienst des Landes suchen (Geoportal des Landes, [Geodatenkatalog der GDI-DE](https://gdk.gdi-de.org/), GovData).
 2. Die Lizenz aus dem Dienst selbst lesen (WMS-Felder `Fees` und `AccessConstraints`) und mit dem Katalogeintrag vergleichen. Widersprechen sie sich, wird der Jahrgang nicht verwendet, bis das Land es klärt.
 3. Prüfen, dass die Lizenz alles erlaubt, was BergFuchs damit tut: anzeigen, auf dem eigenen Server ablegen, zuschneiden, überblenden und im geteilten Film zeigen. DL-DE Zero, DL-DE BY 2.0 und CC BY 4.0 erlauben das; bei BY mit Quellenvermerk.
-4. Festhalten in `public/data/README.md` und auf der Lizenzseite: Dienst, Jahrgang, Lizenz, wörtlicher Quellenvermerk, Prüfdatum. Der Quellenvermerk steht auch in der App beim Bild und im Abspann eines Films, der es zeigt.
-5. Ein Skript liest die Angaben der Dienste regelmäßig neu und meldet Änderungen; ein Test verlangt für jede Quelle Lizenz und Quellenvermerk.
+4. Festhalten in `public/data/README.md` und auf der Lizenzseite: Dienst, Jahrgang, Lizenz, wörtlicher Quellenvermerk, Prüfdatum. Der Quellenvermerk steht auch in der App unter dem Bild; im Abspann eines Films, sobald ein Film das Bild zeigt (noch nicht gebaut).
+5. `scripts/build_history.py --check` liest die Angaben der Dienste neu und meldet Änderungen; ein Test verlangt für jede Quelle Lizenz, Quellenvermerk und Prüfdatum. Von selbst in festen Abständen läuft die Prüfung noch nicht, sie wird bei jedem Bau und von Hand angestoßen.
 
-**Offene Frage, wie die Bilder in die App kommen:** (a) ausgewählte Orte vorab zuschneiden und vom eigenen Server liefern, ganz lokal, aber nur für diese Orte; (b) für eigene Touren auf Tipp direkt beim Dienst des Landes laden, überall dort, wo ein Land einen offenen Dienst hat, wobei der Server des Landes den Kartenausschnitt erfährt; (c) nur ein Link zum Kartenportal des Landes.
+**Wie die Bilder in die App kommen** (entschieden am 11. Dezember 2026: zuerst (a); (b) später höchstens als bewusst einzuschaltende Option): (a) ausgewählte Orte vorab zuschneiden und vom eigenen Server liefern, ganz lokal, aber nur für diese Orte; (b) für eigene Touren auf Tipp direkt beim Dienst des Landes laden, überall dort, wo ein Land einen offenen Dienst hat, wobei der Server des Landes den Kartenausschnitt erfährt; (c) nur ein Link zum Kartenportal des Landes.
 
 ## Produktvergleich
 

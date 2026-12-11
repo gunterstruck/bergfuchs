@@ -100,6 +100,12 @@ export default defineConfig({
             },
           },
           {
+            // Aerial images „Damals und heute“: kept once opened (about 1.3 MB per place).
+            urlPattern: ({ url }) => url.pathname.startsWith('/data/history/') && url.pathname.endsWith('.webp'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'bergfuchs-history-v1', expiration: { maxEntries: 20 } },
+          },
+          {
             // The example tour of the tour flight: kept once opened.
             urlPattern: ({ url }) => url.pathname.startsWith('/data/demo/'),
             handler: 'StaleWhileRevalidate',

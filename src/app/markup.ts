@@ -69,6 +69,7 @@ export const APP_MARKUP = `
           ${DEMO_SPOTS.filter((spot) => spot.id !== 'wank').map((spot) => `<button type="button" data-demo="${spot.id}">${spot.label}</button>`).join('')}
           <button type="button" class="demo-3d" id="flight-demo">Partnachklamm in 3D<small>Tourflug ohne Standort</small></button>
           <button type="button" class="demo-3d" id="example-film-partnach">Partnachklamm als Film<small>30 Sekunden mit Fotos</small></button>
+          <button type="button" class="demo-3d" id="then-now-baldeney">Baldeneysee damals und heute<small>Luftbilder 1952 und 2024</small></button>
         </div>
       </details>
       <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
