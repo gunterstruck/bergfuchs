@@ -104,7 +104,7 @@ Die Wetterangabe, die für BergFuchs wirklich zählt: „Heute bis etwa 40 km Si
 ## Später, oder nur als Link
 
 - **„Route in Komoot planen“** im Info-Blatt eines Ziels, nur auf Tipp.
-- **Eigene Routenberechnung:** nicht geplant. Das Wegenetz für ganz Deutschland ist offline im Browser zu groß, ein eigener Routing-Server ist teuer und wartungsintensiv, ein fremder Dienst würde den Standort erfahren.
+- **Eigene Routenberechnung:** nicht geplant. Das Wegenetz für ganz Deutschland ist offline im Browser zu groß, ein eigener Routing-Server ist teuer und wartungsintensiv, ein fremder Dienst würde den Standort erfahren. Neu bewertet in [`POSITIONIERUNG.md`](POSITIONIERUNG.md): weiterhin vorerst nicht; stattdessen übergibt BergFuchs das Ziel auf Tipp an eine Navi-App.
 - **Optional:** Pumptracks und Bikeparks als Ziele (stehen in OpenStreetMap).
 
 ## Wie es weitergeht

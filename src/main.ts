@@ -50,6 +50,7 @@ import { nameFromQuery, searchPois } from './search/fuzzy';
 import type { OrientationReading, Peak, Place, ReferencePlace } from './types';
 import { compassPoint, describeSight, formatDistance, formatNumber, KIND_NAME, turnHint } from './ui/describe';
 import { renderInfo, renderResults, setResultVisibility, type InfoView, type ResultView, type Sight } from './ui/sheets';
+import { openNavi } from './ui/naviDialog';
 import { AlignmentStore, applyGesture, applyOffset, attachGestures, defaultAlignment, screenKey, type Alignment } from './ui/manualAlign';
 import type { AlignmentRequest, AlignmentResponse } from './vision/alignment.worker';
 import { TourUi } from './tour/tourUi';
@@ -1476,6 +1477,11 @@ const infoHandlers = {
     state.selectedLabel = String(infoState.poi.id);
     closeSheets();
     showToast(`Tippe jetzt auf die echte Spitze von ${infoState.poi.name}.`, 6_000);
+  },
+  navi: () => {
+    if (!infoState) return;
+    const { poi } = infoState;
+    openNavi({ target: { lat: poi.lat, lon: poi.lon, name: poi.name }, title: poi.name, mode: 'foot' });
   },
   rename: () => {
     if (infoState) openRename(infoState.poi);

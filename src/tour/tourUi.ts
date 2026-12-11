@@ -9,6 +9,7 @@ import { haversineDistance } from '../geo/distance';
 import { countCached, offlineStorageActive, saveForOffline, keepStorage, OFFLINE_VIEW, type OfflinePlan } from '../app/offline';
 import type { MapTour } from '../render/tourLayer';
 import { compassName, compassPoint, formatDistance, formatNumber } from '../ui/describe';
+import { openNavi } from '../ui/naviDialog';
 import { parseGpx } from './gpx';
 import { BIKE_START_MARKUP } from './bike';
 import { Course, TURN_WORDS, type CourseState, type CourseView } from './course';
@@ -53,7 +54,7 @@ export const TOUR_SHEET_MARKUP = `
           <button type="button" class="tour-offline-button" id="tour-offline">Tour offline speichern</button>
           <p class="tour-offline-status" id="tour-offline-status" role="status">Höhen, Ziele und Ortsnamen entlang der ganzen Tour, für unterwegs ohne Netz.</p>
         </div>
-        <div class="sheet-actions"><button type="button" id="tour-share">Weitergeben · QR-Code</button><button type="button" id="tour-hide">Tour ausblenden</button></div>
+        <div class="sheet-actions"><button type="button" id="tour-navi">Mit Navi-App zum Start</button><button type="button" id="tour-share">Weitergeben · QR-Code</button><button type="button" id="tour-hide">Tour ausblenden</button></div>
       </div>${BIKE_START_MARKUP}
       <h3 class="tour-list-title" id="tour-list-title">Gespeicherte Touren</h3>
       <ol class="tour-list" id="tour-list"></ol>
@@ -71,6 +72,7 @@ const LANDING_ICONS = {
   swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2"/><path d="M19.6 4.4v4.4h-4.4"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.4M6.8 10.6 12 5.4l5.2 5.2"/></svg>',
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13.6M6.8 13.4l5.2 5.2 5.2-5.2"/></svg>',
+  navi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 18.8 20 12 16.4 5.2 20Z"/></svg>',
 };
 
 /** The map of the empty card with a plus badge, and of the loaded one with a check badge. */
@@ -108,6 +110,7 @@ export const LANDING_TOUR_MARKUP = `
               <button type="button" class="landing-gpx-action" id="landing-tour-offline">${LANDING_ICONS.offline}<span class="landing-card-copy"><strong>Offline sichern</strong><small>Für unterwegs</small></span></button>
               <button type="button" class="landing-gpx-action" id="landing-tour-share">${LANDING_ICONS.phone}<span class="landing-card-copy"><strong>Aufs&nbsp;Handy (QR)</strong><small>QR-Code anzeigen</small></span></button>
             </div>
+            <button type="button" class="landing-gpx-navi" id="landing-tour-navi">${LANDING_ICONS.navi}<span>Mit Navi-App zum Start</span></button>
           </div>
           <p class="landing-tour-note" id="landing-tour-note" hidden></p>
           <p class="visually-hidden" id="landing-tour-status" role="status"></p>
@@ -257,6 +260,15 @@ export class TourUi {
     };
     byId('tour-share').addEventListener('click', share);
     byId('landing-tour-share').addEventListener('click', share);
+    // To the start with a navigation app: only the first point of the tour goes into the link.
+    const navi = (landing: boolean) => {
+      const tour = this.active;
+      const start = tour?.points[0];
+      if (!tour || !start) return;
+      openNavi({ target: { lat: start.lat, lon: start.lon, name: `Start ${tour.name}` }, title: `Start: ${tour.name}`, mode: 'bike', landing });
+    };
+    byId('tour-navi').addEventListener('click', () => navi(false));
+    byId('landing-tour-navi').addEventListener('click', () => navi(true));
     byId('tour-scan').addEventListener('click', () => host.scanCode());
     byId('landing-tour-view').addEventListener('click', () => {
       const tour = this.active;
