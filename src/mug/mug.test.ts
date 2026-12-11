@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TourPoint } from '../tour/tour';
 import {
-  contourSegments, defaultDesign, fileSlug, fitTitle, fitTrack, formatCoordinate, formatDuration, headingHeight, hillField, insideSafe,
-  mugFacts, mugFileName, mugLayout, niceScale, profileBelow, seededRandom, TITLE_SIZES, type TitleFit,
+  contourSegments, creditSpace, defaultDesign, fileSlug, fitTitle, fitTrack, formatCoordinate, formatDuration, headingHeight, hillField, insideSafe,
+  mugFacts, mugFileName, mugLayout, niceScale, profileBelow, routeBox, routeFit, routeScale, seededRandom, TITLE_SIZES, type TitleFit,
 } from './mugArt';
+import { gradeMoonlight, groundCredit, MOOD_LIGHT, MUG_GROUNDS, viewRect } from './mugGround';
 import { MUG_FORMATS, mmToPx, pixelLabel, printSize, SHOPS, shopLink, sizeLabel, wrapShare, type Shop } from './mugFormats';
-import { bandAngles, ENTRANCE, entranceAt, HANDLE_ANGLE, heroTurn, idleTurn, printAngle } from './mugMotion';
+import { bandAngles, ENTRANCE, entranceAt, HANDLE_ANGLE, heroTurn, idleTurn, printAngle, ROUTE_CENTRE_U, routeTurn } from './mugMotion';
 import { crc32, dpiToPpm, pngDpi, pngWithDpi } from './png';
 
 /** A climb north from Garmisch and back: `n` points about 11 m apart. */
@@ -234,6 +235,15 @@ describe('mug in 3D', () => {
     }
   });
 
+  it('turns the route to the front for a new map under it', () => {
+    const route = mugLayout('panorama').route;
+    expect(ROUTE_CENTRE_U).toBeCloseTo((route.x + route.width / 2) / printSize(MUG_FORMATS.panorama).width, 6);
+    const band = bandAngles(MUG_FORMATS.panorama);
+    expect(Math.cos(printAngle(band, ROUTE_CENTRE_U) + routeTurn(MUG_FORMATS.panorama))).toBeCloseTo(1, 9);
+    // The enamel mug has only one side: the same as after the entrance.
+    expect(routeTurn(MUG_FORMATS.emaille)).toBe(heroTurn(MUG_FORMATS.emaille));
+  });
+
   it('runs the entrance from below to the finished print', () => {
     const start = entranceAt(0);
     expect(start.lift).toBeLessThan(-2);
@@ -328,6 +338,95 @@ describe('title on the mug', () => {
     expect(profile.y + profile.height).toBe(emaille.profile.y + emaille.profile.height);
     expect(profile.height).toBeGreaterThanOrEqual(150);
     expect(insideSafe(profile, emaille)).toBe(true);
+  });
+});
+
+describe('landscape under the route', () => {
+  const points = climb();
+
+  it('starts with the contour lines and offers three lights', () => {
+    const tour = { name: 'Wank', points };
+    expect(defaultDesign(tour, mugFacts(tour)).ground).toBe('lines');
+    expect(Object.keys(MUG_GROUNDS)).toEqual(['lines', 'day', 'golden', 'moon']);
+    expect(MUG_GROUNDS.moon.label).toBe('Mondlicht');
+    // Light from the north-west, as on maps; the golden hour low, the moon in between.
+    for (const light of Object.values(MOOD_LIGHT)) {
+      expect(light.azimuth).toBeGreaterThanOrEqual(270);
+      expect(light.azimuth).toBeLessThanOrEqual(337.5);
+    }
+    expect(MOOD_LIGHT.golden.altitude).toBeLessThan(MOOD_LIGHT.moon.altitude);
+    expect(MOOD_LIGHT.moon.altitude).toBeLessThan(MOOD_LIGHT.day.altitude);
+  });
+
+  it('keeps room for the sources at the bottom of a landscape', () => {
+    for (const format of ['panorama', 'emaille'] as const) {
+      const route = mugLayout(format).route;
+      const scale = routeScale(format);
+      expect(routeBox(route, false, scale)).toEqual(route);
+      const box = routeBox(route, true, scale);
+      expect(box).toMatchObject({ x: route.x, y: route.y, width: route.width });
+      expect(box.height).toBe(route.height - creditSpace(scale));
+      // Three lines of at least 15 px (heights, land cover, map).
+      expect(creditSpace(scale)).toBeGreaterThanOrEqual(3 * 15 * 1.3);
+    }
+  });
+
+  it('fits the route above the sources when a landscape lies under it', () => {
+    const route = mugLayout('panorama').route;
+    const plain = routeFit(points, 'panorama');
+    const onPicture = routeFit(points, 'panorama', 'moon');
+    const lowest = (fit: typeof plain) => Math.max(...points.map((p) => fit.project(p)[1]));
+    expect(lowest(plain)).toBeLessThanOrEqual(route.y + route.height - 70 + 1e-6);
+    expect(lowest(onPicture)).toBeLessThanOrEqual(route.y + route.height - creditSpace(1) - 70 + 1e-6);
+    expect(routeFit(points, 'panorama', 'day')).toMatchObject({ metresPerPixel: onPicture.metresPerPixel });
+  });
+
+  it('finds the place of each pixel of the route zone again', () => {
+    for (const format of ['panorama', 'emaille'] as const) {
+      const fit = routeFit(points, format, 'day');
+      for (const point of [points[0], points[20], points[40]]) {
+        const [x, y] = fit.project(point);
+        const back = fit.unproject(x, y);
+        expect(back.lat).toBeCloseTo(point.lat, 9);
+        expect(back.lon).toBeCloseTo(point.lon, 9);
+      }
+      // Up is north, right is east.
+      const [x, y] = fit.project(points[0]);
+      expect(fit.unproject(x, y - 10).lat).toBeGreaterThan(points[0].lat);
+      expect(fit.unproject(x + 10, y).lon).toBeGreaterThan(points[0].lon);
+    }
+  });
+
+  it('takes the box around the four corners of a picture', () => {
+    const rect = viewRect([
+      { east: -501, north: 300 }, { east: 499, north: 301 }, { east: 501, north: -299 }, { east: -499, north: -300 },
+    ]);
+    expect(rect).toEqual({ west: -500, east: 500, south: -299.5, north: 300.5 });
+  });
+
+  it('turns a picture into moonlight: dark stays night blue, bright turns silver, colours stay apart', () => {
+    const pixels = new Uint8ClampedArray([
+      0, 0, 0, 255,
+      255, 255, 255, 255,
+      40, 110, 40, 200, // forest
+      60, 90, 150, 255, // water
+    ]);
+    gradeMoonlight(pixels);
+    const [black, white, forest, water] = [0, 4, 8, 12].map((i) => Array.from(pixels.slice(i, i + 4)));
+    expect(black.slice(0, 3)).toEqual([14, 25, 45]);
+    expect(white[2]).toBeGreaterThan(white[0]);
+    expect(white[0]).toBeGreaterThan(180);
+    // Blue above red everywhere: it is night.
+    for (const pixel of [black, white, forest, water]) expect(pixel[2]).toBeGreaterThan(pixel[0]);
+    // A little of the own colour is left: forest greener than water, water bluer than forest.
+    expect(forest[1] - forest[2]).toBeGreaterThan(water[1] - water[2]);
+    // Transparency is left alone.
+    expect(forest[3]).toBe(200);
+  });
+
+  it('names the sources of a landscape', () => {
+    expect(groundCredit('Höhen: A', null)).toBe('Höhen: A');
+    expect(groundCredit('Höhen: A', 'Landbedeckung: B · Karte: C')).toBe('Höhen: A · Landbedeckung: B · Karte: C');
   });
 });
 

@@ -10,6 +10,7 @@ import { profileSamples } from '../tour/profile';
 import { TourGeometry, type TourPoint } from '../tour/tour';
 import type { TimeProfile } from '../tour/timeProfile';
 import { MUG_FORMATS, printSize, type MugFormat } from './mugFormats';
+import type { MugGround } from './mugGround';
 
 export interface MugTour {
   name: string;
@@ -60,6 +61,15 @@ export interface MugDesign {
   track: string;
   /** Highest point with its coordinates. Off by default: the user decides what goes on the mug. */
   peak: boolean;
+  /** Under the route: invented contour lines, or the landscape of the tour in a light (mugGround). */
+  ground: MugGround;
+}
+
+/** The landscape under the route, drawn by src/scene3d/mugLandscape.ts for the route zone of the format. */
+export interface GroundPicture {
+  image: CanvasImageSource;
+  /** Sources, printed small on the picture. */
+  credit: string;
 }
 
 export interface MugPeak {
@@ -116,7 +126,7 @@ export function mugFacts(tour: MugTour, geometry = new TourGeometry(tour.points)
 
 /** The first design for a tour: its name as title, the date of a recorded tour below. */
 export function defaultDesign(tour: MugTour, facts: MugFacts): MugDesign {
-  return { format: 'panorama', title: tour.name, subtitle: facts.date ?? '', note: '', background: 'weiss', track: TRACK_COLORS[0].id, peak: false };
+  return { format: 'panorama', title: tour.name, subtitle: facts.date ?? '', note: '', background: 'weiss', track: TRACK_COLORS[0].id, peak: false, ground: 'lines' };
 }
 
 /** „Höllental · Tag 2“ → „hoellental-tag-2“ (for file names: umlauts written out, at most 48 characters). */
@@ -155,7 +165,7 @@ export interface TitleFit {
   size: number;
 }
 
-/** Words that never start the second line: „ET8 –“ stays together. */
+/** Words that never start the second line: „AB3 –“ stays together. */
 const JOINERS = new Set(['-', '–', '—', '·', '|', '/', '&', '+']);
 
 /** The text, cut with „…“ until it fits. */
@@ -284,6 +294,8 @@ export function insideSafe(box: Box, layout: MugLayout): boolean {
 export interface TrackFit {
   /** Canvas position of a point. */
   project(point: { lat: number; lon: number }): [number, number];
+  /** The point at a canvas position (the reverse of project). */
+  unproject(x: number, y: number): { lat: number; lon: number };
   /** Metres on the ground per canvas pixel. */
   metresPerPixel: number;
 }
@@ -311,8 +323,40 @@ export function fitTrack(points: readonly { lat: number; lon: number }[], box: B
   const offsetY = box.y + (box.height - spanY * scale) / 2;
   return {
     project: (p) => [offsetX + (p.lon - minLon) * cos * scale, offsetY + (maxLat - p.lat) * scale],
+    unproject: (x, y) => ({ lat: maxLat - (y - offsetY) / scale, lon: minLon + (x - offsetX) / (cos * scale) }),
     metresPerPixel: METRES_PER_DEGREE / scale,
   };
+}
+
+/** Size of the route zone's drawings for a format (the enamel mug is smaller). */
+export function routeScale(format: MugFormat): number {
+  return format === 'panorama' ? 1 : 0.72;
+}
+
+/** Font size of the sources on a landscape (never below 15 px, about 3.6 pt at 300 DPI). */
+function creditSize(scale: number): number {
+  return Math.max(15, 17 * scale);
+}
+
+/** Room for the sources along the bottom of a landscape: up to three lines (heights, land cover, map). */
+export function creditSpace(scale: number): number {
+  return Math.round(CREDIT_LINES * creditSize(scale) * 1.3 + 12 * scale);
+}
+
+const CREDIT_LINES = 3;
+
+/** Where the route is fitted in the route zone: above the sources if a landscape lies under it. */
+export function routeBox(route: Box, onPicture: boolean, scale: number): Box {
+  return onPicture ? { ...route, height: route.height - creditSpace(scale) } : route;
+}
+
+/**
+ * How the tour lies in the route zone of a format: the same fit for the route and for the
+ * landscape under it (`ground` other than 'lines' keeps room for the sources at the bottom).
+ */
+export function routeFit(points: readonly { lat: number; lon: number }[], format: MugFormat, ground: MugGround = 'lines'): TrackFit {
+  const scale = routeScale(format);
+  return fitTrack(points, routeBox(mugLayout(format).route, ground !== 'lines', scale), 70 * scale);
 }
 
 /** A round length for the scale bar (1, 2 or 5 times a power of ten) no longer than `maxPx`. */
@@ -473,7 +517,50 @@ function drawContours(ctx: Ctx, layout: MugLayout, palette: MugPalette, seed: st
   ctx.restore();
 }
 
-function drawRoute(ctx: Ctx, geometry: TourGeometry, box: Box, palette: MugPalette, color: string, facts: MugFacts, scale: number): void {
+/** Splits a credit line at its „ · “ into lines no wider than `width`. */
+function wrapCredit(ctx: Ctx, text: string, width: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const part of text.split(' · ')) {
+    const next = line ? `${line} · ${part}` : part;
+    if (!line || ctx.measureText(next).width <= width) line = next;
+    else {
+      lines.push(line);
+      line = part;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** The landscape in the route zone: a picture with rounded corners, its sources small along the bottom. */
+function drawGround(ctx: Ctx, picture: GroundPicture, box: Box, palette: MugPalette, scale: number): void {
+  const radius = 30 * scale;
+  ctx.save();
+  roundRect(ctx, box.x, box.y, box.width, box.height, radius);
+  ctx.save();
+  ctx.clip();
+  ctx.drawImage(picture.image, box.x, box.y, box.width, box.height);
+  const size = creditSize(scale);
+  ctx.font = font(600, size);
+  const pad = 12 * scale;
+  const lines = wrapCredit(ctx, picture.credit, box.width - 2 * pad - radius);
+  const strip = lines.length * size * 1.3 + pad;
+  const top = box.y + box.height - strip;
+  ctx.fillStyle = withAlpha(palette.bg, 0.82);
+  ctx.fillRect(box.x, top, box.width, strip);
+  ctx.fillStyle = palette.muted;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  lines.forEach((line, i) => ctx.fillText(line, box.x + pad + radius / 2, top + pad / 2 + 1 + i * size * 1.3));
+  ctx.restore();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = withAlpha(palette.ink, 0.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawRoute(ctx: Ctx, geometry: TourGeometry, box: Box, palette: MugPalette, color: string, facts: MugFacts, scale: number, onPicture: boolean): void {
   const points = geometry.points;
   if (points.length < 2) return;
   const fit = fitTrack(points, box, 70 * scale);
@@ -547,12 +634,20 @@ function drawRoute(ctx: Ctx, geometry: TourGeometry, box: Box, palette: MugPalet
   label(start, loop ? 'Start · Ziel' : 'Start');
   if (!loop) label(end, 'Ziel');
 
-  // North arrow and scale bar in the lower left corner of the route zone.
+  // North arrow and scale bar in the lower left corner of the route zone; on a landscape on a pale card.
   const bar = niceScale(fit.metresPerPixel, 200 * scale);
-  const bx = box.x + 8 * scale;
-  const by = box.y + box.height - 10 * scale;
+  const inset = onPicture ? 30 : 8;
+  const bx = box.x + inset * scale;
+  const by = box.y + box.height - (onPicture ? 22 : 10) * scale;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
+  if (onPicture) {
+    ctx.font = font(700, 24 * scale);
+    const w = Math.max(bar.px, ctx.measureText(bar.label).width, 30 * scale) + 32 * scale;
+    roundRect(ctx, bx - 16 * scale, by - 150 * scale, w, 166 * scale, 16 * scale);
+    ctx.fillStyle = withAlpha(palette.bg, 0.86);
+    ctx.fill();
+  }
   ctx.strokeStyle = palette.muted;
   ctx.fillStyle = palette.muted;
   ctx.lineWidth = 4 * scale;
@@ -890,7 +985,7 @@ function drawPolaroid(ctx: Ctx, photo: Picture, box: Box, caption: string, scale
  * Draws the print into `canvas` (which gets the size of the format). `photo`, if given, takes the
  * place of the stamp.
  */
-export function drawMugArt(canvas: HTMLCanvasElement, tour: MugTour, design: MugDesign, photo: Picture | null, geometry = new TourGeometry(tour.points), facts = mugFacts(tour, geometry)): MugLayout {
+export function drawMugArt(canvas: HTMLCanvasElement, tour: MugTour, design: MugDesign, photo: Picture | null, geometry = new TourGeometry(tour.points), facts = mugFacts(tour, geometry), ground: GroundPicture | null = null): MugLayout {
   const layout = mugLayout(design.format);
   if (canvas.width !== layout.width) canvas.width = layout.width;
   if (canvas.height !== layout.height) canvas.height = layout.height;
@@ -913,8 +1008,10 @@ export function drawMugArt(canvas: HTMLCanvasElement, tour: MugTour, design: Mug
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  const small = panorama ? 1 : 0.72;
-  drawRoute(ctx, geometry, layout.route, palette, color, facts, small);
+  const small = routeScale(design.format);
+  const picture = design.ground !== 'lines' ? ground : null;
+  if (picture) drawGround(ctx, picture, layout.route, palette, small);
+  drawRoute(ctx, geometry, routeBox(layout.route, Boolean(picture), small), palette, color, facts, small, Boolean(picture));
   const headingBottom = drawHeading(ctx, design, facts, layout.heading, palette, panorama);
   drawProfile(ctx, geometry, facts, profileBelow(layout.profile, headingBottom), palette, color);
   drawFooter(ctx, design, facts, layout.footer, palette, panorama);

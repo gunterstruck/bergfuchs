@@ -34,6 +34,8 @@ export function landscapeLight() {
     sunDisc: { value: 0 },
     moonDisc: { value: 0 },
     photoTint: { value: new Vector3(1, 1, 1) },
+    /** 1: haze with distance as outside; 0: none (the view from straight above for the mug). */
+    hazeScale: { value: 1 },
   };
 }
 
@@ -115,6 +117,7 @@ uniform float sunStrength;
 uniform float skyStrength;
 uniform float warmLight;
 uniform float daylight;
+uniform float hazeScale;
 vec3 hazeColour(float t) {
   vec3 a = ${rgb(52, 82, 60)};
   vec3 b = ${rgb(96, 122, 124)};
@@ -132,7 +135,7 @@ vec3 litAndHazy(vec3 colour, vec3 n, float distance) {
   colour *= skyStrength * sky + sunStrength * sun * tint;
   float t = clamp(log(max(distance, 1000.0) / 1000.0) / log(150.0), 0.0, 1.0);
   vec3 haze = hazeColour(t) * mix(0.32, 1.0, daylight) * mix(vec3(1.0), vec3(1.13, 0.96, 0.80), warmLight);
-  return mix(colour, haze, pow(t, 1.5) * 0.9);
+  return mix(colour, haze, pow(t, 1.5) * 0.9 * hazeScale);
 }
 `;
 

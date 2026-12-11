@@ -48,6 +48,19 @@ export function heroTurn(spec: MugFormatSpec): number {
   return facing(printAngle(band, 0.5), 0.22);
 }
 
+/** Centre of the route zone across the panorama print (x 84 + 720 / 2 of 2480 px, see mugLayout). */
+export const ROUTE_CENTRE_U = 444 / 2480;
+
+/**
+ * The turn that shows the route and what lies under it (a new map under the route): on the panorama
+ * its zone straight ahead, on the enamel mug the printed side as after the entrance.
+ */
+export function routeTurn(spec: MugFormatSpec): number {
+  const band = bandAngles(spec);
+  if (band.length > Math.PI) return facing(printAngle(band, ROUTE_CENTRE_U));
+  return heroTurn(spec);
+}
+
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 export const easeOutCubic = (t: number) => 1 - (1 - clamp01(t)) ** 3;
 export const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * clamp01(t))) / 2;

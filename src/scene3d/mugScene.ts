@@ -331,10 +331,13 @@ export class MugScene {
     this.replay();
   }
 
-  /** Turns the photo or stamp side to the viewer, the short way from where the mug is now (a new photo). */
-  present(): void {
+  /**
+   * Turns a side to the viewer, the short way from where the mug is now: by default the photo or stamp
+   * side (a new photo), or the turn given (routeTurn for a new map under the route).
+   */
+  present(turn: number = heroTurn(this.spec)): void {
     const now = this.heroShown + this.userTurn + idleTurn(this.idleSeconds, this.allRound());
-    const target = heroTurn(this.spec);
+    const target = turn;
     const delta = Math.atan2(Math.sin(target - now), Math.cos(target - now));
     this.heroShown = now;
     this.hero = now + delta;
