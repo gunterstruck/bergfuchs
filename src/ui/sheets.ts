@@ -50,6 +50,8 @@ export interface InfoHandlers {
   guide(): void;
   stopGuide(): void;
   align(): void;
+  /** Opens „Mit Navi-App hinfahren“ for this point. */
+  navi(): void;
   /** Own targets only. */
   rename(): void;
   remove(): void;
@@ -143,6 +145,10 @@ export function renderInfo(view: InfoView, handlers: InfoHandlers): void {
   guide.type = 'button';
   guide.addEventListener('click', view.isTarget ? handlers.stopGuide : handlers.guide);
   actions.push(guide);
+  const navi = element('button', '', 'Mit Navi-App');
+  navi.type = 'button';
+  navi.addEventListener('click', handlers.navi);
+  actions.push(navi);
   if (view.canAlign) {
     const align = element('button', '', 'Im Bild ausrichten');
     align.type = 'button';

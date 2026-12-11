@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML, FILM_TITLE } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.69';
+export const APP_VERSION = 'Prototyp 0.70';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -64,6 +64,9 @@ export const ABOUT_MARKUP = `
           'Ist eine Tour aktiv, zeigt ein Pfeil in der Leiste oben, wo es weitergeht: im Kamerabild von deiner Blickrichtung aus, in der Karte nach oben. Bist du mehr als 40 m neben der Tour, wird die Leiste gelb („60 m neben der Tour“) und der Pfeil zeigt zurück. Vor einem deutlichen Richtungswechsel steht dort „In 40 m links“, am Ende „Am Ziel“. Thorsten sagt das an und das Handy vibriert; beides lässt sich im Tourblatt unter „Auf Kurs bleiben“ ausschalten, die Stimme auch mit 🔊 im Fahrradmodus.',
           'Ehrlich gesagt: Eine GPX-Datei enthält nur die Linie, keine Kreuzungen. Abbiegehinweise wie im Auto gehen darum nicht. BergFuchs meldet sich, wo die Linie deutlich abknickt; geht die Tour an einer Abzweigung geradeaus, sagt er nichts. Auf einer verschlungenen Strecke kommen die Hinweise oft, auf einem sanften Bogen gar nicht.',
           'Das alles geht nur, solange BergFuchs offen ist und der Bildschirm an bleibt: Bei gesperrtem Bildschirm bekommt eine Web-App kein GPS. In Kamera und Karte bleibt der Bildschirm von selbst an. Vibration kann Safari auf dem iPhone nicht. Auf dem Rad gehört das Handy in eine Halterung; in der Hand halten ist auch dort verboten.')}
+        ${faq('Mit einer Navi-App hinfahren',
+          'Zum Start einer Tour: auf der Tourkarte der Startseite oder im Tourblatt „Mit Navi-App zum Start“. Zu einem Gipfel, Ort oder eigenen Ziel: im Info-Blatt „Mit Navi-App“. Du wählst „Mit dem Rad“ oder „Zu Fuß“, dann öffnet ein Tipp Apple Karten (iPhone), die Auswahl deiner Karten-Apps wie Organic Maps oder OsmAnd (Android) oder Google Maps. „Koordinaten kopieren“ hilft bei jeder anderen App, die Koordinaten versteht.',
+          'BergFuchs gibt dabei nur das Ziel weiter, nicht deinen Standort. Den Weg und deine Position bestimmt die Navi-App, nach ihren eigenen Regeln. Einen eigenen Routenplaner hat BergFuchs bewusst nicht: Dafür gibt es gute Navi-Apps, auch kostenlose, die offline funktionieren.')}
         ${faq('Eine Tour am Rechner ansehen',
           'Die GPX-Datei einfach auf die Startseite ziehen, oder auf der Startseite „GPX-Datei laden“ und dann auf der Tourkarte „Karte & Profil“. Auf der Karte kannst du zwischen „Mit Landschaft“ und „Nur Relief“ wechseln, sie verschieben und zoomen. Mit Landschaft siehst du beim Hineinzoomen auch kleine Wege. Fährst du mit der Maus übers Höhenprofil, wandert der Punkt auf der Karte mit.',
           'Ein Klick ins Profil, auf die Tour, einen Gipfel oder irgendeinen Punkt der Karte zeigt, was man von dort sieht – etwa vom Gipfel. Das Panorama rechnet BergFuchs aus dem Geländemodell, bis 150 km weit, mit Erdkrümmung; Bäume und Häuser kennt es nicht. Die Tour liegt darin rosa, gestrichelt, wo ein Hang sie verdeckt. Ziehen dreht den Blick, der Rundblick darunter wählt die Richtung. Fehlen der Datei Höhen, nimmt BergFuchs sie aus dem Geländemodell. „Aufs Handy · QR-Code“ (auf der Startseite „Aufs Handy (QR)“) bringt die Tour danach aufs Handy.')}
@@ -140,7 +143,7 @@ export const ABOUT_MARKUP = `
         ${faq('Hört BergFuchs mit, wenn ich diktiere?',
           'Nein. Diktieren übernimmt die Tastatur deines Handys, nach den Regeln ihres Anbieters (etwa Apple, Google oder Samsung). BergFuchs bekommt nur den fertigen Text. Die Spracherkennung des Browsers nutzt BergFuchs bewusst nicht, weil sie die Aufnahme an Google oder Apple schickt.')}
         ${faq('Welche Knöpfe führen zu anderen Diensten?',
-          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. Die regionalen Wetterwerte im Tourflug stammen von Open-Meteo. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
+          'Über Links öffnest du Wikipedia, OpenStreetMap, den Deutschen Wetterdienst, Quellenangaben, GitHub und E-Mail. „Mit Navi-App“ öffnet auf deinen Tipp eine Karten-App mit dem Ziel, ohne deinen Standort. Die regionalen Wetterwerte im Tourflug stammen von Open-Meteo. Für diese Dienste gelten die Regeln des jeweiligen Anbieters.',
           '„Weitergeben“ und „Messpunkt speichern“ erzeugen QR-Codes, Links und Dateien, die nur dorthin gehen, wohin du sie schickst. Ein Messpunkt enthält Standort, Sensorwerte und ein Kamerabild.')}
         <p class="about-more"><a href="/datenschutz.html" target="_blank">Vollständige Datenschutzerklärung</a></p>
       </section>
