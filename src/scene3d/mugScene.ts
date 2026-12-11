@@ -2,6 +2,8 @@
  * The mug in 3D: a glazed ceramic or enamel mug with the print wrapped round it. On opening it rises
  * from the table turning, a bar of light sweeps across and lays the print on, a ring runs over the
  * table when it is done, and the coffee steams. Afterwards it turns slowly; dragging turns it by hand.
+ * In full screen (setZoomable) it can come closer: two fingers, the wheel, + and −, a double tap; when
+ * close, dragging up and down moves the view along the mug.
  *
  * The choreography (angles, timing) is in src/mug/mugMotion.ts; here only three.js. Lighting comes
  * from three's RoomEnvironment, generated on the device: no files are loaded.
@@ -14,7 +16,9 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { MugFormatSpec } from '../mug/mugFormats';
-import { bandAngles, ENTRANCE, entranceAt, heroTurn, idleTurn, type EntranceFrame } from '../mug/mugMotion';
+import {
+  bandAngles, clampPan, clampZoom, ENTRANCE, entranceAt, heroTurn, idleTurn, pinchZoom, zoomFocus, type EntranceFrame,
+} from '../mug/mugMotion';
 
 export interface MugSceneOptions {
   canvas: HTMLCanvasElement;
@@ -22,6 +26,8 @@ export interface MugSceneOptions {
   art: HTMLCanvasElement;
   spec: MugFormatSpec;
   reducedMotion: boolean;
+  /** Told whenever the zoom changes (full screen: buttons, fingers, wheel, keys). */
+  onZoom?: (zoom: number) => void;
 }
 
 /** A canvas with a soft round spot: steam, sparks and the shadow on the table. */
@@ -146,6 +152,15 @@ export class MugScene {
   private lastMove = 0;
   private lastInteraction = -Infinity;
   private idleSeconds = 0;
+  private zoomable = false;
+  private zoom = 1;
+  private zoomShown = 1;
+  private pan = 0;
+  private panShown = 0;
+  private lastY = 0;
+  /** Fingers (or the mouse) on the canvas, for two-finger zoom. */
+  private readonly pointers = new Map<number, { x: number; y: number }>();
+  private pinch: { distance: number; zoom: number } | null = null;
   private entranceStart = 0;
   private lastFrame = 0;
   private frame = 0;
@@ -225,9 +240,13 @@ export class MugScene {
     this.resizeObserver.observe(canvas);
     this.listen(canvas, 'pointerdown', (event) => this.pointerDown(event as PointerEvent));
     this.listen(canvas, 'pointermove', (event) => this.pointerMove(event as PointerEvent));
-    this.listen(canvas, 'pointerup', () => this.pointerUp());
-    this.listen(canvas, 'pointercancel', () => this.pointerUp());
+    this.listen(canvas, 'pointerup', (event) => this.pointerUp(event as PointerEvent));
+    this.listen(canvas, 'pointercancel', (event) => this.pointerUp(event as PointerEvent));
     this.listen(canvas, 'keydown', (event) => this.key(event as KeyboardEvent));
+    this.listen(canvas, 'wheel', (event) => this.wheel(event as WheelEvent), { passive: false });
+    this.listen(canvas, 'dblclick', () => {
+      if (this.zoomable) this.setZoom(this.zoom > 1.2 ? 1 : 2.2);
+    });
     this.listen(canvas, 'webglcontextlost', (event) => {
       event.preventDefault();
       this.setActive(false);
@@ -238,9 +257,36 @@ export class MugScene {
     this.replay();
   }
 
-  private listen(target: EventTarget, type: string, listener: EventListener): void {
-    target.addEventListener(type, listener);
+  private listen(target: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions): void {
+    target.addEventListener(type, listener, options);
     this.listeners.push([target, type, listener]);
+  }
+
+  /** Full screen: the mug may come closer. Off again: back to the whole mug. */
+  setZoomable(on: boolean): void {
+    this.zoomable = on;
+    this.pointers.clear();
+    this.pinch = null;
+    if (!on) this.setZoom(1);
+    this.kick();
+  }
+
+  /** How close the mug is (1: all of it). */
+  get zoomLevel(): number {
+    return this.zoom;
+  }
+
+  /** Comes closer or goes back (clamped to ZOOM_RANGE); only in full screen, otherwise back to 1. */
+  setZoom(zoom: number): void {
+    const next = this.zoomable ? clampZoom(zoom) : 1;
+    if (next !== this.zoom) {
+      this.absorbIdle();
+      this.zoom = next;
+      this.pan = clampPan(this.pan, next, this.shape.height);
+      this.lastInteraction = performance.now();
+      this.options.onZoom?.(next);
+    }
+    this.kick();
   }
 
   private textureSize: [number, number] = [0, 0];
@@ -359,6 +405,8 @@ export class MugScene {
   replay(): void {
     // The clock starts with the first frame drawn (see loop).
     this.entranceStart = -1;
+    this.setZoom(1);
+    this.pan = 0;
     this.idleSeconds = 0;
     this.userTurn = 0;
     this.velocity = 0;
@@ -401,7 +449,8 @@ export class MugScene {
       this.userTurn += this.velocity * dt;
       this.velocity *= Math.exp(-dt * 3.2);
     }
-    const resting = entrance.done && !this.dragging && Math.abs(this.velocity) < 0.02 && now - this.lastInteraction > 3500;
+    // Close up, the mug holds still: it is being looked at.
+    const resting = entrance.done && !this.dragging && !this.pinch && this.zoom < 1.05 && Math.abs(this.velocity) < 0.02 && now - this.lastInteraction > 3500;
     if (resting && !this.options.reducedMotion) this.idleSeconds += dt;
     this.apply(entrance, dt, now / 1000);
     this.renderer.render(this.scene, this.camera);
@@ -469,10 +518,23 @@ export class MugScene {
       sprite.position.set(Math.sin(clock * 0.9 + i * 1.7) * 0.5 * phase, e.lift + (s.height + 0.2 + phase * 4.2) * e.scale, 0.2 * Math.cos(i));
       sprite.scale.setScalar((1.4 + phase * 2.6) * e.scale);
     });
-    this.camera.position.copy(this.cameraBase).sub(this.cameraTarget).multiplyScalar(e.dolly).add(this.cameraTarget);
+    // Closer and moved along the mug, eased; the camera keeps its angle and distance and narrows its view.
+    const ease = Math.min(1, dt * 10);
+    this.zoomShown += (this.zoom - this.zoomShown) * ease;
+    this.panShown += (this.pan - this.panShown) * ease;
+    if (Math.abs(this.zoom - this.zoomShown) < 0.001) this.zoomShown = this.zoom;
+    const focus = zoomFocus(this.zoomShown, this.frameTarget, s.bandCentre, this.panShown);
+    this.cameraTarget.set(focus.x, focus.y, this.frameTarget.z);
+    this.camera.position.copy(this.cameraBase).sub(this.frameTarget).multiplyScalar(e.dolly).add(this.cameraTarget);
     this.camera.lookAt(this.cameraTarget);
+    if (this.camera.zoom !== this.zoomShown) {
+      this.camera.zoom = this.zoomShown;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
+  /** Where the camera looks with the whole mug in view (fitCamera), and where it looks now. */
+  private readonly frameTarget = new Vector3();
   private readonly cameraTarget = new Vector3();
   private readonly cameraBase = new Vector3();
 
@@ -487,9 +549,10 @@ export class MugScene {
     const halfHeight = s.height * 0.78;
     const halfWidth = (s.radius + 2.6) * 1.08;
     const distance = Math.max(halfHeight / half, halfWidth / (half * aspect)) * 1.12;
-    this.cameraTarget.set(0.55, s.height * 0.4, 0);
+    this.frameTarget.set(0.55, s.height * 0.4, 0);
     const elevation = 0.34;
-    this.cameraBase.set(this.cameraTarget.x, this.cameraTarget.y + Math.sin(elevation) * distance, Math.cos(elevation) * distance);
+    this.cameraBase.set(this.frameTarget.x, this.frameTarget.y + Math.sin(elevation) * distance, Math.cos(elevation) * distance);
+    this.cameraTarget.copy(this.frameTarget);
     this.camera.updateProjectionMatrix();
   }
 
@@ -504,36 +567,102 @@ export class MugScene {
   }
 
   private pointerDown(event: PointerEvent): void {
-    if (event.button !== 0) return;
-    this.options.canvas.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    try {
+      this.options.canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer the browser no longer knows: dragging works without capture too.
+    }
+    this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     this.absorbIdle();
+    this.lastInteraction = performance.now();
+    if (this.zoomable && this.pointers.size === 2) {
+      // Two fingers: they zoom, the turning stops.
+      this.pinch = { distance: this.fingerDistance(), zoom: this.zoom };
+      this.dragging = false;
+      this.velocity = 0;
+      return;
+    }
+    if (this.pointers.size > 1) return;
     this.dragging = true;
     this.velocity = 0;
     this.lastX = event.clientX;
+    this.lastY = event.clientY;
     this.lastMove = performance.now();
-    this.lastInteraction = this.lastMove;
+  }
+
+  private fingerDistance(): number {
+    const [a, b] = [...this.pointers.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   }
 
   private pointerMove(event: PointerEvent): void {
-    if (!this.dragging) return;
+    const pointer = this.pointers.get(event.pointerId);
+    if (pointer) {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+    }
     const now = performance.now();
-    const turn = (event.clientX - this.lastX) * 0.011;
+    if (this.pinch) {
+      this.setZoom(pinchZoom(this.pinch.zoom, this.pinch.distance, this.fingerDistance()));
+      this.lastInteraction = now;
+      return;
+    }
+    if (!this.dragging) return;
+    // Closer, the turn per pixel is smaller: the print moves under the finger at about its speed.
+    const turn = ((event.clientX - this.lastX) * 0.011) / this.zoom;
     this.userTurn += turn;
     const dt = Math.max(0.008, (now - this.lastMove) / 1000);
     this.velocity = this.velocity * 0.4 + (turn / dt) * 0.6;
+    if (this.zoomable && this.zoom > 1.01) this.movePan(event.clientY - this.lastY);
     this.lastX = event.clientX;
+    this.lastY = event.clientY;
     this.lastMove = now;
     this.lastInteraction = now;
   }
 
-  private pointerUp(): void {
+  /** Moves the view along the mug by `pixels` of a drag (down: the upper part comes into view). */
+  private movePan(pixels: number): void {
+    const height = this.options.canvas.clientHeight || 1;
+    const distance = this.cameraBase.distanceTo(this.frameTarget);
+    const visible = (2 * distance * Math.tan((this.camera.fov * Math.PI) / 360)) / this.zoom;
+    this.pan = clampPan(this.pan + (pixels * visible) / height, this.zoom, this.shape.height);
+  }
+
+  private pointerUp(event: PointerEvent): void {
+    this.pointers.delete(event.pointerId);
+    if (this.pinch) {
+      // The last finger of a pinch does not start turning the mug.
+      if (this.pointers.size < 2) this.pinch = null;
+      this.lastInteraction = performance.now();
+      return;
+    }
     if (!this.dragging) return;
     this.dragging = false;
     if (performance.now() - this.lastMove > 80) this.velocity = 0;
     this.lastInteraction = performance.now();
   }
 
+  private wheel(event: WheelEvent): void {
+    if (!this.zoomable) return;
+    event.preventDefault();
+    // A notch of a mouse wheel (about 100) comes about a sixth closer; touchpads send smaller steps.
+    const delta = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
+    this.setZoom(this.zoom * Math.exp(-delta * 0.0018));
+  }
+
   private key(event: KeyboardEvent): void {
+    if (this.zoomable && (event.key === '+' || event.key === '=' || event.key === '-')) {
+      event.preventDefault();
+      this.setZoom(this.zoom * (event.key === '-' ? 1 / 1.25 : 1.25));
+      return;
+    }
+    if (this.zoomable && this.zoom > 1.01 && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      this.movePan(event.key === 'ArrowUp' ? 40 : -40);
+      this.lastInteraction = performance.now();
+      return;
+    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     this.absorbIdle();

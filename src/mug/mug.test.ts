@@ -7,7 +7,24 @@ import {
 } from './mugArt';
 import { gradeMoonlight, groundCredit, MOOD_LIGHT, MUG_GROUNDS, viewRect } from './mugGround';
 import { MUG_FORMATS, mmToPx, pixelLabel, printSize, SHOPS, shopLink, sizeLabel, wrapShare, type Shop } from './mugFormats';
-import { bandAngles, ENTRANCE, entranceAt, HANDLE_ANGLE, heroTurn, idleTurn, printAngle, ROUTE_CENTRE_U, routeTurn } from './mugMotion';
+import {
+  bandAngles,
+  clampPan,
+  clampZoom,
+  ENTRANCE,
+  entranceAt,
+  HANDLE_ANGLE,
+  heroTurn,
+  idleTurn,
+  panLimit,
+  pinchZoom,
+  printAngle,
+  ROUTE_CENTRE_U,
+  routeTurn,
+  ZOOM_RANGE,
+  zoomFocus,
+  zoomStep,
+} from './mugMotion';
 import { crc32, dpiToPpm, pngDpi, pngWithDpi } from './png';
 
 /** A climb north from Garmisch and back: `n` points about 11 m apart. */
@@ -278,6 +295,62 @@ describe('mug in 3D', () => {
     // Starts gently.
     expect(Math.abs(idleTurn(0.1, true))).toBeLessThan(0.001);
     for (let t = 0; t < 30; t += 0.5) expect(Math.abs(idleTurn(t, false))).toBeLessThanOrEqual(0.55);
+  });
+});
+
+describe('mug in full screen', () => {
+  it('keeps the zoom between the whole mug and a close look at the print', () => {
+    expect(clampZoom(0.4)).toBe(ZOOM_RANGE.min);
+    expect(clampZoom(9)).toBe(ZOOM_RANGE.max);
+    expect(clampZoom(Number.NaN)).toBe(1);
+    expect(clampZoom(2)).toBe(2);
+  });
+
+  it('steps in and out with the buttons and snaps back to the whole mug', () => {
+    let zoom = 1;
+    const steps: number[] = [];
+    for (let i = 0; i < 6; i++) steps.push((zoom = zoomStep(zoom, 1)));
+    expect(steps[0]).toBeCloseTo(1.5);
+    expect(steps.at(-1)).toBe(ZOOM_RANGE.max);
+    // Three steps out from the closest view land exactly on the whole mug, not on 1.04.
+    for (let i = 0; i < 4; i++) zoom = zoomStep(zoom, -1);
+    expect(zoom).toBe(1);
+    expect(zoomStep(1, -1)).toBe(1);
+    expect(zoomStep(1.4, -1)).toBe(1);
+  });
+
+  it('zooms with two fingers by how far they spread', () => {
+    expect(pinchZoom(1, 100, 200)).toBeCloseTo(2);
+    expect(pinchZoom(2, 200, 100)).toBeCloseTo(1);
+    expect(pinchZoom(3, 100, 400)).toBe(ZOOM_RANGE.max);
+    expect(pinchZoom(1.5, 0, 120)).toBe(1.5);
+  });
+
+  it('moves the close view up and down only as far as the mug reaches', () => {
+    expect(panLimit(1, 2)).toBe(0);
+    expect(clampPan(0.5, 1, 2)).toBe(0);
+    expect(panLimit(2, 2)).toBeCloseTo(0.5);
+    expect(clampPan(0.9, 2, 2)).toBeCloseTo(0.5);
+    expect(clampPan(-0.9, 2, 2)).toBeCloseTo(-0.5);
+    expect(clampPan(0.2, 2, 2)).toBeCloseTo(0.2);
+  });
+
+  it('looks at the whole mug from afar and at the print up close', () => {
+    const frame = { x: 0.55, y: 0.4 };
+    expect(zoomFocus(1, frame, 0.5, 0)).toEqual(frame);
+    const close = zoomFocus(ZOOM_RANGE.max, frame, 0.5, 0);
+    // Closer: the handle side drops out of view and the print band comes to the middle.
+    expect(close.x).toBeLessThan(frame.x / 2);
+    expect(Math.abs(close.y - 0.5)).toBeLessThan(Math.abs(frame.y - 0.5) / 2);
+    expect(zoomFocus(2, frame, 0.5, 0.1).y).toBeCloseTo(zoomFocus(2, frame, 0.5, 0).y + 0.1);
+  });
+
+  it('covers the whole screen and leaves every finger to the mug', () => {
+    const css = readFileSync('src/mug/mugStudio.css', 'utf8');
+    const full = css.slice(css.indexOf('\n.mug-view-3d.is-full {'));
+    expect(full.slice(0, full.indexOf('}'))).toMatch(/position: fixed;[\s\S]*inset: 0;/);
+    expect(css).toContain('.mug-view-3d.is-full .mug-canvas { touch-action: none;');
+    expect(css).toContain('env(safe-area-inset-top)');
   });
 });
 

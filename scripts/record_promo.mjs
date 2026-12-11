@@ -1,6 +1,7 @@
 // Records the BergFuchs promo films (about 30 s each) as MP4, 16:9 and 9:16: a hidden film
-// („werbung“, src/film/promoStory.ts, „werbung-tasse“, src/film/mugPromoStory.ts, or
-// „werbung-tourflug“, src/film/flightPromoStory.ts) runs in the real app without voice, record_film.mjs takes the picture, and this script cuts its four scenes
+// („werbung“, src/film/promoStory.ts, „werbung-tasse“, src/film/mugPromoStory.ts,
+// „werbung-tourflug“, src/film/flightPromoStory.ts, or „werbung-tasse-landschaft“,
+// src/film/mugLandscapePromoStory.ts) runs in the real app without voice, record_film.mjs takes the picture, and this script cuts its four scenes
 // into a stage of its own: an opening card, the app in a rounded frame with the step's title beside
 // or above it and a progress bar, and a closing card with address and sources. Music underneath
 // (or none). Nothing is uploaded.
@@ -9,7 +10,8 @@
 //   node scripts/record_promo.mjs                       (the BergFuchs film, 16:9 and 9:16)
 //   node scripts/record_promo.mjs --film=werbung-tasse  (the Tassen-Studio)
 //   node scripts/record_promo.mjs --film=werbung-tourflug  (the tour flight over the Baldeneysee)
-//   node scripts/record_promo.mjs --film=alle           (all three)
+//   node scripts/record_promo.mjs --film=werbung-tasse-landschaft  (the landscape on the mug)
+//   node scripts/record_promo.mjs --film=alle           (all four)
 //   node scripts/record_promo.mjs --format=hochkant --ohne-musik --out=/pfad/zum/ordner
 //   node scripts/record_promo.mjs --format=quer --zeitlupe=1   (quick look at the layout, 3D jerky)
 //
@@ -120,6 +122,47 @@ const MUG_CREDITS = [
   'CEWE ist ein eigener Anbieter: BergFuchs ist kein Partner und bekommt für Bestellungen nichts. Die Maße der Druckvorlage sind eine Standardvorlage; wie das Bild sitzt, zeigt der Editor des Shops.',
 ];
 
+const LANDSCAPE_SCENES = [
+  {
+    name: 'landschaft',
+    seconds: 6.2,
+    step: 'Karte unter der Route',
+    title: 'Die echte Landschaft.',
+    lead: 'Statt Höhenlinien: Wald, Wiesen, Wasser und Wege der Tour von oben, wie im Tourflug.',
+    note: 'Beispieltour Partnachklamm · nur für Touren in Deutschland',
+  },
+  {
+    name: 'abendlicht',
+    seconds: 5.4,
+    step: 'Goldene Stunde',
+    title: 'Im warmen Abendlicht.',
+    lead: 'Flaches Licht aus Nordwesten: Grate und Täler treten hervor.',
+    note: 'Dasselbe Gelände, anderes Licht.',
+  },
+  {
+    name: 'mondlicht',
+    seconds: 5.6,
+    step: 'Mondlicht',
+    title: 'Oder im Mondschein.',
+    lead: 'Nachtblau und Silber, dazu die Farben der Alpin-Nacht.',
+    note: 'Wald, Wiese und Wasser bleiben zu erkennen.',
+  },
+  {
+    name: 'druckbogen',
+    seconds: 5.4,
+    step: 'Druckvorlage',
+    title: 'Fertig für den Druck.',
+    lead: 'Als PNG mit 300 DPI speichern, die Quellen stehen klein im Bild.',
+    note: 'Das Bild entsteht auf dem Gerät, hochgeladen wird nichts.',
+  },
+];
+
+const LANDSCAPE_CREDITS = [
+  'Echte App, im Browser am Schreibtisch aufgenommen; 3D-Tasse und Landschaft mit Software-Grafik, ohne Grafikkarte. Beispieltour Partnachklamm.',
+  'Tour, Wege und Häuser © OpenStreetMap-Mitwirkende (ODbL) · Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0)',
+  'Wie die Landschaften gedruckt aussehen, zeigt erst ein Probedruck. Die Maße der Druckvorlage sind eine Standardvorlage.',
+];
+
 const FLIGHT_SCENES = [
   {
     name: 'abflug',
@@ -188,6 +231,17 @@ const PROMOS = {
     },
     outro: { title: 'Tour laden.<br />Tasse gestalten.<br />Drucken lassen.', claims: 'Kostenlos · ohne Konto · alles auf dem Gerät' },
     credits: MUG_CREDITS,
+  },
+  'werbung-tasse-landschaft': {
+    film: { title: 'Die Landschaft auf der Tasse', warm: null, history: false },
+    scenes: LANDSCAPE_SCENES,
+    intro: {
+      kicker: 'BERGFUCHS · TASSEN-STUDIO',
+      title: 'Deine Tour.<br />Deine Landschaft.',
+      points: ['Das Gelände der Tour unter der Route.', 'Am Tag, zur goldenen Stunde, im Mondlicht.', 'Als Druckvorlage mit 300 DPI.'],
+    },
+    outro: { title: 'Tour laden.<br />Licht wählen.<br />Tasse drucken lassen.', claims: 'Kostenlos · ohne Konto · alles auf dem Gerät' },
+    credits: LANDSCAPE_CREDITS,
   },
   'werbung-tourflug': {
     film: { title: 'Deine Tour von oben', warm: null, history: false, hosts: ['www.gis.nrw.de', 'www.wmts.nrw.de'], slow: 16 },

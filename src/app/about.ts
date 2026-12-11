@@ -2,7 +2,7 @@ import { FILM_CREDITS_HTML } from '../film/film';
 import './about.css';
 import { initThemeSwitch } from './theme';
 
-export const APP_VERSION = 'Prototyp 0.81';
+export const APP_VERSION = 'Prototyp 0.83';
 export const CONTACT_EMAIL = 'tourfuchs@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
@@ -128,7 +128,7 @@ export const ABOUT_MARKUP = `
           'Hast du Fotos zur Tour gewählt, kommen sie mit „Mit deinen Fotos“ und dem gewählten Übergang ins Video. Bei GPX-Touren mit Uhrzeiten folgen sie der Aufnahmezeit. Fotos von nach der Aufzeichnung erscheinen im Abschnitt „Nach der Tour“. Liegt ihr GPS-Ort im geladenen Gelände, fliegt die Kamera dorthin. Der Erinnerungsfilm behält die gewählte Länge. Bei verborgenem Start und Ziel bleiben spätere Fotos mit unbekanntem Ort oder einem Ort in einer Privatzone ausgeblendet.',
           'Den Knopf gibt es nur, wenn der Browser Videos selbst kodieren kann (WebCodecs mit H.264). Geprüft ist es bisher nur mit Chromium am Rechner. Ein Testvideo der Beispieltour lief vorher auf einem Android-Handy und einem iPhone, mit Ton, und ließ sich vom Android-Handy an WhatsApp weiterleiten. Das Video aus dem Tourflug selbst ist auf Handys noch nicht ausprobiert.')}
         ${faq('Die Tour auf eine Tasse bringen',
-          '„Tour als Tasse“ auf der Tourkarte der Startseite öffnet das Tassen-Studio. Die Tasse erscheint in 3D mit dem Druckbild der Tour: Linie über ausgedachten Höhenlinien, Höhenprofil, Länge, Höhenmeter und Datum, dazu der BergFuchs-Stempel oder ein eigenes Foto. Ziehen dreht sie, „Druckbogen“ zeigt das flache Bild mit dem Sicherheitsrand.',
+          '„Tour als Tasse“ auf der Tourkarte der Startseite öffnet das Tassen-Studio. Die Tasse erscheint in 3D mit dem Druckbild der Tour: Linie über ausgedachten Höhenlinien, Höhenprofil, Länge, Höhenmeter und Datum, dazu der BergFuchs-Stempel oder ein eigenes Foto. Ziehen dreht sie, „Druckbogen“ zeigt das flache Bild mit dem Sicherheitsrand. Der Knopf oben rechts zeigt die Tasse im Vollbild; dort holen „＋“, zwei Finger oder das Mausrad das Druckbild näher heran.',
           'Zwei Formate: Panorama-Keramiktasse (21 × 8,5 cm, rundum, 2480 × 1004 Pixel) und Emaille-Becher (9,6 × 8,5 cm, eine Seite, 1134 × 1004 Pixel), beide mit 300 DPI. Titel, Untertitel, Notiz, Hintergrund und Linienfarbe sind wählbar. Unter der Route liegen ausgedachte Höhenlinien oder, für Touren in Deutschland, die echte Landschaft von oben wie im Tourflug: am Tag, zur goldenen Stunde oder im Mondlicht. Ihre Quellen stehen klein darunter. Den höchsten Punkt mit Koordinaten gibt es nur auf Wunsch; Start und Ziel stehen nicht als Koordinaten auf der Tasse.',
           '„Druckvorlage speichern“ legt eine PNG-Datei ab. Der zweite Knopf öffnet die passende Seite bei CEWE; dort wählst du die Tasse und lädst das Bild im Editor selbst hoch. BergFuchs verkauft nichts und bekommt nichts dafür. Die Maße sind eine Standardvorlage; ob das Bild genau sitzt, zeigt der Editor des Shops. Mit CEWE ist das noch nicht ausprobiert.')}
       </section>
