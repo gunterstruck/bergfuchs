@@ -73,6 +73,7 @@ const LANDING_ICONS = {
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.4M6.8 10.6 12 5.4l5.2 5.2"/></svg>',
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13.6M6.8 13.4l5.2 5.2 5.2-5.2"/></svg>',
   navi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 18.8 20 12 16.4 5.2 20Z"/></svg>',
+  mug: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 7.2h11.2v9.4a3 3 0 0 1-3 3H7.6a3 3 0 0 1-3-3Z"/><path d="M15.8 9.6h1.6a2.6 2.6 0 0 1 0 5.2h-1.6"/><path d="m6.8 15.4 2.6-3.6 1.8 2 1.4-1.6 1.4 3.2"/><path d="M8.2 2.8c-.6.9.6 1.5 0 2.4M11.8 2.8c-.6.9.6 1.5 0 2.4"/></svg>',
 };
 
 /** The map of the empty card with a plus badge, and of the loaded one with a check badge. */
@@ -110,6 +111,7 @@ export const LANDING_TOUR_MARKUP = `
               <button type="button" class="landing-gpx-action" id="landing-tour-offline">${LANDING_ICONS.offline}<span class="landing-card-copy"><strong>Offline sichern</strong><small>Für unterwegs</small></span></button>
               <button type="button" class="landing-gpx-action" id="landing-tour-share">${LANDING_ICONS.phone}<span class="landing-card-copy"><strong>Aufs&nbsp;Handy (QR)</strong><small>QR-Code anzeigen</small></span></button>
             </div>
+            <button type="button" class="landing-gpx-mug" id="landing-tour-mug">${LANDING_ICONS.mug}<span class="landing-card-copy"><strong>Tour als Tasse</strong><small>In 3D gestalten · Druckvorlage für CEWE</small></span><span class="landing-gpx-mug-go" aria-hidden="true">›</span></button>
             <button type="button" class="landing-gpx-navi" id="landing-tour-navi">${LANDING_ICONS.navi}<span>Mit Navi-App zum Start</span></button>
           </div>
           <p class="landing-tour-note" id="landing-tour-note" hidden></p>
@@ -150,6 +152,8 @@ export interface TourUiHost {
   viewTour(tour: Tour): void;
   /** Opens the tour flight in 3D. */
   flyTour(tour: Tour): void;
+  /** Opens the Tassen-Studio: the tour as a print for a mug. */
+  designMug(tour: Tour): void;
   /** The saved tours changed; after loading a file, with the tour loaded (or null) and the message. */
   toursChanged(loaded: Tour | null, message: string): void;
   /** The announcements were switched on or off (the bike panel has a button for it). */
@@ -277,6 +281,10 @@ export class TourUi {
     byId('landing-tour-flight').addEventListener('click', () => {
       const tour = this.active;
       if (tour) host.flyTour(tour);
+    });
+    byId('landing-tour-mug').addEventListener('click', () => {
+      const tour = this.active;
+      if (tour) host.designMug(tour);
     });
     byId('landing-tour-scan').addEventListener('click', () => host.scanCode());
     this.fileInput.addEventListener('change', () => {
