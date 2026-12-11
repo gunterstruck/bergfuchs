@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HorizonProfile } from '../terrain/horizonProfile';
-import { chosenTime, minutesOfDay, readSkyChoice, SKY_KEY, writeSkyChoice } from './skyBar';
+import { chosenTime, minutesOfDay, readDetailsChoice, readSkyChoice, SKY_DETAILS_KEY, SKY_KEY, swipeChoice, writeDetailsChoice, writeSkyChoice } from './skyBar';
 import { ridgeSummits, SkyModel, type SkyPlace } from './skyModel';
 
 const observer = { lat: 47.49, lon: 11.1, height: 750 };
@@ -99,5 +99,30 @@ describe('sky bar', () => {
     const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
     expect(readSkyChoice(broken)).toBe(false);
     expect(() => writeSkyChoice(true, broken)).not.toThrow();
+  });
+
+  it('starts narrow and keeps the open sentences on the device', () => {
+    const values = new Map<string, string>();
+    const store = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    expect(readDetailsChoice(store)).toBe(false);
+    writeDetailsChoice(true, store);
+    expect(values.get(SKY_DETAILS_KEY)).toBe('1');
+    expect(readDetailsChoice(store)).toBe(true);
+    writeDetailsChoice(false, store);
+    expect(readDetailsChoice(store)).toBe(false);
+    const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+    expect(readDetailsChoice(broken)).toBe(false);
+    expect(() => writeDetailsChoice(true, broken)).not.toThrow();
+  });
+
+  it('opens with a swipe up and closes with a swipe down, ignoring short and sideways moves', () => {
+    expect(swipeChoice(0, -40, false)).toBe(true);
+    expect(swipeChoice(5, 40, true)).toBe(false);
+    // Already where the swipe points: nothing to do.
+    expect(swipeChoice(0, -40, true)).toBeNull();
+    expect(swipeChoice(0, 40, false)).toBeNull();
+    // Too short, or more sideways than up and down.
+    expect(swipeChoice(0, -15, false)).toBeNull();
+    expect(swipeChoice(60, -40, false)).toBeNull();
   });
 });
