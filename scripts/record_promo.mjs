@@ -123,7 +123,7 @@ const MUG_CREDITS = [
 const FLIGHT_SCENES = [
   {
     name: 'abflug',
-    seconds: 5.8,
+    seconds: 5.6,
     step: 'Tourflug in 3D',
     title: 'Ein Tipp, und du fliegst.',
     lead: 'Die Tour als Drohnenflug, die Linie liegt auf dem Gelände.',
@@ -131,7 +131,7 @@ const FLIGHT_SCENES = [
   },
   {
     name: 'fotos',
-    seconds: 5.4,
+    seconds: 5.2,
     step: 'Deine Fotos',
     title: 'Fotos am Ort der Aufnahme.',
     lead: 'Wo ein Foto entstand, bremst der Flug und zeigt es.',
@@ -139,7 +139,7 @@ const FLIGHT_SCENES = [
   },
   {
     name: 'abend',
-    seconds: 5.4,
+    seconds: 5.2,
     step: 'Licht der Tour',
     title: 'Abendsonne am Südufer.',
     lead: 'Sonnenstand und Licht passen zur Tourzeit.',
@@ -147,7 +147,7 @@ const FLIGHT_SCENES = [
   },
   {
     name: 'film',
-    seconds: 6.0,
+    seconds: 6.6,
     step: 'Erinnerungsfilm',
     title: 'Als Film teilen.',
     lead: '30 Sekunden mit Musik, auf dem Gerät erzeugt. Start und Ziel auf Wunsch verborgen.',

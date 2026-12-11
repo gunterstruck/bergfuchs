@@ -48,6 +48,8 @@ async function run(film: Film): Promise<void> {
 
   // One tap on the start page: the arrival over the whole tour, then the drone sets off.
   await film.until(shown('#flight-baldeney'), 8000, 'Der Einstieg „Tour in 3D erleben“ fehlt.');
+  // The film list closes first: the scene starts on the start page alone.
+  await film.pause(900);
   await scene(film, 'abflug', async () => {
     await film.click('#flight-baldeney');
     await film.until(() => flight() !== null, 8000, NO_FLIGHT);
@@ -74,7 +76,7 @@ async function run(film: Film): Promise<void> {
     await film.click('label.fv-check:has(> input[data-seconds="30"])');
     await film.click('label.fv-check:has(> .fv-private)');
     await film.point('.fv-make');
-    await film.pause(1000);
+    await film.pause(1500);
   });
 }
 
