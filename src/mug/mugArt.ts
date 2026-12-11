@@ -85,6 +85,8 @@ export interface MugFacts {
   duration: string | null;
   /** „14. September 2026“ from the times of a recorded tour, else null. */
   date: string | null;
+  /** „Montag“: the day of the week of `date`. */
+  weekday: string | null;
   year: number | null;
   peak: MugPeak | null;
 }
@@ -119,9 +121,25 @@ export function mugFacts(tour: MugTour, geometry = new TourGeometry(tour.points)
     descent: geometry.hasHeights ? `↓ ${formatNumber(geometry.descent)} m` : null,
     duration: span > 0 ? formatDuration(span) : null,
     date: start ? start.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : null,
+    weekday: start ? start.toLocaleDateString('de-DE', { weekday: 'long' }) : null,
     year: start ? start.getFullYear() : null,
     peak,
   };
+}
+
+/**
+ * Where the date under the title comes from, as a hint beside its field: taken from the tour file (the
+ * day of its first time, which for a route planned in advance may be the day of planning), none in the
+ * file, or null once the text is one's own.
+ */
+export function dateHint(facts: Pick<MugFacts, 'date' | 'weekday' | 'duration'>, subtitle: string): string | null {
+  const text = subtitle.trim();
+  if (facts.date && text === facts.date) {
+    const duration = facts.duration ? ` Auch die Dauer (${facts.duration}) kommt aus diesen Zeiten.` : '';
+    return `Aus der Tourdatei: ${facts.weekday ? `${facts.weekday}, ` : ''}${facts.date}, der Tag ihrer ersten Zeitangabe.${duration} Bei einer vorab geplanten Route kann das der Tag der Planung sein – bitte prüfen.`;
+  }
+  if (!facts.date && !text) return 'Die Tourdatei enthält keine Zeiten und damit kein Datum.';
+  return null;
 }
 
 /** The first design for a tour: its name as title, the date of a recorded tour below. */
@@ -264,22 +282,22 @@ export function mugLayout(format: MugFormat): MugLayout {
     // Three zones of the wrap: route left, title and profile in the middle, photo or stamp right.
     return {
       width, height, safe,
-      route: { x: 84, y: 84, width: 720, height: height - 168 },
-      heading: { x: 890, y: 96, width: 700, height: 300 },
-      profile: { x: 890, y: 430, width: 700, height: 360 },
-      footer: { x: 890, y: 812, width: 700, height: 110 },
-      side: { x: 1690, y: 84, width: width - 1690 - 84, height: height - 168 },
-      dividers: [846, 1640],
+      route: { x: 84, y: 84, width: 668, height: height - 168 },
+      heading: { x: 832, y: 92, width: 640, height: 290 },
+      profile: { x: 832, y: 400, width: 640, height: 344 },
+      footer: { x: 832, y: 760, width: 640, height: 104 },
+      side: { x: 1562, y: 84, width: width - 1562 - 84, height: height - 168 },
+      dividers: [792, 1517],
     };
   }
   // One side: the route with the photo or stamp beside it above, the words and the profile below.
   return {
     width, height, safe,
-    route: { x: 72, y: 72, width: 640, height: 400 },
-    side: { x: 724, y: 72, width: width - 724 - 72, height: 400 },
-    heading: { x: 84, y: 492, width: width - 168, height: 196 },
-    profile: { x: 84, y: 694, width: width - 168, height: 184 },
-    footer: { x: 84, y: 880, width: width - 168, height: 68 },
+    route: { x: 72, y: 72, width: 640, height: 354 },
+    side: { x: 724, y: 72, width: width - 724 - 72, height: 354 },
+    heading: { x: 84, y: 446, width: width - 168, height: 190 },
+    profile: { x: 84, y: 646, width: width - 168, height: 184 },
+    footer: { x: 84, y: 834, width: width - 168, height: 56 },
     dividers: [],
   };
 }
@@ -709,23 +727,30 @@ function drawHeading(ctx: Ctx, design: MugDesign, facts: MugFacts, box: Box, pal
     ctx.fillText(fitText(ctx, design.subtitle.trim(), 600, 32, 22, box.width), box.x, y + 48);
     y += 48;
   }
-  // Figures as chips.
+  // Figures as chips: smaller (down to three quarters) before one has to be left out.
   const chips = [facts.distance, facts.ascent, facts.descent, facts.duration].filter((text): text is string => Boolean(text));
   let x = box.x;
   const top = y + 26;
   const h = panorama ? 60 : 54;
-  ctx.font = font(800, panorama ? 29 : 26);
+  const base = panorama ? 29 : 26;
+  let k = 1;
+  const rowWidth = () => chips.reduce((sum, text) => sum + ctx.measureText(text).width + 44 * k, 0) + 14 * k * (chips.length - 1);
+  ctx.font = font(800, base);
+  while (k > 0.76 && rowWidth() > box.width) {
+    k -= 0.04;
+    ctx.font = font(800, base * k);
+  }
   for (const text of chips) {
-    const w = ctx.measureText(text).width + 44;
+    const w = ctx.measureText(text).width + 44 * k;
     if (x + w > box.x + box.width) break;
     roundRect(ctx, x, top, w, h, h / 2);
     ctx.fillStyle = palette.chip;
     ctx.fill();
     ctx.fillStyle = palette.ink;
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, x + 22, top + h / 2 + 1);
+    ctx.fillText(text, x + 22 * k, top + h / 2 + 1);
     ctx.textBaseline = 'alphabetic';
-    x += w + 14;
+    x += w + 14 * k;
   }
   ctx.restore();
   return top + h;
@@ -1016,7 +1041,7 @@ export function drawMugArt(canvas: HTMLCanvasElement, tour: MugTour, design: Mug
   drawProfile(ctx, geometry, facts, profileBelow(layout.profile, headingBottom), palette, color);
   drawFooter(ctx, design, facts, layout.footer, palette, panorama);
   if (photo) drawPolaroid(ctx, photo, layout.side, '', small);
-  else drawStamp(ctx, layout.side, facts, palette, color, panorama ? 1 : 0.66);
+  else drawStamp(ctx, layout.side, facts, palette, color, panorama ? 0.88 : 0.66);
   ctx.restore();
   return layout;
 }

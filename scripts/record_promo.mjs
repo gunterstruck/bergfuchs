@@ -104,7 +104,7 @@ const MUG_SCENES = [
     step: 'Zwei Formate',
     title: 'Panorama oder Emaille.',
     lead: 'Rundum auf der Keramiktasse oder eine Seite auf dem Emaille-Becher.',
-    note: 'Panorama 21 × 8,5 cm · Emaille 9,6 × 8,5 cm · 300 DPI',
+    note: 'Panorama 19 × 8 cm · Emaille 9,6 × 8 cm · 300 DPI',
   },
   {
     name: 'druck',
@@ -119,7 +119,7 @@ const MUG_SCENES = [
 const MUG_CREDITS = [
   'Echte App, im Browser am Schreibtisch aufgenommen; die 3D-Tasse mit Software-Grafik, ohne Grafikkarte. Beispieltour Partnachklamm, Höhenlinien auf der Tasse ausgedacht.',
   'Tour © OpenStreetMap-Mitwirkende (ODbL) · Höhen © Mapterhorn u. a.',
-  'CEWE ist ein eigener Anbieter: BergFuchs ist kein Partner und bekommt für Bestellungen nichts. Die Maße der Druckvorlage sind eine Standardvorlage; wie das Bild sitzt, zeigt der Editor des Shops.',
+  'CEWE ist ein eigener Anbieter: BergFuchs ist kein Partner und bekommt für Bestellungen nichts. Die Maße der Druckvorlage folgen den Angaben von CEWE; wie das Bild sitzt, zeigt der Editor des Shops.',
 ];
 
 const LANDSCAPE_SCENES = [
@@ -160,7 +160,7 @@ const LANDSCAPE_SCENES = [
 const LANDSCAPE_CREDITS = [
   'Echte App, im Browser am Schreibtisch aufgenommen; 3D-Tasse und Landschaft mit Software-Grafik, ohne Grafikkarte. Beispieltour Partnachklamm.',
   'Tour, Wege und Häuser © OpenStreetMap-Mitwirkende (ODbL) · Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0)',
-  'Wie die Landschaften gedruckt aussehen, zeigt erst ein Probedruck. Die Maße der Druckvorlage sind eine Standardvorlage.',
+  'Wie die Landschaften gedruckt aussehen, zeigt erst ein Probedruck. Die Maße der Druckvorlage folgen den Angaben von CEWE.',
 ];
 
 const FLIGHT_SCENES = [
