@@ -10,7 +10,7 @@ import { TourGeometry, type TourPoint } from '../tour/tour';
 import type { TimeProfile } from '../tour/timeProfile';
 import { formatNumber } from '../ui/describe';
 import {
-  defaultDesign, drawGuides, drawMugArt, MUG_BACKGROUNDS, mugFacts, mugFileName, mugLayout, routeFit, TRACK_COLORS,
+  dateHint, defaultDesign, drawGuides, drawMugArt, MUG_BACKGROUNDS, mugFacts, mugFileName, mugLayout, routeFit, TRACK_COLORS,
   type GroundPicture, type MugBackground, type MugDesign, type MugFacts, type MugTour,
 } from './mugArt';
 import { MUG_GROUNDS, type MugGround, type MugLightMood } from './mugGround';
@@ -89,7 +89,8 @@ const MARKUP = `
       <fieldset class="mug-group">
         <legend>Texte</legend>
         <label class="mug-field"><span>Titel</span><input type="text" id="mug-title" maxlength="48" autocomplete="off" /></label>
-        <label class="mug-field"><span>Datum oder Untertitel</span><input type="text" id="mug-subtitle" maxlength="48" autocomplete="off" placeholder="z. B. 14. September 2026" /></label>
+        <label class="mug-field"><span>Datum oder Untertitel</span><input type="text" id="mug-subtitle" maxlength="48" autocomplete="off" placeholder="z. B. 14. September 2026" aria-describedby="mug-date-hint" /></label>
+        <p class="mug-small mug-date-hint" id="mug-date-hint" hidden></p>
         <label class="mug-field"><span>Notiz</span><input type="text" id="mug-note" maxlength="60" autocomplete="off" placeholder="z. B. Mit Lena am Gipfel" /></label>
       </fieldset>
       <fieldset class="mug-group">
@@ -138,7 +139,7 @@ const MARKUP = `
             <small>Dort eine Tasse wählen und das gespeicherte Bild im Editor hochladen.</small>
           </li>
         </ol>
-        <p class="mug-small">BergFuchs lädt nichts hoch und verkauft nichts: Das Bild entsteht auf deinem Gerät. Was du bei CEWE hochlädst, gilt dort. Die Maße sind eine Standardvorlage; wie das Bild auf der Tasse sitzt, zeigt der Editor des Shops.</p>
+        <p class="mug-small">BergFuchs lädt nichts hoch und verkauft nichts: Das Bild entsteht auf deinem Gerät. Was du bei CEWE hochlädst, gilt dort. Die Maße folgen der bedruckbaren Fläche, die CEWE angibt (Panorama-Tasse 19 × 8 cm); wie das Bild sitzt, zeigt der Editor des Shops.</p>
       </section>
     </div>
   </div>
@@ -188,6 +189,7 @@ class MugStudio {
     this.input('#mug-subtitle').value = this.design.subtitle;
     this.input('#mug-note').value = this.design.note;
     this.wire();
+    this.renderDateHint();
     this.renderChoices();
     this.draw();
     dialog.addEventListener('close', () => this.dispose());
@@ -222,6 +224,7 @@ class MugStudio {
     };
     text('#mug-title', 'title');
     text('#mug-subtitle', 'subtitle');
+    this.input('#mug-subtitle').addEventListener('input', () => this.renderDateHint());
     text('#mug-note', 'note');
     this.part('#mug-backgrounds').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-background]');
@@ -481,6 +484,14 @@ class MugStudio {
       }
       button.focus({ preventScroll: true });
     }
+  }
+
+  /** Says under „Datum oder Untertitel“ that the date came from the tour file, so that it gets checked. */
+  private renderDateHint(): void {
+    const hint = this.part('#mug-date-hint');
+    const text = dateHint(this.facts, this.design.subtitle);
+    hint.hidden = !text;
+    hint.textContent = text ?? '';
   }
 
   /** The + and − buttons as far as the zoom goes. */

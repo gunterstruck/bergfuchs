@@ -354,6 +354,7 @@
 .mug-check span { display: grid; gap: 2px; font-size: .85rem; font-weight: 700; }
 .mug-check small, .mug-small { color: var(--bf-muted, #4e5d55); font-size: .74rem; font-weight: 500; line-height: 1.4; }
 .mug-small { margin: 8px 0 0; }
+.mug-date-hint { margin: 4px 0 0; }
 
 .mug-export {
   padding: 14px;

@@ -48,8 +48,8 @@ export function heroTurn(spec: MugFormatSpec): number {
   return facing(printAngle(band, 0.5), 0.22);
 }
 
-/** Centre of the route zone across the panorama print (x 84 + 720 / 2 of 2480 px, see mugLayout). */
-export const ROUTE_CENTRE_U = 444 / 2480;
+/** Centre of the route zone across the panorama print (x 84 + 668 / 2 of 2244 px, see mugLayout). */
+export const ROUTE_CENTRE_U = 418 / 2244;
 
 /**
  * The turn that shows the route and what lies under it (a new map under the route): on the panorama

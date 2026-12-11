@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { TourPoint } from '../tour/tour';
 import {
   contourSegments, creditSpace, defaultDesign, fileSlug, fitTitle, fitTrack, formatCoordinate, formatDuration, headingHeight, hillField, insideSafe,
-  mugFacts, mugFileName, mugLayout, niceScale, profileBelow, routeBox, routeFit, routeScale, seededRandom, TITLE_SIZES, type TitleFit,
+  dateHint, mugFacts, mugFileName, mugLayout, niceScale, profileBelow, routeBox, routeFit, routeScale, seededRandom, TITLE_SIZES, type TitleFit,
 } from './mugArt';
 import { gradeMoonlight, groundCredit, MOOD_LIGHT, MUG_GROUNDS, viewRect } from './mugGround';
 import { MUG_FORMATS, mmToPx, pixelLabel, printSize, SHOPS, shopLink, sizeLabel, wrapShare, type Shop } from './mugFormats';
@@ -39,11 +39,15 @@ function climb(n = 41): TourPoint[] {
 describe('mug formats', () => {
   it('derives the pixels from millimetres at 300 DPI', () => {
     expect(mmToPx(25.4)).toBe(300);
-    expect(printSize(MUG_FORMATS.panorama)).toEqual({ width: 2480, height: 1004 });
-    expect(printSize(MUG_FORMATS.emaille)).toEqual({ width: 1134, height: 1004 });
-    expect(pixelLabel(MUG_FORMATS.panorama)).toBe('2480 × 1004 px');
-    expect(sizeLabel(MUG_FORMATS.panorama)).toBe('21 × 8,5 cm');
-    expect(sizeLabel(MUG_FORMATS.emaille)).toBe('9,6 × 8,5 cm');
+    // CEWE's „Bedruckbare Fläche“: Panorama-Fototasse 19 × 8 cm, the one-sided mug 9,6 × 8 cm.
+    expect(printSize(MUG_FORMATS.panorama)).toEqual({ width: 2244, height: 945 });
+    expect(printSize(MUG_FORMATS.emaille)).toEqual({ width: 1134, height: 945 });
+    expect(pixelLabel(MUG_FORMATS.panorama)).toBe('2244 × 945 px');
+    expect(sizeLabel(MUG_FORMATS.panorama)).toBe('19 × 8 cm');
+    expect(sizeLabel(MUG_FORMATS.emaille)).toBe('9,6 × 8 cm');
+    // The same shape as CEWE's area, so its editor has nothing to cut off.
+    const { width, height } = printSize(MUG_FORMATS.panorama);
+    expect(width / height).toBeCloseTo(190 / 80, 2);
   });
 
   it('wraps the panorama most of the way round and the enamel mug on one side', () => {
@@ -78,7 +82,7 @@ describe('shop links', () => {
     expect(shop.isAffiliate).toBe(false);
     expect(shop.redirect).toBeUndefined();
     const panorama = shopLink(shop, 'panorama');
-    expect(panorama).toEqual({ href: 'https://www.cewe.de/fotogeschenke/fototassen-trinkgefaesse.html', text: 'Fototassen bei CEWE', advert: false });
+    expect(panorama).toEqual({ href: 'https://www.cewe.de/fotogeschenke/panorama-fototasse.html', text: 'Panorama-Tasse bei CEWE', advert: false });
     expect(shopLink(shop, 'emaille').href).toBe('https://www.cewe.de/fotogeschenke/emaille-becher.html');
   });
 
@@ -145,6 +149,7 @@ describe('mug print', () => {
     expect(facts.duration).toBe('3:25 h');
     expect(facts.date).toBe('14. September 2026');
     expect(facts.year).toBe(2026);
+    expect(facts.weekday).toBe('Montag');
   });
 
   it('starts with the tour name, the date and no coordinates', () => {
@@ -154,6 +159,23 @@ describe('mug print', () => {
     expect(design.subtitle).toBe('');
     expect(design.peak).toBe(false);
     expect(design.format).toBe('panorama');
+  });
+
+  it('says where the date comes from, until it is one\'s own', () => {
+    const recorded = { date: '14. September 2026', weekday: 'Montag', duration: '3:25 h' };
+    const hint = dateHint(recorded, '14. September 2026');
+    expect(hint).toContain('Aus der Tourdatei: Montag, 14. September 2026');
+    expect(hint).toContain('Dauer (3:25 h)');
+    expect(hint).toContain('geplanten Route');
+    expect(dateHint(recorded, ' 14. September 2026 ')).toBe(hint);
+    // Changed or cleared by hand: no hint, the text is one's own.
+    expect(dateHint(recorded, '13. September 2026')).toBeNull();
+    expect(dateHint(recorded, '')).toBeNull();
+    // A file without times: says so while the field is empty.
+    const planned = { date: null, weekday: null, duration: null };
+    expect(dateHint(planned, '')).toContain('keine Zeiten');
+    expect(dateHint(planned, 'Herbst 2026')).toBeNull();
+    expect(dateHint({ ...recorded, duration: null }, '14. September 2026')).not.toContain('Dauer');
   });
 
   it('has no figures for heights a tour does not have', () => {
@@ -368,7 +390,8 @@ describe('title on the mug', () => {
     const title = 'AB3 - Gasthaus Lindenmühle bis Oberdorf';
     const fit = fitTitle(title, width, measure, TITLE_SIZES.panorama);
     expect(fit.lines).toEqual(['AB3 - Gasthaus', 'Lindenmühle bis Oberdorf']);
-    expect(fit.size).toBe(52);
+    // A little below the largest two-line size: the middle of the 19 cm print is 640 px wide.
+    expect(fit.size).toBe(48);
     expect(fit.lines.join(' ')).toBe(title);
     expect(fitsIn(fit, width)).toBe(true);
   });

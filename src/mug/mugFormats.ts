@@ -1,9 +1,11 @@
 /**
  * Formats of the mug print and the shops it can be ordered from. Pure data and functions, no DOM.
  *
- * The print is defined in millimetres and DPI; the pixels follow from that. The sizes are a standard
- * template, not measures a shop has confirmed: how the picture sits on the mug shows the shop's own
- * editor after uploading it.
+ * The print is defined in millimetres and DPI; the pixels follow from that. The sizes are those CEWE
+ * gives as „Bedruckbare Fläche“ (product pages read on 11 December 2026): Panorama-Fototasse 19 × 8 cm,
+ * Fototasse 9,6 × 8 cm. A picture of another shape is filled in by CEWE's editor and cut at the sides,
+ * as a first order showed with the earlier 21 × 8,5 cm. CEWE gives no print area for the enamel mug:
+ * it has the size of the one-sided photo mug, which its editor has to confirm.
  */
 
 export type MugFormat = 'panorama' | 'emaille';
@@ -30,15 +32,15 @@ export const MUG_FORMATS: Record<MugFormat, MugFormatSpec> = {
     id: 'panorama',
     name: 'Panorama-Keramiktasse',
     summary: 'Rundum: Route, Profil, Foto oder Stempel',
-    printMm: { width: 210, height: 85 },
+    printMm: { width: 190, height: 80 },
     safePx: 50,
-    mug: { kind: 'keramik', diameter: 82, height: 95 },
+    mug: { kind: 'keramik', diameter: 80, height: 95 },
   },
   emaille: {
     id: 'emaille',
     name: 'Emaille-Becher',
     summary: 'Eine Seite: Route oben, Profil darunter',
-    printMm: { width: 96, height: 85 },
+    printMm: { width: 96, height: 80 },
     safePx: 50,
     mug: { kind: 'emaille', diameter: 87, height: 90 },
   },
@@ -54,13 +56,13 @@ export function printSize(spec: MugFormatSpec, dpi = MUG_DPI): { width: number; 
   return { width: mmToPx(spec.printMm.width, dpi), height: mmToPx(spec.printMm.height, dpi) };
 }
 
-/** „2480 × 1004 px“ */
+/** „2244 × 945 px“ */
 export function pixelLabel(spec: MugFormatSpec): string {
   const { width, height } = printSize(spec);
   return `${width} × ${height} px`;
 }
 
-/** „21 × 8,5 cm“ */
+/** „19 × 8 cm“ */
 export function sizeLabel(spec: MugFormatSpec): string {
   const cm = (mm: number) => (mm / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 });
   return `${cm(spec.printMm.width)} × ${cm(spec.printMm.height)} cm`;
@@ -99,8 +101,8 @@ export interface Shop {
 }
 
 /**
- * The shops. CEWE pages checked by search on 11 December 2026: the overview of photo mugs (where the
- * panorama mug is offered) and the enamel mug. Ordinary links, no partner programme.
+ * The shops. CEWE pages read on 11 December 2026: the panorama photo mug („Bedruckbare Fläche: 19 x 8
+ * cm“) and the enamel mug. Ordinary links, no partner programme.
  */
 export const SHOPS = {
   cewe: {
@@ -108,7 +110,7 @@ export const SHOPS = {
     name: 'CEWE',
     isAffiliate: false,
     products: {
-      panorama: { url: 'https://www.cewe.de/fotogeschenke/fototassen-trinkgefaesse.html', label: 'Fototassen bei CEWE' },
+      panorama: { url: 'https://www.cewe.de/fotogeschenke/panorama-fototasse.html', label: 'Panorama-Tasse bei CEWE' },
       emaille: { url: 'https://www.cewe.de/fotogeschenke/emaille-becher.html', label: 'Emaille-Becher bei CEWE' },
     },
   },
