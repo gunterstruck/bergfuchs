@@ -13,6 +13,7 @@ export interface VideoChoices {
   privacy: boolean;
   weather?: boolean;
   time?: boolean;
+  date?: boolean;
   landmarks?: boolean;
 }
 

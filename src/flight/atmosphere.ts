@@ -50,9 +50,68 @@ export interface AtmosphereMoment {
 
 const HOUR = 3_600_000;
 const clock = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+const dateFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
 const directions = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
 
 export const tourClock = (time: number): string => `${clock.format(time)} Uhr`;
+
+export const tourDate = (time: number): string => dateFormat.format(time);
+
+function dateParts(time: number): { day: string; month: string; year: string } {
+  const parts = dateFormat.formatToParts(time);
+  return {
+    day: parts.find((p) => p.type === 'day')?.value ?? '',
+    month: parts.find((p) => p.type === 'month')?.value ?? '',
+    year: parts.find((p) => p.type === 'year')?.value ?? '',
+  };
+}
+
+/** A single day („12. Juli 2026“) or a range for multi-day tours („12.–14. Juli 2026“). */
+export function tourDateRange(start: number, end = start): string {
+  const first = Math.min(start, end);
+  const last = Math.max(start, end);
+  const a = dateParts(first);
+  const b = dateParts(last);
+  if (a.year === b.year && a.month === b.month && a.day === b.day) return tourDate(first);
+  if (a.year === b.year && a.month === b.month) return `${a.day}.–${b.day}. ${a.month} ${a.year}`;
+  if (a.year === b.year) return `${a.day}. ${a.month} – ${b.day}. ${b.month} ${a.year}`;
+  return `${tourDate(first)} – ${tourDate(last)}`;
+}
+
+export type TourDateSource = 'gpx' | 'photos' | 'example';
+
+export interface TourDateInfo {
+  /** Formatted German date or date range, e.g. „12. Juli 2026“. */
+  label: string;
+  /** Where the date was found: recorded GPX, photo timestamps, or the example tour. */
+  source: TourDateSource;
+}
+
+/** Finds a date for the film from GPX timestamps, photo capture times, or an example timeline. */
+export function findTourDate(
+  times: TimeProfile | null | undefined,
+  photoTimes: readonly (number | undefined)[] = [],
+  atmosphere?: Pick<TourAtmosphere, 'recorded' | 'moments'>,
+): TourDateInfo | null {
+  if (times && Number.isFinite(times.start)) {
+    const span = times.seconds.at(-1) ?? 0;
+    const end = times.start + (Number.isFinite(span) && span > 0 ? span * 1_000 : 0);
+    return { label: tourDateRange(times.start, end), source: 'gpx' };
+  }
+  const photos = photoTimes.filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+  if (photos.length) {
+    return { label: tourDateRange(Math.min(...photos), Math.max(...photos)), source: 'photos' };
+  }
+  if (atmosphere && !atmosphere.recorded && atmosphere.moments.length) {
+    const momentTimes = atmosphere.moments
+      .map(({ sample }) => sample?.time)
+      .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+    if (momentTimes.length) {
+      return { label: tourDateRange(Math.min(...momentTimes), Math.max(...momentTimes)), source: 'example' };
+    }
+  }
+  return null;
+}
 
 export function shortSunLabel(sun: SkyPosition): string {
   return sun.elevation < 0 ? 'Sonne unter dem Horizont' : `Sonne ${Math.round(sun.elevation)}° hoch`;
