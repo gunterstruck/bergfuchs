@@ -2,6 +2,8 @@
 
 Stand 11. Dezember 2026, Version 0.69. Eine Einschätzung aus Sicht der Produktverantwortung: wo BergFuchs neben Komoot und Co. steht, was daraus für Navigation folgt und ob aus der Web-App eine App für Android und iOS werden sollte. Preise und Regeln der Stores sind aus öffentlichen Quellen (Liste am Ende) und können sich ändern.
 
+Nachtrag vom 11. Dezember 2026 (Prototyp 0.84): Eine Einschätzung aus Produktsicht mit Marktvergleich, Risiken und einem Entwurf für die Startseite steht in [`EINSCHAETZUNG-PRODUKT.md`](EINSCHAETZUNG-PRODUKT.md).
+
 ## Kurzfassung
 
 - **Nicht breiter, sondern schärfer.** BergFuchs ist der Begleiter neben dem Navi: Er sagt dir, welcher Berg das ist, und macht aus deiner GPX-Tour und deinen Fotos einen Film. Kostenlos, ohne Konto, die Daten bleiben bei dir.
@@ -67,6 +69,7 @@ Stand 11. Dezember 2026, Version 0.69. Eine Einschätzung aus Sicht der Produktv
 - **Keine Veröffentlichung in den App Stores.** BergFuchs bleibt eine Web-App und ein privates, nicht-kommerzielles Projekt. Die Prüfung in Abschnitt 4 bleibt als Grundlage stehen, falls sich das ändert.
 - **Der Name bleibt.** Eine Markenprüfung wird nicht beauftragt: BergFuchs ist privat, ohne Werbung und ohne Verkauf. Sollte es Einwände geben, wird der Name geändert.
 - **Fahrplan Tourzeit:** Punkte 3 und 4 gestrichen, Punkt 5 bleibt.
+- **Nachtrag, ebenfalls 11. Dezember 2026:** BergFuchs bleibt, wie es ist (0.84). Die Geschichte „Tour → Film → Tasse“ bekommt ein eigenes Repository, WanderFuchs, mit Partnerlinks zu CEWE als Versuch, damit etwas zu verdienen; BergFuchs selbst bleibt nicht kommerziell. Später vielleicht KüstenFuchs für das Wattenmeer. Plan: [`PLAN-WANDERFUCHS-KUESTENFUCHS.md`](PLAN-WANDERFUCHS-KUESTENFUCHS.md).
 
 ## Quellen
 
