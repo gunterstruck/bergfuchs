@@ -9,7 +9,7 @@
  */
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { MUSIC_CREDIT_HTML } from '../film/audio';
-import { shortSunLabel, tourClock, weatherSymbol, type AtmosphereMoment, type AtmosphereSample, type TourAtmosphere } from '../flight/atmosphere';
+import { shortSunLabel, tourClock, tourDate, weatherSymbol, type AtmosphereMoment, type AtmosphereSample, type TourAtmosphere } from '../flight/atmosphere';
 import { chooseHighlight, directFilm, type ActName, type FilmFacts, type HighlightKind, type MemoryFilmDuration } from '../flight/director';
 import { sliceLine } from '../flight/drape';
 import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
@@ -47,6 +47,8 @@ export interface ClipFilm {
   /** null: the card without the logo (it did not load). */
   logo: CanvasImageSource | null;
   seconds?: MemoryFilmDuration;
+  /** Formatted tour date (if known and enabled), shown between title and tour figures. */
+  date?: string;
 }
 
 export interface ClipOverlays {
@@ -54,6 +56,8 @@ export interface ClipOverlays {
   lightMode?: FlightLightMode;
   time?: boolean;
   weather?: boolean;
+  /** Formatted tour date (if known and enabled), shown in the time/weather badge. */
+  date?: string;
   landmarks?: readonly FlightLandmark[];
   horizon?: { along: number; heading?: number };
 }
@@ -76,6 +80,13 @@ const km = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { minimu
 /** The lines of numbers on the card at the end of a memory film. */
 export function filmFactLines(facts: FilmFacts): string[] {
   return [`${km(facts.length)} km${Math.round(facts.ascent) >= 1 ? ` · ↑ ${number(facts.ascent)} m` : ''}`, `höchster Punkt ${number(facts.highest)} m`];
+}
+
+/** Date shown in the time/weather badge: the moment's exact day when real, otherwise the tour's date. */
+export function timeWeatherBadgeDate(date: string | undefined, shownTime: number | null | undefined, hasRealMomentTime: boolean): string {
+  if (!date) return '';
+  if (shownTime != null && hasRealMomentTime) return tourDate(shownTime);
+  return date;
 }
 
 /**
@@ -311,14 +322,19 @@ export class FlightClip {
     const icon = weather ? weatherSymbol(weather, sample?.sun ?? null) : null;
     const shownTime = afterTour ? afterTour.takenAt : sample?.time;
     const time = this.overlays.time && shownTime != null ? tourClock(shownTime) : '';
+    const hasRealMomentTime = Boolean(afterTour || this.overlays.atmosphere?.recorded || (this.overlays.atmosphere?.moments.length ?? 0) > 0);
+    const date = timeWeatherBadgeDate(this.overlays.date, shownTime, hasRealMomentTime);
     const heading = [moment, time || (moment && this.overlays.time ? 'Zeit unbekannt' : '')].filter(Boolean).join(' · ');
     const value = afterTour ? 'Nach der Tour' : weather ? `${Math.round(weather.temperature)} °C` : '';
-    const source = afterTour ? '' : [
-      time && !this.overlays.atmosphere?.recorded ? 'Zeitvorschau' : '',
-      time && moment && this.overlays.atmosphere?.recorded ? 'GPX-Zeit' : '',
-      weather ? 'Archivwetter (Modell)' : moment && this.overlays.weather ? 'Wetter unbekannt' : '',
-      moment && sample?.sun && shortSunLabel(sample.sun),
-    ].filter(Boolean).join(' · ');
+    const source = afterTour
+      ? date
+      : [
+        date,
+        time && !this.overlays.atmosphere?.recorded ? 'Zeitvorschau' : '',
+        time && moment && this.overlays.atmosphere?.recorded ? 'GPX-Zeit' : '',
+        weather ? 'Archivwetter (Modell)' : moment && this.overlays.weather ? 'Wetter unbekannt' : '',
+        moment && sample?.sun && shortSunLabel(sample.sun),
+      ].filter(Boolean).join(' · ');
     if (!heading && !value) return;
     ctx.save();
     const labelFont = `700 ${size}px system-ui, sans-serif`;
@@ -405,7 +421,7 @@ export class FlightClip {
     ctx.restore();
   }
 
-  /** The card at the end of a memory film: logo, name and the numbers of the tour. */
+  /** The card at the end of a memory film: logo, name, optional date and the numbers of the tour. */
   private drawEndCard(time: number, film: ClipFilm): void {
     const from = 0.3;
     if (time < from) return;
@@ -414,6 +430,7 @@ export class FlightClip {
     const logo = film.logo ? w * 0.17 : 0;
     const titleSize = Math.round(w * 0.05);
     const factSize = Math.round(w * 0.04);
+    const dateSize = Math.round(factSize * 0.92);
     const lines = filmFactLines(film.facts);
     const pad = w * 0.045;
     const boxWidth = w * 0.84;
@@ -425,9 +442,10 @@ export class FlightClip {
     if (title.length > 3) title.splice(2, title.length - 2, `${title[2]}…`);
     const titleLine = titleSize * 1.22;
     const factLine = factSize * 1.35;
-    const boxHeight = 2 * pad + (logo ? logo + pad * 0.6 : 0) + title.length * titleLine + pad * 0.35 + lines.length * factLine;
+    const dateHeight = film.date ? dateSize * 1.45 : 0;
+    const boxHeight = 2 * pad + (logo ? logo + pad * 0.6 : 0) + title.length * titleLine + dateHeight + pad * 0.35 + lines.length * factLine;
     // Exported players can place their own replay button in the centre of the video.
-    const top = this.height * 0.40 - boxHeight;
+    const top = Math.max(w * 0.06, this.height * 0.40 - boxHeight);
     ctx.globalAlpha = Math.min(1, (time - from) / 0.6);
     ctx.fillStyle = 'rgba(7, 23, 20, 0.66)';
     roundRect(ctx, (w - boxWidth) / 2, top, boxWidth, boxHeight, w * 0.04);
@@ -443,6 +461,12 @@ export class FlightClip {
     for (const line of title) {
       ctx.fillText(line, middle, y, textWidth);
       y += titleLine;
+    }
+    if (film.date) {
+      ctx.fillStyle = '#e6f4f0';
+      ctx.font = `600 ${dateSize}px system-ui, sans-serif`;
+      ctx.fillText(film.date, middle, y + dateSize * 0.12, textWidth);
+      y += dateHeight;
     }
     y += pad * 0.35;
     ctx.fillStyle = '#83f1df';
@@ -464,14 +488,15 @@ export class FlightClip {
     ctx.font = `800 ${Math.round(this.width * 0.052)}px system-ui, sans-serif`;
     const titleWidth = Math.min(this.width - 2 * pad, ctx.measureText(this.text.title).width);
     ctx.font = `700 ${Math.round(this.width * 0.032)}px system-ui, sans-serif`;
-    const boxWidth = Math.max(titleWidth, ctx.measureText(this.text.subtitle).width) + 2 * pad * 0.6;
+    const subtitle = this.text.subtitle.toUpperCase();
+    const boxWidth = Math.max(titleWidth, ctx.measureText(subtitle).width) + 2 * pad * 0.6;
     const top = Math.round(this.height * 0.05);
     ctx.fillStyle = 'rgba(7, 23, 20, 0.62)';
     roundRect(ctx, pad, top, Math.min(this.width - 2 * pad, boxWidth), this.width * 0.15, this.width * 0.03);
     ctx.fill();
     ctx.fillStyle = '#83f1df';
     ctx.textBaseline = 'top';
-    ctx.fillText(this.text.subtitle.toUpperCase(), pad * 1.6, top + this.width * 0.025, this.width - 3.2 * pad);
+    ctx.fillText(subtitle, pad * 1.6, top + this.width * 0.025, this.width - 3.2 * pad);
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 ${Math.round(this.width * 0.052)}px system-ui, sans-serif`;
     ctx.fillText(this.text.title, pad * 1.6, top + this.width * 0.068, this.width - 3.2 * pad);

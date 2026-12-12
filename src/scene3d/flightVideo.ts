@@ -9,7 +9,7 @@ import './flightVideo.css';
 import { canShareFiles, downloadFile } from '../app/shareFile';
 import { ScreenWake } from '../app/screenWake';
 import { FILM_MUSIC_URL } from '../film/audio';
-import { WEATHER_CREDIT, type TourAtmosphere } from '../flight/atmosphere';
+import { findTourDate, WEATHER_CREDIT, type TourAtmosphere, type TourDateInfo } from '../flight/atmosphere';
 import { FILM, filmFacts, type MemoryFilmDuration } from '../flight/director';
 import { flightDuration } from '../flight/flightPath';
 import { afterTourSeconds } from '../flight/photoEpilogue';
@@ -59,9 +59,10 @@ const kmText = (metres: number) => (metres / 1_000).toLocaleString('de-DE', { mi
 const secondsText = (value: number) => `${Math.round(value)} s`;
 
 /** The title at the start of the video (and on the card at the end of a film): with the tour's name, or without it. */
-export function videoTitle(name: string, metres: number, withName: boolean, kind: VideoKind = 'Tourflug'): { title: string; subtitle: string } {
+export function videoTitle(name: string, metres: number, withName: boolean, kind: VideoKind = 'Tourflug', date?: string | null): { title: string; subtitle: string } {
   const km = `${kmText(metres)} km`;
-  return withName ? { title: name, subtitle: `${kind} · ${km}` } : { title: kind, subtitle: `BergFuchs · ${km}` };
+  const detail = [date, km].filter(Boolean).join(' · ');
+  return withName ? { title: name, subtitle: `${kind} · ${detail}` } : { title: kind, subtitle: `BergFuchs · ${detail}` };
 }
 
 const MARKUP = `
@@ -79,6 +80,7 @@ const MARKUP = `
         <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
         <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
         <label class="fv-check fv-photos-row" hidden><input type="checkbox" class="fv-photos" checked /> <span>Mit deinen Fotos<small class="fv-photos-text"></small></span></label>
+        <label class="fv-check fv-date-row" hidden><input type="checkbox" class="fv-date" checked /> <span>Datum im Film<small class="fv-date-text"></small></span></label>
         <label class="fv-check fv-time-row" hidden><input type="checkbox" class="fv-time" checked /> <span>Uhrzeit im Film<small>Die Uhrzeit folgt der Tour, auch bei den Fotos.</small></span></label>
         <label class="fv-check fv-weather-row" hidden><input type="checkbox" class="fv-weather" checked /> <span>Wetter im Film<small>Ein kleines Wettersymbol und die Temperatur erscheinen im Bild.</small></span></label>
         <button type="button" class="fv-load-weather" hidden>Wetter &amp; Tourzeit</button>
@@ -190,6 +192,7 @@ export class FlightVideo {
       this.$<HTMLInputElement>('.fv-photos').checked = choices.photos;
       this.$<HTMLInputElement>('.fv-weather').checked = choices.weather ?? true;
       this.$<HTMLInputElement>('.fv-time').checked = choices.time ?? true;
+      this.$<HTMLInputElement>('.fv-date').checked = choices.date ?? true;
       this.$<HTMLInputElement>('.fv-landmarks').checked = choices.landmarks ?? true;
       if (!privacy.disabled) privacy.checked = choices.privacy;
     }
@@ -229,6 +232,7 @@ export class FlightVideo {
       privacy: this.shownRange !== null,
       weather: this.$<HTMLInputElement>('.fv-weather').checked,
       time: this.$<HTMLInputElement>('.fv-time').checked,
+      date: this.$<HTMLInputElement>('.fv-date').checked,
       landmarks: this.$<HTMLInputElement>('.fv-landmarks').checked,
     };
   }
@@ -257,11 +261,36 @@ export class FlightVideo {
     return this.root.querySelector<HTMLInputElement>('input[name="fv-kind"]:checked')?.dataset.seconds === '30' ? 30 : FILM.seconds;
   }
 
+  private foundDate(atmosphere = this.atmosphere?.current()): TourDateInfo | null {
+    const includedPhotos = this.chosenPhotos
+      ? photosInRange(this.chosenPhotos.photos, this.shownRange, this.world)
+      : [];
+    return findTourDate(
+      this.tour.times,
+      includedPhotos.map((photo) => photo.takenAt),
+      atmosphere,
+    );
+  }
+
+  private updateDate(): void {
+    const info = this.foundDate();
+    const row = this.$<HTMLElement>('.fv-date-row');
+    row.hidden = !info;
+    if (!info) return;
+    const origin = info.source === 'gpx'
+      ? 'aus der GPX-Datei (im Titel, bei der Uhrzeit und auf der Schlusskarte)'
+      : info.source === 'photos'
+        ? 'aus den Fotos (im Titel und auf der Schlusskarte)'
+        : 'Datum der Beispieltour';
+    this.$('.fv-date-text').textContent = `${info.label} · ${origin}.`;
+  }
+
   updateAtmosphere(): void {
     const current = this.atmosphere?.current();
     this.$<HTMLElement>('.fv-time-row').hidden = !current?.hasTime;
     this.$<HTMLElement>('.fv-weather-row').hidden = !current?.hasWeather && !this.atmosphere?.pending();
     this.$<HTMLElement>('.fv-load-weather').hidden = !this.atmosphere;
+    this.updateDate();
   }
 
   private get shownRange(): LineRange | null {
@@ -303,6 +332,7 @@ export class FlightVideo {
       : omitted ? ` Die Privatzone blendet ${omitted === 1 ? 'ein Foto' : `${omitted} Fotos`} aus.` : '';
     summary.textContent = `${included} von ${total} Fotos im Film.${reason}`;
     this.$('.fv-seconds').textContent = secondsText(flightDuration(range ? range.to - range.from : this.world.line.length) + photoSeconds + FLIGHT_END_CARD_SECONDS);
+    this.updateDate();
   }
 
   private show(part: 'setup' | 'progress' | 'result'): void {
@@ -356,14 +386,16 @@ export class FlightVideo {
         ]);
       }
       const settings = VIDEO_SETTINGS;
+      const atmosphere = this.atmosphere?.current();
+      const date = this.$<HTMLInputElement>('.fv-date').checked ? this.foundDate(atmosphere)?.label : undefined;
       const film: ClipFilm = {
         facts: filmFacts(this.tour.points, this.world.line),
         logo: await loadFilmLogo(),
         seconds: kind === 'Erinnerungsfilm' ? this.memorySeconds : undefined,
+        date,
       };
       if (signal.aborted || this.closed) throw new Cancelled();
       const credits = clipCredits(withMusic ? MUSIC_CREDIT_VIDEO : null, this.tour.creditText, this.world.landscape, kind, aerial);
-      const atmosphere = this.atmosphere?.current();
       const withWeather = Boolean(atmosphere?.hasWeather && useWeather);
       const withTime = Boolean(atmosphere?.hasTime && this.$<HTMLInputElement>('.fv-time').checked);
       if (withWeather) credits.push(WEATHER_CREDIT);
@@ -375,12 +407,12 @@ export class FlightVideo {
         this.world,
         settings.width,
         settings.height,
-        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind), credits },
+        { ...videoTitle(this.tour.name, this.world.line.length, withName, kind, date), credits },
         range,
         photos,
         film,
         Boolean(aerial),
-        { atmosphere, lightMode, time: withTime, weather: withWeather, landmarks, horizon: this.horizon },
+        { atmosphere, lightMode, time: withTime, weather: withWeather, date, landmarks, horizon: this.horizon },
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;
@@ -412,12 +444,15 @@ export class FlightVideo {
       if (this.closed) return;
       const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
       const what = kind === 'Erinnerungsfilm' ? 'Erinnerungsfilm' : 'Tourflug';
+      const endCard = withName
+        ? (date ? 'Name, Datum und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'Name und Zahlen der Tour (Länge, Anstieg, höchster Punkt)')
+        : (date ? 'Datum und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)');
       this.showVideo(
         new File([result.blob], kind === 'Erinnerungsfilm' ? FILM_FILE_NAME : VIDEO_FILE_NAME, { type: 'video/mp4' }),
         `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', fotorealistische 3D-Ansicht' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
         range !== null,
         photoCount > 0,
-        withName ? 'Name und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)',
+        endCard,
       );
     } catch (error) {
       if (this.closed) return;

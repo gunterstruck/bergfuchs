@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archiveUrl, readArchive, tourAtmosphere, tourClock, weatherLabel, weatherSymbol } from './atmosphere';
+import { archiveUrl, findTourDate, readArchive, tourAtmosphere, tourClock, tourDate, tourDateRange, weatherLabel, weatherSymbol } from './atmosphere';
 import { BALDENEY_DEMO } from './baldeneyDemo';
 import { drapeTour } from './drape';
 
@@ -84,5 +84,24 @@ describe('tour atmosphere', () => {
     expect(atmosphere.moments.map(({ sample }) => sample?.time != null)).toEqual([false, true, false]);
     const almost = tourAtmosphere({ sunlight: true }, profile, line.length / 1_000.4, center, line);
     expect(almost.moments[2].sample?.time).toBe(start + 2 * hour);
+  });
+
+  it('formats tour dates and finds a date from GPX, photos or the example timeline (never a synthetic sun preview)', () => {
+    expect(tourDate(start)).toBe('15. Juni 2024');
+    expect(tourDateRange(start, start + 2 * hour)).toBe('15. Juni 2024');
+    expect(tourDateRange(start, start + 2 * 24 * hour)).toBe('15.–17. Juni 2024');
+    expect(tourDateRange(Date.UTC(2024, 5, 30, 10), Date.UTC(2024, 6, 2, 10))).toBe('30. Juni – 2. Juli 2024');
+    expect(tourDateRange(Date.UTC(2025, 11, 30, 10), Date.UTC(2026, 0, 2, 10))).toBe('30. Dezember 2025 – 2. Januar 2026');
+
+    // Recorded GPX takes precedence over photo dates.
+    expect(findTourDate(profile, [Date.UTC(2022, 11, 18, 16)])).toEqual({ label: '15. Juni 2024', source: 'gpx' });
+    // Planned GPX without times falls back to photo timestamps (EXIF or filename).
+    expect(findTourDate(null, [undefined, Date.UTC(2022, 11, 18, 16, 1, 21)])).toEqual({ label: '18. Dezember 2022', source: 'photos' });
+    // Demo timeline carries the bundled example date.
+    const demoAtmo = tourAtmosphere({ sunlight: true, previewTimeline: BALDENEY_DEMO.previewTimeline }, null, 1, center, line);
+    expect(findTourDate(null, [], demoAtmo)).toEqual({ label: '12. Juli 2026', source: 'example' });
+    // Synthetic sun preview time alone does not invent a tour date.
+    const previewOnly = tourAtmosphere({ sunlight: true, previewTime: start }, null, 1, center, line);
+    expect(findTourDate(null, [], previewOnly)).toBeNull();
   });
 });

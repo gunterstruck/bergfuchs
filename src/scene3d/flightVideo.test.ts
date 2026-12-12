@@ -14,8 +14,16 @@ describe('tour flight as a video', () => {
     expect(JSON.stringify(without)).not.toContain('Alm');
   });
 
-  it('names the memory film as such', () => {
+  it('names the memory film as such and includes the tour date when provided', () => {
     expect(videoTitle('Runde zur Alm', 6_340, true, 'Erinnerungsfilm')).toEqual({ title: 'Runde zur Alm', subtitle: 'Erinnerungsfilm · 6,3 km' });
     expect(videoTitle('Runde zur Alm', 6_340, false, 'Erinnerungsfilm')).toEqual({ title: 'Erinnerungsfilm', subtitle: 'BergFuchs · 6,3 km' });
+    expect(videoTitle('Runde zur Alm', 6_340, true, 'Erinnerungsfilm', '12. Juli 2026')).toEqual({
+      title: 'Runde zur Alm',
+      subtitle: 'Erinnerungsfilm · 12. Juli 2026 · 6,3 km',
+    });
+    expect(videoTitle('Runde zur Alm', 6_340, false, 'Erinnerungsfilm', '12. Juli 2026')).toEqual({
+      title: 'Erinnerungsfilm',
+      subtitle: 'BergFuchs · 12. Juli 2026 · 6,3 km',
+    });
   });
 });
