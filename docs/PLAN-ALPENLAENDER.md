@@ -31,10 +31,10 @@ Herkunft der Umrisse: OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL 1.0). Di
 | Höhenpaket: z12 bis 20 km, z10 bis 100 km, z8 bis 180 km um das ganze Gebiet | fertig | 20 886 Kacheln, 417 MB (vorher 13 316 Kacheln, 222 MB), 50 Quellen (neu: Burgenland, IGN LiDAR HD, RGE ALTI Korsika, Slowakei); keine vorhandene Kachel verändert |
 | Golden Tests in den Alpen | fertig | Gipfelhöhen ±25 m: Monte Rosa 4 618 m (echt 4 634), Matterhorn 4 459 m (4 478), Großglockner 3 783 m (3 798), Triglav 2 857 m (2 864). Sichtbar: Monte Rosa vom Mailänder Dom (115 km), Triglav vom Laibacher Burgberg (63 km), Matterhorn von Zermatt (8,6 km). Abdeckung an zwölf Orten von Wien bis Chamonix, Florenz/Rom/Budapest außerhalb |
 | Gipfel, Türme, Burgen aus Wikidata | {{POIS_STAND}} | {{POIS_NACHWEIS}} |
-| Ortsnamen aus Wikidata | {{PLACES_STAND}} | {{PLACES_NACHWEIS}} |
+| Ortsnamen aus Wikidata | fertig | 182 057 Orte (vorher 99 813), 1 172 Kacheln, 17,6 MB. Im alten Gebiet hat kein Ort seine Art geändert; 10 Einträge sind in einem gleichnamigen Ort aufgegangen, 34 Namen haben sich geändert: 31 jenseits der Grenze (Niederlande, Belgien, Luxemburg, Lothringen, Polen) stehen jetzt in der Landessprache statt auf Englisch, und drei frühere deutsche Gemeinden heißen „Raisdorf“ statt „Gemeinde Raisdorf“. Neue Regel, weil Slowenien sonst „Stadtgemeinde Ljubljana“ als Großstadt und „Ljubljana“ als Dorf zeigte: „Gemeinde“, „Stadtgemeinde“ und „občina“ fallen vorn weg |
 | Namen in der Landessprache, wo es keinen deutschen gibt | fertig | siehe [Sprachregel](#sprachregel-für-namen) |
-| Landbedeckung (ESA WorldCover) | fertig | 462 neue Zellen, 96 MB; zusammen 1 263 Zellen, 242 MB. Vorhandene Zellen nicht neu gebaut, weil WorldCover weltweit ist und die Randzellen schon vollständig waren |
-| OSM-Grunddaten (Gewässer, Hauptstraßen, Bahn, Brücken, markante Gebäude) | {{LANDSCAPE_STAND}} | {{LANDSCAPE_NACHWEIS}} |
+| Landbedeckung (ESA WorldCover) | fertig | 462 neue Zellen, 96 MB; zusammen 1 263 Zellen, 243 MB. Vorhandene Zellen nicht neu gebaut, weil WorldCover weltweit ist und die Randzellen schon vollständig waren |
+| OSM-Grunddaten (Gewässer, Hauptstraßen, Bahn, Brücken, markante Gebäude) | fertig | 528 Zellen geschrieben, 464 davon neu; von den 716 alten Zellen haben sich 50 Grenzzellen geändert, 666 sind byte-gleich geblieben, und keine ist auf weniger als 99,8 % ihrer alten Größe geschrumpft; zusammen 1 180 Zellen, 94 MB. Europa-Auszug mit der Prüfsumme des Servers verglichen |
 | Gletscher in der 2D-Karte | fertig | VersaTiles führt Gletscher in derselben Ebene wie Seen (`water_polygons`, `kind: glacier`). „Mit Landschaft“ malte sie deshalb blau; jetzt fast weiß wie Schnee und Eis im Tourflug (`waterStyle` in `src/render/mapLandscape.ts`, mit Test). In Deutschland fiel das kaum auf |
 | Texte der App | fertig | Ein Ort für die Gebietsnamen (`src/terrain/coverageArea.ts`), genutzt in Startseite, Info, Meldungen außerhalb der Abdeckung, Tassen-Studio und Werbefilm |
 | Abnahme auf echten Geräten in den Alpen | **offen** | |
@@ -61,7 +61,7 @@ Die Landschaft im Tourflug und auf der Tasse besteht aus zwei Teilen:
 - Die Landbedeckung kommt aus ESA WorldCover 2021. Die 15 Kacheln `N42/N45/N48 × E003–E015` wurden einmal von der S3-Ablage der ESA geladen.
 - Die Grunddaten kommen aus OpenStreetMap. Geofabrik und Overpass waren aus der Bauumgebung nicht erreichbar, und download.openstreetmap.fr hat keinen Auszug für Slowenien. Deshalb wurde der Europa-Auszug von openstreetmap.fr (Stand 3. Dezember 2026, 41 GB) einmal durchgeströmt und dabei mit osmium auf den Kasten 5,2–17,9° O, 43,1–49,6° N zugeschnitten. Gespeichert wurde nur der Zuschnitt, der Europa-Auszug selbst nie, dafür reichte der Platz nicht.
 
-`build_landscape_de.py details --within scripts/data/alpen.geojson` schreibt nur die Zellen, die das neue Gebiet mit 20 km Rand berühren. Das sind 541 Zellen. Darunter sind 64 Zellen an der deutschen Südgrenze, die schon vorher Grunddaten aus dem Deutschland-Auszug hatten. Sie wurden aus dem Europa-Zuschnitt neu gebaut, damit sie auch den österreichischen und schweizerischen Teil enthalten. Ihr deutscher Teil hat damit den Stand 3. Dezember statt 5. Dezember 2026.
+`build_landscape_de.py details --within scripts/data/alpen.geojson` schreibt nur die Zellen, die das neue Gebiet mit 20 km Rand berühren und Daten enthalten. Das sind 528 Zellen, 464 davon neu. Die übrigen 64 Zellen liegen an der deutschen Südgrenze und hatten schon vorher Grunddaten aus dem Deutschland-Auszug. Sie wurden aus dem Europa-Zuschnitt neu gebaut, damit sie auch den österreichischen und schweizerischen Teil enthalten. 50 davon haben sich dabei geändert, 14 sind byte-gleich geblieben. Ihr deutscher Teil hat damit den Stand 3. Dezember statt 5. Dezember 2026.
 
 Wege, Ortsstraßen und gewöhnliche Häuser kommen wie bisher beim Tourflug von VersaTiles. Das gilt jetzt auch in den Alpenländern.
 
@@ -71,9 +71,9 @@ Wege, Ortsstraßen und gewöhnliche Häuser kommen wie bisher beim Tourflug von 
 |---|---|---|
 | Höhen | 13 316 Kacheln, 222 MB | 20 886 Kacheln, 417 MB |
 | Ziele | {{POIS_VORHER}} | {{POIS_JETZT}} |
-| Ortsnamen | {{PLACES_VORHER}} | {{PLACES_JETZT}} |
-| Landbedeckung | 801 Zellen, 146 MB | 1 263 Zellen, 242 MB |
-| OSM-Grunddaten | 716 Zellen, 48 MB | {{DET_JETZT}} |
+| Ortsnamen | 99 813 Orte, 743 Kacheln, 9,8 MB | 182 057 Orte, 1 172 Kacheln, 17,6 MB |
+| Landbedeckung | 801 Zellen, 146 MB | 1 263 Zellen, 243 MB |
+| OSM-Grunddaten | 716 Zellen, 48 MB | 1 180 Zellen, 94 MB |
 
 Pro Standort lädt die App unverändert etwa 6–8 MB, weil sie nur die Kacheln der Umgebung holt. Das Repository wächst um etwa {{REPO_PLUS}}. Für Vercel ist die Zahl der Dateien das größere Risiko als die Größe: {{VERCEL_ERGEBNIS}}
 

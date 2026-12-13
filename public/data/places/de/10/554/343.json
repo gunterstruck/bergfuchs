@@ -39,5 +39,7 @@
 {"id":"wd:Q1532459","name":"Scharre","lat":50.9471,"lon":14.9045,"kind":"hamlet","links":1},
 {"id":"wd:Q27890129","name":"Oberhasenberg","lat":50.9192,"lon":14.7967,"kind":"hamlet","links":1},
 {"id":"wd:Q27894907","name":"Hasenberg","lat":50.9172,"lon":14.7958,"kind":"hamlet","links":1},
+{"id":"wd:Q9363091","name":"Turów","lat":50.9,"lon":14.95,"kind":"hamlet","links":1},
+{"id":"wd:Q111803411","name":"Zpěvná","lat":50.7809,"lon":14.7924,"kind":"hamlet"},
 {"id":"wd:Q96650346","name":"Gießmannsdorf","lat":50.9316,"lon":14.8801,"kind":"hamlet"}
 ]

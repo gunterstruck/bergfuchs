@@ -210,12 +210,15 @@ def is_record_name(name: str) -> bool:
 def display_name(label: str) -> str:
     """Wikidata labels of small places sometimes carry a disambiguation: "Winkel (Siebeneick)" -> "Winkel".
 
-    Also "Stadtbezirk Mitte von Stettin" -> "Mitte" and "Esbjerg Kommune" -> "Esbjerg".
+    Also "Stadtbezirk Mitte von Stettin" -> "Mitte", "Esbjerg Kommune" -> "Esbjerg", and the municipalities of
+    Slovenia and Austria: "Stadtgemeinde Ljubljana", "Gemeinde Bled", "Občina Ig" -> "Ljubljana", "Bled", "Ig", so
+    that they merge with the settlement of the same name (SAME_NAME_KM) instead of standing beside it.
     """
     name = re.sub(r"\s*\([^)]*\)$", "", label).strip()
     district = re.fullmatch(r"Stadtbezirk (.+?)(?: von .+)?", name)
     if district:
         name = district.group(1)
+    name = re.sub(r"^(?:(?:Stadt|Markt)?gemeinde|Gemeinde|(?:Mestna )?[Oo]bčina) (?=\S)", "", name)
     return re.sub(r" [Kk]ommune$", "", name)
 
 

@@ -87,5 +87,6 @@
 {"id":"wd:Q105451754","name":"Leithen","lat":47.2899,"lon":11.2195,"kind":"village"},
 {"id":"wd:Q112874230","name":"Partenkirchen","lat":47.4945,"lon":11.1055,"kind":"suburb","links":1},
 {"id":"wd:Q117782442","name":"Badersee","lat":47.4752,"lon":11.0161,"kind":"suburb","links":1},
-{"id":"wd:Q457336","name":"Benediktinerkloster Scharnitz","lat":47.4819,"lon":11.2387,"kind":"hamlet","links":6}
+{"id":"wd:Q457336","name":"Benediktinerkloster Scharnitz","lat":47.4819,"lon":11.2387,"kind":"hamlet","links":6},
+{"id":"wd:Q106096437","name":"Leiblfing","lat":47.2896,"lon":11.1692,"kind":"hamlet","links":1}
 ]

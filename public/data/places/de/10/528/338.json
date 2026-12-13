@@ -33,6 +33,7 @@
 {"id":"wd:Q1986353","name":"Waterkwartier","lat":51.8484,"lon":5.8433,"kind":"suburb","links":1},
 {"id":"wd:Q2093415","name":"Benedenstad","lat":51.8489,"lon":5.8653,"kind":"suburb","links":1},
 {"id":"wd:Q2365058","name":"Stadscentrum","lat":51.8444,"lon":5.8667,"kind":"suburb","links":1},
+{"id":"wd:Q125678961","name":"Mariënburg","lat":51.8456,"lon":5.8661,"kind":"suburb"},
 {"id":"wd:Q2496138","name":"Hulhuizen","lat":51.8803,"lon":5.8886,"kind":"hamlet","links":7},
 {"id":"wd:Q1837764","name":"Kapel","lat":51.8831,"lon":5.9736,"kind":"hamlet","links":6},
 {"id":"wd:Q2208441","name":"Baal","lat":51.8975,"lon":5.9189,"kind":"hamlet","links":6},

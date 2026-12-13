@@ -1,0 +1,20 @@
+[
+{"id":"wd:Q176933","name":"Neukirchen am Großvenediger","lat":47.25,"lon":12.2667,"kind":"village","pop":2517,"links":31},
+{"id":"wd:Q696348","name":"Wald im Pinzgau","lat":47.25,"lon":12.2167,"kind":"village","pop":1124,"links":30},
+{"id":"wd:Q253792","name":"Krimml","lat":47.2183,"lon":12.1733,"kind":"village","pop":847,"links":39},
+{"id":"wd:Q697545","name":"Gerlos","lat":47.2167,"lon":12.0,"kind":"village","pop":805,"links":32},
+{"id":"wd:Q474195","name":"Prettau","lat":47.0407,"lon":12.1059,"kind":"village","pop":507,"links":53},
+{"id":"wd:Q2364994","name":"Sulzau","lat":47.2383,"lon":12.2536,"kind":"village","pop":314,"links":2},
+{"id":"wd:Q2533789","name":"Vorderkrimml","lat":47.2389,"lon":12.1992,"kind":"village","pop":307,"links":2},
+{"id":"wd:Q572698","name":"Lahn","lat":47.2425,"lon":12.2078,"kind":"village","pop":282,"links":2},
+{"id":"wd:Q1743826","name":"Vorderwaldberg","lat":47.2522,"lon":12.215,"kind":"village","pop":91,"links":3},
+{"id":"wd:Q487150","name":"Königsleiten","lat":47.2489,"lon":12.1214,"kind":"village","links":6},
+{"id":"wd:Q1313956","name":"Hinterwaldberg","lat":47.2478,"lon":12.1547,"kind":"village","links":4},
+{"id":"wd:Q118608806","name":"Hochkrimml","lat":47.233,"lon":12.153,"kind":"village","links":1},
+{"id":"wd:Q18029076","name":"Venedigersiedlung","lat":47.2483,"lon":12.2539,"kind":"village","links":1},
+{"id":"wd:Q17591567","name":"Roßberg","lat":47.2539,"lon":12.2458,"kind":"suburb","links":3},
+{"id":"wd:Q127602153","name":"Rosental","lat":47.245,"lon":12.246,"kind":"hamlet","links":1},
+{"id":"wd:Q1318671","name":"Tratten","lat":47.2436,"lon":12.2756,"kind":"hamlet","links":1},
+{"id":"wd:Q21881841","name":"Brandberg","lat":47.1141,"lon":12.0132,"kind":"hamlet","links":1},
+{"id":"wd:Q2244826","name":"Schloßberg","lat":47.2375,"lon":12.1897,"kind":"hamlet","links":1}
+]

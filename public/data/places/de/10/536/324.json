@@ -8,5 +8,6 @@
 {"id":"wd:Q12333880","name":"Ruttebüll","lat":54.9005,"lon":8.7537,"kind":"village","links":5},
 {"id":"wd:Q85557044","name":"Rosenkranz","lat":54.8949,"lon":8.7515,"kind":"village","links":2},
 {"id":"wd:Q12342118","name":"Osterby","lat":54.9667,"lon":8.7667,"kind":"village","links":1},
+{"id":"wd:Q140701288","name":"Kathale","lat":54.9654,"lon":8.735,"kind":"suburb"},
 {"id":"wd:Q15059957","name":"Seebüll","lat":54.8828,"lon":8.7763,"kind":"hamlet","links":5}
 ]

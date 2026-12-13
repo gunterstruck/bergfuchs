@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q537113","name":"Modane","lat":45.2014,"lon":6.6733,"kind":"village","pop":2849,"links":49},
+{"id":"wd:Q910079","name":"Saint-Michel-de-Maurienne","lat":45.2183,"lon":6.4736,"kind":"village","pop":2395,"links":40},
+{"id":"wd:Q736485","name":"Fourneaux","lat":45.1914,"lon":6.6517,"kind":"village","pop":701,"links":36},
+{"id":"wd:Q662109","name":"Valmeinier","lat":45.1839,"lon":6.4817,"kind":"village","pop":593,"links":38},
+{"id":"wd:Q1153923","name":"Saint-André","lat":45.2011,"lon":6.6192,"kind":"village","pop":449,"links":39},
+{"id":"wd:Q752910","name":"Orelle","lat":45.2092,"lon":6.5369,"kind":"village","pop":324,"links":36},
+{"id":"wd:Q1222480","name":"Saint-Martin-d'Arc","lat":45.2128,"lon":6.4681,"kind":"village","pop":298,"links":35},
+{"id":"wd:Q1217260","name":"Freney","lat":45.1939,"lon":6.6269,"kind":"village","pop":116,"links":34},
+{"id":"wd:Q56310750","name":"Le Thyl","lat":45.2245,"lon":6.4914,"kind":"village","pop":35,"links":3},
+{"id":"wd:Q918282","name":"Valfréjus","lat":45.1725,"lon":6.6522,"kind":"hamlet","links":12},
+{"id":"wd:Q110453609","name":"Francoz","lat":45.208,"lon":6.5462,"kind":"hamlet","links":2},
+{"id":"wd:Q110805287","name":"Polset","lat":45.2269,"lon":6.6534,"kind":"hamlet"}
+]

@@ -59,5 +59,6 @@
 {"id":"wd:Q109572145","name":"Dengelsheim","lat":48.7912,"lon":7.9911,"kind":"village","links":1},
 {"id":"wd:Q109572440","name":"Hanhoffen","lat":48.7561,"lon":7.8592,"kind":"village","links":1},
 {"id":"wd:Q97940738","name":"Reichsstadt Hagenau","lat":48.8167,"lon":7.7878,"kind":"village","links":1},
+{"id":"wd:Q16640606","name":"Guisenheim","lat":48.8078,"lon":8.0258,"kind":"hamlet","links":1},
 {"id":"wd:Q33527122","name":"Zell","lat":48.6922,"lon":8.0631,"kind":"hamlet","links":1}
 ]

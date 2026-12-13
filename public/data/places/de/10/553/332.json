@@ -1,5 +1,8 @@
 [
 {"id":"wd:Q186441","name":"Gryfino","lat":53.2524,"lon":14.4883,"kind":"village","pop":20297,"links":40},
-{"id":"wd:Q558798","name":"gmina Gryfino","lat":53.256,"lon":14.4967,"kind":"village","links":19},
-{"id":"wd:Q9341289","name":"Staffelde","lat":53.27,"lon":14.4325,"kind":"village","links":2}
+{"id":"wd:Q9269181","name":"Gmina Borzym","lat":53.1917,"lon":14.6222,"kind":"village","links":2},
+{"id":"wd:Q9341289","name":"Staffelde","lat":53.27,"lon":14.4325,"kind":"village","links":2},
+{"id":"wd:Q11748022","name":"Krasowo","lat":53.3044,"lon":14.4469,"kind":"village","links":1},
+{"id":"wd:Q11793568","name":"Nowe Czarnowo","lat":53.2142,"lon":14.4775,"kind":"hamlet","links":1},
+{"id":"wd:Q9372593","name":"Widuchowa-Stacja","lat":53.1248,"lon":14.4472,"kind":"hamlet","links":1}
 ]

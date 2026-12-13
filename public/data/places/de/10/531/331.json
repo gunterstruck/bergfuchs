@@ -13,6 +13,7 @@
 {"id":"wd:Q2504752","name":"Oldenbosch","lat":53.3608,"lon":6.885,"kind":"village","links":3},
 {"id":"wd:Q13427512","name":"'t Noorn","lat":53.3589,"lon":6.8456,"kind":"village","links":2},
 {"id":"wd:Q137731131","name":"Heiselhusen","lat":53.4069,"lon":7.0291,"kind":"village","links":2},
+{"id":"wd:Q3015056","name":"Ranswerd","lat":53.3378,"lon":6.835,"kind":"village","links":1},
 {"id":"wd:Q2782607","name":"Centrum","lat":53.332,"lon":6.9267,"kind":"suburb","links":2},
 {"id":"wd:Q2364939","name":"Delfzijl-Noord","lat":53.3383,"lon":6.9106,"kind":"suburb","links":1},
 {"id":"wd:Q2862969","name":"De Vennen","lat":53.333,"lon":6.9282,"kind":"suburb","links":1},
@@ -20,6 +21,8 @@
 {"id":"wd:Q2075362","name":"Biessum","lat":53.3342,"lon":6.8975,"kind":"hamlet","links":10},
 {"id":"wd:Q2221396","name":"Nansum","lat":53.3575,"lon":6.8872,"kind":"hamlet","links":4},
 {"id":"wd:Q13728246","name":"Hoogwatum","lat":53.3417,"lon":6.9158,"kind":"hamlet","links":2},
+{"id":"wd:Q2149787","name":"Lutjeburen","lat":53.3568,"lon":6.8933,"kind":"hamlet","links":2},
 {"id":"wd:Q2643464","name":"Nieuwstad","lat":53.4031,"lon":6.8767,"kind":"hamlet","links":2},
-{"id":"wd:Q4526640","name":"Uiteinde","lat":53.3708,"lon":6.8775,"kind":"hamlet","links":2}
+{"id":"wd:Q4526640","name":"Uiteinde","lat":53.3708,"lon":6.8775,"kind":"hamlet","links":2},
+{"id":"wd:Q5108829","name":"Klein Wierum","lat":53.3667,"lon":6.8886,"kind":"hamlet","links":2}
 ]

@@ -1,5 +1,7 @@
 [
 {"id":"wd:Q990823","name":"Rzepin","lat":52.35,"lon":14.8333,"kind":"village","pop":6486,"links":30},
 {"id":"wd:Q2325072","name":"Gmina Rzepin","lat":52.35,"lon":14.8333,"kind":"village","links":18},
-{"id":"wd:Q9282442","name":"Grądnik","lat":52.3072,"lon":14.8142,"kind":"village","links":2}
+{"id":"wd:Q9282442","name":"Grądnik","lat":52.3072,"lon":14.8142,"kind":"village","links":2},
+{"id":"wd:Q11723408","name":"Jaworki","lat":52.3264,"lon":14.8314,"kind":"village","links":1},
+{"id":"wd:Q11761858","name":"Liszki","lat":52.3119,"lon":14.8283,"kind":"village","links":1}
 ]

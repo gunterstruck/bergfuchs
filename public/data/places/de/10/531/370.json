@@ -1,0 +1,19 @@
+[
+{"id":"wd:Q217065","name":"Jausiers","lat":44.4178,"lon":6.7306,"kind":"village","pop":1146,"links":58},
+{"id":"wd:Q1018600","name":"Enchastrayes","lat":44.3675,"lon":6.6953,"kind":"village","pop":399,"links":46},
+{"id":"wd:Q876989","name":"Saint-Paul-sur-Ubaye","lat":44.515,"lon":6.7517,"kind":"village","pop":215,"links":48},
+{"id":"wd:Q18337","name":"Acceglio","lat":44.4833,"lon":6.9833,"kind":"village","pop":172,"links":55},
+{"id":"wd:Q858641","name":"La Condamine-Châtelard","lat":44.4581,"lon":6.7458,"kind":"village","pop":154,"links":52},
+{"id":"wd:Q21979939","name":"Val-d’Oronaye","lat":44.4522,"lon":6.8472,"kind":"village","pop":87,"links":23},
+{"id":"wd:Q18202","name":"Argentera","lat":44.3963,"lon":6.9378,"kind":"village","pop":74,"links":50},
+{"id":"wd:Q1018613","name":"Meyronnes","lat":44.4764,"lon":6.7992,"kind":"village","pop":62,"links":39},
+{"id":"wd:Q1018621","name":"Larche","lat":44.4514,"lon":6.8467,"kind":"village","pop":57,"links":38},
+{"id":"wd:Q18504865","name":"Bersezio","lat":44.3803,"lon":6.9688,"kind":"hamlet","links":6},
+{"id":"wd:Q18438970","name":"Chiazale","lat":44.5781,"lon":7.0,"kind":"hamlet","links":5},
+{"id":"wd:Q18439284","name":"Fontanile","lat":44.5822,"lon":7.029,"kind":"hamlet","links":4},
+{"id":"wd:Q18440215","name":"Pontemaira","lat":44.4768,"lon":6.9657,"kind":"hamlet","links":4},
+{"id":"wd:Q18504805","name":"Bargia","lat":44.4785,"lon":6.9796,"kind":"hamlet","links":4},
+{"id":"wd:Q18505367","name":"Case Serre","lat":44.3626,"lon":6.9966,"kind":"hamlet","links":4},
+{"id":"wd:Q17628517","name":"Fouillouse","lat":44.5255,"lon":6.8004,"kind":"hamlet","links":2},
+{"id":"wd:Q116031984","name":"La Barge, Saint-Paul-sur-Ubaye","lat":44.5859,"lon":6.8255,"kind":"hamlet","links":1}
+]

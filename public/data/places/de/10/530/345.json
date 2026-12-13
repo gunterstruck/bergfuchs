@@ -127,5 +127,6 @@
 {"id":"wd:Q32058482","name":"Hillesheim, Stadt","lat":50.2917,"lon":6.6697,"kind":"hamlet","links":2},
 {"id":"wd:Q592215","name":"Miescheid","lat":50.4279,"lon":6.383,"kind":"hamlet","links":2},
 {"id":"wd:Q107301251","name":"Ahrmühle","lat":50.39,"lon":6.6311,"kind":"hamlet","links":1},
-{"id":"wd:Q2631885","name":"Allmuthen","lat":50.3439,"lon":6.3847,"kind":"hamlet","links":1}
+{"id":"wd:Q2631885","name":"Allmuthen","lat":50.3439,"lon":6.3847,"kind":"hamlet","links":1},
+{"id":"wd:Q2795613","name":"Hüllscheid","lat":50.3517,"lon":6.3619,"kind":"hamlet","links":1}
 ]

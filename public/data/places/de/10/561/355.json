@@ -1,0 +1,17 @@
+[
+{"id":"wd:Q911359","name":"Dunajská Lužná","lat":48.0831,"lon":17.2606,"kind":"village","pop":8123,"links":27},
+{"id":"wd:Q302787","name":"Ivanka pri Dunaji","lat":48.1833,"lon":17.2667,"kind":"village","pop":7274,"links":29},
+{"id":"wd:Q340081","name":"Miloslavov","lat":48.1,"lon":17.3,"kind":"village","pop":7005,"links":27},
+{"id":"wd:Q785168","name":"Rovinka","lat":48.0978,"lon":17.2347,"kind":"village","pop":6528,"links":26},
+{"id":"wd:Q911324","name":"Most pri Bratislave","lat":48.1408,"lon":17.2694,"kind":"village","pop":4608,"links":27},
+{"id":"wd:Q937578","name":"Malinovo","lat":48.1528,"lon":17.2944,"kind":"village","pop":4201,"links":27},
+{"id":"wd:Q615849","name":"Hviezdoslavov","lat":48.0675,"lon":17.3481,"kind":"village","pop":4028,"links":26},
+{"id":"wd:Q730655","name":"Hamuliakovo","lat":48.0386,"lon":17.2531,"kind":"village","pop":3080,"links":27},
+{"id":"wd:Q246830","name":"Zálesie","lat":48.165,"lon":17.275,"kind":"village","pop":2297,"links":26},
+{"id":"wd:Q925135","name":"Kvetoslavov","lat":48.0583,"lon":17.3417,"kind":"village","pop":2216,"links":23},
+{"id":"wd:Q165771","name":"Kalinkovo","lat":48.0592,"lon":17.2517,"kind":"village","pop":1574,"links":24},
+{"id":"wd:Q743971","name":"Báč","lat":48.0039,"lon":17.3767,"kind":"village","pop":558,"links":24},
+{"id":"wd:Q609845","name":"Nové Košariská","lat":48.0861,"lon":17.2581,"kind":"suburb","links":4},
+{"id":"wd:Q1322840","name":"Nová Lipnica","lat":48.0797,"lon":17.2753,"kind":"suburb","links":2},
+{"id":"wd:Q876300","name":"Čilistov","lat":48.0099,"lon":17.3099,"kind":"suburb","links":1}
+]

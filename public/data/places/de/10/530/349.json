@@ -102,6 +102,8 @@
 {"id":"wd:Q106676391","name":"Beuren","lat":49.5574,"lon":6.4478,"kind":"suburb","links":1},
 {"id":"wd:Q16648275","name":"Keuchingen","lat":49.4974,"lon":6.5823,"kind":"suburb","links":1},
 {"id":"wd:Q1827640","name":"Greiweldingen","lat":49.5833,"lon":6.3667,"kind":"hamlet","pop":951,"links":9},
+{"id":"wd:Q13105096","name":"Stadbriedemes","lat":49.5636,"lon":6.3644,"kind":"hamlet","pop":940,"links":2},
 {"id":"wd:Q16763698","name":"Hettermillen","lat":49.5862,"lon":6.3726,"kind":"hamlet","pop":93,"links":6},
+{"id":"wd:Q21619463","name":"Kaltweiler","lat":49.4043,"lon":6.3935,"kind":"hamlet","links":1},
 {"id":"wd:Q56957054","name":"Bübingen","lat":49.541,"lon":6.3792,"kind":"hamlet","links":1}
 ]

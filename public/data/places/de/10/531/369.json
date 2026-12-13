@@ -1,0 +1,15 @@
+[
+{"id":"wd:Q1111000","name":"Vars","lat":44.595,"lon":6.6897,"kind":"village","pop":588,"links":46},
+{"id":"wd:Q57664391","name":"Abriès-Ristolas","lat":44.7961,"lon":6.9278,"kind":"village","pop":374,"links":19},
+{"id":"wd:Q539643","name":"Aiguilles","lat":44.7817,"lon":6.8689,"kind":"village","pop":369,"links":44},
+{"id":"wd:Q1017904","name":"Arvieux","lat":44.7667,"lon":6.7389,"kind":"village","pop":340,"links":44},
+{"id":"wd:Q1087781","name":"Molines-en-Queyras","lat":44.7308,"lon":6.8433,"kind":"village","pop":307,"links":42},
+{"id":"wd:Q1017846","name":"Château-Ville-Vieille","lat":44.7567,"lon":6.7911,"kind":"village","pop":298,"links":44},
+{"id":"wd:Q331508","name":"Abriès","lat":44.7953,"lon":6.9272,"kind":"village","pop":295,"links":37},
+{"id":"wd:Q663520","name":"Ceillac","lat":44.6669,"lon":6.7767,"kind":"village","pop":265,"links":41},
+{"id":"wd:Q476465","name":"Saint-Véran","lat":44.7,"lon":6.8683,"kind":"village","pop":160,"links":49},
+{"id":"wd:Q624317","name":"Ristolas","lat":44.7736,"lon":6.9556,"kind":"village","pop":89,"links":33},
+{"id":"wd:Q141821464","name":"village reconstruit","lat":44.8069,"lon":6.9476,"kind":"village"},
+{"id":"wd:Q2998449","name":"Costeroux","lat":44.6839,"lon":6.9794,"kind":"hamlet","links":1},
+{"id":"wd:Q107404919","name":"La Chalp","lat":44.7804,"lon":6.7353,"kind":"hamlet"}
+]

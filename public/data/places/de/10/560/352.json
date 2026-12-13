@@ -1,0 +1,19 @@
+[
+{"id":"wd:Q846424","name":"Gbely","lat":48.7175,"lon":17.115,"kind":"village","pop":4801,"links":37},
+{"id":"wd:Q662194","name":"Velké Bílovice","lat":48.8493,"lon":16.8923,"kind":"village","pop":3854,"links":36},
+{"id":"wd:Q946780","name":"Lanžhot","lat":48.7245,"lon":16.9669,"kind":"village","pop":3637,"links":32},
+{"id":"wd:Q603591","name":"Moravská Nová Ves","lat":48.8031,"lon":17.0137,"kind":"village","pop":2659,"links":24},
+{"id":"wd:Q924922","name":"Brodské","lat":48.6914,"lon":17.0128,"kind":"village","pop":2244,"links":27},
+{"id":"wd:Q2482823","name":"Prušánky","lat":48.8284,"lon":16.9807,"kind":"village","pop":2183,"links":25},
+{"id":"wd:Q1023834","name":"Tvrdonice","lat":48.7605,"lon":16.9945,"kind":"village","pop":2067,"links":27},
+{"id":"wd:Q1017815","name":"Mikulčice","lat":48.8164,"lon":17.0511,"kind":"village","pop":1973,"links":28},
+{"id":"wd:Q591708","name":"Kostice","lat":48.7469,"lon":16.9787,"kind":"village","pop":1872,"links":27},
+{"id":"wd:Q1022315","name":"Hrušky","lat":48.7927,"lon":16.974,"kind":"village","pop":1654,"links":26},
+{"id":"wd:Q1023857","name":"Moravský Žižkov","lat":48.8329,"lon":16.9314,"kind":"village","pop":1497,"links":26},
+{"id":"wd:Q1023839","name":"Týnec na Moravě","lat":48.7795,"lon":17.0132,"kind":"village","pop":1099,"links":27},
+{"id":"wd:Q12056132","name":"Stará Břeclav","lat":48.7738,"lon":16.886,"kind":"village","pop":1053,"links":3},
+{"id":"wd:Q12060217","name":"Těšice","lat":48.82,"lon":17.0575,"kind":"village","pop":921,"links":6},
+{"id":"wd:Q1706242","name":"Josefov u Hodonína","lat":48.8395,"lon":17.01,"kind":"village","pop":445,"links":26},
+{"id":"wd:Q2273989","name":"Nový Poddvorov","lat":48.8684,"lon":16.961,"kind":"village","pop":233,"links":25},
+{"id":"wd:Q92798760","name":"Nechory","lat":48.842,"lon":16.9865,"kind":"village","links":1}
+]

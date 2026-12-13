@@ -32,7 +32,7 @@
 {"id":"wd:Q3567090","name":"Weijerswold","lat":52.6614,"lon":6.79,"kind":"hamlet","links":8},
 {"id":"wd:Q2193082","name":"Padhuis","lat":52.6667,"lon":6.8333,"kind":"hamlet","links":7},
 {"id":"wd:Q2307281","name":"Vlieghuis","lat":52.6583,"lon":6.8375,"kind":"hamlet","links":7},
-{"id":"wd:Q1921682","name":"Ballast, Coevorden","lat":52.675,"lon":6.72,"kind":"hamlet","links":6},
+{"id":"wd:Q1921682","name":"Ballast","lat":52.675,"lon":6.72,"kind":"hamlet","links":6},
 {"id":"wd:Q2243660","name":"Klooster","lat":52.6556,"lon":6.7172,"kind":"hamlet","links":6},
 {"id":"wd:Q7193724","name":"Pikveld","lat":52.6569,"lon":6.7697,"kind":"hamlet","links":6},
 {"id":"wd:Q5897706","name":"Hoogehaar","lat":52.6667,"lon":6.7167,"kind":"hamlet","links":5},
@@ -56,5 +56,7 @@
 {"id":"wd:Q124478070","name":"Kerkeinde","lat":52.6617,"lon":6.8831,"kind":"hamlet","links":1},
 {"id":"wd:Q14852103","name":"Koelveen","lat":52.6547,"lon":6.9358,"kind":"hamlet","links":1},
 {"id":"wd:Q5244245","name":"De Bente","lat":52.6667,"lon":6.75,"kind":"hamlet","links":1},
-{"id":"wd:Q111730074","name":"Arkel","lat":52.5857,"lon":6.9315,"kind":"hamlet"}
+{"id":"wd:Q111730074","name":"Arkel","lat":52.5857,"lon":6.9315,"kind":"hamlet"},
+{"id":"wd:Q141086260","name":"Katshaar","lat":52.6688,"lon":6.822,"kind":"hamlet"},
+{"id":"wd:Q141143359","name":"De Loo","lat":52.6781,"lon":6.7488,"kind":"hamlet"}
 ]

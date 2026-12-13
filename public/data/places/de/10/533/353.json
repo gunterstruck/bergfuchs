@@ -39,5 +39,8 @@
 {"id":"wd:Q60882120","name":"Stutzheim","lat":48.6283,"lon":7.6253,"kind":"village","links":1},
 {"id":"wd:Q3003711","name":"Kronenburg","lat":48.5967,"lon":7.7205,"kind":"suburb","links":3},
 {"id":"wd:Q3128607","name":"Hohenstein","lat":48.5942,"lon":7.6998,"kind":"suburb","links":2},
+{"id":"wd:Q3051743","name":"Elsau","lat":48.5654,"lon":7.7248,"kind":"suburb","links":1},
+{"id":"wd:Q3198242","name":"Koenigshoffen","lat":48.5789,"lon":7.7133,"kind":"suburb","links":1},
+{"id":"wd:Q3322267","name":"Montagne Verte","lat":48.5729,"lon":7.7189,"kind":"suburb","links":1},
 {"id":"wd:Q3400005","name":"Poteries","lat":48.5862,"lon":7.6998,"kind":"suburb","links":1}
 ]

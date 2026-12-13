@@ -6,5 +6,12 @@
 {"id":"wd:Q12335789","name":"Schauby","lat":54.883,"lon":9.995,"kind":"village","links":6},
 {"id":"wd:Q2392102","name":"Kirke Hørup","lat":54.9253,"lon":9.9017,"kind":"village","links":6},
 {"id":"wd:Q1493227","name":"Gammel Pøl","lat":54.8781,"lon":10.068,"kind":"village","links":1},
-{"id":"wd:Q98594525","name":"Sønderby","lat":54.8661,"lon":9.8926,"kind":"village","links":1}
+{"id":"wd:Q98594525","name":"Sønderby","lat":54.8661,"lon":9.8926,"kind":"village","links":1},
+{"id":"wd:Q134489710","name":"Fjelby","lat":54.8961,"lon":9.9889,"kind":"village"},
+{"id":"wd:Q134491025","name":"Vibøge","lat":54.8968,"lon":9.9699,"kind":"village"},
+{"id":"wd:Q134492650","name":"Lebøl","lat":54.9075,"lon":9.9626,"kind":"village"},
+{"id":"wd:Q134492729","name":"Lebøl Løkke","lat":54.8954,"lon":9.9466,"kind":"village"},
+{"id":"wd:Q134492792","name":"Mintebjerg","lat":54.9055,"lon":9.9372,"kind":"village"},
+{"id":"wd:Q134505277","name":"Lambjergskov","lat":54.9161,"lon":9.8773,"kind":"village"},
+{"id":"wd:Q134506909","name":"Huholt","lat":54.9182,"lon":9.8463,"kind":"village"}
 ]

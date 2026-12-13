@@ -66,6 +66,7 @@
 {"id":"wd:Q18655285","name":"Oud-Rekem","lat":50.925,"lon":5.7072,"kind":"village","links":3},
 {"id":"wd:Q2866213","name":"Nurop","lat":50.7586,"lon":5.8664,"kind":"village","links":3},
 {"id":"wd:Q28807384","name":"Onderste Merkelbeek","lat":50.9567,"lon":5.9592,"kind":"village","links":2},
+{"id":"wd:Q116745424","name":"Bovenwezet","lat":50.9194,"lon":5.6889,"kind":"village"},
 {"id":"wd:Q521284","name":"Welten","lat":50.8739,"lon":5.965,"kind":"suburb","links":5},
 {"id":"wd:Q5597386","name":"Grasbroek","lat":50.8982,"lon":5.9749,"kind":"suburb","links":5},
 {"id":"wd:Q1601642","name":"Heksenberg","lat":50.92,"lon":5.9764,"kind":"suburb","links":4},
@@ -236,7 +237,7 @@
 {"id":"wd:Q2618158","name":"Hurpesch","lat":50.7858,"lon":5.9214,"kind":"hamlet","links":4},
 {"id":"wd:Q2662719","name":"Wolfhagen","lat":50.9489,"lon":5.8903,"kind":"hamlet","links":4},
 {"id":"wd:Q2662944","name":"Landsrade","lat":50.7856,"lon":5.8853,"kind":"hamlet","links":4},
-{"id":"wd:Q2664412","name":"De Plank","lat":50.7536,"lon":5.8492,"kind":"hamlet","links":4},
+{"id":"wd:Q2664412","name":"La Planck","lat":50.7536,"lon":5.8492,"kind":"hamlet","links":4},
 {"id":"wd:Q2690243","name":"Kuttingen","lat":50.7603,"lon":5.9169,"kind":"hamlet","links":4},
 {"id":"wd:Q2690907","name":"Nierhoven","lat":50.9186,"lon":5.8758,"kind":"hamlet","links":4},
 {"id":"wd:Q2703304","name":"Terlinden","lat":50.7872,"lon":5.8308,"kind":"hamlet","links":4},
@@ -304,5 +305,6 @@
 {"id":"wd:Q65415155","name":"Billich","lat":50.8947,"lon":5.8258,"kind":"hamlet","links":1},
 {"id":"wd:Q65415340","name":"Prikkenis","lat":50.8935,"lon":5.9437,"kind":"hamlet","links":1},
 {"id":"wd:Q65415389","name":"Terlinden","lat":50.9127,"lon":5.9195,"kind":"hamlet","links":1},
+{"id":"wd:Q66776879","name":"De Hal","lat":50.9506,"lon":5.7561,"kind":"hamlet","links":1},
 {"id":"wd:Q96333354","name":"Klein Haasdal","lat":50.8968,"lon":5.816,"kind":"hamlet","links":1}
 ]

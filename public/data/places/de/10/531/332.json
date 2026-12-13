@@ -19,14 +19,17 @@
 {"id":"wd:Q2102159","name":"Wartum","lat":53.2981,"lon":7.0144,"kind":"village","links":3},
 {"id":"wd:Q2309114","name":"Oterdumerwarven","lat":53.2928,"lon":6.9972,"kind":"village","links":3},
 {"id":"wd:Q2450723","name":"Hoogewerf","lat":53.3128,"lon":6.8625,"kind":"village","links":2},
+{"id":"wd:Q22796642","name":"Scharpehorn","lat":53.3274,"lon":6.8375,"kind":"village","links":1},
 {"id":"wd:Q4386348","name":"De Zanden","lat":53.2606,"lon":6.8808,"kind":"village","links":1},
 {"id":"wd:Q2462832","name":"Delfzijl-West","lat":53.3282,"lon":6.9118,"kind":"suburb","links":1},
+{"id":"wd:Q4706368","name":"Dethmerseiland","lat":53.3244,"lon":6.8981,"kind":"suburb","links":1},
 {"id":"wd:Q2205897","name":"Lalleweer","lat":53.2897,"lon":7.0067,"kind":"hamlet","links":4},
 {"id":"wd:Q2787522","name":"Geefsweer","lat":53.3089,"lon":6.9353,"kind":"hamlet","links":3},
 {"id":"wd:Q3276052","name":"Heveskesklooster","lat":53.3028,"lon":6.9725,"kind":"hamlet","links":3},
 {"id":"wd:Q2425248","name":"Zomerdijk","lat":53.2717,"lon":6.9683,"kind":"hamlet","links":2},
 {"id":"wd:Q2858411","name":"De Heemen","lat":53.2675,"lon":6.995,"kind":"hamlet","links":2},
 {"id":"wd:Q3014952","name":"Lesterhuis","lat":53.2819,"lon":7.0256,"kind":"hamlet","links":2},
+{"id":"wd:Q3040741","name":"Zeshuizen","lat":53.3258,"lon":6.9058,"kind":"hamlet","links":2},
 {"id":"wd:Q5177062","name":"Binnen Ae","lat":53.2547,"lon":7.0267,"kind":"hamlet","links":2},
 {"id":"wd:Q1908234","name":"Nieuwenhuis","lat":53.3019,"lon":6.9982,"kind":"hamlet","links":1}
 ]

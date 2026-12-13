@@ -56,5 +56,16 @@
 {"id":"wd:Q24233228","name":"Imsbacherhof","lat":49.1306,"lon":7.5455,"kind":"hamlet","links":1},
 {"id":"wd:Q2559356","name":"Wengelsbach","lat":49.05,"lon":7.7167,"kind":"hamlet","links":1},
 {"id":"wd:Q2894872","name":"Bellerstein","lat":49.0102,"lon":7.4961,"kind":"hamlet","links":1},
-{"id":"wd:Q32006991","name":"Fischbach","lat":49.0878,"lon":7.7117,"kind":"hamlet","links":1}
+{"id":"wd:Q3056004","name":"Erbsenthal","lat":49.0345,"lon":7.5592,"kind":"hamlet","links":1},
+{"id":"wd:Q32006991","name":"Fischbach","lat":49.0878,"lon":7.7117,"kind":"hamlet","links":1},
+{"id":"wd:Q3278310","name":"Main du Prince","lat":49.0548,"lon":7.5423,"kind":"hamlet","links":1},
+{"id":"wd:Q3338573","name":"Neudoerfel","lat":49.0304,"lon":7.6211,"kind":"hamlet","links":1},
+{"id":"wd:Q3338798","name":"Neuzinsel","lat":49.0359,"lon":7.5304,"kind":"hamlet","links":1},
+{"id":"wd:Q3362813","name":"Papeterie","lat":49.0248,"lon":7.4827,"kind":"hamlet","links":1},
+{"id":"wd:Q3475435","name":"Schlossberg","lat":49.0799,"lon":7.474,"kind":"hamlet","links":1},
+{"id":"wd:Q3475597","name":"Schwingmühle","lat":49.0895,"lon":7.4525,"kind":"hamlet","links":1},
+{"id":"wd:Q3499592","name":"Stockbronn","lat":49.0297,"lon":7.4745,"kind":"hamlet","links":1},
+{"id":"wd:Q3565301","name":"Waldeck","lat":49.0166,"lon":7.5292,"kind":"hamlet","links":1},
+{"id":"wd:Q3569314","name":"Wineckerthal","lat":48.9953,"lon":7.6597,"kind":"hamlet","links":1},
+{"id":"wd:Q18380112","name":"Potaschhütte","lat":49.0434,"lon":7.5941,"kind":"hamlet"}
 ]

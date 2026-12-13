@@ -50,11 +50,14 @@
 {"id":"wd:Q27479245","name":"Pilzdörfel","lat":50.8764,"lon":14.6339,"kind":"village","links":1},
 {"id":"wd:Q32063308","name":"Kurort Jonsdorf","lat":50.85,"lon":14.7,"kind":"village","links":1},
 {"id":"wd:Q123220443","name":"Niederoderwitz","lat":50.9498,"lon":14.7325,"kind":"village"},
+{"id":"wd:Q12050349","name":"Rumburk-Podhájí","lat":50.9467,"lon":14.5455,"kind":"suburb","links":1},
 {"id":"wd:Q15715697","name":"Hörnitz","lat":50.9011,"lon":14.7435,"kind":"hamlet","pop":1178,"links":2},
 {"id":"wd:Q12057738","name":"Světliny","lat":50.8989,"lon":14.5786,"kind":"hamlet","links":5},
 {"id":"wd:Q15715693","name":"Bertsdorf","lat":50.8839,"lon":14.7319,"kind":"hamlet","links":3},
 {"id":"wd:Q1956850","name":"Myslivny","lat":50.8428,"lon":14.6489,"kind":"hamlet","links":3},
 {"id":"wd:Q26836863","name":"Folge","lat":50.9464,"lon":14.6522,"kind":"hamlet","links":2},
 {"id":"wd:Q123904434","name":"Stará Doubice","lat":50.8933,"lon":14.4587,"kind":"hamlet","links":1},
-{"id":"wd:Q27479162","name":"Scheibe","lat":50.9208,"lon":14.745,"kind":"hamlet","links":1}
+{"id":"wd:Q27479162","name":"Scheibe","lat":50.9208,"lon":14.745,"kind":"hamlet","links":1},
+{"id":"wd:Q111803417","name":"Františkov","lat":50.7504,"lon":14.7493,"kind":"hamlet"},
+{"id":"wd:Q93485220","name":"Hamr","lat":50.8175,"lon":14.6556,"kind":"hamlet"}
 ]

@@ -1,0 +1,14 @@
+[
+{"id":"wd:Q34304","name":"Porto Tolle","lat":44.95,"lon":12.3167,"kind":"village","pop":8510,"links":49},
+{"id":"wd:Q18499823","name":"Isola Albarella","lat":45.0695,"lon":12.3444,"kind":"hamlet","links":6},
+{"id":"wd:Q18499915","name":"L'Oca","lat":44.8845,"lon":12.3246,"kind":"hamlet","links":6},
+{"id":"wd:Q18499278","name":"Borgo Polesinino","lat":44.8741,"lon":12.3369,"kind":"hamlet","links":5},
+{"id":"wd:Q18499334","name":"Ca' Dolfin","lat":44.9392,"lon":12.4319,"kind":"hamlet","links":4},
+{"id":"wd:Q18499347","name":"Ca' Mora","lat":44.907,"lon":12.316,"kind":"hamlet","links":4},
+{"id":"wd:Q18499477","name":"Case Ocaro","lat":44.9476,"lon":12.4616,"kind":"hamlet","links":4},
+{"id":"wd:Q18499504","name":"Cassella","lat":44.8671,"lon":12.3613,"kind":"hamlet","links":4},
+{"id":"wd:Q18499953","name":"Maestrazza","lat":44.9907,"lon":12.4018,"kind":"hamlet","links":4},
+{"id":"wd:Q18500148","name":"Polesinello","lat":44.8995,"lon":12.317,"kind":"hamlet","links":4},
+{"id":"wd:Q18500174","name":"Presa Pisana","lat":44.935,"lon":12.3093,"kind":"hamlet","links":4},
+{"id":"wd:Q18500295","name":"San Giorgio","lat":44.978,"lon":12.3722,"kind":"hamlet","links":4}
+]

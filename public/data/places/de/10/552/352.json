@@ -1,0 +1,20 @@
+[
+{"id":"wd:Q1632199","name":"Hořice na Šumavě","lat":48.766,"lon":14.1784,"kind":"village","pop":910,"links":25},
+{"id":"wd:Q339345","name":"Černá v Pošumaví","lat":48.7381,"lon":14.1105,"kind":"village","pop":856,"links":26},
+{"id":"wd:Q1396292","name":"Přídolí","lat":48.7819,"lon":14.3522,"kind":"village","pop":705,"links":22},
+{"id":"wd:Q227606","name":"Zubčice","lat":48.7941,"lon":14.4072,"kind":"village","pop":432,"links":25},
+{"id":"wd:Q2097200","name":"Rožmitál na Šumavě","lat":48.7015,"lon":14.3883,"kind":"village","pop":418,"links":25},
+{"id":"wd:Q372384","name":"Bohdalovice","lat":48.7429,"lon":14.2868,"kind":"village","pop":294,"links":26},
+{"id":"wd:Q1422608","name":"Světlík","lat":48.7317,"lon":14.211,"kind":"village","pop":234,"links":26},
+{"id":"wd:Q12046228","name":"Polná na Šumavě","lat":48.7992,"lon":14.1469,"kind":"village","pop":203,"links":13},
+{"id":"wd:Q2097193","name":"Věžovatá Pláně","lat":48.7763,"lon":14.4091,"kind":"village","pop":162,"links":25},
+{"id":"wd:Q12021292","name":"Hůrka","lat":48.7494,"lon":14.0742,"kind":"village","pop":143,"links":7},
+{"id":"wd:Q23015185","name":"Květušín","lat":48.7825,"lon":14.1357,"kind":"village","pop":143,"links":5},
+{"id":"wd:Q10296358","name":"Rindles","lat":48.7606,"lon":14.086,"kind":"village","pop":14,"links":5},
+{"id":"wd:Q24817413","name":"Otice","lat":48.7992,"lon":14.0864,"kind":"village","pop":3,"links":5},
+{"id":"wd:Q84503368","name":"Jistebník","lat":48.719,"lon":14.346,"kind":"hamlet","pop":10,"links":1},
+{"id":"wd:Q27659781","name":"Rathschlag.","lat":48.716,"lon":14.0761,"kind":"hamlet","links":4},
+{"id":"wd:Q27658576","name":"Hossenschlag","lat":48.7503,"lon":14.1664,"kind":"hamlet","links":2},
+{"id":"wd:Q138610615","name":"Ořechovka","lat":48.7711,"lon":14.1139,"kind":"hamlet","links":1},
+{"id":"wd:Q46153847","name":"Močerady","lat":48.7228,"lon":14.383,"kind":"hamlet","links":1}
+]

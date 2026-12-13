@@ -1,0 +1,17 @@
+[
+{"id":"wd:Q273431","name":"Roquebillière","lat":44.0111,"lon":7.3069,"kind":"village","pop":1818,"links":50},
+{"id":"wd:Q375283","name":"Saint-Martin-Vésubie","lat":44.0683,"lon":7.2558,"kind":"village","pop":1337,"links":49},
+{"id":"wd:Q866296","name":"Lucéram","lat":43.8825,"lon":7.3606,"kind":"village","pop":1234,"links":46},
+{"id":"wd:Q383077","name":"Lantosque","lat":43.9733,"lon":7.3125,"kind":"village","pop":1198,"links":47},
+{"id":"wd:Q669064","name":"Bendejun","lat":43.8356,"lon":7.295,"kind":"village","pop":971,"links":50},
+{"id":"wd:Q1018200","name":"Valdeblore","lat":44.0708,"lon":7.1711,"kind":"village","pop":835,"links":47},
+{"id":"wd:Q841580","name":"Coaraze","lat":43.8642,"lon":7.295,"kind":"village","pop":827,"links":50},
+{"id":"wd:Q369741","name":"La Bollène-Vésubie","lat":43.9897,"lon":7.3308,"kind":"village","pop":662,"links":50},
+{"id":"wd:Q742848","name":"Belvédère","lat":44.0147,"lon":7.3211,"kind":"village","pop":601,"links":49},
+{"id":"wd:Q569135","name":"Touët-de-l'Escarène","lat":43.8475,"lon":7.365,"kind":"village","pop":300,"links":46},
+{"id":"wd:Q856193","name":"Saint-Sauveur-sur-Tinée","lat":44.0839,"lon":7.105,"kind":"village","pop":290,"links":48},
+{"id":"wd:Q1018249","name":"Venanson","lat":44.0531,"lon":7.2531,"kind":"village","pop":195,"links":45},
+{"id":"wd:Q426268","name":"Rimplas","lat":44.0636,"lon":7.13,"kind":"village","pop":156,"links":45},
+{"id":"wd:Q866313","name":"Marie","lat":44.0319,"lon":7.1344,"kind":"village","pop":109,"links":44},
+{"id":"wd:Q2899310","name":"Berthemont-les-Bains","lat":44.0427,"lon":7.3009,"kind":"hamlet","links":2}
+]
