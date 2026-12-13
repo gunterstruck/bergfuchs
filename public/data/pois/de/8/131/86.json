@@ -1,3 +1,10 @@
 [
-{"id": "wd:Q21767346", "name": "La Belle Vue", "lat": 50.19844, "lon": 5.08049, "source": "wikidata", "links": 1, "kind": "peak", "relief": 133, "ele": 195, "eleSource": "wikidata"}
+{"id": "wd:Q21767346", "name": "La Belle Vue", "lat": 50.19844, "lon": 5.08049, "source": "wikidata", "links": 1, "kind": "peak", "relief": 133, "ele": 195, "eleSource": "wikidata"},
+{"id": "wd:Q111209456", "name": "île de la Venne", "lat": 50.52521, "lon": 5.56664, "source": "wikidata", "links": 1, "kind": "peak", "relief": 66, "ele": 144, "eleSource": "dem"},
+{"id": "wd:Q21770372", "name": "Bois de Wérimont", "lat": 50.15095, "lon": 5.18898, "source": "wikidata", "links": 1, "kind": "peak", "relief": 47, "ele": 197, "eleSource": "dem"},
+{"id": "wd:Q111209455", "name": "île de la Sucrerie", "lat": 50.52521, "lon": 5.20821, "source": "wikidata", "links": 1, "kind": "peak", "relief": 44, "ele": 114, "eleSource": "dem"},
+{"id": "wd:Q23930723", "name": "Naniot", "lat": 50.6647, "lon": 5.5172, "source": "wikidata", "links": 1, "kind": "peak", "relief": 38, "ele": 134, "eleSource": "wikidata"},
+{"id": "wd:Q111209459", "name": "île du Bosquet", "lat": 50.52434, "lon": 5.20271, "source": "wikidata", "links": 1, "kind": "peak", "relief": 18, "ele": 88, "eleSource": "dem"},
+{"id": "wd:Q111209458", "name": "île de Ponthière", "lat": 50.53831, "lon": 5.32631, "source": "wikidata", "links": 1, "kind": "peak", "relief": 11, "ele": 76, "eleSource": "dem"},
+{"id": "wd:Q113838584", "name": "île des Béguines", "lat": 50.50775, "lon": 5.14503, "source": "wikidata", "links": 1, "kind": "peak", "relief": 4, "ele": 74, "eleSource": "dem"}
 ]

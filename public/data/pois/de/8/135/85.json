@@ -1630,6 +1630,7 @@
 {"id": "wd:Q697363", "name": "Arnsburg (Seega)", "lat": 51.31899, "lon": 11.02623, "source": "wikidata", "links": 2, "wiki": "Arnsburg (Seega)", "kind": "castle", "ele": 289, "eleSource": "dem"},
 {"id": "wd:Q896023", "name": "Boyneburg", "lat": 51.10174, "lon": 10.0094, "source": "wikidata", "links": 2, "wiki": "Boyneburg", "kind": "castle", "ele": 509, "eleSource": "dem"},
 {"id": "wd:Q2175213", "name": "Brandenburg (Lauchröden)", "lat": 50.9942, "lon": 10.1722, "source": "wikidata", "links": 4, "wiki": "Brandenburg (Lauchröden)", "kind": "castle", "ele": 271, "eleSource": "dem"},
+{"id": "wd:Q1010690", "name": "Burg Allerburg", "lat": 51.553, "lon": 10.4142, "source": "wikidata", "links": 2, "wiki": "Burg Allerburg", "kind": "castle", "ele": 265, "eleSource": "dem"},
 {"id": "wd:Q126709080", "name": "Burg Alt", "lat": 51.51667, "lon": 11.22222, "source": "wikidata", "kind": "castle", "ele": 336, "eleSource": "dem"},
 {"id": "wd:Q1010719", "name": "Burg Alt-Morungen", "lat": 51.5154, "lon": 11.2327, "source": "wikidata", "links": 2, "wiki": "Burg Alt-Morungen", "kind": "castle", "ele": 300, "eleSource": "dem"},
 {"id": "wd:Q126823144", "name": "Burg Alte Kirche", "lat": 51.39092, "lon": 10.72222, "source": "wikidata", "kind": "castle", "ele": 361, "eleSource": "dem"},

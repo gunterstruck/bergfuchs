@@ -4,5 +4,7 @@
 {"id": "wd:Q23753397", "name": "Smedebjerg", "lat": 55.02635, "lon": 9.68737, "source": "wikidata", "links": 1, "kind": "hill", "relief": 34, "ele": 34, "eleSource": "dem"},
 {"id": "wd:Q23738339", "name": "Stagebjerg", "lat": 55.10204, "lon": 8.52934, "source": "wikidata", "links": 1, "kind": "hill", "relief": 18, "ele": 18, "eleSource": "dem"},
 {"id": "wd:Q23747188", "name": "Høstbjerg", "lat": 55.1572, "lon": 8.5441, "source": "wikidata", "links": 3, "kind": "hill", "relief": 16, "ele": 16, "eleSource": "dem"},
-{"id": "wd:Q23744958", "name": "Løgpold", "lat": 54.9848, "lon": 9.33512, "source": "wikidata", "links": 1, "kind": "hill", "relief": 14, "ele": 43, "eleSource": "dem"}
+{"id": "wd:Q23744958", "name": "Løgpold", "lat": 54.9848, "lon": 9.33512, "source": "wikidata", "links": 1, "kind": "hill", "relief": 14, "ele": 43, "eleSource": "dem"},
+{"id": "wd:Q108303626", "name": "Marsk Tower", "lat": 55.15289, "lon": 8.74069, "source": "wikidata", "links": 6, "wiki": "Marsk Tårnet", "kind": "tower", "ele": 33, "eleSource": "dem+height"},
+{"id": "wd:Q12334130", "name": "Åbenrå-senderen", "lat": 55.03296, "lon": 9.24871, "source": "wikidata", "links": 2, "kind": "tower", "ele": 353, "eleSource": "dem+height"}
 ]

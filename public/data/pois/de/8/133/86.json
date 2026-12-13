@@ -1353,6 +1353,7 @@
 {"id": "wd:Q126823467", "name": "Burg Suitbertstein", "lat": 49.94947, "lon": 7.72781, "source": "wikidata", "links": 2, "wiki": "Suitbertstein", "kind": "castle", "ele": 357, "eleSource": "dem"},
 {"id": "wd:Q1014241", "name": "Burg Thurant", "lat": 50.2482, "lon": 7.45291, "source": "wikidata", "links": 7, "wiki": "Burg Thurant", "kind": "castle", "ele": 202, "eleSource": "dem"},
 {"id": "wd:Q1014275", "name": "Burg Treis", "lat": 50.1656, "lon": 7.29847, "source": "wikidata", "links": 4, "wiki": "Burg Treis", "kind": "castle", "ele": 128, "eleSource": "dem"},
+{"id": "wd:Q152130", "name": "Burg Trutzeltz", "lat": 50.2071, "lon": 7.33633, "source": "wikidata", "links": 5, "wiki": "Burg Trutzeltz", "kind": "castle", "ele": 178, "eleSource": "dem"},
 {"id": "wd:Q1014391", "name": "Burg Villmar", "lat": 50.3921, "lon": 8.18882, "source": "wikidata", "links": 1, "wiki": "Burg Villmar", "kind": "castle", "ele": 139, "eleSource": "dem"},
 {"id": "wd:Q1014395", "name": "Burg Vilzelt", "lat": 50.5917, "lon": 7.23093, "source": "wikidata", "links": 2, "wiki": "Burg Vilzelt", "kind": "castle", "ele": 62, "eleSource": "dem"},
 {"id": "wd:Q896127", "name": "Burg Waldeck", "lat": 50.1495, "lon": 7.43321, "source": "wikidata", "links": 5, "wiki": "Burg Waldeck (Hunsrück)", "kind": "castle", "ele": 273, "eleSource": "dem"},
@@ -1361,6 +1362,7 @@
 {"id": "wd:Q1014475", "name": "Burg Wallrabenstein", "lat": 50.2685, "lon": 8.2354, "source": "wikidata", "links": 3, "wiki": "Burg Wallrabenstein", "kind": "castle", "ele": 226, "eleSource": "dem"},
 {"id": "wd:Q1014552", "name": "Burg Wernerseck", "lat": 50.3724, "lon": 7.37808, "source": "wikidata", "links": 5, "wiki": "Burg Wernerseck", "kind": "castle", "ele": 153, "eleSource": "dem"},
 {"id": "wd:Q1014620", "name": "Burg Windeck (Heidesheim)", "lat": 49.996, "lon": 8.11264, "source": "wikidata", "links": 3, "wiki": "Burg Windeck (Heidesheim)", "kind": "castle", "ele": 92, "eleSource": "dem"},
+{"id": "wd:Q1014654", "name": "Burg Wolkenburg", "lat": 50.6683, "lon": 7.21572, "source": "wikidata", "links": 2, "wiki": "Burg Wolkenburg", "kind": "castle", "ele": 312, "eleSource": "dem"},
 {"id": "wd:Q1015040", "name": "Burghaus Wassenach", "lat": 50.4337, "lon": 7.27949, "source": "wikidata", "links": 2, "wiki": "Burghaus Wassenach", "kind": "castle", "ele": 277, "eleSource": "dem"},
 {"id": "wd:Q1015261", "name": "Burgruine Dalberg", "lat": 49.8958, "lon": 7.72972, "source": "wikidata", "links": 3, "wiki": "Burgruine Dalberg", "kind": "castle", "ele": 281, "eleSource": "dem"},
 {"id": "wd:Q1011944", "name": "Burgruine Geroldstein", "lat": 50.10688, "lon": 7.93824, "source": "wikidata", "links": 2, "wiki": "Burg Geroldstein", "kind": "castle", "ele": 212, "eleSource": "dem"},
@@ -1456,7 +1458,6 @@
 {"id": "wd:Q2356769", "name": "Stromburg", "lat": 49.9429, "lon": 7.77597, "source": "wikidata", "links": 3, "wiki": "Stromburg", "kind": "castle", "ele": 281, "eleSource": "dem"},
 {"id": "wd:Q633018", "name": "Trutzbingen", "lat": 49.9539, "lon": 7.89406, "source": "wikidata", "links": 3, "wiki": "Trutzbingen", "kind": "castle", "ele": 191, "eleSource": "dem"},
 {"id": "wd:Q2456727", "name": "Trutzburg Blideneck", "lat": 50.0906, "lon": 7.86722, "source": "wikidata", "links": 1, "wiki": "Trutzburg Blideneck", "kind": "castle", "ele": 335, "eleSource": "dem"},
-{"id": "wd:Q152130", "name": "Trutzeltz Castle", "lat": 50.2071, "lon": 7.33633, "source": "wikidata", "links": 5, "wiki": "Burg Trutzeltz", "kind": "castle", "ele": 178, "eleSource": "dem"},
 {"id": "wd:Q2460980", "name": "Turmburg (Walluf)", "lat": 50.03916, "lon": 8.16524, "source": "wikidata", "links": 2, "wiki": "Turmburg (Walluf)", "kind": "castle", "ele": 86, "eleSource": "dem"},
 {"id": "wd:Q2527876", "name": "Virneburg", "lat": 50.3431, "lon": 7.07888, "source": "wikidata", "links": 5, "wiki": "Virneburg (Burg)", "kind": "castle", "ele": 432, "eleSource": "dem"},
 {"id": "wd:Q2533693", "name": "Vorderburg (Rüdesheim)", "lat": 49.9782, "lon": 7.92312, "source": "wikidata", "links": 2, "wiki": "Vorderburg (Rüdesheim)", "kind": "castle", "ele": 83, "eleSource": "dem"},
@@ -1466,6 +1467,5 @@
 {"id": "wd:Q2570431", "name": "Wildburg (Sargenroth)", "lat": 49.9096, "lon": 7.56048, "source": "wikidata", "links": 2, "wiki": "Wildburg (Sargenroth)", "kind": "castle", "ele": 618, "eleSource": "dem"},
 {"id": "wd:Q2570433", "name": "Wildburg (Treis-Karden)", "lat": 50.1642, "lon": 7.29806, "source": "wikidata", "links": 3, "wiki": "Wildburg (Treis-Karden)", "kind": "castle", "ele": 110, "eleSource": "dem"},
 {"id": "wd:Q1289486", "name": "Winneburg", "lat": 50.1559, "lon": 7.14275, "source": "wikidata", "links": 4, "wiki": "Winneburg", "kind": "castle", "ele": 309, "eleSource": "dem"},
-{"id": "wd:Q126709083", "name": "Winterburg", "lat": 49.864, "lon": 7.64892, "source": "wikidata", "kind": "castle", "ele": 338, "eleSource": "dem"},
-{"id": "wd:Q1014654", "name": "Wolkenburg Castle", "lat": 50.6683, "lon": 7.21572, "source": "wikidata", "links": 2, "wiki": "Burg Wolkenburg", "kind": "castle", "ele": 312, "eleSource": "dem"}
+{"id": "wd:Q126709083", "name": "Winterburg", "lat": 49.864, "lon": 7.64892, "source": "wikidata", "kind": "castle", "ele": 338, "eleSource": "dem"}
 ]

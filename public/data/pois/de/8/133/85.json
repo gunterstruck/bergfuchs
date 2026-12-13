@@ -1402,5 +1402,6 @@
 {"id": "wd:Q1485335", "name": "Wasserschloss Haus Rodenberg", "lat": 51.4928, "lon": 7.55417, "source": "wikidata", "links": 2, "wiki": "Wasserschloss Haus Rodenberg", "kind": "castle", "ele": 105, "eleSource": "dem"},
 {"id": "wd:Q1533621", "name": "Wasserschloss Werdringen", "lat": 51.38801, "lon": 7.41488, "source": "wikidata", "links": 3, "wiki": "Wasserschloss Werdringen", "kind": "castle", "ele": 100, "eleSource": "dem"},
 {"id": "wd:Q87709656", "name": "Wasserschlösschen Birlinghoven", "lat": 50.74901, "lon": 7.22047, "source": "wikidata", "links": 1, "kind": "castle", "ele": 79, "eleSource": "dem"},
-{"id": "wd:Q2576210", "name": "Wilhelmsburg (Hilchenbach)", "lat": 50.9967, "lon": 8.11018, "source": "wikidata", "links": 1, "wiki": "Wilhelmsburg (Hilchenbach)", "kind": "castle", "ele": 352, "eleSource": "dem"}
+{"id": "wd:Q2576210", "name": "Wilhelmsburg (Hilchenbach)", "lat": 50.9967, "lon": 8.11018, "source": "wikidata", "links": 1, "wiki": "Wilhelmsburg (Hilchenbach)", "kind": "castle", "ele": 352, "eleSource": "dem"},
+{"id": "wd:Q140799490", "name": "Wolfsburg", "lat": 50.7452, "lon": 7.1153, "source": "wikidata", "links": 1, "kind": "castle", "ele": 52, "eleSource": "dem"}
 ]

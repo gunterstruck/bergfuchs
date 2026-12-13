@@ -1,3 +1,9 @@
 [
-{"id": "wd:Q2852705", "name": "Trapjesberg", "lat": 52.27782, "lon": 5.20821, "source": "wikidata", "links": 3, "kind": "peak", "relief": 19, "ele": 23, "eleSource": "wikidata"}
+{"id": "wd:Q2803700", "name": "Tafelberg", "lat": 52.27698, "lon": 5.22743, "source": "wikidata", "links": 1, "kind": "peak", "relief": 29, "ele": 36, "eleSource": "wikidata"},
+{"id": "wd:Q2472341", "name": "Sijsjesberg", "lat": 52.29042, "lon": 5.21645, "source": "wikidata", "links": 1, "kind": "peak", "relief": 20, "ele": 26, "eleSource": "wikidata"},
+{"id": "wd:Q2852705", "name": "Trapjesberg", "lat": 52.27782, "lon": 5.20821, "source": "wikidata", "links": 3, "kind": "peak", "relief": 19, "ele": 23, "eleSource": "wikidata"},
+{"id": "wd:Q2368512", "name": "Woensberg", "lat": 52.28202, "lon": 5.24529, "source": "wikidata", "links": 2, "kind": "peak", "relief": 18, "ele": 22, "eleSource": "wikidata"},
+{"id": "wd:Q2536785", "name": "Eukenberg", "lat": 52.30806, "lon": 5.21919, "source": "wikidata", "links": 1, "kind": "peak", "relief": 9, "ele": 14, "eleSource": "wikidata"},
+{"id": "wd:Q2785240", "name": "Aalberg", "lat": 52.30974, "lon": 5.22194, "source": "wikidata", "links": 1, "kind": "peak", "relief": 7, "ele": 9, "eleSource": "wikidata"},
+{"id": "wd:Q13510915", "name": "Leeuwenberg", "lat": 52.30134, "lon": 5.19997, "source": "wikidata", "links": 1, "kind": "peak", "relief": 5, "ele": 5, "eleSource": "dem"}
 ]

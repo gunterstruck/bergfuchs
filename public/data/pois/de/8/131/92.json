@@ -1,0 +1,5 @@
+[
+{"id": "wd:Q31393751", "name": "Rochers de l'Ours", "lat": 45.06916, "lon": 5.60509, "source": "wikidata", "links": 1, "kind": "peak", "relief": 1536, "ele": 2016, "eleSource": "dem"},
+{"id": "wd:Q3437328", "name": "roc Cornafion", "lat": 45.06334, "lon": 5.60097, "source": "wikidata", "links": 4, "kind": "peak", "relief": 1468, "ele": 2049, "eleSource": "wikidata"},
+{"id": "wd:Q3589093", "name": "rocher de l'Éperrimont", "lat": 45.02161, "lon": 5.61745, "source": "wikidata", "links": 3, "kind": "peak", "relief": 619, "ele": 1024, "eleSource": "dem"}
+]

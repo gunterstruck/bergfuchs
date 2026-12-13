@@ -376,6 +376,8 @@ def main() -> None:
         entry = items.setdefault(qid, {
             "id": f"wd:{qid}", "name": name, "lat": lat, "lon": lon, "kinds": {},
             "source": "wikidata", "links": int(row["links"]["value"]),
+            # Neither a German nor an English label: named only by LOCAL_QUERY (until 0.85 left out).
+            "unlabelled": row["itemLabel"]["value"] == qid,
         })
         if qid in articles:
             entry["wiki"] = articles[qid]
@@ -481,7 +483,10 @@ def main() -> None:
 
     result: list[dict] = []
     grid: dict[tuple[int, int], list[dict]] = {}
-    for entry in sorted(merged, key=lambda item: (item["source"] not in ("local", "osm"), -item.get("relief", 0), -item.get("links", 0))):
+    # Items without a German or English label come last: next to a known summit they are mostly a rock tower or a
+    # second item for it (Koflerturm by the Viererspitze), and they must not push it out.
+    for entry in sorted(merged, key=lambda item: (item["source"] not in ("local", "osm"), item.get("unlabelled", False),
+                                                  -item.get("relief", 0), -item.get("links", 0))):
         cell = (round(entry["lat"] * 100), round(entry["lon"] * 60))
         neighbours = [o for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o in grid.get((cell[0] + dy, cell[1] + dx), [])]
         duplicate = next((other for other in neighbours if haversine(entry, other) < duplicate_distance(entry, other)), None)
@@ -498,6 +503,7 @@ def main() -> None:
     out_dir = ROOT / "public" / "data" / "pois" / args.name
     tiles: dict[tuple[int, int], list[dict]] = {}
     for entry in result:
+        entry.pop("unlabelled", None)
         tiles.setdefault(tile_of(entry["lat"], entry["lon"]), []).append(entry)
     for (x, y), entries in tiles.items():
         path = out_dir / str(TILE_ZOOM) / str(x) / f"{y}.json"

@@ -860,6 +860,7 @@
 {"id": "wd:Q20815295", "name": "Burg Eselsberg", "lat": 48.97481, "lon": 8.9595, "source": "wikidata", "links": 2, "wiki": "Burg Eselsberg", "kind": "castle", "ele": 388, "eleSource": "dem"},
 {"id": "wd:Q1011723", "name": "Burg Flinsbach", "lat": 49.3015, "lon": 9.00733, "source": "wikidata", "links": 1, "wiki": "Burg Flinsbach", "kind": "castle", "ele": 228, "eleSource": "dem"},
 {"id": "wd:Q19835888", "name": "Burg Frankenberg", "lat": 49.65474, "lon": 9.21308, "source": "wikidata", "links": 2, "wiki": "Burg Frankenberg (Amorbach)", "kind": "castle", "ele": 302, "eleSource": "dem"},
+{"id": "wd:Q702906", "name": "Burg Frankenstein", "lat": 49.79333, "lon": 8.66833, "source": "wikidata", "links": 18, "wiki": "Burg Frankenstein (Odenwald)", "kind": "castle", "ele": 387, "eleSource": "dem"},
 {"id": "wd:Q1011813", "name": "Burg Freienstein", "lat": 49.5278, "lon": 8.9631, "source": "wikidata", "links": 2, "wiki": "Burg Freienstein", "kind": "castle", "ele": 333, "eleSource": "dem"},
 {"id": "wd:Q1011831", "name": "Burg Freudenberg", "lat": 49.7389, "lon": 9.3235, "source": "wikidata", "links": 3, "wiki": "Burg Freudenberg (Freudenberg)", "kind": "castle", "ele": 248, "eleSource": "dem"},
 {"id": "wd:Q1011836", "name": "Burg Freudenstein", "lat": 49.0299, "lon": 8.82459, "source": "wikidata", "links": 1, "wiki": "Burg Freudenstein (Knittlingen)", "kind": "castle", "ele": 279, "eleSource": "dem"},
@@ -924,6 +925,7 @@
 {"id": "wd:Q1013779", "name": "Burg Rötenberg", "lat": 48.9788, "lon": 9.74207, "source": "wikidata", "links": 1, "wiki": "Burg Rötenberg", "kind": "castle", "ele": 451, "eleSource": "dem"},
 {"id": "wd:Q1013815", "name": "Burg Salzhofen", "lat": 49.0212, "lon": 8.71252, "source": "wikidata", "links": 1, "wiki": "Gaugrafenburg Bretten", "kind": "castle", "ele": 225, "eleSource": "dem"},
 {"id": "wd:Q1013855", "name": "Burg Schaubeck", "lat": 48.9738, "lon": 9.28975, "source": "wikidata", "links": 2, "wiki": "Burg Schaubeck", "kind": "castle", "ele": 231, "eleSource": "dem"},
+{"id": "wd:Q1013863", "name": "Burg Schefoldseck", "lat": 49.036, "lon": 9.72976, "source": "wikidata", "links": 1, "wiki": "Burg Schefoldseck", "kind": "castle", "ele": 351, "eleSource": "dem"},
 {"id": "wd:Q1014718", "name": "Burg Schlupferstadt", "lat": 49.26223, "lon": 8.81642, "source": "wikidata", "links": 1, "wiki": "Burg Schlupferstadt", "kind": "castle", "ele": 222, "eleSource": "dem"},
 {"id": "wd:Q1013902", "name": "Burg Schmalenstein", "lat": 49.0485, "lon": 8.55011, "source": "wikidata", "links": 1, "wiki": "Burg Schmalenstein", "kind": "castle", "ele": 128, "eleSource": "dem"},
 {"id": "wd:Q1013916", "name": "Burg Schnellerts", "lat": 49.7409, "lon": 8.8951, "source": "wikidata", "links": 3, "wiki": "Burg Schnellerts", "kind": "castle", "ele": 346, "eleSource": "dem"},
@@ -998,8 +1000,8 @@
 {"id": "wd:Q1101515", "name": "Clingenburg", "lat": 49.78253, "lon": 9.18449, "source": "wikidata", "links": 2, "wiki": "Clingenburg", "kind": "castle", "ele": 190, "eleSource": "dem"},
 {"id": "wd:Q1109322", "name": "Collenburg", "lat": 49.77367, "lon": 9.35422, "source": "wikidata", "links": 2, "wiki": "Collenburg", "kind": "castle", "ele": 200, "eleSource": "dem"},
 {"id": "wd:Q41377985", "name": "Ehemals zur Burg gehöriges Bedienstetenhaus", "lat": 49.69749, "lon": 9.25059, "source": "wikidata", "kind": "castle", "ele": 180, "eleSource": "dem"},
-{"id": "wd:Q702906", "name": "Frankenstein Castle", "lat": 49.79333, "lon": 8.66833, "source": "wikidata", "links": 18, "wiki": "Burg Frankenstein (Odenwald)", "kind": "castle", "ele": 387, "eleSource": "dem"},
 {"id": "wd:Q15665685", "name": "Gemmingensches Schloss", "lat": 49.31794, "lon": 9.42266, "source": "wikidata", "links": 2, "wiki": "Gemmingensches Schloss Widdern", "kind": "castle", "ele": 188, "eleSource": "dem"},
+{"id": "wd:Q1541481", "name": "Grafenburg", "lat": 49.0764, "lon": 9.15661, "source": "wikidata", "links": 2, "wiki": "Grafenburg (Lauffen am Neckar)", "kind": "castle", "ele": 172, "eleSource": "dem"},
 {"id": "wd:Q105004965", "name": "Götzenturm", "lat": 49.57911, "lon": 9.26293, "source": "wikidata", "links": 1, "kind": "castle", "ele": 227, "eleSource": "dem"},
 {"id": "wd:Q1584953", "name": "Harchenburg", "lat": 49.1267, "lon": 9.07667, "source": "wikidata", "links": 1, "wiki": "Harchenburg", "kind": "castle", "ele": 252, "eleSource": "dem"},
 {"id": "wd:Q1407052", "name": "Harfenburg", "lat": 49.4892, "lon": 8.8224, "source": "wikidata", "links": 2, "wiki": "Harfenburg", "kind": "castle", "ele": 308, "eleSource": "dem"},
@@ -1091,5 +1093,6 @@
 {"id": "wd:Q1306858", "name": "Wasserschloss Schatthausen", "lat": 49.3211, "lon": 8.76077, "source": "wikidata", "links": 2, "wiki": "Wasserschloss Schatthausen", "kind": "castle", "ele": 173, "eleSource": "dem"},
 {"id": "wd:Q124751031", "name": "Wasserschloss Untereisesheim", "lat": 49.2104, "lon": 9.1998, "source": "wikidata", "links": 1, "wiki": "Wasserschloss Untereisesheim", "kind": "castle", "ele": 160, "eleSource": "dem"},
 {"id": "wd:Q61484312", "name": "Wehrkirche (Angeltürn)", "lat": 49.48774, "lon": 9.59765, "source": "wikidata", "links": 2, "wiki": "Wehrkirche Angeltürn", "kind": "castle", "ele": 312, "eleSource": "dem"},
+{"id": "wd:Q2555649", "name": "Weilerhügel", "lat": 49.7506, "lon": 8.58558, "source": "wikidata", "links": 2, "wiki": "Weilerhügel", "kind": "castle", "ele": 98, "eleSource": "dem"},
 {"id": "wd:Q1588070", "name": "Weinheimer Schloss", "lat": 49.54576, "lon": 8.67058, "source": "wikidata", "links": 3, "wiki": "Weinheimer Schloss", "kind": "castle", "ele": 145, "eleSource": "dem"}
 ]

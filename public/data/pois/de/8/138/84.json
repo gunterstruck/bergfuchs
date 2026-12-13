@@ -152,8 +152,8 @@
 {"id": "wd:Q1407044", "name": "Fernmeldeturm Frankfurt (Oder)", "lat": 52.3199, "lon": 14.5287, "source": "wikidata", "links": 3, "wiki": "Fernmeldeturm Frankfurt (Oder)", "kind": "tower", "ele": 186, "eleSource": "dem+height"},
 {"id": "wd:Q9373783", "name": "Frankfurter Kleistturm", "lat": 52.345, "lon": 14.5945, "source": "wikidata", "links": 3, "kind": "tower", "ele": 56, "eleSource": "dem"},
 {"id": "wd:Q87671319", "name": "Funkturm Klein Oßnig", "lat": 51.69802, "lon": 14.27289, "source": "wikidata", "links": 1, "wiki": "Funkturm Klein Oßnig", "kind": "tower", "ele": 170, "eleSource": "dem+height"},
-{"id": "wd:Q131694613", "name": "Observation tower in Urad", "lat": 52.24388, "lon": 14.70864, "source": "wikidata", "links": 2, "kind": "tower", "ele": 66, "eleSource": "dem+height"},
 {"id": "wd:Q1680119", "name": "Sender Booßen", "lat": 52.38281, "lon": 14.42583, "source": "wikidata", "links": 2, "wiki": "Sender Booßen", "kind": "tower", "ele": 260, "eleSource": "dem+height"},
+{"id": "wd:Q131694613", "name": "Wieża widokowa w Uradzie", "lat": 52.24388, "lon": 14.70864, "source": "wikidata", "links": 2, "kind": "tower", "ele": 66, "eleSource": "dem+height"},
 {"id": "wd:Q328534", "name": "Oderturm", "lat": 52.3423, "lon": 14.5518, "source": "wikidata", "links": 8, "wiki": "Oderturm", "kind": "building", "ele": 118, "eleSource": "dem+height"},
 {"id": "wd:Q1010923", "name": "Burg Beeskow", "lat": 52.1704, "lon": 14.2522, "source": "wikidata", "links": 5, "wiki": "Burg Beeskow", "kind": "castle", "ele": 47, "eleSource": "dem"},
 {"id": "wd:Q1011865", "name": "Burg Friedland (Niederlausitz)", "lat": 52.1065, "lon": 14.2612, "source": "wikidata", "links": 2, "wiki": "Burg Friedland (Niederlausitz)", "kind": "castle", "ele": 48, "eleSource": "dem"},
@@ -161,5 +161,5 @@
 {"id": "wd:Q113129555", "name": "Grodisch", "lat": 52.2238, "lon": 14.62356, "source": "wikidata", "links": 1, "wiki": "Grodisch", "kind": "castle", "ele": 24, "eleSource": "dem"},
 {"id": "wd:Q126916425", "name": "Schloss Cottbus", "lat": 51.7615, "lon": 14.33903, "source": "wikidata", "kind": "castle", "ele": 79, "eleSource": "dem"},
 {"id": "wd:Q33224194", "name": "Schloß Falkenhagen", "lat": 52.43333, "lon": 14.33333, "source": "wikidata", "links": 1, "kind": "castle", "ele": 61, "eleSource": "dem"},
-{"id": "wd:Q30104495", "name": "Underground relics of the castle in Gębice", "lat": 51.87049, "lon": 14.81863, "source": "wikidata", "kind": "castle", "ele": 55, "eleSource": "dem"}
+{"id": "wd:Q30104495", "name": "podziemne relikty zamku w Gębicach", "lat": 51.87049, "lon": 14.81863, "source": "wikidata", "kind": "castle", "ele": 55, "eleSource": "dem"}
 ]

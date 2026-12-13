@@ -1,0 +1,16 @@
+[
+{"id": "wd:Q3391880", "name": "plateau de Chamoise", "lat": 46.13274, "lon": 5.60783, "source": "wikidata", "links": 1, "kind": "peak", "relief": 638, "ele": 1125, "eleSource": "wikidata"},
+{"id": "wd:Q3350495", "name": "Oliferne", "lat": 46.31896, "lon": 5.58861, "source": "wikidata", "links": 3, "kind": "peak", "relief": 474, "ele": 807, "eleSource": "wikidata"},
+{"id": "wd:Q3483590", "name": "Signal de Nivigne", "lat": 46.31232, "lon": 5.41145, "source": "wikidata", "links": 2, "kind": "peak", "relief": 444, "ele": 768, "eleSource": "wikidata"},
+{"id": "wd:Q31681911", "name": "mont du Couloir", "lat": 46.23163, "lon": 5.45265, "source": "wikidata", "links": 1, "kind": "peak", "relief": 395, "ele": 663, "eleSource": "dem"},
+{"id": "wd:Q3321969", "name": "mont Myon", "lat": 46.32844, "lon": 5.39909, "source": "wikidata", "links": 3, "kind": "peak", "relief": 361, "ele": 662, "eleSource": "wikidata"},
+{"id": "wd:Q31643115", "name": "mont du Gouilla", "lat": 46.41277, "lon": 5.37712, "source": "wikidata", "links": 1, "kind": "peak", "relief": 318, "ele": 616, "eleSource": "dem"},
+{"id": "wd:Q3321838", "name": "mont Février", "lat": 46.47617, "lon": 5.41008, "source": "wikidata", "links": 1, "kind": "peak", "relief": 306, "ele": 611, "eleSource": "wikidata"},
+{"id": "wd:Q31627342", "name": "mont Verjon", "lat": 46.35119, "lon": 5.36339, "source": "wikidata", "links": 1, "kind": "peak", "relief": 272, "ele": 485, "eleSource": "dem"},
+{"id": "wd:Q34815519", "name": "Tête Béguine", "lat": 46.25442, "lon": 5.45677, "source": "wikidata", "links": 1, "kind": "peak", "relief": 263, "ele": 578, "eleSource": "dem"},
+{"id": "wd:Q31681927", "name": "Combarnaud", "lat": 46.24967, "lon": 5.44441, "source": "wikidata", "links": 1, "kind": "peak", "relief": 231, "ele": 537, "eleSource": "dem"},
+{"id": "wd:Q34878749", "name": "mont Rosset", "lat": 46.17935, "lon": 5.41832, "source": "wikidata", "links": 1, "kind": "peak", "relief": 220, "ele": 512, "eleSource": "dem"},
+{"id": "wd:Q31681895", "name": "mont de la Rousse", "lat": 46.23068, "lon": 5.39085, "source": "wikidata", "links": 1, "kind": "peak", "relief": 179, "ele": 482, "eleSource": "dem"},
+{"id": "wd:Q31681879", "name": "montagne de Valuisant", "lat": 46.20977, "lon": 5.37987, "source": "wikidata", "links": 1, "kind": "peak", "relief": 157, "ele": 445, "eleSource": "dem"},
+{"id": "wd:Q34927346", "name": "mont Charvet", "lat": 46.45252, "lon": 5.43755, "source": "wikidata", "links": 1, "kind": "peak", "relief": 66, "ele": 430, "eleSource": "dem"}
+]

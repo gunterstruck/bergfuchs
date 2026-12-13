@@ -1,0 +1,8 @@
+[
+{"id": "wd:Q1296341", "name": "Szent György-hegy", "lat": 46.84188, "lon": 17.44835, "source": "wikidata", "links": 5, "wiki": "Szent György-hegy", "kind": "peak", "relief": 300, "ele": 415, "eleSource": "wikidata"},
+{"id": "wd:Q5191583", "name": "Csobánc", "lat": 46.87193, "lon": 17.50465, "source": "wikidata", "links": 7, "wiki": "Csobánc", "kind": "peak", "relief": 259, "ele": 376, "eleSource": "wikidata"},
+{"id": "wd:Q1028698", "name": "Gulács", "lat": 46.82872, "lon": 17.50191, "source": "wikidata", "links": 4, "wiki": "Gulács (Berg)", "kind": "peak", "relief": 258, "ele": 393, "eleSource": "wikidata"},
+{"id": "wd:Q26232050", "name": "Köves-tető", "lat": 46.81839, "lon": 17.33299, "source": "wikidata", "links": 1, "kind": "peak", "relief": 215, "ele": 438, "eleSource": "dem"},
+{"id": "wd:Q26231185", "name": "Örvényes-hegy", "lat": 46.82497, "lon": 17.08443, "source": "wikidata", "links": 1, "kind": "peak", "relief": 109, "ele": 220, "eleSource": "dem"},
+{"id": "wd:Q31092035", "name": "Sabar-hegy", "lat": 46.84751, "lon": 17.52937, "source": "wikidata", "links": 1, "kind": "peak", "relief": 91, "ele": 207, "eleSource": "dem"}
+]
