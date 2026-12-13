@@ -7,8 +7,8 @@ describe('fox in the header', () => {
     const header = APP_MARKUP.slice(APP_MARKUP.indexOf('<header class="brand">'), APP_MARKUP.indexOf('</header>'));
     expect(header).toContain('<button type="button" class="brand-fox" id="brand-fox"');
     expect(header).toContain('<img src="/icons/bergfuchs.svg" alt="" />');
-    // Fox, Film and Info: nothing else to tap in the header.
-    expect(header.match(/<button/g)).toHaveLength(3);
+    // Fox, Film, Share and Info: nothing else to tap in the header.
+    expect(header.match(/<button/g)).toHaveLength(4);
     expect(APP_MARKUP).toContain('id="theme-toast"');
   });
 

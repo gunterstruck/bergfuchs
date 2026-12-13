@@ -159,6 +159,8 @@
   background: #000;
 }
 .example-film-player[data-wide] video { aspect-ratio: 16 / 9; }
+.example-film-status { margin: 8px 0 0; font-size: .82rem; font-weight: 700; color: var(--muted); }
+.example-film-status[hidden] { display: none; }
 .example-film-player .ride-actions a {
   display: inline-flex;
   align-items: center;

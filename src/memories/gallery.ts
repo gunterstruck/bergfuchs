@@ -1,4 +1,5 @@
 import { shareOrDownload } from '../app/shareFile';
+import { playBuffered } from '../app/videoPlayback';
 import { deleteMemory, listMemories, type Memory } from './store';
 
 export function initMemories(button: HTMLElement, openFlight: (id: string) => void): void {
@@ -13,15 +14,18 @@ export function initMemories(button: HTMLElement, openFlight: (id: string) => vo
     <div class="about-body">
       <p role="status"></p>
       <div class="memory-list"></div>
-      <video controls playsinline hidden aria-label="Gespeicherter Film"></video>
+      <video controls playsinline preload="auto" hidden aria-label="Gespeicherter Film"></video>
     </div>`;
   document.body.append(dialog);
   const list = dialog.querySelector('.memory-list')!;
   const status = dialog.querySelector('[role="status"]')!;
   const video = dialog.querySelector('video')!;
   let videoUrl = '';
+  let playAbort: AbortController | null = null;
 
   function stopVideo(): void {
+    playAbort?.abort();
+    playAbort = null;
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -59,6 +63,8 @@ export function initMemories(button: HTMLElement, openFlight: (id: string) => vo
         video.hidden = false;
         card.append(video);
         video.focus();
+        playAbort = new AbortController();
+        void playBuffered(video, { signal: playAbort.signal });
       });
       action(actions, 'Film teilen oder exportieren', () => {
         void shareOrDownload(new File([film.blob], film.name, { type: 'video/mp4' }), memory.tour.name);

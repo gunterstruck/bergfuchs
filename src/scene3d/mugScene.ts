@@ -26,8 +26,14 @@ export interface MugSceneOptions {
   art: HTMLCanvasElement;
   spec: MugFormatSpec;
   reducedMotion: boolean;
+  /** Starts resting on the table with the print already on (no entrance animation). */
+  skipEntrance?: boolean;
+  /** Starting turn around the mug (radians); defaults to heroTurn(spec). */
+  initialTurn?: number;
   /** Told whenever the zoom changes (full screen: buttons, fingers, wheel, keys). */
   onZoom?: (zoom: number) => void;
+  /** Told when the user turns the mug by hand (drag or arrow keys). */
+  onInteract?: () => void;
 }
 
 /** A canvas with a soft round spot: steam, sparks and the shadow on the table. */
@@ -162,6 +168,7 @@ export class MugScene {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinch: { distance: number; zoom: number } | null = null;
   private entranceStart = 0;
+  private entranceSkipped = false;
   private lastFrame = 0;
   private frame = 0;
   /** A fixed moment of the entrance (seconds), for still pictures in checks; null: the real clock. */
@@ -192,7 +199,7 @@ export class MugScene {
 
     this.spec = options.spec;
     this.shape = shapeOf(this.spec);
-    this.hero = this.heroShown = heroTurn(this.spec);
+    this.hero = this.heroShown = options.initialTurn ?? heroTurn(this.spec);
     this.texture = this.makeTexture(options.art);
 
     // The table: a soft shadow and the ring that runs out when the print is done.
@@ -254,7 +261,15 @@ export class MugScene {
     this.resize();
     // Shaders compiled now, so that the first frame does not stall in the middle of the entrance.
     this.renderer.compile(this.scene, this.camera);
-    this.replay();
+    if (options.skipEntrance) {
+      this.entranceSkipped = true;
+      // Draw the first resting frame right away so fading the canvas in never flashes blank.
+      this.apply(entranceAt(ENTRANCE.settle + 2, false), 0, performance.now() / 1000);
+      this.renderer.render(this.scene, this.camera);
+      this.kick();
+    } else {
+      this.replay();
+    }
   }
 
   private listen(target: EventTarget, type: string, listener: EventListener, options?: AddEventListenerOptions): void {
@@ -404,6 +419,7 @@ export class MugScene {
   /** The entrance again from the start. */
   replay(): void {
     // The clock starts with the first frame drawn (see loop).
+    this.entranceSkipped = false;
     this.entranceStart = -1;
     this.setZoom(1);
     this.pan = 0;
@@ -442,7 +458,7 @@ export class MugScene {
     this.lastFrame = now;
     if (this.entranceStart < 0) this.entranceStart = now;
     const t = this.frozen ?? (now - this.entranceStart) / 1000;
-    const entrance = entranceAt(t, this.options.reducedMotion);
+    const entrance = this.entranceSkipped ? entranceAt(ENTRANCE.settle + 2, false) : entranceAt(t, this.options.reducedMotion);
     this.heroShown += (this.hero - this.heroShown) * Math.min(1, dt * 4);
 
     if (!this.dragging && Math.abs(this.velocity) > 0.001) {
@@ -612,6 +628,7 @@ export class MugScene {
     // Closer, the turn per pixel is smaller: the print moves under the finger at about its speed.
     const turn = ((event.clientX - this.lastX) * 0.011) / this.zoom;
     this.userTurn += turn;
+    if (Math.abs(turn) > 0.002) this.options.onInteract?.();
     const dt = Math.max(0.008, (now - this.lastMove) / 1000);
     this.velocity = this.velocity * 0.4 + (turn / dt) * 0.6;
     if (this.zoomable && this.zoom > 1.01) this.movePan(event.clientY - this.lastY);
@@ -668,6 +685,7 @@ export class MugScene {
     this.absorbIdle();
     this.velocity = (event.key === 'ArrowLeft' ? -1 : 1) * 2.2;
     this.lastInteraction = performance.now();
+    this.options.onInteract?.();
   }
 
   /** The slow turn so far becomes part of the hand turn, so that taking hold does not jump. */

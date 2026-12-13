@@ -440,11 +440,13 @@ describe('title on the mug', () => {
 describe('landscape under the route', () => {
   const points = climb();
 
-  it('starts with the contour lines and offers three lights', () => {
+  it('starts with the day landscape and offers contour lines plus three lights', () => {
     const tour = { name: 'Wank', points };
-    expect(defaultDesign(tour, mugFacts(tour)).ground).toBe('lines');
+    expect(defaultDesign(tour, mugFacts(tour)).ground).toBe('day');
     expect(Object.keys(MUG_GROUNDS)).toEqual(['lines', 'day', 'golden', 'moon']);
     expect(MUG_GROUNDS.moon.label).toBe('Mondlicht');
+    expect(readFileSync(new URL('./mugStudio.ts', import.meta.url), 'utf8')).not.toContain('requestFullscreen');
+    expect(readFileSync(new URL('./mugPreview.ts', import.meta.url), 'utf8')).not.toContain('requestFullscreen');
     // Light from the north-west, as on maps; the golden hour low, the moon in between.
     for (const light of Object.values(MOOD_LIGHT)) {
       expect(light.azimuth).toBeGreaterThanOrEqual(270);
