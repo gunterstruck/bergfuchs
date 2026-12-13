@@ -312,7 +312,7 @@ def build(name: str, area, levels: list[tuple[int, float]], workers: int) -> Non
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     where = parser.add_mutually_exclusive_group(required=True)
-    where.add_argument("--area", type=pathlib.Path, help="GeoJSON with the area (Polygon/MultiPolygon)")
+    where.add_argument("--area", type=pathlib.Path, nargs="+", help="GeoJSON files with the area (Polygon/MultiPolygon); their union counts")
     where.add_argument("--point", help="LAT,LON")
     parser.add_argument("--name", required=True)
     parser.add_argument("--level", action="append", required=True, help="ZOOM:KM")
@@ -320,8 +320,10 @@ def main() -> None:
     args = parser.parse_args()
     levels = [(int(item.split(":")[0]), float(item.split(":")[1])) for item in args.level]
     if args.area:
-        data = json.loads(args.area.read_text(encoding="utf-8"))
-        features = data["features"] if data.get("type") == "FeatureCollection" else [data]
+        features = []
+        for path in args.area:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            features += data["features"] if data.get("type") == "FeatureCollection" else [data]
         area = shapely.union_all([shape(feature["geometry"]) for feature in features])
     else:
         lat, lon = (float(v) for v in args.point.split(","))

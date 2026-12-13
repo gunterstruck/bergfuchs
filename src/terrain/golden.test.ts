@@ -174,3 +174,46 @@ describe('Vorfilter der Sichtbarkeit (Skyline statt Strahl)', async () => {
     }, 60_000);
   }
 });
+
+describe('Alpenländer: Abdeckung, Gipfelhöhen, Fernsicht', async () => {
+  const { pack } = await loadRegionSampler('de', GARMISCH.lat, GARMISCH.lon, 1_000);
+
+  it('deckt Österreich, Schweiz, Liechtenstein, Slowenien und Norditalien ab, aber nicht Florenz, Rom oder Budapest', () => {
+    const inside = [
+      [48.208, 16.373], [47.074, 12.694], [46.204, 6.143], [46.004, 8.951], [47.141, 9.521], [46.498, 11.354],
+      [46.056, 14.506], [45.528, 13.568], [45.464, 9.19], [44.494, 11.343], [44.128, 9.71], [45.924, 6.869],
+    ];
+    for (const [lat, lon] of inside) expect(manifestCovers(pack.manifest, lat, lon)).toBe(true);
+    for (const [lat, lon] of [[43.77, 11.25], [41.9, 12.5], [47.5, 19.04]]) expect(manifestCovers(pack.manifest, lat, lon)).toBe(false);
+  });
+
+  // The 26 m grid rounds off sharp summits: the highest grid point within 150 m, ±25 m.
+  for (const [name, summit] of [
+    ['Monte Rosa (4634 m)', { lat: 45.9369, lon: 7.8668, ele: 4634 }],
+    ['Matterhorn (4478 m)', { lat: 45.9763, lon: 7.6586, ele: 4478 }],
+    ['Großglockner (3798 m)', { lat: 47.0745, lon: 12.6941, ele: 3798 }],
+    ['Triglav (2864 m)', { lat: 46.3783, lon: 13.8367, ele: 2864 }],
+  ] as const) {
+    it(`Gipfelhöhe ${name} aus dem DEM ±25 m`, async () => {
+      const { sampler } = await loadRegionSampler('de', summit.lat, summit.lon, 3_000);
+      let highest = -Infinity;
+      for (let dy = -10; dy <= 10; dy += 1) {
+        for (let dx = -10; dx <= 10; dx += 1) highest = Math.max(highest, sampler.heightAt(summit.lat + dy * 0.00015, summit.lon + dx * 0.0002, 0));
+      }
+      expect(Math.abs(highest - summit.ele)).toBeLessThan(25);
+    });
+  }
+
+  for (const [name, at, summit, km] of [
+    ['Mailand (Dom): Monte Rosa', { lat: 45.4642, lon: 9.19 }, { lat: 45.9369, lon: 7.8668, ele: 4634 }, 115],
+    ['Ljubljana (Burgberg): Triglav', { lat: 46.049, lon: 14.5086 }, { lat: 46.3783, lon: 13.8367, ele: 2864 }, 63],
+    ['Zermatt: Matterhorn', { lat: 46.0207, lon: 7.7491 }, { lat: 45.9763, lon: 7.6586, ele: 4478 }, 8.6],
+  ] as const) {
+    it(`${name} in ${km} km sichtbar`, async () => {
+      const { sampler, horizon } = await horizonFor('de', at);
+      const view = targetVisibility(sampler, at, horizon.observerHeight, summit);
+      expect(view.visible).toBe(true);
+      expect(Math.abs(view.distance / 1000 - km)).toBeLessThan(1);
+    }, 20_000);
+  }
+});
