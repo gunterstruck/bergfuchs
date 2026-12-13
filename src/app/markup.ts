@@ -19,10 +19,11 @@ const BALDENEY_FILM = EXAMPLE_FILMS['example-film-open'];
 const RIDE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 11 8-3-3 8-2-3-3-2Z" fill="currentColor" stroke="none"/></svg>';
 const LOCK_ICON = '<svg class="privacy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.6v2"/></svg>';
 const MEMORIES_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h8a2 2 0 0 1 2 2v3M2 9h19"/><rect x="11" y="13" width="11" height="8" rx="2"/><circle cx="16.5" cy="17" r="1.7"/></svg>';
+const SHARE_APP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>';
 
 export const APP_MARKUP = `
   <main class="landing" id="landing">
-    <header class="brand"><button type="button" class="brand-fox" id="brand-fox" aria-label="Farbwelt wechseln"><img src="/icons/bergfuchs.svg" alt="" /></button><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Filme ansehen" aria-haspopup="dialog"><span aria-hidden="true">🎬</span>Filme</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
+    <header class="brand"><button type="button" class="brand-fox" id="brand-fox" aria-label="Farbwelt wechseln"><img src="/icons/bergfuchs.svg" alt="" /></button><span>BergFuchs</span><span class="version">${APP_VERSION}</span><button type="button" class="film-button" id="film-start" aria-label="Filme ansehen" aria-haspopup="dialog"><span aria-hidden="true">🎬</span>Filme</button><button type="button" class="info-button share-app-button" id="app-share" aria-label="BergFuchs-Link teilen" title="App-Link teilen">${SHARE_APP_ICON}</button><button type="button" class="info-button" id="info-open" aria-label="Info, Datenschutz und Impressum" title="Info und Impressum">${INFO_ICON}</button></header>
     <section class="hero">
       <h1>Berge erkennen.<br /> Touren erleben.</h1>
       <div class="hero-entries" id="hero-entries">
@@ -80,6 +81,7 @@ export const APP_MARKUP = `
     </section>
     <footer><span class="landing-legal"><button type="button" class="link-button" data-about="about-imprint-section">Impressum</button> · <a href="/datenschutz.html" target="_blank">Datenschutz</a> · <a href="/lizenz.html" target="_blank">Lizenz</a></span><br />Gipfel: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende, ODbL</a> · Wikidata (CC0) · Höhen: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noreferrer">© Mapterhorn</a> u. a.<br /><span class="landing-credits">Film: ${FILM_CREDITS_HTML}</span></footer>
     <div class="theme-toast" id="theme-toast" role="status" hidden><span class="theme-toast-dot" id="theme-toast-dot" aria-hidden="true"></span><span id="theme-toast-text"></span></div>
+    <div class="theme-toast" id="landing-toast" role="status" hidden></div>
     ${ABOUT_MARKUP}
   </main>
 ${FILM_CHOICE_MARKUP}
@@ -90,7 +92,9 @@ ${FILM_CHOICE_MARKUP}
     </header>
     <div class="about-body">
       <video controls playsinline preload="none" aria-label="${BALDENEY_FILM.description}"></video>
+      <p class="example-film-status" id="example-film-status" role="status" hidden>Film wird gepuffert …</p>
       <div class="ride-actions">
+        <button type="button" class="ride-primary" id="example-film-share" hidden>Teilen</button>
         <button type="button" class="ride-primary" id="example-film-own">Mit eigener Tour ausprobieren</button>
         <a id="example-film-credits" href="${BALDENEY_FILM.credits}">Foto- und Musikquellen</a>
       </div>

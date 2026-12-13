@@ -14,18 +14,28 @@
   color: var(--teal-dark);
 }
 .info-button:hover { background: #dcf7f1; }
-.info-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.info-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* The version moves into the info window on phones; the header keeps name, Film and Info. */
-@media (max-width: 440px) {
+/* The version moves into the info window on phones; the header keeps name, Film, Share and Info. */
+@media (max-width: 480px) {
+  .brand {
+    gap: 8px;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
   .brand .version { display: none; }
-  .brand .film-button { margin-left: auto; }
+  .brand img { width: 42px; height: 42px; border-radius: 11px; }
+  .brand span:nth-child(2) { font-size: 1.18rem; }
+  .brand .film-button { margin-left: auto; padding: 0 10px; font-size: .84rem; gap: 4px; }
+  .brand .info-button { width: 38px; height: 38px; }
 }
-@media (max-width: 360px) {
-  .brand { gap: 8px; padding-left: 14px; padding-right: 14px; }
-  .brand img { width: 40px; height: 40px; border-radius: 11px; }
-  .brand span:nth-child(2) { font-size: 1.2rem; }
-  .brand .film-button { padding: 0 11px; }
+@media (max-width: 370px) {
+  .brand { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .brand img { width: 36px; height: 36px; border-radius: 10px; }
+  .brand span:nth-child(2) { font-size: 1.08rem; }
+  .brand .film-button { padding: 0 8px; font-size: .8rem; min-height: 36px; }
+  .brand .info-button { width: 36px; height: 36px; }
+  .brand .info-button svg { width: 19px; height: 19px; }
 }
 
 .landing-legal { display: inline-block; margin-bottom: 6px; }

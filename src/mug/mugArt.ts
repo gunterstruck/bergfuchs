@@ -142,9 +142,9 @@ export function dateHint(facts: Pick<MugFacts, 'date' | 'weekday' | 'duration'>,
   return null;
 }
 
-/** The first design for a tour: its name as title, the date of a recorded tour below. */
+/** The first design for a tour: its name as title, the date of a recorded tour below, real landscape behind the route. */
 export function defaultDesign(tour: MugTour, facts: MugFacts): MugDesign {
-  return { format: 'panorama', title: tour.name, subtitle: facts.date ?? '', note: '', background: 'weiss', track: TRACK_COLORS[0].id, peak: false, ground: 'lines' };
+  return { format: 'panorama', title: tour.name, subtitle: facts.date ?? '', note: '', background: 'weiss', track: TRACK_COLORS[0].id, peak: false, ground: 'day' };
 }
 
 /** „Höllental · Tag 2“ → „hoellental-tag-2“ (for file names: umlauts written out, at most 48 characters). */

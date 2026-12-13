@@ -133,9 +133,16 @@ interface DemoActions {
   importGpx(file: File): Promise<string | void>;
 }
 
+export interface TourFlightDraftHooks {
+  /** Bleibt nach dem Anflug in der freien 3D-Landschaftsübersicht (ohne Auto-Flug und Musik). */
+  startInOverview?: boolean;
+  /** Wird aufgerufen, sobald ein Erinnerungsfilm oder Tourflug-Video erzeugt wurde. */
+  onVideoCreated?(film: { file: File; durationSeconds: number; poster: Blob | null }): void;
+}
+
 /** Opens the tour flight for a tour, or for the example tour without one. */
-export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory; photoDemo?: boolean; demoActions?: DemoActions }): TourFlightHandle {
-  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory, options.photoDemo, options.demoActions);
+export function openTourFlight(options: { onClose: () => void; tour?: FlightTour | null; memory?: Memory; photoDemo?: boolean; demoActions?: DemoActions; draft?: TourFlightDraftHooks }): TourFlightHandle {
+  return new TourFlightView(options.memory?.tour ?? options.tour ?? null, options.onClose, options.memory, options.photoDemo, options.demoActions, options.draft);
 }
 
 const LANDSCAPE_KEY = 'bergfuchs.flight.landscape';
@@ -291,7 +298,7 @@ class TourFlightView implements TourFlightHandle {
   private readonly frameTimes: number[] = [];
   private info = { vertices: 0, triangles: 0, tiles: 0, load: 0, build: 0, linePoints: 0 };
 
-  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false, private readonly demoActions?: DemoActions) {
+  constructor(private readonly tour: FlightTour | null, private readonly onClose: () => void, private memory?: Memory, private readonly photoDemo = false, private readonly demoActions?: DemoActions, private readonly draft?: TourFlightDraftHooks) {
     this.videoChoices = memory?.choices;
     this.atmosphereChoice = { sunlight: true, ...memory?.atmosphere, archiveWeather: archiveWeatherEnabled() };
     if (photoDemo) {
@@ -508,14 +515,17 @@ class TourFlightView implements TourFlightHandle {
         if (ok && !this.closed) this.videoButton.hidden = false;
       });
       // The music comes with the arrival (where the browser allows it without a tap, else ♫ starts it).
-      this.startMusic();
+      if (!this.draft?.startInOverview) this.startMusic();
       // Arrival over the whole tour, a breath, then down into the flight.
       if (this.photoDemo || (this.memory?.detailedLandscape && this.photoSupported)) void this.openPhotoMesh();
-      this.startTransition(this.overview, ARRIVAL_MS, () => this.later(() => {
-        if ((!this.photoDemo || this.demoActions?.autoplay) && !this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
-          && !this.lightView && !this.more.open && !this.atmospherePanel?.isOpen
-          && (this.freeControls.hidden || document.fullscreenElement === this.root)) this.restart();
-      }, 350));
+      this.startTransition(this.overview, ARRIVAL_MS, () => {
+        if (this.draft?.startInOverview) return;
+        this.later(() => {
+          if ((!this.photoDemo || this.demoActions?.autoplay) && !this.transition && !this.playing && !this.started && !this.videoSheet && !this.photoPanel
+            && !this.lightView && !this.more.open && !this.atmospherePanel?.isOpen
+            && (this.freeControls.hidden || document.fullscreenElement === this.root)) this.restart();
+        }, 350);
+      });
     } catch (error) {
       if (!this.closed) this.showStatus(`Der Tourflug ließ sich nicht laden: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -1154,6 +1164,7 @@ class TourFlightView implements TourFlightHandle {
       },
       this.landmarks,
       this.sunsetAlong === null ? undefined : { along: this.sunsetAlong, heading: this.sunsetHeading() },
+      this.draft?.onVideoCreated,
     );
     void this.atmospherePanel?.pending?.then(() => {
       if (this.videoSheet === sheet) sheet.updateAtmosphere();

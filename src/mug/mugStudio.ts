@@ -27,9 +27,24 @@ export interface MugStudioTour {
   times?: TimeProfile | null;
 }
 
+export interface MugStudioSaved {
+  design: MugDesign;
+  photo: { canvas: HTMLCanvasElement; name: string } | null;
+  /** Current 2D print canvas (null while a chosen landscape ground is still loading). */
+  art: HTMLCanvasElement | null;
+}
+
 export interface MugStudioHost {
   /** Heights of the terrain under the points, for a tour whose file has none (null: not available). */
   terrainHeights?(points: readonly TourPoint[]): Promise<number[] | null>;
+  /** Previously saved mug configuration for this tour, restored on open. */
+  initialDesign?: Partial<MugDesign> | null;
+  /** Previously chosen photo for the mug polaroid, restored on open. */
+  initialPhoto?: { canvas: HTMLCanvasElement; name: string } | null;
+  /** Persists the current configuration so returning to the start page keeps every change. */
+  onSaveDraft?(state: MugStudioSaved): void;
+  /** Called once the studio dialog has closed and released its 3D scene. */
+  onClose?(): void;
 }
 
 const SHOP = SHOPS.cewe;
@@ -153,6 +168,9 @@ class MugStudio {
   private facts: MugFacts;
   private design: MugDesign;
   private photo: HTMLCanvasElement | null = null;
+  private photoName = '';
+  private dirty = false;
+  private saveTimer = 0;
   private readonly art = document.createElement('canvas');
   private scene: MugScene | null = null;
   private sceneLoading: Promise<void> | null = null;
@@ -176,7 +194,19 @@ class MugStudio {
     this.tour = { name: tour.name, points: tour.points, times: tour.times ?? null };
     this.geometry = new TourGeometry(this.tour.points);
     this.facts = mugFacts(this.tour, this.geometry);
-    this.design = defaultDesign(this.tour, this.facts);
+    const base = defaultDesign(this.tour, this.facts);
+    const saved = host.initialDesign;
+    const savedGround = saved?.ground && saved.ground in MUG_GROUNDS ? saved.ground : base.ground;
+    this.design = {
+      format: saved?.format && saved.format in MUG_FORMATS ? saved.format : base.format,
+      title: typeof saved?.title === 'string' ? saved.title : base.title,
+      subtitle: typeof saved?.subtitle === 'string' ? saved.subtitle : base.subtitle,
+      note: typeof saved?.note === 'string' ? saved.note : base.note,
+      background: saved?.background && saved.background in MUG_BACKGROUNDS ? saved.background : base.background,
+      track: saved?.track && TRACK_COLORS.some((c) => c.id === saved.track) ? saved.track : base.track,
+      peak: typeof saved?.peak === 'boolean' ? saved.peak : base.peak,
+      ground: 'lines',
+    };
 
     const dialog = document.createElement('dialog');
     dialog.className = 'mug-studio';
@@ -185,9 +215,14 @@ class MugStudio {
     document.body.append(dialog);
     this.dialog = dialog;
     this.part('#mug-heading').textContent = this.tour.name;
+    for (const radio of this.dialog.querySelectorAll<HTMLInputElement>('input[name="mug-format"]')) {
+      radio.checked = radio.value === this.design.format;
+    }
     this.input('#mug-title').value = this.design.title;
     this.input('#mug-subtitle').value = this.design.subtitle;
     this.input('#mug-note').value = this.design.note;
+    this.input('#mug-peak').checked = this.design.peak;
+    if (host.initialPhoto) this.applyPhoto(host.initialPhoto.canvas, host.initialPhoto.name);
     this.wire();
     this.renderDateHint();
     this.renderChoices();
@@ -197,6 +232,7 @@ class MugStudio {
     history.pushState({ ...(history.state as object | null), mug: true }, '');
     void this.loadScene();
     void this.fillHeights();
+    if (savedGround !== 'lines') void this.chooseGround(savedGround, false);
   }
 
   private part<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -207,6 +243,39 @@ class MugStudio {
     return this.part<HTMLInputElement>(selector);
   }
 
+  private applyPhoto(copy: HTMLCanvasElement, name: string): void {
+    this.photo = copy;
+    this.photoName = name;
+    const thumb = this.part<HTMLCanvasElement>('.mug-photo-thumb');
+    const ctx = thumb.getContext('2d')!;
+    const side = Math.min(copy.width, copy.height);
+    ctx.clearRect(0, 0, thumb.width, thumb.height);
+    ctx.drawImage(copy, (copy.width - side) / 2, (copy.height - side) / 2, side, side, 0, 0, thumb.width, thumb.height);
+    this.part('.mug-photo-name').textContent = name;
+    this.part('.mug-photo').hidden = false;
+    this.part('.mug-photo-add').textContent = 'Anderes Foto';
+  }
+
+  private markDirty(): void {
+    this.dirty = true;
+    if (!this.host.onSaveDraft) return;
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = window.setTimeout(() => {
+      this.saveTimer = 0;
+      this.flushDraft();
+    }, 350);
+  }
+
+  private flushDraft(): void {
+    if (!this.dirty || !this.host.onSaveDraft) return;
+    const artReady = this.design.ground === 'lines' || Boolean(this.landscape);
+    this.host.onSaveDraft({
+      design: { ...this.design },
+      photo: this.photo ? { canvas: this.photo, name: this.photoName } : null,
+      art: artReady ? this.art : null,
+    });
+  }
+
   private wire(): void {
     this.part('.mug-back').addEventListener('click', () => this.close());
     for (const radio of this.dialog.querySelectorAll<HTMLInputElement>('input[name="mug-format"]')) {
@@ -214,12 +283,14 @@ class MugStudio {
         if (!radio.checked) return;
         this.design.format = radio.value as MugFormat;
         this.draw(true);
+        this.markDirty();
       });
     }
     const text = (selector: string, key: 'title' | 'subtitle' | 'note') => {
       this.input(selector).addEventListener('input', (event) => {
         this.design[key] = (event.target as HTMLInputElement).value;
         this.schedule();
+        this.markDirty();
       });
     };
     text('#mug-title', 'title');
@@ -232,6 +303,7 @@ class MugStudio {
       this.design.background = button.dataset.background as MugBackground;
       this.renderChoices();
       this.schedule();
+      this.markDirty();
     });
     this.part('#mug-grounds').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-ground]');
@@ -244,10 +316,12 @@ class MugStudio {
       this.design.track = button.dataset.track!;
       this.renderChoices();
       this.schedule();
+      this.markDirty();
     });
     this.input('#mug-peak').addEventListener('change', (event) => {
       this.design.peak = (event.target as HTMLInputElement).checked;
       this.schedule();
+      this.markDirty();
     });
     this.input('#mug-guides').addEventListener('change', (event) => {
       this.showGuides = (event.target as HTMLInputElement).checked;
@@ -262,10 +336,12 @@ class MugStudio {
     });
     this.part('.mug-photo-remove').addEventListener('click', () => {
       this.photo = null;
+      this.photoName = '';
       this.part('.mug-photo').hidden = true;
       this.part('.mug-photo-add').textContent = '＋ Foto wählen';
       this.setStatus('Foto entfernt: Der BergFuchs-Stempel ist wieder auf der Tasse.');
       this.draw();
+      this.markDirty();
     });
     for (const tab of this.dialog.querySelectorAll<HTMLButtonElement>('.mug-tab')) {
       tab.addEventListener('click', () => this.showView(tab.id === 'mug-tab-3d' ? '3d' : 'sheet'));
@@ -278,18 +354,13 @@ class MugStudio {
         this.scene.setZoom(zoomStep(this.scene.zoomLevel, button.dataset.zoom === 'in' ? 1 : -1));
       });
     }
-    // Escape leaves full screen first (the browser's own full screen takes it itself), then the studio.
+    // Escape leaves full screen first, then the studio.
     this.dialog.addEventListener('cancel', (event) => {
       if (this.full || performance.now() - this.fullLeftAt < 600) {
         event.preventDefault();
         this.setFull(false);
       }
     });
-    const onFullscreen = () => {
-      if (this.full && !document.fullscreenElement) this.setFull(false);
-    };
-    document.addEventListener('fullscreenchange', onFullscreen);
-    this.dialog.addEventListener('close', () => document.removeEventListener('fullscreenchange', onFullscreen), { once: true });
     this.part('.mug-save').addEventListener('click', () => void this.save());
     const onPop = () => {
       if (this.skipPop) {
@@ -410,12 +481,15 @@ class MugStudio {
     return this.webgl;
   }
 
-  private async chooseGround(ground: MugGround): Promise<void> {
+  private async chooseGround(ground: MugGround, userAction = true): Promise<void> {
     if (ground === this.design.ground) return;
     if (ground === 'lines') {
       this.design.ground = ground;
       this.draw();
-      this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
+      if (userAction) {
+        this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
+        this.markDirty();
+      }
       return;
     }
     if (!this.canDraw3d()) {
@@ -446,13 +520,18 @@ class MugStudio {
     }
     this.setStatus(`Karte unter der Route: ${MUG_GROUNDS[this.design.ground].label}.`);
     this.draw();
-    this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
+    if (userAction) {
+      this.scene?.present(routeTurn(MUG_FORMATS[this.design.format]));
+      this.markDirty();
+    } else if (this.dirty) {
+      this.markDirty();
+    }
   }
 
   /**
-   * The 3D mug over the whole screen, with + and − and two-finger zoom; again: back to the studio.
-   * Where the browser allows it, real full screen (no address bar); elsewhere (the iPhone) the stage
-   * covers the page. `popped`: the back button already took the history entry of full screen.
+   * The 3D mug over the whole viewport, with + and − and two-finger zoom; again: back to the studio.
+   * Deliberately avoids the Browser Fullscreen API so Android Chrome never overlays its grey exit toast.
+   * `popped`: the back button already took the history entry of full screen.
    */
   private setFull(on: boolean, popped = false): void {
     if (on === this.full) return;
@@ -471,13 +550,9 @@ class MugStudio {
     this.renderZoom(1);
     if (on) {
       history.pushState({ ...(history.state as object | null), mugFull: true }, '');
-      if (document.fullscreenEnabled && stage.requestFullscreen) {
-        stage.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
-      }
       this.part<HTMLCanvasElement>('.mug-canvas').focus({ preventScroll: true });
     } else {
       this.fullLeftAt = performance.now();
-      if (document.fullscreenElement === stage) void document.exitFullscreen().catch(() => undefined);
       if (!popped && (history.state as { mugFull?: boolean } | null)?.mugFull) {
         this.skipPop = true;
         history.back();
@@ -556,16 +631,10 @@ class MugStudio {
       const { readImageCopy } = await import('../scene3d/photos');
       const copy = await readImageCopy(file, 1_600);
       if (this.closed) return;
-      this.photo = copy;
-      const thumb = this.part<HTMLCanvasElement>('.mug-photo-thumb');
-      const ctx = thumb.getContext('2d')!;
-      const side = Math.min(copy.width, copy.height);
-      ctx.drawImage(copy, (copy.width - side) / 2, (copy.height - side) / 2, side, side, 0, 0, thumb.width, thumb.height);
-      this.part('.mug-photo-name').textContent = file.name;
-      this.part('.mug-photo').hidden = false;
-      this.part('.mug-photo-add').textContent = 'Anderes Foto';
+      this.applyPhoto(copy, file.name);
       this.draw();
       this.scene?.present();
+      this.markDirty();
       this.setStatus('Foto auf der Tasse.');
     } catch (error) {
       this.setStatus(error instanceof Error && error.message ? error.message : 'Das Foto ließ sich nicht lesen.');
@@ -607,8 +676,15 @@ class MugStudio {
 
   private dispose(): void {
     if (this.closed) return;
+    if (this.redraw) {
+      cancelAnimationFrame(this.redraw);
+      this.redraw = 0;
+      this.draw();
+    }
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = 0;
+    this.flushDraft();
     this.closed = true;
-    if (this.redraw) cancelAnimationFrame(this.redraw);
     this.scene?.dispose();
     this.scene = null;
     this.landscape?.dispose();
@@ -616,12 +692,12 @@ class MugStudio {
     void this.landscapeLoading?.then((landscape) => landscape?.dispose());
     this.groundPictures.clear();
     this.dialog.remove();
-    if (document.fullscreenElement && this.dialog.contains(document.fullscreenElement)) void document.exitFullscreen().catch(() => undefined);
     // Opened with its own history entry (and one more in full screen): leave them again (the back button already did).
     const state = history.state as { mug?: boolean; mugFull?: boolean } | null;
-    if (state?.mugFull) history.go(-2);
+    if (state?.mugFull && !this.skipPop) history.go(-2);
     else if (state?.mug) history.back();
     if (current === this) current = null;
+    this.host.onClose?.();
   }
 }
 

@@ -1,11 +1,15 @@
 import { BALDENEY_DEMO_ID } from './flight/baldeneyDemo';
 import { initMemories } from './memories/gallery';
 import { getMemory } from './memories/store';
+import type { SavedFilmDraft } from './memories/drafts';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_MARKUP } from './app/markup';
 import { demoSpot, type DemoSpot } from './app/demoSpots';
 import { EXAMPLE_FILMS } from './app/exampleFilms';
+import { createLandingTourPreview } from './app/landingTourPreview';
+import { shareOrDownload } from './app/shareFile';
+import { playBuffered } from './app/videoPlayback';
 import { initFilmChooser } from './film/chooser';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
@@ -138,9 +142,11 @@ const tours = new TourUi({
   scanCode: () => transfer.scan(),
   viewTour: (tour) => openDesk(tour),
   flyTour: (tour) => void openFlight(true, tour.id),
-  designMug: (tour) => void openMug(tour),
+  exploreTour: (tour) => void openFlight(true, tour.id, { startInOverview: true }),
+  designMug: (tour) => void landingTourPreview.openMug(tour),
   voiceChanged: (on) => showVoiceButton(on),
   toursChanged: (loaded, message) => {
+    void landingTourPreview.refresh();
     desk.refreshTours();
     if (!desk.open) return;
     if (loaded) desk.show(loaded);
@@ -1928,19 +1934,18 @@ async function importReceivedFile(file: File): Promise<void> {
 /** Opens the view with map, profile and panorama (from the start page; the live view stays as it is). */
 function openDesk(tour: Tour): void {
   if (state.running) return;
+  landingTourPreview.exitMugFullscreen();
   landing.hidden = true;
+  landingTourPreview.syncMedia();
   desk.show(tour);
   if (window.location.hash !== DESK_HASH) history.pushState({ desk: true }, '', DESK_HASH);
 }
 
-/** The Tassen-Studio (src/mug, loaded only now): the tour as a print for a mug. */
-async function openMug(tour: Tour): Promise<void> {
-  try {
-    const { openMugStudio } = await import('./mug/mugStudio');
-    openMugStudio({ name: tour.name, points: tour.points, times: tour.times ?? null }, { terrainHeights: tourTerrainHeights });
-  } catch {
-    showToast('Das Tassen-Studio ließ sich nicht laden. Beim ersten Öffnen braucht es Netz.');
-  }
+/** Whether any point of the tour lies inside BergFuchs' elevation coverage. */
+async function tourHasCoverage(points: readonly { lat: number; lon: number }[]): Promise<boolean> {
+  await loadStaticData();
+  const step = Math.max(1, Math.floor(points.length / 200));
+  return points.some((point, i) => i % step === 0 && regionFor(state.regions, point));
 }
 
 /** Heights of the terrain under a tour whose file has none, as in the view on the computer (null: outside the data). */
@@ -1962,6 +1967,7 @@ async function tourTerrainHeights(points: readonly { lat: number; lon: number }[
 function closeDesk(): void {
   desk.hide();
   landing.hidden = false;
+  landingTourPreview.syncMedia();
   if (window.location.hash === DESK_HASH) history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 
@@ -2001,15 +2007,22 @@ function clearFlightHash(): void {
 /** Opens the tour flight (a saved tour or the example tour); three.js and the view are loaded only now. */
 const MEMORY_PREFIX = 'erinnerung:';
 
-async function openFlight(push = true, id: string | null = null, options: { autoplayDemo?: boolean; replace?: TourFlightHandle } = {}): Promise<string | void> {
-  const { replace, autoplayDemo } = options;
+async function openFlight(
+  push = true,
+  id: string | null = null,
+  options: { autoplayDemo?: boolean; replace?: TourFlightHandle; startInOverview?: boolean } = {},
+): Promise<string | void> {
+  const { replace, autoplayDemo, startInOverview } = options;
   if (flight !== (replace ?? null) || flightOpening || state.running) return;
   const hash = flightHash(id);
   let entering = false;
   const fail = (message: string) => {
     if (replace && flight === replace) return message;
     if (replace && (flight || window.location.hash !== hash)) return;
-    if (entering) landing.hidden = desk.open;
+    if (entering) {
+      landing.hidden = desk.open;
+      landingTourPreview.syncMedia();
+    }
     report(message);
     clearFlightHash();
   };
@@ -2024,10 +2037,7 @@ async function openFlight(push = true, id: string | null = null, options: { auto
   if (push && window.location.hash !== hash) history.pushState({ flight: true }, '', hash);
   try {
     if (tour) {
-      await loadStaticData();
-      const geometry = new TourGeometry(tour.points);
-      const step = Math.max(1, Math.floor(geometry.points.length / 200));
-      if (!geometry.points.some((point, i) => i % step === 0 && regionFor(state.regions, point))) {
+      if (!(await tourHasCoverage(tour.points))) {
         return fail('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.');
       }
     }
@@ -2044,13 +2054,19 @@ async function openFlight(push = true, id: string | null = null, options: { auto
       flight = null;
     } else if (flightFromHash(window.location.hash) !== id) return;
     entering = true;
+    landingTourPreview.exitMugFullscreen();
     landing.hidden = true;
+    landingTourPreview.syncMedia();
     flight = openTourFlight({
       onClose: leaveFlight,
       memory,
       photoDemo,
       tour: tour ? { name: tour.name, points: tour.points, times: tour.times ?? null } : null,
       demoActions: photoDemo ? { autoplay: autoplayDemo, importGpx: importForFlight } : undefined,
+      draft: tour ? {
+        startInOverview,
+        onVideoCreated: (film) => { void landingTourPreview.saveFilm(tour.id, film); },
+      } : undefined,
     });
   } catch {
     return fail('Der Tourflug ließ sich nicht laden. Ohne Netz geht er erst, wenn er einmal geöffnet war.');
@@ -2074,6 +2090,7 @@ function closeFlight(): void {
   // Opened from the view on the computer: back to it, else to the start page.
   if (!desk.open) landing.hidden = false;
   clearFlightHash();
+  landingTourPreview.syncMedia();
 }
 
 /** The back arrow: like the browser's back button where the view was opened on this page. */
@@ -2192,7 +2209,9 @@ async function start(demo: DemoSpot | null, onlyBike = false): Promise<void> {
   startedAt = performance.now();
   // In the tap: the announcements on the tour may speak later (iOS lets only a tapped player play).
   if (!demo && tours.active) tours.voice.unlock();
+  landingTourPreview.exitMugFullscreen();
   landing.hidden = true;
+  landingTourPreview.syncMedia();
   cameraScreen.hidden = false;
   tours.update(state.location, true);
   permissionCard.hidden = false;
@@ -2375,6 +2394,7 @@ function close(): void {
   cameraScreen.hidden = true;
   landing.hidden = false;
   tours.update(null, true);
+  landingTourPreview.syncMedia();
 }
 
 const ride = new RideUi({
@@ -2396,27 +2416,102 @@ const ride = new RideUi({
 byId('start').addEventListener('click', () => void start(null));
 const exampleFilm = byId<HTMLDialogElement>('example-film');
 const examplePlayer = exampleFilm.querySelector('video')!;
-for (const [id, example] of Object.entries(EXAMPLE_FILMS)) {
-  byId(id).addEventListener('click', () => {
-    exampleFilm.toggleAttribute('data-wide', example.wide);
-    byId('example-film-title').textContent = example.title;
-    byId<HTMLAnchorElement>('example-film-credits').href = example.credits;
-    examplePlayer.setAttribute('aria-label', example.description);
-    examplePlayer.poster = example.poster;
-    examplePlayer.src = example.source;
-    exampleFilm.showModal();
-    void examplePlayer.play().catch(() => undefined);
+const exampleFilmStatus = byId('example-film-status');
+const exampleFilmShare = byId<HTMLButtonElement>('example-film-share');
+const exampleFilmOwn = byId<HTMLButtonElement>('example-film-own');
+const exampleFilmCredits = byId<HTMLAnchorElement>('example-film-credits');
+let exampleFilmAbort: AbortController | null = null;
+let modalTourFilm: { film: SavedFilmDraft; tourName: string; url: string } | null = null;
+
+function openBufferedFilmModal(opts: {
+  title: string;
+  description: string;
+  src: string;
+  poster?: string;
+  wide: boolean;
+  creditsHref?: string;
+  ownFilm?: { film: SavedFilmDraft; tourName: string; url: string } | null;
+}): void {
+  landingTourPreview.exitMugFullscreen();
+  exampleFilmAbort?.abort();
+  if (modalTourFilm) {
+    URL.revokeObjectURL(modalTourFilm.url);
+    modalTourFilm = null;
+  }
+  modalTourFilm = opts.ownFilm ?? null;
+  exampleFilm.toggleAttribute('data-wide', opts.wide);
+  byId('example-film-title').textContent = opts.title;
+  examplePlayer.setAttribute('aria-label', opts.description);
+  if (opts.poster) examplePlayer.poster = opts.poster;
+  else examplePlayer.removeAttribute('poster');
+  examplePlayer.src = opts.src;
+  exampleFilmShare.hidden = !modalTourFilm;
+  exampleFilmOwn.hidden = Boolean(modalTourFilm);
+  exampleFilmCredits.hidden = !opts.creditsHref;
+  if (opts.creditsHref) exampleFilmCredits.href = opts.creditsHref;
+  exampleFilmStatus.hidden = true;
+  if (!exampleFilm.open) exampleFilm.showModal();
+  landingTourPreview.syncMedia();
+  exampleFilmAbort = new AbortController();
+  void playBuffered(examplePlayer, {
+    signal: exampleFilmAbort.signal,
+    onBuffering: (buffering) => { exampleFilmStatus.hidden = !buffering; },
   });
 }
+
+for (const [id, example] of Object.entries(EXAMPLE_FILMS)) {
+  byId(id).addEventListener('click', () => {
+    openBufferedFilmModal({
+      title: example.title,
+      description: example.description,
+      src: example.source,
+      poster: example.poster,
+      wide: example.wide,
+      creditsHref: example.credits,
+    });
+  });
+}
+exampleFilmShare.addEventListener('click', () => {
+  if (!modalTourFilm) return;
+  const { film, tourName } = modalTourFilm;
+  void shareOrDownload(new File([film.blob], film.name, { type: 'video/mp4' }), tourName);
+});
 byId('example-film-close').addEventListener('click', () => exampleFilm.close());
-byId('example-film-own').addEventListener('click', () => {
+exampleFilmOwn.addEventListener('click', () => {
   exampleFilm.close();
   byId<HTMLInputElement>('tour-file').click();
 });
 exampleFilm.addEventListener('close', () => {
+  exampleFilmAbort?.abort();
+  exampleFilmAbort = null;
+  exampleFilmStatus.hidden = true;
   examplePlayer.pause();
   examplePlayer.removeAttribute('src');
+  examplePlayer.removeAttribute('poster');
   examplePlayer.load();
+  if (modalTourFilm) {
+    URL.revokeObjectURL(modalTourFilm.url);
+    modalTourFilm = null;
+  }
+  landingTourPreview.syncMedia();
+});
+
+const landingTourPreview = createLandingTourPreview({
+  activeTour: () => tours.active,
+  hasCoverage: tourHasCoverage,
+  terrainHeights: tourTerrainHeights,
+  canRenderLanding: () => !landing.hidden && !state.running && !desk.open && !flight && !exampleFilm.open,
+  onOpenFilmModal: (tourFilm, tour) => {
+    const url = URL.createObjectURL(tourFilm.blob);
+    openBufferedFilmModal({
+      title: tour.name,
+      description: `Kurzfilm zu ${tour.name}`,
+      src: url,
+      wide: false,
+      ownFilm: { film: tourFilm, tourName: tour.name, url },
+    });
+  },
+  onToast: showToast,
 });
 /** The example tour of the films: the same file as the example of the 3D flight (scene3d/flightWorld.ts). */
 const EXAMPLE_TOUR_URL = '/data/demo/partnachklamm-osm.gpx';
@@ -2662,6 +2757,7 @@ if (window.location.hash === DESK_HASH) {
 const reloadedFlight = flightFromHash(window.location.hash);
 if (reloadedFlight !== undefined) void openFlight(false, reloadedFlight);
 initHeroPreviews(landing, reloadedFlight === undefined);
+void landingTourPreview.refresh();
 byId('flight-baldeney').addEventListener('click', () => void openFlight(true, BALDENEY_DEMO_ID, { autoplayDemo: true }));
 byId('flight-demo').addEventListener('click', () => void openFlight());
 byId('then-now-baldeney').addEventListener('click', () => void import('./history/thenNow').then(({ openThenNow }) => openThenNow('baldeneysee')));
@@ -2673,7 +2769,9 @@ let videoLab: { close(): void } | null = null;
 async function openVideoLabPage(): Promise<void> {
   try {
     const { openVideoLab } = await import('./scene3d/videoLab');
+    landingTourPreview.exitMugFullscreen();
     landing.hidden = true;
+    landingTourPreview.syncMedia();
     videoLab = openVideoLab({ onClose: closeVideoLab });
   } catch {
     showToast('Das Videolabor ließ sich nicht laden. Ohne Netz geht es erst, wenn es einmal geöffnet war.', 7_000);
@@ -2684,6 +2782,7 @@ function closeVideoLab(): void {
   videoLab?.close();
   videoLab = null;
   landing.hidden = false;
+  landingTourPreview.syncMedia();
   const rest = new URLSearchParams(window.location.search);
   rest.delete('labor');
   history.replaceState(null, '', window.location.pathname + (rest.size ? `?${rest}` : '') + window.location.hash);

@@ -103,7 +103,7 @@ const MARKUP = `
       <div class="fv-actions"><button type="button" class="fv-cancel">Abbrechen</button></div>
     </div>
     <div class="fv-result" hidden>
-      <video controls playsinline preload="metadata" tabindex="0" aria-label="Vorschau des Videos"></video>
+      <video controls playsinline preload="auto" tabindex="0" aria-label="Vorschau des Videos"></video>
       <p class="fv-check-first"></p>
       <p class="fv-memory-status" role="status" hidden></p>
       <div class="fv-actions">
@@ -151,6 +151,7 @@ export class FlightVideo {
     private readonly atmosphere?: VideoAtmosphere,
     private readonly landmarks: readonly FlightLandmark[] = [],
     private readonly horizon?: { along: number; heading?: number },
+    private readonly onVideoCreated?: (film: { file: File; durationSeconds: number; poster: Blob | null }) => void,
   ) {
     this.root.className = 'flight-video';
     this.root.setAttribute('aria-label', 'Tourflug als Video');
@@ -442,13 +443,26 @@ export class FlightVideo {
         cancelled: () => signal.aborted || this.closed,
       });
       if (this.closed) return;
+      const file = new File([result.blob], kind === 'Erinnerungsfilm' ? FILM_FILE_NAME : VIDEO_FILE_NAME, { type: 'video/mp4' });
+      const posterSec = Math.min(length * 0.38, Math.max(3.8, length * 0.28));
+      const posterAlong = aerial ? drawClip.positionAt(posterSec) : null;
+      if (aerial && posterAlong !== null) await aerial.prepare(posterAlong).catch(() => undefined);
+      const posterCanvas = drawClip.draw(posterSec, length);
+      const posterScale = Math.min(1, 960 / Math.max(posterCanvas.width, posterCanvas.height, 1));
+      const smallPoster = document.createElement('canvas');
+      smallPoster.width = Math.max(1, Math.round(posterCanvas.width * posterScale));
+      smallPoster.height = Math.max(1, Math.round(posterCanvas.height * posterScale));
+      smallPoster.getContext('2d')!.drawImage(posterCanvas, 0, 0, smallPoster.width, smallPoster.height);
+      const poster = await new Promise<Blob | null>((resolve) => smallPoster.toBlob(resolve, 'image/jpeg', 0.85));
+      if (this.closed) return;
+      this.onVideoCreated?.({ file, durationSeconds: length, poster });
       const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
       const what = kind === 'Erinnerungsfilm' ? 'Erinnerungsfilm' : 'Tourflug';
       const endCard = withName
         ? (date ? 'Name, Datum und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'Name und Zahlen der Tour (Länge, Anstieg, höchster Punkt)')
         : (date ? 'Datum und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)');
       this.showVideo(
-        new File([result.blob], kind === 'Erinnerungsfilm' ? FILM_FILE_NAME : VIDEO_FILE_NAME, { type: 'video/mp4' }),
+        file,
         `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', fotorealistische 3D-Ansicht' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
         range !== null,
         photoCount > 0,

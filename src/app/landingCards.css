@@ -151,6 +151,153 @@
 .landing-gpx-facts svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--bf-icon); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .landing-gpx-facts .landing-gpx-fact-muted { color: var(--bf-muted); font-weight: 600; }
 
+/* Landscape preview behind the GPX route; tapping opens the 3D overview. */
+.landing-gpx-mapcard {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 300 / 160;
+  padding: 0;
+  border: 1px solid var(--bf-card-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bf-chip);
+  cursor: pointer;
+}
+.landing-gpx-mapbg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.landing-gpx-mapbg[hidden] { display: none; }
+.landing-gpx-mapsvg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+.landing-gpx-spur-rand {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.landing-gpx-spur {
+  fill: none;
+  stroke: var(--bf-route);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.landing-gpx-maphint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 4px 10px;
+  border: 1px solid rgba(20, 66, 52, .16);
+  border-radius: 999px;
+  background: rgba(252, 251, 247, .92);
+  color: #144234;
+  font-size: .72rem;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .16);
+  pointer-events: none;
+}
+
+/* Inline looping short film preview once a film has been generated for this tour. */
+.landing-gpx-film {
+  display: grid;
+  border: 1px solid var(--bf-card-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bf-chip);
+}
+.landing-gpx-film[hidden] { display: none; }
+.landing-gpx-film-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: radial-gradient(circle at 50% 35%, #204437, #0b1713 78%);
+  cursor: pointer;
+}
+.landing-gpx-film-loop {
+  display: block;
+  width: min(176px, 56%);
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #000;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .42);
+}
+.landing-gpx-film-dauer {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(8, 22, 17, .76);
+  color: #fff;
+  font-size: .74rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.landing-gpx-film-hinweis {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 22, 17, .76);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+.landing-gpx-film-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+}
+.landing-gpx-film-foot .landing-card-copy strong { font-size: .86rem; }
+.landing-gpx-film-foot .landing-card-copy small { font-size: .73rem; }
+.landing-gpx-film-share {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--bf-chip-line);
+  border-radius: 999px;
+  background: var(--bf-card);
+  color: var(--bf-ink);
+  font-weight: 800;
+  font-size: .82rem;
+}
+.landing-gpx-film-share:hover { background: var(--bf-chip-hover); }
+.landing-gpx-film-share svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .landing-gpx-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -180,13 +327,130 @@
 .landing-gpx-action .landing-card-copy strong { font-size: .84rem; text-wrap: balance; }
 .landing-gpx-action .landing-card-copy small { font-size: .74rem; text-wrap: balance; }
 
+/* Interactive 3D mug stage paired with the Tassen-Studio tile. */
+.landing-gpx-mug-wrap { display: grid; gap: 8px; }
+.landing-gpx-tasse {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 16 / 11;
+  border: 1px solid var(--bf-card-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 55% at 50% 34%, #fffaf0, transparent 70%), linear-gradient(180deg, #fffaf0 0%, #e8dfcf 100%);
+}
+.landing-gpx-tasse[hidden] { display: none; }
+.landing-gpx-tasse .tasse-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #4e5d55;
+  font-size: .8rem;
+  font-weight: 700;
+  transition: opacity .25s ease;
+}
+.landing-gpx-tasse.is-3d .tasse-loading { opacity: 0; pointer-events: none; }
+.landing-gpx-tasse .tasse-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+  transition: opacity .25s ease;
+}
+.landing-gpx-tasse.is-3d .tasse-canvas { opacity: 1; pointer-events: auto; }
+.landing-gpx-tasse .tasse-canvas:active { cursor: grabbing; }
+.landing-gpx-tasse .tasse-canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--bf-focus); border-radius: 14px; }
+.landing-gpx-tasse .tasse-tools { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; gap: 8px; }
+.landing-gpx-tasse .tasse-tools[hidden] { display: none; }
+.landing-gpx-tasse .tasse-tool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #d9d0c0;
+  border-radius: 50%;
+  background: rgba(252, 251, 247, .94);
+  color: #144234;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .14);
+}
+.landing-gpx-tasse .tasse-tool[hidden] { display: none; }
+.landing-gpx-tasse .tasse-tool:disabled { opacity: .4; }
+.landing-gpx-tasse .tasse-tool svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.landing-gpx-tasse .tasse-full .tasse-full-close,
+.landing-gpx-tasse .tasse-full[aria-pressed="true"] .tasse-full-open { display: none; }
+.landing-gpx-tasse .tasse-full[aria-pressed="true"] .tasse-full-close { display: block; }
+.landing-gpx-tasse .tasse-dreh-hinweis {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  padding: 4px 10px;
+  border: 1px solid #d9d0c0;
+  border-radius: 999px;
+  background: rgba(252, 251, 247, .9);
+  color: #4e5d55;
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.landing-gpx-tasse.is-3d:not(.is-gedreht) .tasse-dreh-hinweis { opacity: 1; }
+.landing-gpx-tasse .tasse-saved-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 66, 52, .9);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 800;
+}
+.landing-gpx-tasse .tasse-saved-pill[hidden] { display: none; }
+.landing-gpx-tasse.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  aspect-ratio: auto;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.landing-gpx-tasse.is-full .tasse-canvas { touch-action: none; border-radius: 0; }
+.landing-gpx-tasse.is-full .tasse-tools { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
+.landing-gpx-tasse.is-full .tasse-saved-pill { display: none; }
+.landing-gpx-tasse.is-full .tasse-dreh-hinweis { bottom: max(16px, env(safe-area-inset-bottom)); }
+.landing-gpx:has(.tasse.is-full) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  z-index: 60;
+}
+.landing:has(.tasse.is-full) .brand { z-index: 0; }
+html:has(.tasse.is-full), body:has(.tasse.is-full) { overflow: hidden; }
+
 /* Tassen-Studio: a wide tile under the four, with a warm tint so it reads as something to make. */
 .landing-gpx-mug {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 58px;
-  margin-top: -4px;
+  margin-top: 0;
   padding: 9px 12px;
   border: 1px solid color-mix(in srgb, var(--bf-accent) 40%, var(--bf-chip-line));
   border-radius: 12px;

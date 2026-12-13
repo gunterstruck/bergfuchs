@@ -7,6 +7,7 @@ import { initialBearing } from '../geo/bearing';
 import { signedAngleDifference } from '../geo/angles';
 import { haversineDistance } from '../geo/distance';
 import { countCached, offlineStorageActive, saveForOffline, keepStorage, OFFLINE_VIEW, type OfflinePlan } from '../app/offline';
+import { tourSvgPath } from '../app/tourPreviewMath';
 import type { MapTour } from '../render/tourLayer';
 import { compassName, compassPoint, formatDistance, formatNumber } from '../ui/describe';
 import { openNavi } from '../ui/naviDialog';
@@ -74,7 +75,11 @@ const LANDING_ICONS = {
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13.6M6.8 13.4l5.2 5.2 5.2-5.2"/></svg>',
   navi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 18.8 20 12 16.4 5.2 20Z"/></svg>',
   mug: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 7.2h11.2v9.4a3 3 0 0 1-3 3H7.6a3 3 0 0 1-3-3Z"/><path d="M15.8 9.6h1.6a2.6 2.6 0 0 1 0 5.2h-1.6"/><path d="m6.8 15.4 2.6-3.6 1.8 2 1.4-1.6 1.4 3.2"/><path d="M8.2 2.8c-.6.9.6 1.5 0 2.4M11.8 2.8c-.6.9.6 1.5 0 2.4"/></svg>',
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
 };
+
+const MUG_FULL_ICON = '<svg class="tasse-full-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>'
+  + '<svg class="tasse-full-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
 
 /** The map of the empty card with a plus badge, and of the loaded one with a check badge. */
 function landingMap(badge: 'plus' | 'check'): string {
@@ -103,15 +108,47 @@ export const LANDING_TOUR_MARKUP = `
               <h2 class="landing-gpx-name"><span>Tour „</span><span class="landing-gpx-title" id="landing-tour-name"></span><span>“</span></h2>
               <button type="button" class="landing-gpx-switch" id="landing-tour-switch" aria-label="Andere GPX-Datei laden">Wechseln ${LANDING_ICONS.swap}</button>
             </header>
+            <button type="button" class="landing-gpx-mapcard" id="landing-tour-map" aria-label="Tour in 3D-Landschaft erkunden">
+              <img class="landing-gpx-mapbg" id="landing-tour-map-bg" alt="" hidden />
+              <svg class="landing-gpx-mapsvg" viewBox="0 0 300 160" aria-hidden="true">
+                <path class="landing-gpx-spur-rand" id="landing-tour-spur-rand" d="" />
+                <path class="landing-gpx-spur" id="landing-tour-spur" d="" />
+              </svg>
+              <span class="landing-gpx-maphint">⤢ Landschaft erkunden</span>
+            </button>
             <ul class="landing-gpx-facts" id="landing-tour-facts" aria-label="Kennzahlen der Tour"></ul>
             <button type="button" class="landing-gpx-fly" id="landing-tour-flight">${LANDING_ICONS.play}<span>Eigene Tour in 3D fliegen</span></button>
+            <div class="landing-gpx-film" id="landing-tour-film" hidden>
+              <button type="button" class="landing-gpx-film-stage" id="landing-tour-film-open" aria-label="Eigenen Kurzfilm groß und mit Ton ansehen">
+                <video class="landing-gpx-film-loop" id="landing-tour-film-loop" muted loop playsinline preload="auto" aria-hidden="true"></video>
+                <span class="landing-gpx-film-dauer" id="landing-tour-film-dauer">0:30</span>
+                <span class="landing-gpx-film-hinweis">⤢ Groß &amp; mit Ton</span>
+              </button>
+              <div class="landing-gpx-film-foot">
+                <span class="landing-card-copy"><strong>Dein Kurzfilm</strong><small id="landing-tour-film-sub">Läuft leise in Schleife · Tippen vergrößert</small></span>
+                <button type="button" class="landing-gpx-film-share" id="landing-tour-film-share">${LANDING_ICONS.share}<span>Teilen</span></button>
+              </div>
+            </div>
             <div class="landing-gpx-grid">
               <button type="button" class="landing-gpx-action" id="landing-tour-view">${LANDING_ICONS.map}<span class="landing-card-copy"><strong>Karte &amp; Profil</strong><small>Höhen &amp; Panorama</small></span></button>
               <button type="button" class="landing-gpx-action" id="ride-guided">${LANDING_ICONS.guide}<span class="landing-card-copy"><strong>Mit Führung fahren</strong><small>Audio &amp; Guide</small></span></button>
               <button type="button" class="landing-gpx-action" id="landing-tour-offline">${LANDING_ICONS.offline}<span class="landing-card-copy"><strong>Offline sichern</strong><small>Für unterwegs</small></span></button>
               <button type="button" class="landing-gpx-action" id="landing-tour-share">${LANDING_ICONS.phone}<span class="landing-card-copy"><strong>Aufs&nbsp;Handy (QR)</strong><small>QR-Code anzeigen</small></span></button>
             </div>
-            <button type="button" class="landing-gpx-mug" id="landing-tour-mug">${LANDING_ICONS.mug}<span class="landing-card-copy"><strong>Tour als Tasse</strong><small>In 3D gestalten · Druckvorlage für CEWE</small></span><span class="landing-gpx-mug-go" aria-hidden="true">›</span></button>
+            <div class="landing-gpx-mug-wrap">
+              <figure class="tasse landing-gpx-tasse" id="landing-tour-mug-stage">
+                <span class="tasse-loading" aria-hidden="true">3D-Tasse wird vorbereitet …</span>
+                <canvas class="tasse-canvas" tabindex="-1" aria-hidden="true" aria-label="Deine Tour auf der Tasse in 3D. Ziehen oder die Pfeiltasten drehen sie."></canvas>
+                <span class="tasse-saved-pill" id="landing-tour-mug-saved" hidden>✓ Gespeichert</span>
+                <div class="tasse-tools" hidden>
+                  <button type="button" class="tasse-tool tasse-zoom" data-zoom="out" aria-label="Weiter weg" hidden>−</button>
+                  <button type="button" class="tasse-tool tasse-zoom" data-zoom="in" aria-label="Näher heran" hidden>＋</button>
+                  <button type="button" class="tasse-tool tasse-full" aria-pressed="false" aria-label="Tasse im Vollbild zeigen" title="Vollbild">${MUG_FULL_ICON}</button>
+                </div>
+                <span class="tasse-dreh-hinweis" aria-hidden="true">↻ Ziehen zum Drehen</span>
+              </figure>
+              <button type="button" class="landing-gpx-mug" id="landing-tour-mug">${LANDING_ICONS.mug}<span class="landing-card-copy"><strong>Tour als Tasse</strong><small id="landing-tour-mug-sub">In 3D gestalten · Druckvorlage für CEWE</small></span><span class="landing-gpx-mug-go" aria-hidden="true">›</span></button>
+            </div>
             <button type="button" class="landing-gpx-navi" id="landing-tour-navi">${LANDING_ICONS.navi}<span>Mit Navi-App zum Start</span></button>
           </div>
           <p class="landing-tour-note" id="landing-tour-note" hidden></p>
@@ -152,6 +189,8 @@ export interface TourUiHost {
   viewTour(tour: Tour): void;
   /** Opens the tour flight in 3D. */
   flyTour(tour: Tour): void;
+  /** Opens the tour in free 3D landscape overview without starting the drone flight. */
+  exploreTour?(tour: Tour): void;
   /** Opens the Tassen-Studio: the tour as a print for a mug. */
   designMug(tour: Tour): void;
   /** The saved tours changed; after loading a file, with the tour loaded (or null) and the message. */
@@ -277,6 +316,10 @@ export class TourUi {
     byId('landing-tour-view').addEventListener('click', () => {
       const tour = this.active;
       if (tour) host.viewTour(tour);
+    });
+    byId('landing-tour-map').addEventListener('click', () => {
+      const tour = this.active;
+      if (tour) (host.exploreTour ?? host.flyTour)(tour);
     });
     byId('landing-tour-flight').addEventListener('click', () => {
       const tour = this.active;
@@ -693,6 +736,12 @@ export class TourUi {
       byId('landing-tour-name').textContent = active.name;
       byId('landing-tour-name').title = active.name;
       byId('landing-tour-facts').innerHTML = landingFacts(tour);
+      const path = tourSvgPath(active.points, 300, 160, 16);
+      byId('landing-tour-spur-rand').setAttribute('d', path);
+      byId('landing-tour-spur').setAttribute('d', path);
+    } else {
+      byId('landing-tour-spur-rand').setAttribute('d', '');
+      byId('landing-tour-spur').setAttribute('d', '');
     }
     const note = byId('landing-tour-note');
     note.textContent = shown ?? '';
