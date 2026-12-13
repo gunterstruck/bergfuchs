@@ -17,6 +17,7 @@ import { MUG_GROUNDS, type MugGround, type MugLightMood } from './mugGround';
 import { MUG_DPI, MUG_FORMATS, pixelLabel, SHOPS, shopLink, sizeLabel, type MugFormat } from './mugFormats';
 import { routeTurn, ZOOM_RANGE, zoomStep } from './mugMotion';
 import { pngWithDpi } from './png';
+import { IN_AREA } from '../terrain/coverageArea';
 
 type MugScene = import('../scene3d/mugScene').MugScene;
 type MugLandscape = import('../scene3d/mugLandscape').MugLandscape;
@@ -512,7 +513,7 @@ class MugStudio {
         this.landscapeLoading = null;
         this.design.ground = 'lines';
         this.draw();
-        this.setStatus('Die Landschaft ließ sich nicht laden. Es gibt sie für Touren in Deutschland; beim ersten Mal braucht sie Netz.');
+        this.setStatus(`Die Landschaft ließ sich nicht laden. Es gibt sie für Touren ${IN_AREA}; beim ersten Mal braucht sie Netz.`);
         return;
       }
       this.landscape = landscape;

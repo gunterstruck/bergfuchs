@@ -2,7 +2,7 @@
  * The landscape layers of the tour flight as data: the manifest of public/data/landscape/, the
  * colours of the land cover classes, which cells a tour needs, and the details (water, ways,
  * bridges, buildings) decoded into the local frame. Pure, no DOM; drawn by
- * src/scene3d/landscapeLayer.ts. Built by scripts/build_landscape_de.py (all of Germany, in cells)
+ * src/scene3d/landscapeLayer.ts. Built by scripts/build_landscape_de.py (Germany and the Alpine countries, in cells)
  * and scripts/build_landscape.py (an area of full detail) from ESA WorldCover (CC BY 4.0) and
  * OpenStreetMap (ODbL), served from the app's own origin.
  */
@@ -84,7 +84,7 @@ const isBbox = (value: unknown): value is Bbox =>
 /** A path below LANDSCAPE_URL with {x} and {y} (and {z}) in it: nothing outside, no other host. */
 const isCellUrl = (url: unknown): url is string => typeof url === 'string' && url.includes('{x}') && url.includes('{y}') && !url.includes('..') && !/^([a-z]+:|\/)/i.test(url);
 
-/** At most this many cells in a layer (Germany has some 800). */
+/** At most this many cells in a layer (Germany and the Alpine countries have some 1 300). */
 const MAX_CELLS = 50_000;
 
 /** Cells as the build writes them, rows of runs: {"y": [[x0, x1], ...]}; null if broken. */

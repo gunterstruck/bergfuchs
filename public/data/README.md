@@ -4,7 +4,7 @@ Die Dateien in diesem Verzeichnis liefert der BergFuchs-Server aus. „Detaillie
 
 ## `regions.json`
 
-Liste der Datenpakete mit `id`, `name`, `terrain` (Basis-URL des Höhenpakets) und `pois` (Basis-URL der Ziele). Derzeit gibt es nur ein Paket, `de`. Ob ein Standort abgedeckt ist, entscheidet das Höhenmanifest. Die Basis-URLs dürfen auch auf einen anderen Server zeigen, falls die Daten einmal umziehen.
+Liste der Datenpakete mit `id`, `name`, `terrain` (Basis-URL des Höhenpakets) und `pois` (Basis-URL der Ziele). Derzeit gibt es nur ein Paket, `de` („Deutschland und Alpenländer“). Es deckt seit Version 0.85 außer Deutschland auch Österreich, die Schweiz, Liechtenstein, Slowenien und Norditalien ab; der Name bleibt `de`, weil die App die Pfade `terrain/de/`, `pois/de/` und `places/de/` fest kennt. Ob ein Standort abgedeckt ist, entscheidet das Höhenmanifest. Die Basis-URLs dürfen auch auf einen anderen Server zeigen, falls die Daten einmal umziehen.
 
 ## `terrain/de/`
 
@@ -19,22 +19,26 @@ Höhenpaket im Format `bergfuchs-dem-v2`. Es ist einmalig aus den Terrarium-Kach
   - pro Detailstufe: Zoom, Puffer um die Landesgrenze, Bounding Box und die vorhandenen Kacheln als Zeilen-Runs (`rows`: y → Liste von [x_von, x_bis])
   - außerdem Extraktionsdatum, Kachelzahl und Größe
   - die Quellen (`sources`) und die vollständige `attribution`
-- Zuschnitt um die Landesgrenze (Natural Earth, gemeinfrei; vereinfacht in `scripts/data/germany.geojson`):
+- Zuschnitt um das Gebiet, die Vereinigung zweier Dateien:
+  - `scripts/data/germany.geojson`: Deutschland (Natural Earth, gemeinfrei, vereinfacht)
+  - `scripts/data/alpen.geojson`: Österreich, Schweiz mit Liechtenstein, Slowenien und die acht norditalienischen Regionen Aostatal, Piemont, Ligurien, Lombardei, Trentino-Südtirol, Venetien, Friaul-Julisch Venetien und Emilia-Romagna. Die Umrisse stammen aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL 1.0): die Grenzpolygone von download.openstreetmap.fr (`polygons/europe/…`), Slowenien aus der OSM-Relation 218657 über die OSM-API, auf 0,002° vereinfacht, Koordinaten auf 4 Stellen. Die Datei steht deshalb unter ODbL. Sie dient nur dem Zuschnitt; die App liest sie nicht.
 
   | Stufe | Pixel | Puffer | Kacheln | Größe |
   |---|---|---|---|---|
-  | z12 | ≈ 26 m | 20 km | 11 950 | 185 MB |
-  | z10 | ≈ 100 m | 100 km | 1 240 | 33 MB |
-  | z8 | ≈ 400 m | 180 km | 126 | 4,6 MB |
+  | z12 | ≈ 26 m | 20 km | 18 876 | 358 MB |
+  | z10 | ≈ 100 m | 100 km | 1 840 | 53 MB |
+  | z8 | ≈ 400 m | 180 km | 170 | 6,4 MB |
+
+  Zusammen 20 886 Kacheln, 417 MB. Bis Version 0.84 war es nur Deutschland mit 13 316 Kacheln und 222 MB; die Erweiterung am 13. Dezember 2026 hat nur Kacheln hinzugefügt, keine vorhandene verändert. Rom und Florenz liegen außerhalb der feinen Stufe, Florenz noch in z10.
 
 Die App lädt jede Stufe nur bis zu der Entfernung, ab der der Sampler sie tatsächlich nutzt. Das sind etwa 200–230 Kacheln und 6–8 MB pro neuem Standort. Der Service Worker cacht sie (CacheFirst, höchstens 2 500 Kacheln, 180 Tage).
 
 ### Quellen
 
-Die Attribution ergibt sich beim Bau aus der Abdeckungskarte von Mapterhorn. Sie listet genau die Quellen, die in den Kacheln dieses Pakets vorkommen, insgesamt 45:
+Die Attribution ergibt sich beim Bau aus der Abdeckungskarte von Mapterhorn. Sie listet genau die Quellen, die in den Kacheln dieses Pakets vorkommen, insgesamt 50:
 
 - die Vermessungsverwaltungen aller 16 Bundesländer
-- Österreich (BEV und Länder), Schweiz (swissALTI3D), Frankreich (RGE ALTI, LiDAR HD), Benelux, Dänemark, Tschechien, Polen, Schweden, Slowenien und Italien
+- Österreich (BEV und Länder, auch Burgenland), Schweiz (swissALTI3D), Frankreich (RGE ALTI, LiDAR HD, auch Korsika), Benelux, Dänemark, Tschechien, die Slowakei, Polen, Schweden, Slowenien und Italien (Regionen und TINITALY)
 - Copernicus GLO-30 für alles Übrige
 
 Der genaue Wortlaut steht in `terrain/de/manifest.json` → `attribution`. Die App zeigt die Einträge an, die zu den geladenen Kacheln gehören. Für Copernicus gilt: © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA; alle Rechte vorbehalten. Die für das Copernicus-Programm verantwortlichen Organisationen haften nicht für die Nutzung. Zusammenstellung: © Mapterhorn.
@@ -56,7 +60,8 @@ Beschriftete Ziele, gekachelt auf Zoom 8 (etwa 1,4° × 0,9°). Erzeugt mit `scr
 
 Herkunft und Aufbereitung:
 
-1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage, Stand 3. Dezember 2026. Eine zweite Abfrage pro Zelle holt die Titel der deutschen Wikipedia-Artikel (4. Dezember 2026). Abgerissene Bauwerke (P576) fallen heraus. Gipfel und Hügel reichen bis 80 bzw. 20 km über die Grenze, Türme und Burgen bis 25 bzw. 12 km.
+1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage, Stand 3. Dezember 2026 für Deutschland und 13. Dezember 2026 für die neuen Zellen der Alpenländer. Eine zweite Abfrage pro Zelle holt die Titel der deutschen Wikipedia-Artikel (4. bzw. 13. Dezember 2026). Abgerissene Bauwerke (P576) fallen heraus. Gipfel und Hügel reichen bis 80 bzw. 20 km über die Grenze des Gebiets, Türme und Burgen bis 25 bzw. 12 km.
+   Namen: deutsch, wo Wikidata einen deutschen Namen führt. Sonst holt eine dritte Abfrage pro Zelle (`LOCAL_QUERY`, 13. Dezember 2026) den Namen mit dem Sprachcode `mul` oder in einer Amtssprache des Landes, in dem das Ziel liegt (P17 → P37 → P424; Italienisch vor Französisch, Rätoromanisch, Slowenisch und den übrigen). Erst danach gilt der englische Name. Bis 0.84 galt nach dem deutschen gleich der englische.
 2. Gipfel werden auf den höchsten DEM-Punkt im Umkreis von 200 m gerückt, weil Wikidata-Koordinaten oft gerundet sind. Unbekannte Höhen kommen aus dem Höhenpaket (`eleSource: "dem"`). Bei Türmen und Hochhäusern ist die Bauwerkshöhe addiert (`"dem+height"`).
 3. Kuppen mit weniger als 25 m Relief und ohne Wikipedia-Artikel fallen heraus.
 4. Dubletten werden zusammengeführt: OSM vor Wikidata innerhalb 400 m, gleiche Art innerhalb 120 m, gleicher Name innerhalb 300 m. Gipfel und Hügel gelten dabei als eine Art, weil Wikidata für manche Kuppe beide Einträge führt.
@@ -82,16 +87,16 @@ Herkunft und Aufbereitung:
 
 Umfang: 99 813 Orte, davon 106 Großstädte, 2 823 Städte, 81 296 Dörfer und Ortsteile, 3 562 Wohnviertel und 12 026 Weiler. Zusammen 9,8 MB: `major.json` 305 kB, 743 Kacheln, die größte 150 kB.
 
-1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage, Stand 4. Dezember 2026. Als Ort gilt jede Gemeinde (Unterklasse von Q15284, auch jenseits der Grenze), jeder Ortsteil (Unterklasse von Q253019) und jedes Objekt, dessen direkte Klasse Dorf, Pfarrdorf, ehemalige Gemeinde, Wohnviertel, Siedlungsteil, Wohnsiedlung, Arbeitersiedlung, Weiler, Wohnplatz, Ortslage, Örtlichkeit, Hofschaft, Bauerschaft oder Siedlung ist. Stadtbezirke als Verwaltungseinheit zählen nicht. Eine zweite Abfrage pro Zelle schließt Wüstungen, Lager, archäologische Stätten, Burgställe, Hügelgräber und Bodendenkmäler aus. Allein in Bayern führt Wikidata gut 11 000 Bodendenkmäler zugleich als „Siedlung“. Einträge aus Denkmallisten mit Hausnummern im Namen („Wohnanlage … Straße 2–12, …“, „Hof 2“) fallen ebenfalls weg.
+1. Wikidata (CC0): pro 1°-Zelle eine SPARQL-Abfrage, Stand 4. Dezember 2026 für Deutschland und 13. Dezember 2026 für die neuen Zellen der Alpenländer. Namen wie bei den Zielen: deutsch, sonst `mul` oder Amtssprache des Landes, sonst englisch. Als Ort gilt jede Gemeinde (Unterklasse von Q15284, auch jenseits der Grenze), jeder Ortsteil (Unterklasse von Q253019) und jedes Objekt, dessen direkte Klasse Dorf, Pfarrdorf, ehemalige Gemeinde, Wohnviertel, Siedlungsteil, Wohnsiedlung, Arbeitersiedlung, Weiler, Wohnplatz, Ortslage, Örtlichkeit, Hofschaft, Bauerschaft oder Siedlung ist. Stadtbezirke als Verwaltungseinheit zählen nicht. Eine zweite Abfrage pro Zelle schließt Wüstungen, Lager, archäologische Stätten, Burgställe, Hügelgräber und Bodendenkmäler aus. Allein in Bayern führt Wikidata gut 11 000 Bodendenkmäler zugleich als „Siedlung“. Einträge aus Denkmallisten mit Hausnummern im Namen („Wohnanlage … Straße 2–12, …“, „Hof 2“) fallen ebenfalls weg.
 2. Art:
    - `city`: Gemeinde mit mindestens 100 000 Einwohnern
-   - `town`: deutsche Gemeinde mit Stadtrecht (Unterklasse von Stadt oder Kleinstadt) oder mit mindestens 20 000 Einwohnern. Jenseits der Grenze zählen nur die Einwohner, ab 10 000, weil der Klassenbaum dort auch kleine Communes zur Stadt macht.
+   - `town`: deutsche Gemeinde mit Stadtrecht (Unterklasse von Stadt oder Kleinstadt) oder mit mindestens 20 000 Einwohnern. Außerhalb Deutschlands zählen nur die Einwohner, ab 10 000, weil der Klassenbaum dort auch kleine Communes und Comuni zur Stadt macht. Welche Gemeinden deutsch sind, sagt `--town-rights` (Grundeinstellung `scripts/data/germany.geojson`).
    - `village`: andere Gemeinde, ehemalige oder aufgehobene Gemeinde (etwa Altona), Ortsteil, Dorf, auch frühere Städte wie Barmen
    - `suburb`: Wohnviertel und Siedlungen in Städten, auch Stadtbezirke, die Wikidata als Gemeinde führt (Stettin)
    - `hamlet`: Weiler, Wohnplätze, Hofschaften und ähnliches
 3. Namen werden gekürzt: Klammerzusätze fallen weg („Winkel (Siebeneick)“ → „Winkel“), „Stadtbezirk Mitte von Stettin“ wird „Mitte“ und „Esbjerg Kommune“ wird „Esbjerg“.
 4. Gleichnamige Orte innerhalb von 3 km sind ein Ort, etwa eine Gemeinde und ihr Hauptort. Es bleibt der wichtigere. Eine Stadt, die weniger als 500 m neben einer größeren liegt, wird zum Dorf herabgestuft, etwa eine eingemeindete Altstadt.
-5. Großstädte reichen 60 km über die Grenze, Städte 30 km, Dörfer 15 km, Wohnviertel und Weiler 10 km.
+5. Großstädte reichen 60 km über die Grenze des Gebiets, Städte 30 km, Dörfer 15 km, Wohnviertel und Weiler 10 km.
 
 Welche Arten die Karte beschriftet, hängt vom Maßstab ab (`PLACE_MAX_MPP` in `src/render/mapView.ts`). „Offline speichern“ legt `major.json` und die Dorfkacheln im Umkreis von 30 km in den Cache.
 

@@ -74,6 +74,7 @@ import { NightSkyModel, planetSentence, skyObject, type NightSky } from './sky/n
 import { applyNightLight, NightControls } from './sky/nightSettings';
 import { sunElevation } from './sky/sun';
 import { drawStarsInCamera, hitSkyTarget, type ScreenBox, type SkyTarget } from './render/starLayer';
+import { AREA_WITH_BORDER, IN_AREA } from './terrain/coverageArea';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root missing.');
@@ -1040,7 +1041,7 @@ function updateBanner(): void {
   let message = '';
   const reading = state.orientation;
   if (!state.demo) {
-    if (state.location && !regionFor(state.regions, state.location)) message = 'Hier gibt es noch keine Höhendaten. BergFuchs kennt bisher Deutschland samt 20 km Grenzgebiet.';
+    if (state.location && !regionFor(state.regions, state.location)) message = `Hier gibt es noch keine Höhendaten. BergFuchs kennt bisher ${AREA_WITH_BORDER}.`;
     else if (state.horizonError) message = `Höhendaten: ${state.horizonError}`;
     else if (!state.bike && reading?.source === 'relative-orientation') message = 'Dieser Browser liefert keinen absoluten Kompass. Probiere Chrome (Android) oder Safari (iOS).';
     else if (state.bikeHeading === null && reading?.needsCalibration) message = 'Kompass ungenau: Bewege das Handy ein paarmal in Form einer Acht.';
@@ -1750,7 +1751,7 @@ function showDraft(result: Located, here: boolean): void {
   const point = result.point;
   if (!point) {
     byId('place-text').textContent = state.view === 'map'
-      ? 'Dort gibt es keine Höhendaten. Tippe auf eine Stelle in Deutschland.'
+      ? `Dort gibt es keine Höhendaten. Tippe auf eine Stelle ${IN_AREA}.`
       : 'Dort ist kein Gelände. Tippe direkt auf die Kuppe oder knapp darunter.';
     return;
   }
@@ -2038,7 +2039,7 @@ async function openFlight(
   try {
     if (tour) {
       if (!(await tourHasCoverage(tour.points))) {
-        return fail('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.');
+        return fail(`Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ${AREA_WITH_BORDER}.`);
       }
     }
     const memory = memoryId === null ? undefined : await getMemory(memoryId);

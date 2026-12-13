@@ -8,11 +8,11 @@
 
 ## Abdeckung
 
-BergFuchs funktioniert in ganz Deutschland und bis 20 km hinter der Grenze. Die Fernsicht reicht bis 180 km über die Grenze, zum Beispiel von München in die Alpen.
+BergFuchs funktioniert in Deutschland, Österreich, der Schweiz, Liechtenstein, Slowenien und Norditalien (Aostatal, Piemont, Ligurien, Lombardei, Trentino-Südtirol, Venetien, Friaul-Julisch Venetien und Emilia-Romagna), jeweils bis 20 km hinter der Grenze. Die Fernsicht reicht bis 180 km darüber hinaus, zum Beispiel von München in die Alpen oder von Mailand zum Monte Rosa. Bis 0.84 war es nur Deutschland; die Alpenländer kamen mit 0.85 dazu ([`docs/PLAN-ALPENLAENDER.md`](docs/PLAN-ALPENLAENDER.md)).
 
 | Daten | Umfang |
 |---|---|
-| Höhen | Amtliche Geländemodelle aller 16 Bundesländer und der Nachbarländer (meist 1 m, zusammengeführt von Mapterhorn), außerhalb Copernicus GLO-30. Drei Stufen: ≈ 26 m bis 20 km über die Grenze, ≈ 100 m bis 100 km, ≈ 400 m bis 180 km. 13 316 Kacheln, 222 MB |
+| Höhen | Amtliche Geländemodelle aller 16 Bundesländer, Österreichs, der Schweiz, Sloweniens, italienischer Regionen und der übrigen Nachbarländer (meist 1–5 m, zusammengeführt von Mapterhorn), außerhalb Copernicus GLO-30. Drei Stufen: ≈ 26 m bis 20 km über die Grenze, ≈ 100 m bis 100 km, ≈ 400 m bis 180 km. 20 886 Kacheln, 417 MB |
 | Beschriftete Ziele | Gipfel, Hügel, Aussichtstürme, Sender, Hochhäuser und Burgen aus Wikidata, um Garmisch zusätzlich aus OpenStreetMap. In 1°-Kacheln, die App lädt nur die Umgebung |
 | Missweisung | Weltmagnetfeldmodell WMM2025, für den aktuellen Standort berechnet |
 
@@ -160,7 +160,7 @@ Pro neuem Standort lädt die App etwa 6–8 MB, danach liegen die Daten im Cache
 - Flug (`src/flight/flightPath.ts`): Die Kamera schaut von hinten und von oben auf die Tour, Abstand je nach Länge 650 bis 3000 m, im Hochformat bis 1,8-mal weiter. Die Richtung folgt dem Verlauf der Tour, geglättet, damit Serpentinen nicht wackeln. Vor Bergen neigt sie sich steiler (bis 80°), bis sie rund 80 m über dem Gelände steht und freie Sicht auf die Tour hat, und zwar rechtzeitig vorher. Tests über einem künstlichen Gebirge prüfen an 2000 Stellen, dass die Kamera über dem Gelände bleibt, und an jedem Planpunkt die freie Sicht. Unabhängig davon hält die Ansicht die Kamera immer mindestens 60 m über dem Boden, auch wenn du drehst oder zoomst.
 - Gelände (`src/flight/tourFrame.ts`, `src/flight/terrainMesh.ts`): ein Gitter um die Tour, im Kern mindestens 13 × 13 km mit 30 m Maschenweite, nach außen stufenlos gröber bis mindestens 45 km. Lange Touren bekommen einen größeren Kern mit gröberen Maschen (eine 47-km-Fahrt: 90 m), damit das Gitter unter 600.000 Punkten bleibt. Der Hinweis unten im Bild nennt die Maschenweite. Die Übersicht schaut zu den Bergen hin. Ohne Landschaft (siehe unten) Farben nur aus Höhe und Steilheit; Licht von Westsüdwest, Dunst und Erdkrümmung wie im Panorama. Keine Luftbilder.
 - Beispieltour: 23 Kacheln, rund 514.000 Punkte und 1,03 Millionen Dreiecke, Linie mit 929 Punkten.
-- Landschaft (seit 0.31, seit 0.33 für ganz Deutschland): „Nur Relief“ zeigt das Höhenmodell. „Mit Landschaft“ ergänzt Landbedeckung und OpenStreetMap-Daten. „Detailliert“ öffnet für Touren in NRW die fotorealistische Detailansicht. Die gewählte Ansicht gilt auch für „Als Video“.
+- Landschaft (seit 0.31, seit 0.33 für ganz Deutschland, seit 0.85 auch für Österreich, die Schweiz, Liechtenstein, Slowenien und Norditalien): „Nur Relief“ zeigt das Höhenmodell. „Mit Landschaft“ ergänzt Landbedeckung und OpenStreetMap-Daten. „Detailliert“ öffnet für Touren in NRW die fotorealistische Detailansicht. Die gewählte Ansicht gilt auch für „Als Video“.
   - Daten (`public/data/landscape/`, gebaut mit `scripts/build_landscape_de.py` und `scripts/build_landscape.py`, siehe [`public/data/README.md`](public/data/README.md)): in Zellen von etwa 25 × 25 km (Web Mercator, Zoom 10) über Deutschland mit 20 km Rand, 801 Zellen. Je Zelle die Landbedeckung aus ESA WorldCover 2021 (10 m, CC BY 4.0) als verlustfreies WebP mit 2048 × 2048 Pixeln (etwa 12 m, zusammen 146 MB) und die Grunddaten aus OpenStreetMap (ODbL, Stand 5. Dezember 2026): Flüsse, Bäche, Kanäle, Seen, Hauptstraßen von der Autobahn bis zur Kreisstraße, Bahnstrecken, alle Brücken und markante Gebäude wie Kirchen, Kapellen, Burgen, Türme, Berghütten und Mühlen (eigenes Binärformat, gepackt zusammen 48 MB in 716 Zellen). Rund um die Partnachklamm und den Baldeneysee ergänzen lokale OSM-Pakete die erfassten Wege, Brücken und Gebäude. Nur Linien, Flächen, Höhen und Arten, keine Namen oder Kennungen. Alles kommt vom eigenen Server, erst beim Öffnen eines Tourflugs und nur für die Zellen um die Tour, und liegt danach im Service Worker (`bergfuchs-landscape-v1`), nicht in der Installation.
   - Zeichnung (`src/flight/landscapeData.ts`, `src/scene3d/landscapeLayer.ts`, `src/scene3d/landscapeMesh.ts`): Zwei Bilder auf dem Gelände. Das weite (etwa 12 m pro Pixel, bei langen Touren gröber) zeigt Landbedeckung, Wald mit leichter Kronenstruktur, Flüsse, Seen, Hauptstraßen und Bahn. Das nahe um die Tour zeigt dazu Bäche und die Grundrisse: in den lokalen OSM-Gebieten mit den erfassten Wegen und Häusern, sonst über den Kern der Tour mit 3–6 m. Am Rand werden beide weich ausgeblendet. Die Landbedeckung liegt in Web Mercator; sie wird blockweise auf das Gelände umgerechnet, auf weniger als einen Pixel genau (Test). Bei langen Touren nimmt die App nur jedes zweite oder vierte Pixel, damit das Bild unter 3072 Pixeln Breite bleibt (größere Bilder lehnen Handys ab). Gebäude stehen als Blöcke mit flachem Dach: Höhe aus OpenStreetMap, sonst nach Art geschätzt (Kirche 16 m, Turm 22 m, Burg 14 m), Wände bis unter den Boden, damit am Hang nichts schwebt. Brücken sind Decks von Ufer zu Ufer, nie unter dem Gelände. Gebäude und Brücken haben Licht und Dunst wie das Gelände.
   - Beispieltour: 42 Kacheln, 6805 Häuser, 118 Brücken, 110.423 Dreiecke zusätzlich; Laden 0,3 s und Aufbau 0,9 s in der Arbeitsumgebung (Chromium mit Software-Grafik). Ausprobiert mit ausgedachten Touren (Arbeitsumgebung): Bastei-Runde in der Sächsischen Schweiz 4 Zellen, 21 markante Gebäude, 206 Brücken; Runde um Göttingen 2 Zellen, 73 Gebäude, 388 Brücken, Laden 0,2 s, Aufbau 0,8 s; 40 km Radtour Göttingen–Kassel 6 Zellen, 374 Gebäude, 1296 Brücken, weites Bild mit 29 m pro Pixel, Laden 0,4 s, Aufbau 0,8 s. „Messwerte“ zeigt diese Zahlen. Auf Handys noch nicht gemessen.
@@ -331,22 +331,22 @@ Ausgewählte Tests: Golden Test Garmisch (Alpspitze von der Ortsmitte, Zugspitze
 Höhen (einmalige Extraktion aus Mapterhorn, danach selbst gehostet; setzt nach Abbruch fort):
 
 ```bash
-python3 scripts/build_terrain_pack.py --area scripts/data/germany.geojson --name de \
-  --level 12:20 --level 10:100 --level 8:180                     # ≈ 1 h, 222 MB
+python3 scripts/build_terrain_pack.py --area scripts/data/germany.geojson scripts/data/alpen.geojson --name de \
+  --level 12:20 --level 10:100 --level 8:180                     # ≈ 2 h, 417 MB
 python3 scripts/build_terrain_pack.py --point 47.49,11.10 --name test --level 12:10   # kleines Testpaket
 ```
 
 Ziele (Wikidata samt Titeln der deutschen Wikipedia-Artikel; Abfragen werden in `.cache/wikidata` zwischengespeichert, `--cached-only` baut nur aus dem Cache; Gipfel werden auf das Höhenpaket gerückt):
 
 ```bash
-python3 scripts/build_pois.py --area scripts/data/germany.geojson --name de --merge-osm scripts/data/garmisch-osm.json \
+python3 scripts/build_pois.py --area scripts/data/germany.geojson scripts/data/alpen.geojson --name de --merge-osm scripts/data/garmisch-osm.json \
   --extra scripts/data/extra-pois.json   # von Hand ergänzte Kuppen
 ```
 
 Ortsnamen für die Karte (Wikidata; Cache in `.cache/wikidata-places`, gut eine Stunde beim ersten Lauf):
 
 ```bash
-python3 scripts/build_places.py --area scripts/data/germany.geojson --name de
+python3 scripts/build_places.py --area scripts/data/germany.geojson scripts/data/alpen.geojson --name de
 ```
 
 Sterne und Sternbilder (aus einmal von Hand geladenen Dateien: `hyg_v44.csv.gz` von codeberg.org/astronexus/hyg, `constellations.lines.json` und `constellations.json` aus d3-celestial; nur Python-Standardbibliothek):
@@ -381,7 +381,7 @@ PIPER_PYTHON=.piper/bin/python PIPER_MODEL=thorsten.onnx node scripts/build_spee
 - Ziele und Ortsnamen: Wikidata (CC0); Gipfel um Garmisch: © OpenStreetMap-Mitwirkende, ODbL
 - Beispieltour des Tourflugs: aus Wegen von OpenStreetMap berechnet, © OpenStreetMap-Mitwirkende, ODbL (die Linie ebenfalls)
 - Landschaft im Tourflug (ganz Deutschland): Landbedeckung aus ESA WorldCover 10 m 2021 v200, © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de); Gewässer, Straßen, Wege, Bahn, Brücken und Gebäude © OpenStreetMap-Mitwirkende, ODbL
-- Höhen: © Mapterhorn und 45 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), die Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
+- Höhen: © Mapterhorn und 50 Quellen, darunter die Vermessungsverwaltungen aller 16 Bundesländer (überwiegend CC BY 4.0 oder Datenlizenz Deutschland), Österreichs und seiner Länder, der Schweiz (swissALTI3D), Sloweniens (ARSO), italienischer Regionen und TINITALY, die übrigen Nachbarländer und Copernicus GLO-30 (© DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA)
 - Luftbilder „Damals und heute“ am Baldeneysee: Geobasis NRW, Historische DOP. 1952: Geobasis NRW, Hansa Luftbild AG, Landesarchiv NRW, Bestand RW 0230, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0), [Datensatz](https://registry.gdi-de.org/id/de.nw/histDOP51), Daten geändert (Ausschnitt, verkleinert, WebP). 2024: Geobasis NRW, [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0)
 - Missweisung: World Magnetic Model 2025 (NOAA NCEI / BGS, gemeinfrei)
 - Sterne: HYG-Datenbank v4.4, David Nash (astronexus), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de). Der Auszug `public/data/sky.json` steht ebenfalls unter CC BY-SA 4.0.
@@ -418,6 +418,7 @@ Die Namensnennung für Musik und Stimme steht in der Fußzeile der Startseite un
 - [`docs/IOS.md`](docs/IOS.md): Prüfung auf iPhone und iPad, Einschätzung zur Apple Watch
 - [`docs/PLAN-RUHE-INFO-SUCHE.md`](docs/PLAN-RUHE-INFO-SUCHE.md): ruhige Anzeige, Info-Blatt, Suche und Zielführung (0.4)
 - [`docs/PLAN-DEUTSCHLAND.md`](docs/PLAN-DEUTSCHLAND.md): Ausbau auf ganz Deutschland, Hosting-Entscheidung
+- [`docs/PLAN-ALPENLAENDER.md`](docs/PLAN-ALPENLAENDER.md): Erweiterung um Österreich, die Schweiz, Liechtenstein, Slowenien und Norditalien (0.85): Gebiet, Datenquellen, Größen, Sprachregel für Namen, was geprüft ist und was offen bleibt
 - [`docs/PLAN-GRATLINIE.md`](docs/PLAN-GRATLINIE.md): Plan, PO-Entscheidungen, Status
 - [`docs/TECHNISCHE-UNTERSUCHUNG.md`](docs/TECHNISCHE-UNTERSUCHUNG.md): Browser-, Lizenz- und Risikoanalyse von 0.1
 

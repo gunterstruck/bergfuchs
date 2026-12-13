@@ -19,6 +19,8 @@ const STYLES = {
   grass: { fill: '#adc37b66' },
   field: { fill: '#d3c27f59' },
   forest: { fill: '#254c31a8' },
+  // Glaciers come in the water layer; near-white like snow and ice in the tour flight, under lakes.
+  glacier: { fill: '#eef1f4e0' },
   water: { fill: '#4d8fa8' },
   building: { fill: '#c4b8aaae' },
   stream: { stroke: '#71a2b9', width: 1.1 },
@@ -40,6 +42,11 @@ function landStyle(kind: unknown): Style | undefined {
   if (kind === 'forest' || kind === 'wood') return 'forest';
   if (OPEN_LAND.has(kind)) return 'grass';
   if (CROP_LAND.has(kind)) return 'field';
+}
+
+/** Style of a water polygon: VersaTiles (Shortbread) lists glaciers there too, and they are not water. */
+export function waterStyle(kind: unknown): 'glacier' | 'water' {
+  return kind === 'glacier' ? 'glacier' : 'water';
 }
 
 function streetStyle(properties: Record<string, unknown>, z: number): Style | undefined {
@@ -84,7 +91,7 @@ function paintTile(source: VectorTile, { z, x, y }: Tile): PaintedTile {
 
   collect('land', 3, ({ kind }) => landStyle(kind));
   collect('ocean', 3, () => 'water');
-  collect('water_polygons', 3, () => 'water');
+  collect('water_polygons', 3, ({ kind }) => waterStyle(kind));
   collect('water_lines', 2, ({ tunnel }) => tunnel === true ? undefined : 'stream');
   collect('buildings', 3, ({ part }) => part === true ? undefined : 'building');
   collect('streets', 2, (properties) => streetStyle(properties, z));
