@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { chooseHighlight, directFilm, FILM, filmFacts, spread, type FilmScript, type MemoryFilmDuration } from './director';
 import { drapeTour } from './drape';
-import { withFilmHorizon } from './filmHorizon';
-import { clearView, flightDistance, portraitScale } from './flightPath';
+import { DRONE_LOOK, droneLook, withFilmHorizon } from './filmHorizon';
+import { clearView, DRONE, FLIGHT, flightDistance, planFlight, portraitScale, seesWay, viewDistance } from './flightPath';
 import { fromLocal } from './localFrame';
 import { cameraPosition, ORBIT_LIMITS, safeCameraPosition } from './orbit';
 import { overviewState, tourFrame } from './tourFrame';
@@ -261,3 +261,118 @@ describe('memory film director', () => {
   });
 });
 
+
+describe('drone view', () => {
+  const RAD = Math.PI / 180;
+  const droneSetup = (points: [number, number][], height: (x: number, north: number) => number, photos: number[] = [], seconds?: MemoryFilmDuration) => {
+    const ground = (x: number, z: number) => height(x, -z);
+    const geo = tourOf(points);
+    const line = drapeTour(geo, center, 10, height);
+    const overview = overviewState(tourFrame(geo), ground, 200, ASPECT);
+    const input = { line, ground, aspect: ASPECT, overview, photos, seconds };
+    return { line, ground, above: directFilm(input), drone: directFilm({ ...input, view: 'drone' }) };
+  };
+
+  it('stands closer to the way than the view from above, never too close', () => {
+    for (const length of [2_000, 12_000, 60_000]) {
+      for (const aspect of [ASPECT, 16 / 9]) {
+        const above = viewDistance(length, aspect);
+        expect(above).toBeCloseTo(flightDistance(length) * portraitScale(aspect), 9);
+        expect(viewDistance(length, aspect, 'drone')).toBe(Math.max(DRONE.minDistance, above * DRONE.distanceShare));
+      }
+    }
+  });
+
+  it('rides low and close behind the way, and keeps the wide views of the start and the end', () => {
+    const { above, drone } = droneSetup([[0, 0], [6_000, 0]], () => 400);
+    const ride = (script: FilmScript) => {
+      const act = script.acts.find(({ name }) => name === 'reise')!;
+      return script.frameAt((act.start + act.end) / 2).state;
+    };
+    expect(ride(drone).distance).toBeLessThan(ride(above).distance * 0.7);
+    expect(ride(drone).pitch).toBeLessThan(DRONE.basePitch + 4);
+    expect(ride(above).pitch).toBeGreaterThanOrEqual(FLIGHT.basePitch);
+    expect(drone.frameAt(0).state).toEqual(above.frameAt(0).state);
+    expect(drone.frameAt(drone.duration).state.distance).toBeCloseTo(above.frameAt(above.duration).state.distance, 6);
+  });
+
+  it('flies the whole tour low behind the way as well', () => {
+    const ground = () => 400;
+    const geo = tourOf([[0, 0], [12_000, 3_000]]);
+    const line = drapeTour(geo, center, 10, () => 400);
+    for (const aspect of [ASPECT, 16 / 9]) {
+      const above = planFlight(line, ground, aspect);
+      const drone = planFlight(line, ground, aspect, { view: 'drone' });
+      expect(drone.duration).toBe(above.duration);
+      for (const state of drone.states) {
+        expect(state.pitch).toBeCloseTo(DRONE.basePitch, 6);
+        expect(state.distance).toBeCloseTo(viewDistance(line.length, aspect, 'drone'), 6);
+      }
+      expect(above.states[0].pitch).toBeCloseTo(FLIGHT.basePitch, 6);
+    }
+  });
+
+  it('keeps the camera above the ground with a free view just above the way among hills', () => {
+    const height = (x: number, north: number) =>
+      600 + 1_800 * Math.exp(-(((x - 2_000) / 900) ** 2 + ((north + 900) / 700) ** 2)) + 900 * Math.exp(-(((x - 4_200) / 400) ** 2));
+    const { drone, ground } = droneSetup([[0, 0], [1_500, 400], [3_000, -200], [4_200, 300], [6_000, 0]], height, [900, 2_600, 5_200]);
+    let previous = drone.frameAt(0);
+    for (const frame of frames(drone)) {
+      const camera = cameraPosition(frame.state);
+      expect(seesWay(frame.state.target, camera, ground, 'drone')).toBe(true);
+      const view = droneLook(frame.state, ground);
+      // The gaze is lifted, the eye stays where the flight checked it.
+      const eye = cameraPosition(view);
+      const checked = safeCameraPosition(frame.state, ground);
+      expect(Math.hypot(eye.x - checked.x, eye.y - checked.y, eye.z - checked.z)).toBeLessThan(1e-6);
+      // Smooth: the rise back to the wide view starts closer than from above, so it is a little faster.
+      const before = cameraPosition(previous.state);
+      expect(Math.hypot(camera.x - before.x, camera.y - before.y, camera.z - before.z)).toBeLessThan(0.09 * Math.max(frame.state.distance, previous.state.distance));
+      previous = frame;
+    }
+  });
+
+  it('lets a low crest hide the way for a moment instead of tilting down steeply', () => {
+    const ground = () => 400;
+    const target = { x: 0, y: 402, z: 0 };
+    // A wall 25 m high, 60 m behind the rider: the way itself is hidden, a point 30 m above it is not.
+    const wall = (x: number, z: number) => 400 + (z > 50 && z < 70 ? 25 : 0);
+    const camera = cameraPosition({ target, heading: 0, pitch: DRONE.basePitch, distance: 900 });
+    expect(clearView(target, camera, ground)).toBe(true);
+    expect(clearView(target, camera, wall)).toBe(false);
+    expect(seesWay(target, camera, wall)).toBe(false);
+    expect(seesWay(target, camera, wall, 'drone')).toBe(true);
+    // A crest higher than that still makes the drone tilt.
+    const crest = (x: number, z: number) => 400 + (z > 50 && z < 70 ? 60 : 0);
+    expect(seesWay(target, camera, crest, 'drone')).toBe(false);
+  });
+
+  it('lifts the gaze so the horizon lies near the middle and the way below it, and leaves steep views alone', () => {
+    const ground = () => 500;
+    const target = { x: 0, y: 502, z: 0 };
+    const low = droneLook({ target, heading: 40, pitch: DRONE.basePitch, distance: 900 }, ground);
+    expect(low.pitch).toBeCloseTo(DRONE_LOOK.least, 6);
+    expect(low.distance).toBe(900);
+    expect(cameraPosition(low).y).toBeCloseTo(cameraPosition({ target, heading: 40, pitch: DRONE.basePitch, distance: 900 }).y, 6);
+    // Portrait, vertical field of view 50°: the horizon a little above the middle, the way in the lower third.
+    const half = Math.tan(25 * RAD);
+    const horizon = 0.5 - (0.5 * Math.tan(low.pitch * RAD)) / half;
+    const way = 0.5 + (0.5 * Math.tan((DRONE.basePitch - low.pitch) * RAD)) / half;
+    expect(horizon).toBeGreaterThan(0.42);
+    expect(horizon).toBeLessThan(0.5);
+    expect(way).toBeGreaterThan(0.62);
+    expect(way).toBeLessThan(0.75);
+    // Higher: at most `drop` degrees; the wide views: unchanged.
+    expect(droneLook({ target, heading: 40, pitch: 16, distance: 900 }, ground).pitch).toBeCloseTo(16 - DRONE_LOOK.drop, 6);
+    const wide = { target, heading: 40, pitch: 38, distance: 40_000 };
+    expect(droneLook(wide, ground)).toBe(wide);
+    // Continuous in between.
+    let last = droneLook({ target, heading: 40, pitch: 10, distance: 900 }, ground).pitch;
+    for (let pitch = 10.1; pitch < 40; pitch += 0.1) {
+      const next = droneLook({ target, heading: 40, pitch, distance: 900 }, ground).pitch;
+      expect(Math.abs(next - last)).toBeLessThan(0.5);
+      expect(next).toBeLessThanOrEqual(pitch + 1e-9);
+      last = next;
+    }
+  });
+});

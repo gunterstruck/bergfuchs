@@ -31,7 +31,7 @@ export interface LandingTourPreviewController {
   syncMedia(): void;
   exitMugFullscreen(): void;
   openMug(tour: Tour): Promise<void>;
-  saveFilm(tourId: string, film: { file: File; durationSeconds: number; poster: Blob | null }): Promise<void>;
+  saveFilm(tourId: string, film: { file: File; durationSeconds: number; poster: Blob | null; wide?: boolean }): Promise<void>;
   isStudioOpen(): boolean;
 }
 
@@ -277,6 +277,7 @@ export function createLandingTourPreview(host: LandingTourPreviewHost): LandingT
         filmLoop.load();
       }
       filmDuration.textContent = formatFilmDuration(film.durationSeconds);
+      filmBox.toggleAttribute('data-wide', film.wide === true);
       filmBox.hidden = false;
     } else {
       filmBox.hidden = true;
@@ -369,13 +370,14 @@ export function createLandingTourPreview(host: LandingTourPreviewHost): LandingT
     }
   }
 
-  async function saveFilm(tourId: string, film: { file: File; durationSeconds: number; poster: Blob | null }): Promise<void> {
+  async function saveFilm(tourId: string, film: { file: File; durationSeconds: number; poster: Blob | null; wide?: boolean }): Promise<void> {
     const updated = await updateTourDraft(tourId, {
       film: {
         blob: film.file,
         name: film.file.name,
         durationSeconds: film.durationSeconds,
         poster: film.poster,
+        wide: film.wide === true,
       },
     });
     if (host.activeTour()?.id === tourId) {

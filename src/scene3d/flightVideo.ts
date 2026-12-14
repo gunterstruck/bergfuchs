@@ -11,12 +11,12 @@ import { ScreenWake } from '../app/screenWake';
 import { FILM_MUSIC_URL } from '../film/audio';
 import { findTourDate, WEATHER_CREDIT, type TourAtmosphere, type TourDateInfo } from '../flight/atmosphere';
 import { FILM, filmFacts, type MemoryFilmDuration } from '../flight/director';
-import { flightDuration } from '../flight/flightPath';
+import { flightDuration, type FlightView } from '../flight/flightPath';
 import { afterTourSeconds } from '../flight/photoEpilogue';
 import { MAX_PHOTOS, PHOTO_MOMENT } from '../flight/photoTimeline';
 import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZone';
 import { AVC_CODECS } from '../video/capabilities';
-import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS } from '../video/encode';
+import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS, WIDE_VIDEO_SETTINGS } from '../video/encode';
 import { clipCredits, FlightClip, FLIGHT_END_CARD_SECONDS, loadFilmLogo, MUSIC_CREDIT_VIDEO, photosInRange, type ClipFilm, type ClipPhotos } from './flightClip';
 import { LANDMARK_CREDIT, type FlightLandmark } from './flightLandmarks';
 import { FLIGHT_LIGHT_LABELS, type FlightLightMode } from './landscape';
@@ -70,12 +70,22 @@ const MARKUP = `
     <h2 tabindex="-1" autofocus>Tourflug als Video</h2>
     <div class="fv-setup">
       <div class="fv-settings">
-        <p>Ein Video im Hochformat (720 × 1280) mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
+        <p>Ein Video mit Titel am Anfang und den Quellen am Ende. Es entsteht nur auf diesem Gerät; BergFuchs lädt nichts hoch.</p>
         <fieldset class="fv-kind">
           <legend>Welches Video?</legend>
           <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" data-seconds="30" /> <span>Erinnerungsfilm, 30 s<small>Kompakter Schnitt mit Höhepunkt und Schlusskarte.</small></span></label>
           <label class="fv-check"><input type="radio" name="fv-kind" value="Erinnerungsfilm" data-seconds="${FILM.seconds}" checked /> <span>Erinnerungsfilm, ${FILM.seconds} s<small>Mehr Zeit für die Kamerafahrt und die Fotos.</small></span></label>
           <label class="fv-check"><input type="radio" name="fv-kind" value="Tourflug" /> <span>Ganzer Tourflug, etwa <b class="fv-seconds"></b><small>Die ganze Tour mit allen Fotos und Schlusskarte.</small></span></label>
+        </fieldset>
+        <fieldset class="fv-kind fv-view">
+          <legend>Blick</legend>
+          <label class="fv-check"><input type="radio" name="fv-view" value="above" checked /> <span>Von schräg oben<small>Die Kamera schaut von oben auf die Tour und die Landschaft darum.</small></span></label>
+          <label class="fv-check"><input type="radio" name="fv-view" value="drone" /> <span>Wie eine Drohne<small>Tief hinter der Strecke, der Horizont etwa in der Bildmitte – fast, als führe man mit.</small></span></label>
+        </fieldset>
+        <fieldset class="fv-kind fv-format">
+          <legend>Format</legend>
+          <label class="fv-check"><input type="radio" name="fv-format" value="portrait" checked /> <span>Hochformat, 720 × 1280<small>Für das Handy, Status und Stories.</small></span></label>
+          <label class="fv-check"><input type="radio" name="fv-format" value="landscape" /> <span>Querformat, 1280 × 720<small>Für Fernseher, Rechner und Videoportale.</small></span></label>
         </fieldset>
         <label class="fv-check"><input type="checkbox" class="fv-music" checked /> <span>Mit Musik<small>„Tropical Island House 2024“ von Sascha Ende, CC BY 4.0</small></span></label>
         <label class="fv-check"><input type="checkbox" class="fv-name" checked /> <span>Tourname im Bild<small class="fv-name-text"></small></span></label>
@@ -151,7 +161,7 @@ export class FlightVideo {
     private readonly atmosphere?: VideoAtmosphere,
     private readonly landmarks: readonly FlightLandmark[] = [],
     private readonly horizon?: { along: number; heading?: number },
-    private readonly onVideoCreated?: (film: { file: File; durationSeconds: number; poster: Blob | null }) => void,
+    private readonly onVideoCreated?: (film: { file: File; durationSeconds: number; poster: Blob | null; wide: boolean }) => void,
   ) {
     this.root.className = 'flight-video';
     this.root.setAttribute('aria-label', 'Tourflug als Video');
@@ -195,6 +205,8 @@ export class FlightVideo {
       this.$<HTMLInputElement>('.fv-time').checked = choices.time ?? true;
       this.$<HTMLInputElement>('.fv-date').checked = choices.date ?? true;
       this.$<HTMLInputElement>('.fv-landmarks').checked = choices.landmarks ?? true;
+      this.$<HTMLInputElement>(`input[name="fv-view"][value="${choices.view === 'drone' ? 'drone' : 'above'}"]`).checked = true;
+      this.$<HTMLInputElement>(`input[name="fv-format"][value="${choices.format === 'landscape' ? 'landscape' : 'portrait'}"]`).checked = true;
       if (!privacy.disabled) privacy.checked = choices.privacy;
     }
     this.root.addEventListener('change', () => this.onChoices?.(this.choices()));
@@ -235,7 +247,18 @@ export class FlightVideo {
       time: this.$<HTMLInputElement>('.fv-time').checked,
       date: this.$<HTMLInputElement>('.fv-date').checked,
       landmarks: this.$<HTMLInputElement>('.fv-landmarks').checked,
+      view: this.view,
+      format: this.wide ? 'landscape' : 'portrait',
     };
+  }
+
+  private get view(): FlightView {
+    return this.root.querySelector<HTMLInputElement>('input[name="fv-view"]:checked')?.value === 'drone' ? 'drone' : 'above';
+  }
+
+  /** Landscape (1280 × 720) instead of portrait. */
+  private get wide(): boolean {
+    return this.root.querySelector<HTMLInputElement>('input[name="fv-format"]:checked')?.value === 'landscape';
   }
 
   private async saveToMemories(): Promise<void> {
@@ -369,6 +392,8 @@ export class FlightVideo {
     const range = this.shownRange;
     const photos = this.chosenPhotos;
     const kind = this.kind;
+    const view = this.view;
+    const wide = this.wide;
     const aerial = this.aerial;
     const useWeather = this.$<HTMLInputElement>('.fv-weather').checked;
     const landmarks = this.$<HTMLInputElement>('.fv-landmarks').checked ? this.landmarks : [];
@@ -386,7 +411,7 @@ export class FlightVideo {
           new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Cancelled()), { once: true })),
         ]);
       }
-      const settings = VIDEO_SETTINGS;
+      const settings = wide ? WIDE_VIDEO_SETTINGS : VIDEO_SETTINGS;
       const atmosphere = this.atmosphere?.current();
       const date = this.$<HTMLInputElement>('.fv-date').checked ? this.foundDate(atmosphere)?.label : undefined;
       const film: ClipFilm = {
@@ -414,6 +439,7 @@ export class FlightVideo {
         film,
         Boolean(aerial),
         { atmosphere, lightMode, time: withTime, weather: withWeather, date, landmarks, horizon: this.horizon },
+        view,
       );
       const photoCount = clip.photoCount;
       const length = clip.flightSeconds;
@@ -455,7 +481,7 @@ export class FlightVideo {
       smallPoster.getContext('2d')!.drawImage(posterCanvas, 0, 0, smallPoster.width, smallPoster.height);
       const poster = await new Promise<Blob | null>((resolve) => smallPoster.toBlob(resolve, 'image/jpeg', 0.85));
       if (this.closed) return;
-      this.onVideoCreated?.({ file, durationSeconds: length, poster });
+      this.onVideoCreated?.({ file, durationSeconds: length, poster, wide });
       const sound = result.audio ? 'mit Musik' : withMusic ? 'ohne Ton: Dieses Gerät kann keinen Ton kodieren' : 'ohne Musik';
       const what = kind === 'Erinnerungsfilm' ? 'Erinnerungsfilm' : 'Tourflug';
       const endCard = withName
@@ -463,7 +489,7 @@ export class FlightVideo {
         : (date ? 'Datum und Zahlen der Tour (Länge, Anstieg, höchster Punkt)' : 'die Zahlen der Tour (Länge, Anstieg, höchster Punkt)');
       this.showVideo(
         file,
-        `${what}, ${secondsText(length)}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', fotorealistische 3D-Ansicht' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
+        `${what}, ${secondsText(length)}, ${wide ? 'Querformat' : 'Hochformat'}${view === 'drone' ? ', Drohnenblick' : ''}, ${(result.blob.size / 1_048_576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB${aerial ? ', fotorealistische 3D-Ansicht' : ''}, ${sound}${photoCount ? `, ${photoCount === 1 ? '1 Foto' : `${photoCount} Fotos`}` : ''}${range ? ', Start und Ziel verborgen' : ''}.`,
         range !== null,
         photoCount > 0,
         endCard,

@@ -12,8 +12,8 @@ import { MUSIC_CREDIT_HTML } from '../film/audio';
 import { shortSunLabel, tourClock, tourDate, weatherSymbol, type AtmosphereMoment, type AtmosphereSample, type TourAtmosphere } from '../flight/atmosphere';
 import { chooseHighlight, directFilm, type ActName, type FilmFacts, type HighlightKind, type MemoryFilmDuration } from '../flight/director';
 import { sliceLine } from '../flight/drape';
-import { cameraAt, flightAlong, flightTime, planFlight } from '../flight/flightPath';
-import { withFilmHorizon } from '../flight/filmHorizon';
+import { cameraAt, flightAlong, flightTime, planFlight, type FlightView } from '../flight/flightPath';
+import { droneLook, withFilmHorizon } from '../flight/filmHorizon';
 import type { OrbitState } from '../flight/orbit';
 import { afterTourSeconds, photoLocationInScene, planAfterTour } from '../flight/photoEpilogue';
 import { photoPose } from '../flight/photoPose';
@@ -112,7 +112,7 @@ export function photosInRange(photos: readonly FlightPhoto[], range: LineRange |
 
 export const MUSIC_CREDIT_VIDEO = `${MUSIC_CREDIT_HTML.replace(/<[^>]+>/g, '')}, gekürzt, ein- und ausgeblendet`;
 
-/** Line and markers are drawn as on a phone of this many CSS pixels across. */
+/** Line, markers and labels are drawn as on a phone of this many CSS pixels across the short side. */
 const PHONE_WIDTH = 360;
 const TITLE_SECONDS = 3;
 /** The sources show this long at the end (less in very short videos). */
@@ -136,6 +136,8 @@ export class FlightClip {
   private readonly renderer: WebGLRenderer;
   private readonly camera: PerspectiveCamera;
   private readonly context: CanvasRenderingContext2D;
+  /** The short side of the picture: text and markers are sized by it, in portrait as in landscape. */
+  private readonly unit: number;
   private readonly ratio: number;
   /** Metres along the tour where the flight of the video begins (0, or the end of a privacy zone). */
   private readonly offset: number;
@@ -157,7 +159,8 @@ export class FlightClip {
    * `range`: only this piece of the tour is flown and drawn (start and finish hidden); null for the
    * whole tour. The world shows the piece until `dispose`. `photos`: the flight stops at these
    * (those inside a privacy zone left out); they must be the world's photos. `film` configures the
-   * closing card and optionally the running time of a memory film.
+   * closing card and optionally the running time of a memory film. `view`: from above at a slant, or
+   * low behind the way like a drone.
    */
   constructor(
     private readonly world: FlightWorld,
@@ -169,6 +172,7 @@ export class FlightClip {
     private readonly film: ClipFilm | null = null,
     aerial = false,
     private readonly overlays: ClipOverlays = {},
+    private readonly view: FlightView = 'above',
   ) {
     this.canvas.width = this.glCanvas.width = width;
     this.canvas.height = this.glCanvas.height = height;
@@ -210,6 +214,7 @@ export class FlightClip {
         afterSeconds,
         viewpoint: shot?.along,
         pauseAt: middle ? middle.along - offset : undefined,
+        view,
       });
       this.duration = film.seconds;
       routeFrame = (seconds) => script.frameAt(seconds);
@@ -220,7 +225,7 @@ export class FlightClip {
       const top = kind === 'summit' && whole.kind === 'summit' && whole.along >= offset && whole.along <= offset + line.length;
       this.caption = highlightCaption(kind, high, offset + along, film.facts, top);
     } else {
-      const plan = planFlight(line, world.ground, aspect);
+      const plan = planFlight(line, world.ground, aspect, { view });
       const timeline = photoTimeline(plan.duration, candidates.map(({ photo }) => flightTime(plan, photo.along - offset)));
       this.duration = timeline.duration + afterSeconds + (film ? FLIGHT_END_CARD_SECONDS : 0);
       endOfRoute = timeline.duration;
@@ -235,7 +240,8 @@ export class FlightClip {
       };
       this.count = indexed.length;
     }
-    if (film) routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground, shot);
+    // The drone view looks towards the horizon all the way; the view from above gets one short look.
+    if (film && view !== 'drone') routeFrame = withFilmHorizon(routeFrame, endOfRoute, line.length, world.ground, shot);
     if (later.length) {
       const spots = later.map(({ photo }) => {
         const location = photoCaptureLocation(photo);
@@ -253,7 +259,8 @@ export class FlightClip {
         };
       };
     } else this.frameAt = routeFrame;
-    this.ratio = width / PHONE_WIDTH;
+    this.unit = Math.min(width, height);
+    this.ratio = this.unit / PHONE_WIDTH;
     world.ends.resize(this.ratio);
     world.here.resize(this.ratio);
     world.photos.resize(this.ratio);
@@ -281,7 +288,7 @@ export class FlightClip {
     const frame = this.frameAt(seconds);
     const moment = frame.moment;
     const shown = moment ? this.photosByMoment[moment.index] : undefined;
-    let state = frame.state;
+    let state = this.view === 'drone' ? droneLook(frame.state, this.world.ground) : frame.state;
     if (moment && shown && this.transition === 'fly') {
       const pose = photoPose(state, moment.weight, moment.progress, this.width / this.height, this.camera.fov, shown.photo.canvas.width / shown.photo.canvas.height);
       state = pose.state;
@@ -316,9 +323,9 @@ export class FlightClip {
     const weather = afterTour || !this.overlays.weather ? null : sample?.weather;
     if (!afterTour && !this.overlays.time && !weather) return;
     const ctx = this.context;
-    const size = Math.round(this.width * 0.034);
-    const pad = this.width * 0.05;
-    const top = this.height * 0.05 + this.width * 0.17;
+    const size = Math.round(this.unit * 0.034);
+    const pad = this.unit * 0.05;
+    const top = this.height * 0.05 + this.unit * 0.17;
     const icon = weather ? weatherSymbol(weather, sample?.sun ?? null) : null;
     const shownTime = afterTour ? afterTour.takenAt : sample?.time;
     const time = this.overlays.time && shownTime != null ? tourClock(shownTime) : '';
@@ -374,10 +381,11 @@ export class FlightClip {
   private drawLandmarks(): void {
     if (!this.landmarks.length) return;
     const scale = this.ratio;
+    const width = this.width / scale;
     const height = this.height / scale;
     const ground = this.world.ground;
-    const anchors = this.showEnds ? this.world.endPoints.flatMap((p) => projectFlightLabel(p, this.camera, ground, PHONE_WIDTH, height) ?? []) : [];
-    const placed = placeFlightLandmarks(this.landmarks, this.camera, ground, PHONE_WIDTH, height, anchors, height * 0.78);
+    const anchors = this.showEnds ? this.world.endPoints.flatMap((p) => projectFlightLabel(p, this.camera, ground, width, height) ?? []) : [];
+    const placed = placeFlightLandmarks(this.landmarks, this.camera, ground, width, height, anchors, height * 0.78);
     if (!placed.length) return;
     const ctx = this.context;
     ctx.save();
@@ -405,7 +413,7 @@ export class FlightClip {
     if (!this.caption || time < 0.8 || time > duration - 0.6) return;
     const ctx = this.context;
     const alpha = Math.min(1, (time - 0.8) / 0.5, (duration - 0.6 - time) / 0.5);
-    const size = Math.round(this.width * 0.045);
+    const size = Math.round(this.unit * 0.045);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.font = `800 ${size}px system-ui, sans-serif`;
@@ -426,16 +434,19 @@ export class FlightClip {
     const from = 0.3;
     if (time < from) return;
     const ctx = this.context;
-    const w = this.width;
+    const w = this.unit;
     const logo = film.logo ? w * 0.17 : 0;
     const titleSize = Math.round(w * 0.05);
     const factSize = Math.round(w * 0.04);
     const dateSize = Math.round(factSize * 0.92);
     const lines = filmFactLines(film.facts);
     const pad = w * 0.045;
-    const boxWidth = w * 0.84;
+    // In landscape the card stands on the left, clear of the middle.
+    const wide = this.width > this.height;
+    const boxWidth = wide ? Math.min(w * 0.84, this.width * 0.4) : w * 0.84;
+    const left = wide ? this.width * 0.05 : (this.width - boxWidth) / 2;
     const textWidth = boxWidth - 2 * pad;
-    const middle = w / 2;
+    const middle = left + boxWidth / 2;
     ctx.save();
     ctx.font = `800 ${titleSize}px system-ui, sans-serif`;
     const title = wrap(ctx, this.text.title, textWidth);
@@ -448,7 +459,7 @@ export class FlightClip {
     const top = Math.max(w * 0.06, this.height * 0.40 - boxHeight);
     ctx.globalAlpha = Math.min(1, (time - from) / 0.6);
     ctx.fillStyle = 'rgba(7, 23, 20, 0.66)';
-    roundRect(ctx, (w - boxWidth) / 2, top, boxWidth, boxHeight, w * 0.04);
+    roundRect(ctx, left, top, boxWidth, boxHeight, w * 0.04);
     ctx.fill();
     let y = top + pad;
     if (film.logo) {
@@ -482,24 +493,25 @@ export class FlightClip {
     if (seconds >= TITLE_SECONDS) return;
     const ctx = this.context;
     const alpha = seconds < TITLE_SECONDS - 0.8 ? 1 : (TITLE_SECONDS - seconds) / 0.8;
-    const pad = Math.round(this.width * 0.05);
+    const u = this.unit;
+    const pad = Math.round(u * 0.05);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `800 ${Math.round(this.width * 0.052)}px system-ui, sans-serif`;
+    ctx.font = `800 ${Math.round(u * 0.052)}px system-ui, sans-serif`;
     const titleWidth = Math.min(this.width - 2 * pad, ctx.measureText(this.text.title).width);
-    ctx.font = `700 ${Math.round(this.width * 0.032)}px system-ui, sans-serif`;
+    ctx.font = `700 ${Math.round(u * 0.032)}px system-ui, sans-serif`;
     const subtitle = this.text.subtitle.toUpperCase();
     const boxWidth = Math.max(titleWidth, ctx.measureText(subtitle).width) + 2 * pad * 0.6;
     const top = Math.round(this.height * 0.05);
     ctx.fillStyle = 'rgba(7, 23, 20, 0.62)';
-    roundRect(ctx, pad, top, Math.min(this.width - 2 * pad, boxWidth), this.width * 0.15, this.width * 0.03);
+    roundRect(ctx, pad, top, Math.min(this.width - 2 * pad, boxWidth), u * 0.15, u * 0.03);
     ctx.fill();
     ctx.fillStyle = '#83f1df';
     ctx.textBaseline = 'top';
-    ctx.fillText(subtitle, pad * 1.6, top + this.width * 0.025, this.width - 3.2 * pad);
+    ctx.fillText(subtitle, pad * 1.6, top + u * 0.025, this.width - 3.2 * pad);
     ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${Math.round(this.width * 0.052)}px system-ui, sans-serif`;
-    ctx.fillText(this.text.title, pad * 1.6, top + this.width * 0.068, this.width - 3.2 * pad);
+    ctx.font = `800 ${Math.round(u * 0.052)}px system-ui, sans-serif`;
+    ctx.fillText(this.text.title, pad * 1.6, top + u * 0.068, this.width - 3.2 * pad);
     ctx.restore();
   }
 
@@ -508,7 +520,7 @@ export class FlightClip {
     const from = clipSeconds - Math.max(2.5, Math.min(CREDITS_SECONDS, clipSeconds * 0.4));
     if (seconds < from) return;
     const ctx = this.context;
-    const size = Math.round(this.width * 0.025);
+    const size = Math.round(this.unit * 0.025);
     ctx.save();
     ctx.globalAlpha = Math.min(1, (seconds - from) / 0.5);
     ctx.font = `600 ${size}px system-ui, sans-serif`;
@@ -517,7 +529,7 @@ export class FlightClip {
     const boxHeight = this.creditLines.length * lineHeight + size;
     const top = this.height - boxHeight - this.height * 0.03;
     ctx.fillStyle = 'rgba(7, 23, 20, 0.6)';
-    roundRect(ctx, this.width * 0.04, top, this.width * 0.92, boxHeight, this.width * 0.025);
+    roundRect(ctx, this.width * 0.04, top, this.width * 0.92, boxHeight, this.unit * 0.025);
     ctx.fill();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.textAlign = 'center';

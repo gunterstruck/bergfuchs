@@ -15,6 +15,9 @@ export interface VideoChoices {
   time?: boolean;
   date?: boolean;
   landmarks?: boolean;
+  /** Drone view instead of the view from above, landscape instead of portrait (both later additions). */
+  view?: 'above' | 'drone';
+  format?: 'portrait' | 'landscape';
 }
 
 export interface SavedTourPhoto {

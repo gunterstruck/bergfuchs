@@ -18,6 +18,8 @@ export interface SavedFilmDraft {
   name: string;
   durationSeconds: number;
   poster?: Blob | null;
+  /** Landscape (16:9) instead of portrait. */
+  wide?: boolean;
 }
 
 export interface TourDraft {

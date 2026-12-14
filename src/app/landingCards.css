@@ -239,6 +239,8 @@
   background: #000;
   box-shadow: 0 10px 26px rgba(0, 0, 0, .42);
 }
+/* A film in landscape (16:9). */
+.landing-gpx-film[data-wide] .landing-gpx-film-loop { width: 100%; aspect-ratio: 16 / 9; }
 .landing-gpx-film-dauer {
   position: absolute;
   top: 10px;
