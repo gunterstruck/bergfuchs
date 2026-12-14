@@ -9,6 +9,32 @@ interface RouteFrame {
 
 const SAMPLE_RATE = 10;
 
+/**
+ * The gaze of the drone view: at most `drop` degrees above the line to the tour point, and still at
+ * least `least` degrees below the horizontal; between the tilts `from` and `to` it goes back to the
+ * line, so the wide views at the start and the end keep their look.
+ */
+export const DRONE_LOOK = { drop: 12, least: 2, from: 24, to: 38 };
+
+/**
+ * The drone view: the camera stays where the flight put it (clear of the ground, with a free view of
+ * the tour point) but lifts its gaze, so the horizon lies near the middle of the picture and the way
+ * runs through its lower part, as a drone filming a ride from behind.
+ */
+export function droneLook(state: OrbitState, ground: (x: number, z: number) => number): OrbitState {
+  const eye = safeCameraPosition(state, ground);
+  const horizontal = Math.hypot(state.target.x - eye.x, state.target.z - eye.z);
+  const pitch = (Math.atan2(eye.y - state.target.y, horizontal) * 180) / Math.PI;
+  const u = Math.max(0, Math.min(1, (pitch - DRONE_LOOK.from) / (DRONE_LOOK.to - DRONE_LOOK.from)));
+  const drop = Math.min(DRONE_LOOK.drop, Math.max(0, pitch - DRONE_LOOK.least)) * (1 - u * u * (3 - 2 * u));
+  if (drop <= 0) return state;
+  // The same eye and distance: only the point looked at moves up.
+  const look = pitch - drop;
+  const view = viewDirection(state.heading, look);
+  const target = { x: eye.x + view.x * state.distance, y: eye.y + view.y * state.distance, z: eye.z + view.z * state.distance };
+  return { ...state, pitch: look, target };
+}
+
 /** Lower the eye and lift its gaze while keeping it on the flight path. */
 export function horizonView(
   state: OrbitState,

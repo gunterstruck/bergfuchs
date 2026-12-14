@@ -2508,7 +2508,7 @@ const landingTourPreview = createLandingTourPreview({
       title: tour.name,
       description: `Kurzfilm zu ${tour.name}`,
       src: url,
-      wide: false,
+      wide: tourFilm.wide === true,
       ownFilm: { film: tourFilm, tourName: tour.name, url },
     });
   },

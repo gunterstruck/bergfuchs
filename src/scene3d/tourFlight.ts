@@ -137,7 +137,7 @@ export interface TourFlightDraftHooks {
   /** Bleibt nach dem Anflug in der freien 3D-Landschaftsübersicht (ohne Auto-Flug und Musik). */
   startInOverview?: boolean;
   /** Wird aufgerufen, sobald ein Erinnerungsfilm oder Tourflug-Video erzeugt wurde. */
-  onVideoCreated?(film: { file: File; durationSeconds: number; poster: Blob | null }): void;
+  onVideoCreated?(film: { file: File; durationSeconds: number; poster: Blob | null; wide: boolean }): void;
 }
 
 /** Opens the tour flight for a tour, or for the example tour without one. */

@@ -17,6 +17,8 @@ export interface VideoSettings {
 }
 
 export const VIDEO_SETTINGS: VideoSettings = { width: 720, height: 1280, fps: 30, bitrate: 5_000_000, keySeconds: 2 };
+/** The same video in landscape (1280 × 720). */
+export const WIDE_VIDEO_SETTINGS: VideoSettings = { ...VIDEO_SETTINGS, width: VIDEO_SETTINGS.height, height: VIDEO_SETTINGS.width };
 
 /** The first H.264 profile the device encodes at this size. */
 export async function chooseVideoConfig(settings: VideoSettings, codecs: readonly string[]): Promise<VideoEncoderConfig | null> {

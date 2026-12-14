@@ -13,7 +13,7 @@
  */
 import { CLIMB_THRESHOLD } from '../tour/tour';
 import { linePoint, type DrapedLine } from './drape';
-import { cameraAt, clearView, FLIGHT, flightDistance, gaussianSmooth, maxFilter, planFlight, portraitScale, rampAlong, rampTime, type FlightPlan } from './flightPath';
+import { cameraAt, DRONE, FLIGHT, gaussianSmooth, maxFilter, planFlight, rampAlong, rampTime, seesWay, viewDistance, type FlightPlan, type FlightView } from './flightPath';
 import { blend, cameraPosition, normalizeHeading, type OrbitState } from './orbit';
 import { MAX_PHOTOS, photoTimeline, type PhotoMoment } from './photoTimeline';
 
@@ -116,6 +116,8 @@ export interface FilmInput {
   viewpoint?: number;
   /** Metres along the filmed line where a tour-time caption needs a short hold. */
   pauseAt?: number;
+  /** The drone view: the rides and the high point lower and closer; the wide views stay. */
+  view?: FlightView;
 }
 
 /** The high point of the film: see `Highlight`. */
@@ -212,10 +214,10 @@ export function spread<T>(items: readonly T[], count: number): T[] {
 }
 
 /** The least tilt at which the camera at `distance` sees `target` freely, at every heading of `headings`. */
-function tiltFor(target: { x: number; y: number; z: number }, headings: readonly number[], distance: number, ground: Ground, least: number): number {
+function tiltFor(target: { x: number; y: number; z: number }, headings: readonly number[], distance: number, ground: Ground, least: number, view?: FlightView): number {
   let pitch = least;
   for (const heading of headings) {
-    while (pitch < FLIGHT.maxPitch && !clearView(target, cameraPosition({ target, heading, pitch, distance }), ground)) pitch += 1;
+    while (pitch < FLIGHT.maxPitch && !seesWay(target, cameraPosition({ target, heading, pitch, distance }), ground, view)) pitch += 1;
   }
   return pitch;
 }
@@ -262,10 +264,12 @@ export function directFilm(input: FilmInput): FilmScript {
   const t2 = rideSeconds - t1;
   // The camera of the rides: farther back when the way goes fast, turning calmly.
   const speed = Math.max(len1 / Math.max(0.1, t1 - before.length * photoSeconds), len2 / Math.max(0.1, t2 - after.length * photoSeconds));
-  const base = flightDistance(length) * portraitScale(aspect);
+  const drone = input.view === 'drone';
+  const base = viewDistance(length, aspect, input.view);
   const peak = speed * 1.5;
-  const distance = Math.max(base, Math.min(3 * base, peak / FILM.pace));
-  const plan = planFlight(line, ground, aspect, { distance, headingSigma: peak * FILM.headingSeconds, pitchSigma: peak * FILM.pitchSeconds });
+  const distance = Math.max(base, Math.min((drone ? DRONE.reach : 3) * base, peak / (drone ? DRONE.pace : FILM.pace)));
+  const pitchSigma = peak * (drone ? DRONE.pitchSeconds : FILM.pitchSeconds);
+  const plan = planFlight(line, ground, aspect, { distance, headingSigma: peak * FILM.headingSeconds, pitchSigma, view: input.view });
 
   // Each act begins where the one before ends: on the way at its start, at the high point, at the finish.
   const first = cameraAt(plan, 0);
@@ -278,7 +282,7 @@ export function directFilm(input: FilmInput): FilmScript {
   const summit = { x: point.x, y: ground(point.x, point.z) + 2, z: point.z };
   const close = base * FILM.orbitDistance;
   const sweep = Array.from({ length: 13 }, (_, k) => atHigh.heading + (FILM.swing * k) / 12);
-  const closePitch = tiltFor(summit, sweep, close, ground, Math.max(30, FLIGHT.basePitch));
+  const closePitch = tiltFor(summit, sweep, close, ground, drone ? DRONE.basePitch : Math.max(30, FLIGHT.basePitch), input.view);
 
   const acts: Act[] = [];
   acts.push({
@@ -358,7 +362,7 @@ export function directFilm(input: FilmInput): FilmScript {
     Float64Array.from(states, (unraised, i) => {
       const state = raised(unraised, raise[i]);
       let pitch = state.pitch;
-      while (pitch < FLIGHT.maxPitch && !clearView(state.target, cameraPosition({ ...state, pitch }), ground)) pitch += 0.5;
+      while (pitch < FLIGHT.maxPitch && !seesWay(state.target, cameraPosition({ ...state, pitch }), ground, input.view)) pitch += 0.5;
       return pitch - state.pitch;
     }),
   );
