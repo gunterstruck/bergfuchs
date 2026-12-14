@@ -1,6 +1,7 @@
 /**
  * The look of the 3D landscape: colours by height (lowland green, alpine meadow, scree, rock,
- * snow on flat high ground), soft side light, the haze of the panorama with distance, and a sky
+ * snow on flat high ground), soft side light, the haze of the panorama with distance and the air on
+ * the line of sight (airShare), and a sky
  * dome with the panorama's colours. No satellite images. Where the landscape layers are switched
  * on (src/scene3d/landscapeLayer.ts), two textures replace the colours by height: land cover far
  * and wide, water, ways and land cover in detail near the tour. Buildings and bridges get the same
@@ -89,14 +90,49 @@ export function updateLandscapeLight(light: LandscapeLight, sample?: AtmosphereS
   light.photoTint.value.set(1 + 0.23 * warm, 1 - 0.095 * warm, 1 - 0.23 * warm + 0.06 * (1 - daylight)).multiplyScalar(exposure);
 }
 
+/**
+ * Haze needs air, and air thins out upwards (scale height in metres). The haze of a line of sight
+ * counts the air on it, compared with a level line at its lower end: a level view over the land keeps
+ * the haze of the panorama, while looking down from high above, as in the overview of a long tour,
+ * the ground stays clear instead of milky. The shaders use the same formula (AIR).
+ */
+export const HAZE_AIR_HEIGHT = 2_000;
+
+/**
+ * Share of air on a line of sight between the heights `from` and `to` (m), against a level line:
+ * (1 − e^−r) / r with r the rise in scale heights; for tiny rises its series, which the shader's
+ * float precision needs.
+ */
+export function airShare(from: number, to: number): number {
+  const rise = Math.abs(from - to) / HAZE_AIR_HEIGHT;
+  return rise < 0.01 ? 1 - rise * (0.5 - rise / 6) : -Math.expm1(-rise) / rise;
+}
+
+/** How much haze covers ground `distance` metres away (0 to 0.9), as the shaders mix it. */
+export function hazeAmount(distance: number, cameraHeight: number, groundHeight: number): number {
+  const air = Math.max(distance * airShare(cameraHeight, groundHeight), 1_000);
+  const t = Math.min(1, Math.max(0, Math.log(air / 1_000) / Math.log(150)));
+  return t ** 1.5 * 0.9;
+}
+
+const AIR = /* glsl */ `
+float airShare(float a, float b) {
+  float rise = abs(a - b) / ${HAZE_AIR_HEIGHT.toFixed(1)};
+  return rise < 0.01 ? 1.0 - rise * (0.5 - rise / 6.0) : (1.0 - exp(-rise)) / rise;
+}
+`;
+
 const rgb = (r: number, g: number, b: number) => `vec3(${(r / 255).toFixed(4)}, ${(g / 255).toFixed(4)}, ${(b / 255).toFixed(4)})`;
 
 const TERRAIN_VERTEX = /* glsl */ `
 uniform float curvature;
+/** Half size of the landscape grid (m), 0 if unknown. */
+uniform float worldEdge;
 varying vec3 vNormal;
 varying float vHeight;
-varying float vDistance;
+varying float vHaze;
 varying vec2 vPlace;
+${AIR}
 void main() {
   vec3 p = position;
   vPlace = position.xz;
@@ -106,7 +142,11 @@ void main() {
   p.y -= d2 * curvature;
   vHeight = position.y;
   vNormal = normal;
-  vDistance = sqrt(d2 + (p.y - cameraPosition.y) * (p.y - cameraPosition.y));
+  float range = sqrt(d2 + (p.y - cameraPosition.y) * (p.y - cameraPosition.y));
+  // Towards the edge of the grid the full haze by distance: seen from high up, the end of the
+  // landscape melts into the sky instead of standing out as a hard line.
+  float edge = worldEdge > 0.0 ? smoothstep(0.7 * worldEdge, worldEdge, max(abs(position.x), abs(position.z))) : 0.0;
+  vHaze = range * mix(airShare(cameraPosition.y, p.y), 1.0, edge);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
 `;
@@ -127,6 +167,7 @@ vec3 hazeColour(float t) {
   if (t < 0.75) return mix(b, c, (t - 0.42) / 0.33);
   return mix(c, d, (t - 0.75) / 0.25);
 }
+/** distance: metres of level air the line of sight is worth (vHaze). */
 vec3 litAndHazy(vec3 colour, vec3 n, float distance) {
   float facing = dot(n, lightDir);
   float sun = mix(max(facing, 0.0), max((facing + 0.19) / 1.19, 0.0), warmLight);
@@ -157,7 +198,7 @@ uniform bool aerialGroundVisible;
 uniform float landMix;
 varying vec3 vNormal;
 varying float vHeight;
-varying float vDistance;
+varying float vHaze;
 varying vec2 vPlace;
 
 /** Meadows in the valleys, forest on the slopes below the tree line, scree and rock above, rock on cliffs. */
@@ -202,12 +243,12 @@ void main() {
       colour = mix(colour, ways.rgb, ways.a * inside(uv, 0.012));
     }
   }
-  colour = litAndHazy(colour, n, vDistance);
+  colour = litAndHazy(colour, n, vHaze);
   if (aerialGroundVisible) {
     vec2 uv = (vPlace - aerialRect.xy) * aerialRect.zw;
     vec4 photo = texture2D(aerialGround, uv);
     // The photograph already contains shadows. Keep it clear near the flight, with light haze far out.
-    float aerialHaze = 0.25 * smoothstep(4500.0, 25000.0, vDistance);
+    float aerialHaze = 0.25 * smoothstep(4500.0, 25000.0, vHaze);
     colour = mix(colour, mix(photo.rgb * photoTint, colour, aerialHaze), photo.a * inside(uv, 0.045));
   }
   gl_FragColor = vec4(colour, 1.0);
@@ -221,12 +262,14 @@ function emptyTexture(): Texture {
   return texture;
 }
 
-export function terrainMaterial(light = landscapeLight()): ShaderMaterial {
+/** `worldEdge`: half size of the landscape grid (m), where the haze takes over again. */
+export function terrainMaterial(light = landscapeLight(), worldEdge = 0): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: TERRAIN_VERTEX,
     fragmentShader: TERRAIN_FRAGMENT,
     uniforms: {
       curvature: { value: CURVATURE },
+      worldEdge: { value: worldEdge },
       ...light,
       landFar: { value: emptyTexture() },
       landNear: { value: emptyTexture() },
@@ -248,7 +291,8 @@ uniform float curvature;
 attribute vec3 tint;
 varying vec3 vNormal;
 varying vec3 vTint;
-varying float vDistance;
+varying float vHaze;
+${AIR}
 void main() {
   vec3 p = position;
   vNormal = normal;
@@ -256,7 +300,7 @@ void main() {
   vec2 d = p.xz - cameraPosition.xz;
   float d2 = dot(d, d);
   p.y -= d2 * curvature;
-  vDistance = sqrt(d2 + (p.y - cameraPosition.y) * (p.y - cameraPosition.y));
+  vHaze = sqrt(d2 + (p.y - cameraPosition.y) * (p.y - cameraPosition.y)) * airShare(cameraPosition.y, p.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
 `;
@@ -266,10 +310,10 @@ uniform vec3 lightDir;
 uniform float fillLight;
 varying vec3 vNormal;
 varying vec3 vTint;
-varying float vDistance;
+varying float vHaze;
 ${HAZE}
 void main() {
-  vec3 colour = litAndHazy(vTint, normalize(vNormal), vDistance);
+  vec3 colour = litAndHazy(vTint, normalize(vNormal), vHaze);
   gl_FragColor = vec4(mix(colour, vTint, fillLight), 1.0);
 }
 `;

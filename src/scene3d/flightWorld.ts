@@ -97,7 +97,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
   const t1 = performance.now();
   const scene = new Scene();
   const light = landscapeLight();
-  const material = terrainMaterial(light);
+  const material = terrainMaterial(light, frame.layout.outer);
   const position = new BufferAttribute(mesh.positions, 3);
   const normal = new BufferAttribute(mesh.normals, 3);
   for (const chunk of mesh.chunks) {
