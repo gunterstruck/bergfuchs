@@ -11,13 +11,14 @@
  */
 import { FilmFailure, visible, type Film } from './film';
 import type { FilmStory } from './story';
+import { IN_AREA } from '../terrain/coverageArea';
 
 /** The scenes in the order the film shows them; the recording tool cuts by these names. */
 export const LANDSCAPE_PROMO_SCENES = ['landschaft', 'abendlicht', 'mondlicht', 'druckbogen'] as const;
 export type LandscapePromoScene = (typeof LANDSCAPE_PROMO_SCENES)[number];
 
 const NO_MUG = 'Die 3D-Tasse ist nicht erschienen. Beim ersten Öffnen braucht das Tassen-Studio Netz.';
-const NO_LANDSCAPE = 'Die Landschaft ist nicht erschienen. Es gibt sie für Touren in Deutschland; beim ersten Mal braucht sie Netz.';
+const NO_LANDSCAPE = `Die Landschaft ist nicht erschienen. Es gibt sie für Touren ${IN_AREA}; beim ersten Mal braucht sie Netz.`;
 const studio = () => document.querySelector<HTMLDialogElement>('dialog.mug-studio');
 
 function mugShown(): boolean {

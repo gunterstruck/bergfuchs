@@ -1,0 +1,22 @@
+[
+{"id":"wd:Q247240","name":"Svätý Jur","lat":48.2519,"lon":17.2156,"kind":"village","pop":5997,"links":45},
+{"id":"wd:Q218398","name":"Zohor","lat":48.3172,"lon":16.9831,"kind":"village","pop":3846,"links":26},
+{"id":"wd:Q1029226","name":"Losorn","lat":48.3344,"lon":17.0417,"kind":"village","pop":3165,"links":28},
+{"id":"wd:Q546273","name":"Marchegg","lat":48.2783,"lon":16.9092,"kind":"village","pop":2960,"links":37},
+{"id":"wd:Q163449","name":"Plavecký Štvrtok","lat":48.3753,"lon":16.9961,"kind":"village","pop":2598,"links":26},
+{"id":"wd:Q951724","name":"Kostolište","lat":48.4458,"lon":16.9864,"kind":"village","pop":2379,"links":28},
+{"id":"wd:Q266939","name":"Marianka","lat":48.2481,"lon":17.06,"kind":"village","pop":2362,"links":28},
+{"id":"wd:Q1021211","name":"Láb","lat":48.3656,"lon":16.9725,"kind":"village","pop":2221,"links":26},
+{"id":"wd:Q1028006","name":"Vysoká pri Morave","lat":48.33,"lon":16.9122,"kind":"village","pop":2212,"links":28},
+{"id":"wd:Q658354","name":"Jakubov","lat":48.4139,"lon":16.925,"kind":"village","pop":1867,"links":26},
+{"id":"wd:Q516705","name":"Jablonové","lat":48.3486,"lon":17.0964,"kind":"village","pop":1457,"links":26},
+{"id":"wd:Q893598","name":"Borinka","lat":48.2626,"lon":17.086,"kind":"village","pop":944,"links":25},
+{"id":"wd:Q106956498","name":"Breitensee","lat":48.2389,"lon":16.8775,"kind":"village","links":2},
+{"id":"wd:Q97705725","name":"Karlhaus bei Ungereigen","lat":48.4166,"lon":16.8762,"kind":"village"},
+{"id":"wd:Q246755","name":"Záhorská Bystrica","lat":48.2414,"lon":17.0406,"kind":"suburb","pop":8009,"links":21},
+{"id":"wd:Q1212546","name":"Mást","lat":48.2629,"lon":17.0218,"kind":"suburb","links":2},
+{"id":"wd:Q57955874","name":"Fünfhaus","lat":48.2647,"lon":16.9086,"kind":"hamlet","links":1},
+{"id":"wd:Q60041290","name":"Heimatland","lat":48.2261,"lon":16.9378,"kind":"hamlet","links":1},
+{"id":"wd:Q81943167","name":"Reitsportgelände","lat":48.2469,"lon":16.8917,"kind":"hamlet"},
+{"id":"wd:Q81943854","name":"Marchegg-Bahnhof","lat":48.2553,"lon":16.9161,"kind":"hamlet"}
+]

@@ -55,6 +55,7 @@
 {"id":"wd:Q27116179","name":"Koppelsdorf","lat":50.9019,"lon":14.1428,"kind":"village","links":2},
 {"id":"wd:Q115494704","name":"Bohmen","lat":50.7415,"lon":14.1432,"kind":"village"},
 {"id":"wd:Q12033432","name":"Libverda","lat":50.7691,"lon":14.2367,"kind":"suburb","links":3},
+{"id":"wd:Q93446125","name":"Chrást","lat":50.7676,"lon":14.1847,"kind":"suburb"},
 {"id":"wd:Q14132258","name":"Strand","lat":50.9394,"lon":14.0722,"kind":"hamlet","pop":19,"links":2},
 {"id":"wd:Q1568969","name":"Mezní Louka","lat":50.8735,"lon":14.3168,"kind":"hamlet","links":3},
 {"id":"wd:Q18915895","name":"Čertova Voda","lat":50.8167,"lon":14.2214,"kind":"hamlet","links":2},

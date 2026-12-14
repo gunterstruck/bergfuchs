@@ -14,6 +14,7 @@
 {"id":"wd:Q17540060","name":"Emmels","lat":50.3046,"lon":6.1028,"kind":"village","links":3},
 {"id":"wd:Q19904582","name":"Walk","lat":50.4467,"lon":6.1036,"kind":"village","links":3},
 {"id":"wd:Q2156094","name":"Mont","lat":50.4544,"lon":6.0522,"kind":"village","links":3},
+{"id":"wd:Q21770061","name":"Amblève","lat":50.3541,"lon":6.17,"kind":"village","links":3},
 {"id":"wd:Q2351807","name":"Longfaye","lat":50.4717,"lon":6.08,"kind":"village","links":3},
 {"id":"wd:Q28041422","name":"Hünningen","lat":50.2968,"lon":6.1124,"kind":"village","links":3},
 {"id":"wd:Q4300404","name":"Hepscheid","lat":50.3775,"lon":6.2269,"kind":"village","links":3},
@@ -23,6 +24,7 @@
 {"id":"wd:Q106953347","name":"Wischeid","lat":50.3053,"lon":6.3189,"kind":"village","links":1},
 {"id":"wd:Q20970967","name":"Bernister","lat":50.4374,"lon":6.0144,"kind":"village","links":1},
 {"id":"wd:Q21760162","name":"Waimes","lat":50.4147,"lon":6.1118,"kind":"village","links":1},
+{"id":"wd:Q21770526","name":"Bullange","lat":50.4074,"lon":6.2574,"kind":"village","links":1},
 {"id":"wd:Q1986197","name":"Heppenbach","lat":50.3633,"lon":6.2175,"kind":"hamlet","links":7},
 {"id":"wd:Q328858","name":"Robertville","lat":50.4547,"lon":6.1233,"kind":"hamlet","links":7},
 {"id":"wd:Q316793","name":"Rocherath-Krinkelt","lat":50.4364,"lon":6.3006,"kind":"hamlet","links":6},
@@ -50,5 +52,8 @@
 {"id":"wd:Q4387134","name":"Bruyères","lat":50.4336,"lon":6.1136,"kind":"hamlet","links":3},
 {"id":"wd:Q2713541","name":"Buchholz","lat":50.3744,"lon":6.3167,"kind":"hamlet","links":2},
 {"id":"wd:Q3323799","name":"Remonval","lat":50.4053,"lon":6.1553,"kind":"hamlet","links":2},
-{"id":"wd:Q1816891","name":"Krinkelt","lat":50.4311,"lon":6.2947,"kind":"hamlet","links":1}
+{"id":"wd:Q1816891","name":"Krinkelt","lat":50.4311,"lon":6.2947,"kind":"hamlet","links":1},
+{"id":"wd:Q1849447","name":"Igelmonder Hof","lat":50.3333,"lon":6.3222,"kind":"hamlet","links":1},
+{"id":"wd:Q2248408","name":"Andler Mühle","lat":50.3108,"lon":6.2867,"kind":"hamlet","links":1},
+{"id":"wd:Q2341882","name":"Igelmondermühle","lat":50.3417,"lon":6.3042,"kind":"hamlet","links":1}
 ]

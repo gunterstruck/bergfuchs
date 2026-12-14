@@ -1,9 +1,25 @@
 [
+{"id":"wd:Q654149","name":"Kappl","lat":47.0631,"lon":10.3756,"kind":"village","pop":2617,"links":31},
+{"id":"wd:Q659996","name":"St. Anton am Arlberg","lat":47.1167,"lon":10.2667,"kind":"village","pop":2417,"links":50},
+{"id":"wd:Q72969","name":"Pettneu am Arlberg","lat":47.1483,"lon":10.3417,"kind":"village","pop":1494,"links":31},
+{"id":"wd:Q684996","name":"Grins","lat":47.1408,"lon":10.5128,"kind":"village","pop":1398,"links":31},
+{"id":"wd:Q694226","name":"See","lat":47.0833,"lon":10.4667,"kind":"village","pop":1265,"links":31},
+{"id":"wd:Q693995","name":"Strengen","lat":47.1333,"lon":10.45,"kind":"village","pop":1213,"links":30},
+{"id":"wd:Q683666","name":"Flirsch","lat":47.1486,"lon":10.4086,"kind":"village","pop":991,"links":29},
+{"id":"wd:Q693947","name":"Pians","lat":47.1344,"lon":10.5106,"kind":"village","pop":813,"links":29},
 {"id":"wd:Q681867","name":"Steeg","lat":47.2425,"lon":10.2944,"kind":"village","pop":671,"links":31},
 {"id":"wd:Q679998","name":"Bach","lat":47.2667,"lon":10.4,"kind":"village","pop":634,"links":32},
+{"id":"wd:Q109251839","name":"St. Jakob am Arlberg","lat":47.1428,"lon":10.2894,"kind":"village","pop":615,"links":2},
+{"id":"wd:Q696244","name":"Tobadill","lat":47.1253,"lon":10.5133,"kind":"village","pop":508,"links":29},
 {"id":"wd:Q692512","name":"Holzgau","lat":47.2639,"lon":10.3472,"kind":"village","pop":412,"links":30},
+{"id":"wd:Q43468135","name":"Schnann","lat":47.1519,"lon":10.3797,"kind":"village","pop":363,"links":2},
+{"id":"wd:Q1805204","name":"Langesthei","lat":47.0822,"lon":10.4367,"kind":"village","pop":246,"links":1},
 {"id":"wd:Q1641920","name":"Hägerau","lat":47.2475,"lon":10.3057,"kind":"village","pop":187,"links":2},
 {"id":"wd:Q111240573","name":"Stockach","lat":47.2603,"lon":10.3794,"kind":"village","pop":175,"links":2},
 {"id":"wd:Q692527","name":"Kaisers","lat":47.2153,"lon":10.3003,"kind":"village","pop":76,"links":31},
-{"id":"wd:Q136193034","name":"Lechleiten","lat":47.2621,"lon":10.2009,"kind":"village","pop":66,"links":1}
+{"id":"wd:Q136193034","name":"Lechleiten","lat":47.2621,"lon":10.2009,"kind":"village","pop":66,"links":1},
+{"id":"wd:Q693983","name":"Gramais","lat":47.2683,"lon":10.5367,"kind":"village","pop":45,"links":31},
+{"id":"wd:Q21881860","name":"Sankt Anton am Arlberg","lat":47.0826,"lon":10.2235,"kind":"village","links":1},
+{"id":"wd:Q2070703","name":"Perfuchsberg","lat":47.1369,"lon":10.537,"kind":"suburb","links":1},
+{"id":"wd:Q37872156","name":"Almsiedlung Gampenscherm","lat":47.0752,"lon":10.3773,"kind":"hamlet"}
 ]

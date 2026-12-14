@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromLocal } from '../terrain/reliefMap';
 import { latToWorldY, lonToWorldX } from '../terrain/tileMath';
-import { mapTileWindow } from './mapLandscape';
+import { mapTileWindow, waterStyle } from './mapLandscape';
 import type { MapFrame } from './mapView';
 
 const bikeFrame: MapFrame = {
@@ -34,5 +34,12 @@ describe('landscape map tiles', () => {
     expect(mapTileWindow({ ...bikeFrame, mpp: 130 }).zoom).toBeLessThan(12);
     const { left, right, top, bottom } = mapTileWindow({ ...bikeFrame, width: 3_840, height: 2_160, heading: 45 });
     expect((right - left + 1) * (bottom - top + 1)).toBeLessThanOrEqual(64);
+  });
+
+  it('paints glaciers from the water layer as ice, not as water', () => {
+    expect(waterStyle('glacier')).toBe('glacier');
+    expect(waterStyle('water')).toBe('water');
+    expect(waterStyle('river')).toBe('water');
+    expect(waterStyle(undefined)).toBe('water');
   });
 });

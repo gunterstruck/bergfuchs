@@ -1,0 +1,17 @@
+[
+{"id":"wd:Q257244","name":"Mittersill","lat":47.2667,"lon":12.4667,"kind":"village","pop":5380,"links":41},
+{"id":"wd:Q557973","name":"Bramberg am Wildkogel","lat":47.2728,"lon":12.3481,"kind":"village","pop":3936,"links":34},
+{"id":"wd:Q252226","name":"Uttendorf","lat":47.2667,"lon":12.5667,"kind":"village","pop":2913,"links":33},
+{"id":"wd:Q281568","name":"Hollersbach im Pinzgau","lat":47.2667,"lon":12.4167,"kind":"village","pop":1220,"links":30},
+{"id":"wd:Q2258734","name":"Schönbach","lat":47.2514,"lon":12.3072,"kind":"village","pop":100,"links":2},
+{"id":"wd:Q819240","name":"Berg","lat":47.0513,"lon":12.5152,"kind":"village","pop":40,"links":2},
+{"id":"wd:Q1550174","name":"Gruben","lat":47.0467,"lon":12.5132,"kind":"village","pop":20,"links":2},
+{"id":"wd:Q1463348","name":"Raneburg","lat":47.0681,"lon":12.5289,"kind":"village","pop":16,"links":2},
+{"id":"wd:Q2396791","name":"Tauer","lat":47.1192,"lon":12.4964,"kind":"village","pop":5,"links":2},
+{"id":"wd:Q485965","name":"Mühlbach","lat":47.2667,"lon":12.3667,"kind":"village","links":7},
+{"id":"wd:Q118521541","name":"Felben","lat":47.279,"lon":12.491,"kind":"village","links":1},
+{"id":"wd:Q128500531","name":"Stubach","lat":47.265,"lon":12.5658,"kind":"village","links":1},
+{"id":"wd:Q1643364","name":"Innergschlöß","lat":47.1239,"lon":12.4511,"kind":"hamlet","links":2},
+{"id":"wd:Q2247560","name":"Schneiderau","lat":47.2064,"lon":12.6011,"kind":"hamlet","links":1},
+{"id":"wd:Q2568473","name":"Wiedrechtshausen","lat":47.2456,"lon":12.5727,"kind":"hamlet","links":1}
+]

@@ -19,9 +19,13 @@
 {"id":"wd:Q473401","name":"Forchach","lat":47.4225,"lon":10.5922,"kind":"village","pop":259,"links":30},
 {"id":"wd:Q110271919","name":"Lähn","lat":47.4189,"lon":10.8347,"kind":"village","pop":179,"links":1},
 {"id":"wd:Q110295413","name":"Rieden","lat":47.4422,"lon":10.6672,"kind":"village","pop":149,"links":1},
+{"id":"wd:Q691822","name":"Pfafflar","lat":47.2833,"lon":10.6167,"kind":"village","pop":105,"links":31},
 {"id":"wd:Q110610791","name":"Rinnen","lat":47.404,"lon":10.717,"kind":"village","pop":102},
+{"id":"wd:Q694015","name":"Namlos","lat":47.3564,"lon":10.6578,"kind":"village","pop":72,"links":31},
+{"id":"wd:Q997281","name":"Bschlabs","lat":47.3086,"lon":10.5836,"kind":"village","pop":62,"links":4},
 {"id":"wd:Q126617583","name":"Untergarten","lat":47.4078,"lon":10.8625,"kind":"village","pop":62,"links":1},
 {"id":"wd:Q110271935","name":"Wengle","lat":47.4192,"lon":10.8225,"kind":"village","pop":59,"links":1},
+{"id":"wd:Q109326549","name":"Boden","lat":47.2839,"lon":10.6058,"kind":"village","pop":43,"links":2},
 {"id":"wd:Q126389201","name":"Gröben","lat":47.4033,"lon":10.7533,"kind":"village","pop":37,"links":1},
 {"id":"wd:Q110295359","name":"Rauth","lat":47.465,"lon":10.6131,"kind":"village","pop":36,"links":1},
 {"id":"wd:Q126617521","name":"Obergarten","lat":47.4114,"lon":10.8547,"kind":"village","pop":36,"links":1},
@@ -33,5 +37,6 @@
 {"id":"wd:Q114458596","name":"Holzleiten","lat":47.3092,"lon":10.8825,"kind":"village","links":1},
 {"id":"wd:Q126950982","name":"Fernstein","lat":47.3453,"lon":10.8181,"kind":"village","links":1},
 {"id":"wd:Q106920919","name":"Haldensee","lat":47.4924,"lon":10.5605,"kind":"village"},
-{"id":"wd:Q105646507","name":"Südtiroler Siedlung","lat":47.4859,"lon":10.7182,"kind":"suburb","links":1}
+{"id":"wd:Q105646507","name":"Südtiroler Siedlung","lat":47.4859,"lon":10.7182,"kind":"suburb","links":1},
+{"id":"wd:Q60628686","name":"Fallerschein","lat":47.3445,"lon":10.6231,"kind":"hamlet","links":2}
 ]

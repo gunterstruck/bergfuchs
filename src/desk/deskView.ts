@@ -19,6 +19,7 @@ import type { Peak, Place } from '../types';
 import { compassName, formatDistance, formatNumber } from '../ui/describe';
 import { alongAtX, highestIndex, profileLayout, profileSvg, profileX, profileY, type ProfileLayout } from './deskProfile';
 import { bestHeading, drawOverview, drawPanorama, fitHorizonY, normalize, panoramaHitAt, type PanoramaHit, type PanoramaPoi, type PanoramaTour } from './panorama';
+import { AREA_WITH_BORDER } from '../terrain/coverageArea';
 
 export const DESK_HASH = '#ansicht';
 
@@ -337,7 +338,7 @@ export class DeskView {
     this.region = region;
     this.invalidate(true, false);
     if (!region) {
-      this.setStatus('Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ganz Deutschland und 20 km darüber hinaus.');
+      this.setStatus(`Diese Tour liegt außerhalb des Gebiets, für das BergFuchs Höhendaten hat: ${AREA_WITH_BORDER}.`);
       return;
     }
     if (!geometry.hasHeights) {
@@ -870,7 +871,7 @@ export class DeskView {
       if (!region) {
         if (selection === this.selection) {
           this.panorama = null;
-          this.setStatus('Für diesen Punkt hat BergFuchs keine Höhendaten. Sie reichen über ganz Deutschland und 20 km darüber hinaus.');
+          this.setStatus(`Für diesen Punkt hat BergFuchs keine Höhendaten. Sie reichen über ${AREA_WITH_BORDER}.`);
           this.invalidate(true, true);
         }
         return;

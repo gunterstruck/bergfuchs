@@ -1,5 +1,5 @@
 [
-{"id":"wd:Q131740964","name":"Gemeinde Raisdorf","lat":54.2811,"lon":10.2489,"kind":"village","pop":7583},
+{"id":"wd:Q131740964","name":"Raisdorf","lat":54.2811,"lon":10.2489,"kind":"village","pop":7583},
 {"id":"wd:Q505736","name":"Schönkirchen","lat":54.3417,"lon":10.2242,"kind":"village","pop":6774,"links":32},
 {"id":"wd:Q558468","name":"Probsteierhagen","lat":54.3667,"lon":10.2667,"kind":"village","pop":2489,"links":31},
 {"id":"wd:Q631654","name":"Selent","lat":54.2833,"lon":10.4167,"kind":"village","pop":1731,"links":31},
@@ -42,7 +42,6 @@
 {"id":"wd:Q1434897","name":"Flüggendorf","lat":54.3069,"lon":10.2478,"kind":"village","links":1},
 {"id":"wd:Q1557020","name":"Gut Rixdorf","lat":54.2078,"lon":10.4236,"kind":"village","links":1},
 {"id":"wd:Q1691091","name":"Siedlung Oppendorf","lat":54.3153,"lon":10.2194,"kind":"suburb","links":1},
-{"id":"wd:Q682215","name":"Raisdorf","lat":54.2667,"lon":10.2167,"kind":"hamlet","pop":3766,"links":15},
 {"id":"wd:Q30090045","name":"Oppendorf","lat":54.3167,"lon":10.2211,"kind":"hamlet","links":1},
 {"id":"wd:Q111840257","name":"Sieversdorf","lat":54.228,"lon":10.225,"kind":"hamlet"},
 {"id":"wd:Q113171945","name":"Behl","lat":54.1787,"lon":10.4722,"kind":"hamlet"}

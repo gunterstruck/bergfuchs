@@ -98,5 +98,8 @@
 {"id":"wd:Q3068473","name":"Ferange","lat":49.293,"lon":6.404,"kind":"village","links":1},
 {"id":"wd:Q3129188","name":"Heckling","lat":49.3041,"lon":6.5392,"kind":"village","links":1},
 {"id":"wd:Q3338576","name":"Neudorff","lat":49.3218,"lon":6.4545,"kind":"village","links":1},
-{"id":"wd:Q60845781","name":"Lacroix","lat":49.3531,"lon":6.4611,"kind":"village","links":1}
+{"id":"wd:Q60845781","name":"Lacroix","lat":49.3531,"lon":6.4611,"kind":"village","links":1},
+{"id":"wd:Q21634407","name":"Ricrange","lat":49.2076,"lon":6.527,"kind":"hamlet","links":1},
+{"id":"wd:Q23012981","name":"Cottendorff","lat":49.3802,"lon":6.5773,"kind":"hamlet","links":1},
+{"id":"wd:Q23013074","name":"Otzwiller","lat":49.3655,"lon":6.5888,"kind":"hamlet","links":1}
 ]

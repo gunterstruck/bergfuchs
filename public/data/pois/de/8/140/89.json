@@ -1,0 +1,23 @@
+[
+{"id": "wd:Q26231686", "name": "Nagy-Som-hegy", "lat": 47.2536, "lon": 17.77931, "source": "wikidata", "links": 1, "kind": "peak", "relief": 334, "ele": 649, "eleSource": "wikidata"},
+{"id": "wd:Q1126674", "name": "Kőris-hegy", "lat": 47.2946, "lon": 17.75322, "source": "wikidata", "links": 8, "kind": "peak", "relief": 331, "ele": 709, "eleSource": "wikidata"},
+{"id": "wd:Q743913", "name": "Somló", "lat": 47.1463, "lon": 17.37144, "source": "wikidata", "links": 7, "wiki": "Somló", "kind": "peak", "relief": 270, "ele": 431, "eleSource": "wikidata"},
+{"id": "wd:Q1314392", "name": "Ság", "lat": 47.23123, "lon": 17.11739, "source": "wikidata", "links": 5, "kind": "peak", "relief": 120, "ele": 248, "eleSource": "dem"},
+{"id": "wd:Q21879102", "name": "Ungerberg (Anhöhe)", "lat": 47.91876, "lon": 16.88856, "source": "wikidata", "links": 1, "kind": "peak", "relief": 49, "ele": 164, "eleSource": "dem"},
+{"id": "wd:Q21879103", "name": "Zeiselberg", "lat": 47.92612, "lon": 16.88684, "source": "wikidata", "links": 1, "kind": "hill", "relief": 52, "ele": 165, "eleSource": "wikidata"},
+{"id": "wd:Q21879108", "name": "Goldberg", "lat": 47.91116, "lon": 16.9047, "source": "wikidata", "links": 1, "kind": "hill", "relief": 44, "ele": 164, "eleSource": "dem"},
+{"id": "wd:Q21879109", "name": "Kurzberg", "lat": 47.89321, "lon": 16.93834, "source": "wikidata", "links": 1, "kind": "hill", "relief": 41, "ele": 162, "eleSource": "dem"},
+{"id": "wd:Q21879107", "name": "Schafleiten", "lat": 47.90242, "lon": 16.92495, "source": "wikidata", "links": 1, "kind": "hill", "relief": 39, "ele": 160, "eleSource": "dem"},
+{"id": "wd:Q21879101", "name": "Hausneuberg", "lat": 47.93371, "lon": 16.90435, "source": "wikidata", "links": 1, "kind": "hill", "relief": 35, "ele": 172, "eleSource": "dem"},
+{"id": "wd:Q21865314", "name": "Saida", "lat": 47.90495, "lon": 17.07121, "source": "wikidata", "links": 1, "kind": "hill", "relief": 29, "ele": 155, "eleSource": "wikidata"},
+{"id": "wd:Q21865760", "name": "Siebenjochhügel", "lat": 47.98958, "lon": 16.96306, "source": "wikidata", "links": 1, "kind": "hill", "relief": 29, "ele": 171, "eleSource": "wikidata"},
+{"id": "wd:Q21866127", "name": "Mönchhof", "lat": 47.89828, "lon": 16.96444, "source": "wikidata", "links": 1, "kind": "hill", "relief": 27, "ele": 157, "eleSource": "wikidata"},
+{"id": "wd:Q26232858", "name": "Farkashalom", "lat": 47.76552, "lon": 17.14949, "source": "wikidata", "links": 1, "kind": "hill", "relief": 20, "ele": 134, "eleSource": "dem"},
+{"id": "wd:Q21879084", "name": "Wörthübel", "lat": 47.69971, "lon": 16.94521, "source": "wikidata", "links": 1, "kind": "hill", "relief": 7, "ele": 120, "eleSource": "wikidata"},
+{"id": "wd:Q21864203", "name": "Zwei Bühel", "lat": 47.72189, "lon": 16.915, "source": "wikidata", "links": 1, "kind": "hill", "relief": 6, "ele": 121, "eleSource": "dem"},
+{"id": "wd:Q26230972", "name": "Templomdomb", "lat": 47.88377, "lon": 17.25248, "source": "wikidata", "links": 1, "kind": "hill", "relief": 5, "ele": 123, "eleSource": "dem"},
+{"id": "wd:Q21864204", "name": "Zwei Löwen", "lat": 47.80428, "lon": 16.88753, "source": "wikidata", "links": 1, "kind": "hill", "relief": 5, "ele": 123, "eleSource": "dem"},
+{"id": "wd:Q21868834", "name": "Landhübel", "lat": 47.7242, "lon": 16.99327, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 114, "eleSource": "wikidata"},
+{"id": "wd:Q38115533", "name": "Hausberg Burg", "lat": 47.72932, "lon": 16.90203, "source": "wikidata", "kind": "castle", "ele": 120, "eleSource": "dem"},
+{"id": "wd:Q1179344", "name": "Schloss Wieselburg-Ungarisch Altenburg", "lat": 47.8803, "lon": 17.27304, "source": "wikidata", "links": 5, "kind": "castle", "ele": 128, "eleSource": "dem"}
+]

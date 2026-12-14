@@ -776,6 +776,8 @@
 {"id": "wd:Q2576341", "name": "Wilhelmsturm", "lat": 52.429, "lon": 9.22139, "source": "wikidata", "links": 2, "wiki": "Wilhelmsturm (Wölpinghausen)", "kind": "tower", "ele": 161, "eleSource": "dem+height"},
 {"id": "wd:Q1621855", "name": "Hochhaus Lister Tor", "lat": 52.38, "lon": 9.74333, "source": "wikidata", "links": 2, "wiki": "Hochhaus Lister Tor", "kind": "building", "ele": 145, "eleSource": "dem+height"},
 {"id": "wd:Q120176472", "name": "Ihmeplatz 2", "lat": 52.37079, "lon": 9.71628, "source": "wikidata", "links": 1, "kind": "building", "ele": 147, "eleSource": "dem+height"},
+{"id": "wd:Q432985", "name": "Alt-Schieder", "lat": 51.9111, "lon": 9.16361, "source": "wikidata", "links": 2, "wiki": "Alt-Schieder", "kind": "castle", "ele": 195, "eleSource": "dem"},
+{"id": "wd:Q139765346", "name": "Alte Burg Wewer", "lat": 51.6833, "lon": 8.6667, "source": "wikidata", "links": 2, "wiki": "Alte Burg (Wewer)", "kind": "castle", "ele": 125, "eleSource": "dem"},
 {"id": "wd:Q435480", "name": "Alte Burg in Lage (Lippe)", "lat": 51.9906, "lon": 8.78889, "source": "wikidata", "links": 2, "wiki": "Alte Burg in Lage (Lippe)", "kind": "castle", "ele": 98, "eleSource": "dem"},
 {"id": "wd:Q435498", "name": "Alte Bückeburg", "lat": 52.2681, "lon": 9.14444, "source": "wikidata", "links": 1, "wiki": "Alte Bückeburg", "kind": "castle", "ele": 186, "eleSource": "dem"},
 {"id": "wd:Q461892", "name": "Amelungsburg", "lat": 52.2008, "lon": 9.26972, "source": "wikidata", "links": 4, "wiki": "Amelungsburg (Süntel)", "kind": "castle", "ele": 313, "eleSource": "dem"},

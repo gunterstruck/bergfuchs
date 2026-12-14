@@ -156,6 +156,7 @@
 {"id":"wd:Q2533683","name":"Vorderbuchberg","lat":49.27,"lon":12.97,"kind":"village","links":1},
 {"id":"wd:Q33622096","name":"Faustendorf","lat":49.2658,"lon":12.7842,"kind":"village","links":1},
 {"id":"wd:Q33747495","name":"Enklarn","lat":49.2672,"lon":12.8624,"kind":"village","links":1},
+{"id":"wd:Q115288653","name":"Prenet","lat":49.3592,"lon":12.8798,"kind":"village"},
 {"id":"wd:Q112174126","name":"Voithenberg","lat":49.3282,"lon":12.8075,"kind":"suburb","links":2},
 {"id":"wd:Q111594081","name":"Prosdorf","lat":49.3647,"lon":12.7011,"kind":"suburb","links":1},
 {"id":"wd:Q111941901","name":"Kühnried","lat":49.3079,"lon":12.6973,"kind":"suburb","links":1},

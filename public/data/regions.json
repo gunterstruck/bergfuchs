@@ -1,7 +1,7 @@
 [
   {
     "id": "de",
-    "name": "Deutschland",
+    "name": "Deutschland und Alpenländer",
     "terrain": "/data/terrain/de/",
     "pois": "/data/pois/de/",
     "places": "/data/places/de/"

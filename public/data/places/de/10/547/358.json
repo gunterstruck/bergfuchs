@@ -1,4 +1,23 @@
 [
+{"id":"wd:Q264665","name":"Kitzbühel","lat":47.4464,"lon":12.3919,"kind":"village","pop":8272,"links":62},
+{"id":"wd:Q665755","name":"Kirchberg in Tirol","lat":47.45,"lon":12.3167,"kind":"village","pop":5245,"links":34},
+{"id":"wd:Q688822","name":"Fieberbrunn","lat":47.4664,"lon":12.55,"kind":"village","pop":4287,"links":37},
+{"id":"wd:Q253042","name":"Saalbach-Hinterglemm","lat":47.3833,"lon":12.6333,"kind":"village","pop":2859,"links":37},
+{"id":"wd:Q701200","name":"Niedernsill","lat":47.2833,"lon":12.65,"kind":"village","pop":2694,"links":32},
+{"id":"wd:Q672027","name":"Oberndorf in Tirol","lat":47.4986,"lon":12.3847,"kind":"village","pop":2378,"links":32},
+{"id":"wd:Q665627","name":"Going am Wilden Kaiser","lat":47.5144,"lon":12.3281,"kind":"village","pop":1884,"links":33},
+{"id":"wd:Q532051","name":"Reith bei Kitzbühel","lat":47.4758,"lon":12.3444,"kind":"village","pop":1662,"links":29},
+{"id":"wd:Q696190","name":"Stuhlfelden","lat":47.2871,"lon":12.5273,"kind":"village","pop":1604,"links":29},
+{"id":"wd:Q691877","name":"Jochberg","lat":47.38,"lon":12.4197,"kind":"village","pop":1577,"links":31},
 {"id":"wd:Q511701","name":"Hochfilzen","lat":47.4694,"lon":12.6225,"kind":"village","pop":1196,"links":41},
-{"id":"wd:Q690232","name":"St. Jakob in Haus","lat":47.5008,"lon":12.5597,"kind":"village","pop":795,"links":30}
+{"id":"wd:Q774380","name":"Aurach bei Kitzbühel","lat":47.4167,"lon":12.4333,"kind":"village","pop":1132,"links":31},
+{"id":"wd:Q690232","name":"St. Jakob in Haus","lat":47.5008,"lon":12.5597,"kind":"village","pop":795,"links":30},
+{"id":"wd:Q21865301","name":"Saalbach","lat":47.3914,"lon":12.6364,"kind":"village","links":4},
+{"id":"wd:Q118524100","name":"Hinterglemm","lat":47.379,"lon":12.5972,"kind":"village","links":3},
+{"id":"wd:Q2146334","name":"Rettenbach","lat":47.2828,"lon":12.4458,"kind":"village","links":2},
+{"id":"wd:Q108791652","name":"Aschau","lat":47.3825,"lon":12.31,"kind":"village","links":1},
+{"id":"wd:Q118533350","name":"Pirtendorf","lat":47.29,"lon":12.543,"kind":"village","links":1},
+{"id":"wd:Q118602018","name":"Grubing","lat":47.282,"lon":12.412,"kind":"village","links":1},
+{"id":"wd:Q1525904","name":"Lämmerbichl","lat":47.2825,"lon":12.4169,"kind":"village","links":1},
+{"id":"wd:Q118559531","name":"Dorf","lat":47.2807,"lon":12.3869,"kind":"hamlet","links":1}
 ]

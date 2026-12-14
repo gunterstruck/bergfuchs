@@ -45,7 +45,7 @@ import shapely
 from shapely.geometry import Point, shape
 from shapely.prepared import prep
 
-from build_pois import ROOT, haversine, parse_point, sparql, tile_of, to_km
+from build_pois import LOCAL_QUERY, ROOT, haversine, local_names, parse_point, sparql, tile_of, to_km
 
 KINDS = ("city", "town", "village", "suburb", "hamlet")
 MAJOR_KINDS = ("city", "town")
@@ -132,8 +132,8 @@ SELECT ?item ?cls WHERE {{
 """
 
 
-def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool) -> tuple[list, set[str]]:
-    """Rows of the place query and the items to drop, per 1° cell (cached).
+def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool) -> tuple[list, set[str], dict[str, str]]:
+    """Rows of the place query, the items to drop and the names of items without a German label, per 1° cell (cached).
 
     The list of items to drop is cached apart, per set of DROP_CLASSES: a change of that set only
     repeats the small query, not the large one.
@@ -147,6 +147,9 @@ def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool) -> tupl
     west, south, east, north = bounds
     rows: list = []
     dropped: set[str] = set()
+    local: dict[str, str] = {}
+    match = (f"{{ ?item wdt:P31 ?cls . VALUES ?cls {{ {direct} }} }} UNION "
+             f"{{ ?item wdt:P31 ?cls . ?cls wdt:P279* ?root . VALUES ?root {{ {roots} }} }}")
     cells = [(s, w) for s in range(math.floor(south), math.ceil(north)) for w in range(math.floor(west), math.ceil(east))]
     for i, (s, w) in enumerate(cells, 1):
         cell = shapely.geometry.box(w, s, w + 1, s + 1).segmentize(0.05)
@@ -173,9 +176,19 @@ def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool) -> tupl
                                 for r in sparql(CLASSES_QUERY.format(s=s, w=w, n=s + 1, e=w + 1, drop=drop))})
             drop_path.write_text(json.dumps(drop_part), encoding="utf-8")
             time.sleep(0.5)
+        local_path = cache / f"local_{s}_{w}.json"
+        if local_path.exists():
+            local_part = json.loads(local_path.read_text(encoding="utf-8"))
+        elif cached_only:
+            raise SystemExit(f"Namen in der Landessprache für Zelle {s}/{w} fehlen im Cache")
+        else:
+            local_part = local_names(sparql(LOCAL_QUERY.format(s=s, w=w, n=s + 1, e=w + 1, match=match)))
+            local_path.write_text(json.dumps(local_part, ensure_ascii=False), encoding="utf-8")
+            time.sleep(0.5)
         rows.extend(part)
         dropped.update(drop_part)
-    return rows, dropped
+        local.update(local_part)
+    return rows, dropped, local
 
 
 STREET = re.compile(r"(straße|strasse|weg|damm|allee|platz|chaussee|ring)\b", re.IGNORECASE)
@@ -197,12 +210,15 @@ def is_record_name(name: str) -> bool:
 def display_name(label: str) -> str:
     """Wikidata labels of small places sometimes carry a disambiguation: "Winkel (Siebeneick)" -> "Winkel".
 
-    Also "Stadtbezirk Mitte von Stettin" -> "Mitte" and "Esbjerg Kommune" -> "Esbjerg".
+    Also "Stadtbezirk Mitte von Stettin" -> "Mitte", "Esbjerg Kommune" -> "Esbjerg", and the municipalities of
+    Slovenia and Austria: "Stadtgemeinde Ljubljana", "Gemeinde Bled", "Občina Ig" -> "Ljubljana", "Bled", "Ig", so
+    that they merge with the settlement of the same name (SAME_NAME_KM) instead of standing beside it.
     """
     name = re.sub(r"\s*\([^)]*\)$", "", label).strip()
     district = re.fullmatch(r"Stadtbezirk (.+?)(?: von .+)?", name)
     if district:
         name = district.group(1)
+    name = re.sub(r"^(?:(?:Stadt|Markt)?gemeinde|Gemeinde|(?:Mestna )?[Oo]bčina) (?=\S)", "", name)
     return re.sub(r" [Kk]ommune$", "", name)
 
 
@@ -226,15 +242,19 @@ def classify(item: dict) -> str | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--area", type=pathlib.Path, required=True)
+    parser.add_argument("--area", type=pathlib.Path, nargs="+", required=True, help="GeoJSON files; their union is the area")
     parser.add_argument("--name", required=True)
     parser.add_argument("--cache", type=pathlib.Path, default=ROOT / ".cache" / "wikidata-places")
+    parser.add_argument("--town-rights", type=pathlib.Path, default=ROOT / "scripts" / "data" / "germany.geojson",
+                        help="area where Wikidata's town classes mean town rights (elsewhere inhabitants decide)")
     parser.add_argument("--fetch-only", action="store_true", help="only fill the Wikidata cache")
     parser.add_argument("--cached-only", action="store_true", help="use the cached cells, query nothing")
     args = parser.parse_args()
 
-    data = json.loads(args.area.read_text(encoding="utf-8"))
-    features = data["features"] if data.get("type") == "FeatureCollection" else [data]
+    features = []
+    for path in args.area:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        features += data["features"] if data.get("type") == "FeatureCollection" else [data]
     area = shapely.union_all([shape(feature["geometry"]) for feature in features])
     area_km = to_km(area)
     max_buffer = max(AREA_BUFFER_KM.values())
@@ -243,9 +263,10 @@ def main() -> None:
     margin_lon = max_buffer / (111.32 * math.cos(math.radians(north + margin_lat)))
     bounds = (west - margin_lon, south - margin_lat, east + margin_lon, north + margin_lat)
     inside = {kind: prep(area_km.buffer(km)) for kind, km in AREA_BUFFER_KM.items()}
-    germany = prep(area)
+    rights = json.loads(args.town_rights.read_text(encoding="utf-8"))
+    germany = prep(shapely.union_all([shape(f["geometry"]) for f in (rights["features"] if rights.get("type") == "FeatureCollection" else [rights])]))
 
-    rows, drop = fetch_cells(area_km, bounds, args.cache, args.cached_only)
+    rows, drop, local = fetch_cells(area_km, bounds, args.cache, args.cached_only)
     print(f"Wikidata: {len(rows)} Zeilen, {len(drop)} ausgeschlossen", flush=True)
     if args.fetch_only:
         return
@@ -255,7 +276,7 @@ def main() -> None:
         qid = row["item"]["value"].rsplit("/", 1)[-1]
         if qid in drop:
             continue
-        label = row["itemLabel"]["value"]
+        label = local.get(qid, row["itemLabel"]["value"])
         if label == qid or is_record_name(label):
             continue
         lat, lon = parse_point(row["coord"]["value"])

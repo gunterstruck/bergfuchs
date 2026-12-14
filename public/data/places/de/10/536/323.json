@@ -11,6 +11,10 @@
 {"id":"wd:Q30033243","name":"Osterende","lat":55.0916,"lon":8.6657,"kind":"village","links":1},
 {"id":"wd:Q110597996","name":"Kongsmark","lat":55.1313,"lon":8.5487,"kind":"village"},
 {"id":"wd:Q112420247","name":"Emmerleff","lat":54.9825,"lon":8.6775,"kind":"village"},
+{"id":"wd:Q130394067","name":"Gærup","lat":54.9891,"lon":8.76,"kind":"village"},
 {"id":"wd:Q21997217","name":"Reisby","lat":55.049,"lon":8.6471,"kind":"village"},
-{"id":"wd:Q80206292","name":"Norder Seiersleff","lat":55.0131,"lon":8.7304,"kind":"village"}
+{"id":"wd:Q80206292","name":"Norder Seiersleff","lat":55.0131,"lon":8.7304,"kind":"village"},
+{"id":"wd:Q135701622","name":"Sønderby","lat":55.088,"lon":8.5438,"kind":"suburb"},
+{"id":"wd:Q135700189","name":"Vråby","lat":55.0987,"lon":8.5391,"kind":"hamlet"},
+{"id":"wd:Q135701795","name":"Sønderstrand","lat":55.0882,"lon":8.5284,"kind":"hamlet"}
 ]

@@ -9,6 +9,7 @@ import { BIKE_PANEL_MARKUP } from '../tour/bike';
 import { mapStyleMarkup, osmAttribution } from '../render/mapStyle';
 import { TRANSFER_MARKUP } from '../share/transferUi';
 import { DESK_MARKUP, DROP_MARKUP } from '../desk/deskView';
+import { AREA_NAMES } from '../terrain/coverageArea';
 import { SKY_BAR_MARKUP, SKY_TOGGLE_MARKUP } from '../sky/skyBar';
 import { NIGHT_CONTROLS_MARKUP } from '../sky/nightSettings';
 import { WEATHER_LINK, WEATHER_URL } from '../ui/describe';
@@ -74,7 +75,7 @@ export const APP_MARKUP = `
           <button type="button" class="demo-3d" id="then-now-baldeney">Baldeneysee damals und heute<small>Luftbilder 1952 und 2024</small></button>
         </div>
       </details>
-      <p class="regions">Höhendaten für <strong>ganz Deutschland</strong> samt 20 km Grenzgebiet, Fernsicht bis in die Alpen.</p>
+      <p class="regions">Höhendaten für <strong>${AREA_NAMES}</strong> samt 20 km Grenzgebiet.</p>
       <p class="install-hint" id="ios-install" hidden><strong>Tipp fürs iPhone:</strong> In Safari auf <span aria-label="Teilen">„Teilen“</span> und dann auf „Zum Home-Bildschirm“ tippen. Dann startet BergFuchs wie eine App, und offline gespeicherte Gegenden bleiben erhalten.</p>
       <div class="privacy">${LOCK_ICON}<p><strong>Bleibt auf deinem Gerät.</strong><br />Kamera, Standort und Sensordaten verarbeitet BergFuchs lokal. Deine Strecke speichert es, wenn du die Fahrtaufzeichnung startest.</p></div>
       <p class="dedication">Für meinen lieben Freund<strong><span aria-hidden="true">♣</span> Olav Göb</strong></p>

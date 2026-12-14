@@ -1,0 +1,21 @@
+[
+{"id":"wd:Q911550","name":"Jánossomorja","lat":47.7852,"lon":17.1359,"kind":"village","pop":5851,"links":29},
+{"id":"wd:Q670770","name":"Gols","lat":47.8978,"lon":16.9089,"kind":"village","pop":3835,"links":31},
+{"id":"wd:Q1012768","name":"Hegyeshalom","lat":47.9129,"lon":17.1544,"kind":"village","pop":3623,"links":28},
+{"id":"wd:Q660728","name":"Frauenkirchen","lat":47.8411,"lon":16.9194,"kind":"village","pop":2932,"links":34},
+{"id":"wd:Q1129643","name":"Levél","lat":47.8937,"lon":17.2005,"kind":"village","pop":2576,"links":24},
+{"id":"wd:Q429623","name":"Andau","lat":47.7764,"lon":17.03,"kind":"village","pop":2285,"links":32},
+{"id":"wd:Q230459","name":"Zurndorf","lat":47.9831,"lon":17.0031,"kind":"village","pop":2247,"links":27},
+{"id":"wd:Q791141","name":"Mönchhof","lat":47.8814,"lon":16.9419,"kind":"village","pop":2236,"links":28},
+{"id":"wd:Q662292","name":"Halbturn","lat":47.8711,"lon":16.9744,"kind":"village","pop":1901,"links":29},
+{"id":"wd:Q1017872","name":"Mosonszolnok","lat":47.85,"lon":17.1667,"kind":"village","pop":1829,"links":23},
+{"id":"wd:Q660749","name":"Nickelsdorf","lat":47.9406,"lon":17.0689,"kind":"village","pop":1772,"links":31},
+{"id":"wd:Q661403","name":"Sankt Andrä am Zicksee","lat":47.7833,"lon":16.9333,"kind":"village","pop":1371,"links":29},
+{"id":"wd:Q794397","name":"Bezenye","lat":47.9617,"lon":17.2156,"kind":"village","pop":1281,"links":25},
+{"id":"wd:Q661072","name":"Tadten","lat":47.765,"lon":16.9867,"kind":"village","pop":1186,"links":29},
+{"id":"wd:Q971686","name":"Újrónafő","lat":47.81,"lon":17.2063,"kind":"village","pop":838,"links":21},
+{"id":"wd:Q290172","name":"Várbalog","lat":47.8319,"lon":17.0739,"kind":"village","pop":414,"links":23},
+{"id":"wd:Q94382405","name":"Neue Teilung","lat":47.928,"lon":17.1034,"kind":"village"},
+{"id":"wd:Q94381376","name":"Edmundshof","lat":47.9049,"lon":16.9953,"kind":"hamlet","links":1},
+{"id":"wd:Q94381352","name":"Wittmannshof","lat":47.8853,"lon":17.0223,"kind":"hamlet"}
+]

@@ -211,7 +211,7 @@ export interface PhotoTime {
   source: PhotoTimeSource;
 }
 
-/** The time zone of the area BergFuchs covers (Germany and its border region). */
+/** The time zone of the area BergFuchs covers (Germany, Austria, Switzerland, Liechtenstein, Slovenia, northern Italy: all CET/CEST). */
 export const TOUR_ZONE = 'Europe/Berlin';
 
 let zoneFormat: Intl.DateTimeFormat | null = null;

@@ -394,6 +394,7 @@
 {"id": "wd:Q105079900", "name": "Wasserturm Kirchmöser", "lat": 52.39297, "lon": 12.41336, "source": "wikidata", "links": 1, "kind": "tower", "ele": 97, "eleSource": "dem+height"},
 {"id": "wd:Q341505", "name": "Ackeburg", "lat": 51.6861, "lon": 11.2535, "source": "wikidata", "links": 3, "wiki": "Ackeburg", "kind": "castle", "ele": 318, "eleSource": "wikidata"},
 {"id": "wd:Q109416685", "name": "Alte Burg / Mundzoige, Parchen", "lat": 52.345, "lon": 12.118, "source": "wikidata", "links": 1, "kind": "castle", "ele": 39, "eleSource": "dem"},
+{"id": "wd:Q439187", "name": "Altes Dorf", "lat": 52.0869, "lon": 11.7203, "source": "wikidata", "links": 1, "wiki": "Altes Dorf (Pechau)", "kind": "castle", "ele": 48, "eleSource": "dem"},
 {"id": "wd:Q278094", "name": "Benediktinerkloster Konradsburg, Ermsleben (später Kartäuser)", "lat": 51.71433, "lon": 11.34731, "source": "wikidata", "links": 5, "wiki": "Konradsburg", "kind": "castle", "ele": 235, "eleSource": "dem"},
 {"id": "wd:Q61046346", "name": "Boitzturm", "lat": 52.24686, "lon": 11.40314, "source": "wikidata", "links": 2, "wiki": "Boitzturm", "kind": "castle", "ele": 71, "eleSource": "dem"},
 {"id": "wd:Q1010847", "name": "Burg Arnstein", "lat": 51.6844, "lon": 11.4108, "source": "wikidata", "links": 2, "wiki": "Burg Arnstein", "kind": "castle", "ele": 229, "eleSource": "dem"},

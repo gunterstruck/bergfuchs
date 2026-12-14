@@ -97,5 +97,10 @@
 {"id":"wd:Q134591992","name":"Ottenrieth","lat":49.6848,"lon":12.3144,"kind":"hamlet"},
 {"id":"wd:Q134592014","name":"Spielberg","lat":49.702,"lon":12.3287,"kind":"hamlet"},
 {"id":"wd:Q26772739","name":"Zeiselgarten","lat":49.7965,"lon":12.5604,"kind":"hamlet"},
-{"id":"wd:Q26774102","name":"Sechster Eisenhammer","lat":49.6559,"lon":12.6016,"kind":"hamlet"}
+{"id":"wd:Q26774102","name":"Sechster Eisenhammer","lat":49.6559,"lon":12.6016,"kind":"hamlet"},
+{"id":"wd:Q26774104","name":"Dampfsäge","lat":49.6474,"lon":12.6249,"kind":"hamlet"},
+{"id":"wd:Q26774394","name":"Schafhütte","lat":49.6749,"lon":12.5717,"kind":"hamlet"},
+{"id":"wd:Q26774396","name":"Hahnehäusl","lat":49.6277,"lon":12.5539,"kind":"hamlet"},
+{"id":"wd:Q92906247","name":"Přední Zahájí","lat":49.7039,"lon":12.4441,"kind":"hamlet"},
+{"id":"wd:Q92906251","name":"Zadní Zahájí","lat":49.7066,"lon":12.4536,"kind":"hamlet"}
 ]

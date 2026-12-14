@@ -1,7 +1,19 @@
 [
+{"id":"wd:Q718535","name":"Arzl","lat":47.2808,"lon":11.4289,"kind":"village","pop":10434,"links":2},
+{"id":"wd:Q668078","name":"Rum","lat":47.2872,"lon":11.4581,"kind":"village","pop":9337,"links":32},
+{"id":"wd:Q660935","name":"Wattens","lat":47.2914,"lon":11.5925,"kind":"village","pop":8010,"links":42},
+{"id":"wd:Q331772","name":"Absam","lat":47.2965,"lon":11.5149,"kind":"village","pop":7319,"links":36},
+{"id":"wd:Q1958323","name":"Mühlau","lat":47.2817,"lon":11.41,"kind":"village","pop":5168,"links":1},
+{"id":"wd:Q124987","name":"Mils","lat":47.2864,"lon":11.5267,"kind":"village","pop":4549,"links":30},
+{"id":"wd:Q675590","name":"Volders","lat":47.2875,"lon":11.5653,"kind":"village","pop":4451,"links":30},
+{"id":"wd:Q694309","name":"Thaur","lat":47.295,"lon":11.4719,"kind":"village","pop":3979,"links":32},
+{"id":"wd:Q672217","name":"Fritzens","lat":47.3053,"lon":11.5903,"kind":"village","pop":2148,"links":30},
 {"id":"wd:Q509557","name":"Krün","lat":47.5,"lon":11.2833,"kind":"village","pop":2069,"links":40},
 {"id":"wd:Q552346","name":"Wallgau","lat":47.5167,"lon":11.2833,"kind":"village","pop":1548,"links":42},
 {"id":"wd:Q664826","name":"Scharnitz","lat":47.3883,"lon":11.265,"kind":"village","pop":1361,"links":34},
+{"id":"wd:Q667498","name":"Baumkirchen","lat":47.2997,"lon":11.5639,"kind":"village","pop":1297,"links":32},
+{"id":"wd:Q644543","name":"Gnadenwald","lat":47.3167,"lon":11.55,"kind":"village","pop":826,"links":30},
+{"id":"wd:Q1595357","name":"Heiligkreuz","lat":47.2869,"lon":11.494,"kind":"village","pop":501,"links":1},
 {"id":"wd:Q20051640","name":"Barmsee","lat":47.4963,"lon":11.2528,"kind":"village","pop":165,"links":3},
 {"id":"wd:Q131918062","name":"Am Schmalensee","lat":47.4663,"lon":11.2607,"kind":"village","pop":67},
 {"id":"wd:Q131918065","name":"Buckelwiesen","lat":47.4765,"lon":11.2628,"kind":"village","pop":55},
@@ -11,5 +23,7 @@
 {"id":"wd:Q131918060","name":"Am Horn","lat":47.4728,"lon":11.277,"kind":"village","pop":7},
 {"id":"wd:Q131918059","name":"Am Gletscherschliff","lat":47.4252,"lon":11.2528,"kind":"village","pop":5},
 {"id":"wd:Q1018893","name":"Bächental","lat":47.5172,"lon":11.5944,"kind":"village","links":1},
-{"id":"wd:Q1619807","name":"Hinterriß","lat":47.473,"lon":11.4667,"kind":"hamlet","pop":36,"links":4}
+{"id":"wd:Q1637834","name":"Hungerburg","lat":47.2861,"lon":11.3969,"kind":"hamlet","pop":1005,"links":4},
+{"id":"wd:Q1619807","name":"Hinterriß","lat":47.473,"lon":11.4667,"kind":"hamlet","pop":36,"links":4},
+{"id":"wd:Q1650244","name":"Sadrach","lat":47.2819,"lon":11.3661,"kind":"hamlet","links":1}
 ]

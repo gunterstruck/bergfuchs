@@ -3,7 +3,7 @@
  * relief, rivers, lakes, main roads and railways, and near the tour bridges and the buildings that
  * stand out (churches, castles, towers, huts); in an area of full detail (the Partnachklamm) all
  * ways and buildings. Loaded from the app's own origin (public/data/landscape/, built by
- * scripts/build_landscape_de.py for all of Germany and scripts/build_landscape.py for an area) only
+ * scripts/build_landscape_de.py for Germany and the Alpine countries and scripts/build_landscape.py for an area) only
  * where there are data; switched on and off with "Nur Relief" / "Mit Landschaft". Without data the
  * tour flight stays as it was.
  *

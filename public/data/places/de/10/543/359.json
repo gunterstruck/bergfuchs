@@ -1,7 +1,24 @@
 [
 {"id":"wd:Q206000","name":"Zirl","lat":47.2733,"lon":11.2414,"kind":"village","pop":8110,"links":34},
+{"id":"wd:Q524538","name":"Längenfeld","lat":47.0667,"lon":10.9667,"kind":"village","pop":4611,"links":34},
 {"id":"wd:Q667585","name":"Inzing","lat":47.2722,"lon":11.2,"kind":"village","pop":3990,"links":32},
+{"id":"wd:Q681894","name":"Umhausen","lat":47.1167,"lon":10.9167,"kind":"village","pop":3379,"links":34},
+{"id":"wd:Q616805","name":"Oberperfuss","lat":47.2449,"lon":11.2486,"kind":"village","pop":3082,"links":31},
 {"id":"wd:Q694203","name":"Silz","lat":47.2653,"lon":10.9306,"kind":"village","pop":2570,"links":28},
+{"id":"wd:Q673624","name":"Oetz","lat":47.2,"lon":10.9,"kind":"village","pop":2335,"links":35},
 {"id":"wd:Q687219","name":"Stams","lat":47.2764,"lon":10.9833,"kind":"village","pop":1556,"links":32},
-{"id":"wd:Q684390","name":"Hatting","lat":47.2778,"lon":11.1683,"kind":"village","pop":1469,"links":29}
+{"id":"wd:Q684390","name":"Hatting","lat":47.2778,"lon":11.1683,"kind":"village","pop":1469,"links":29},
+{"id":"wd:Q694284","name":"Sellrain","lat":47.2133,"lon":11.2139,"kind":"village","pop":1324,"links":30},
+{"id":"wd:Q679443","name":"Ranggen","lat":47.2575,"lon":11.2111,"kind":"village","pop":1090,"links":29},
+{"id":"wd:Q681654","name":"Gries im Sellrain","lat":47.1956,"lon":11.1564,"kind":"village","pop":619,"links":31},
+{"id":"wd:Q684910","name":"St. Sigmund im Sellrain","lat":47.2,"lon":11.1,"kind":"village","pop":175,"links":29},
+{"id":"wd:Q2013597","name":"Ochsengarten","lat":47.2289,"lon":10.9394,"kind":"village","pop":137,"links":2},
+{"id":"wd:Q24699609","name":"Köfels","lat":47.1203,"lon":10.917,"kind":"village","pop":39,"links":2},
+{"id":"wd:Q26822192","name":"Kühtai","lat":47.2133,"lon":11.0233,"kind":"village","pop":28,"links":8},
+{"id":"wd:Q110096531","name":"Farst","lat":47.1606,"lon":10.9256,"kind":"village","pop":9,"links":1},
+{"id":"wd:Q1988676","name":"Niederthai","lat":47.1275,"lon":10.9668,"kind":"village","links":2},
+{"id":"wd:Q110315702","name":"Praxmar","lat":47.15,"lon":11.1333,"kind":"village","links":1},
+{"id":"wd:Q135801637","name":"Burgstein","lat":47.0558,"lon":10.9706,"kind":"village","links":1},
+{"id":"wd:Q21879888","name":"Neustift im Stubaital","lat":47.0558,"lon":11.2219,"kind":"hamlet","links":1},
+{"id":"wd:Q21881887","name":"Sankt Sigmund im Sellrain","lat":47.1471,"lon":11.1041,"kind":"hamlet","links":1}
 ]

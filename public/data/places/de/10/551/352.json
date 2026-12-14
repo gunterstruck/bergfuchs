@@ -2,6 +2,7 @@
 {"id":"wd:Q506603","name":"Neureichenau","lat":48.75,"lon":13.75,"kind":"village","pop":4240,"links":39},
 {"id":"wd:Q509207","name":"Volary","lat":48.9089,"lon":13.8866,"kind":"village","pop":3692,"links":32},
 {"id":"wd:Q517924","name":"Breitenberg","lat":48.7039,"lon":13.7942,"kind":"village","pop":1972,"links":37},
+{"id":"wd:Q1628741","name":"Horní Planá","lat":48.7674,"lon":14.0326,"kind":"village","pop":1943,"links":29},
 {"id":"wd:Q505927","name":"Haidmühle","lat":48.8267,"lon":13.7753,"kind":"village","pop":1345,"links":40},
 {"id":"wd:Q696177","name":"Klaffer am Hochficht","lat":48.6944,"lon":13.8861,"kind":"village","pop":1311,"links":28},
 {"id":"wd:Q24040445","name":"Altreichenau","lat":48.7656,"lon":13.7307,"kind":"village","pop":1194},
@@ -69,5 +70,10 @@
 {"id":"wd:Q98085976","name":"Schönberg","lat":48.7128,"lon":13.8632,"kind":"village","links":2},
 {"id":"wd:Q113354364","name":"Oberschwarzenberg","lat":48.7474,"lon":13.8364,"kind":"village","links":1},
 {"id":"wd:Q96051458","name":"Rading","lat":48.6991,"lon":13.9044,"kind":"village"},
-{"id":"wd:Q84770355","name":"Soumarský Most","lat":48.9089,"lon":13.8294,"kind":"hamlet","pop":38}
+{"id":"wd:Q84770355","name":"Soumarský Most","lat":48.9089,"lon":13.8294,"kind":"hamlet","pop":38},
+{"id":"wd:Q27655057","name":"Melm","lat":48.7668,"lon":14.0596,"kind":"hamlet","links":2},
+{"id":"wd:Q27659868","name":"Hinterstift","lat":48.75,"lon":14.0155,"kind":"hamlet","links":1},
+{"id":"wd:Q130335498","name":"Dobrá Voda","lat":48.7731,"lon":14.0237,"kind":"hamlet"},
+{"id":"wd:Q26773533","name":"Oberwald","lat":48.801,"lon":14.0402,"kind":"hamlet"},
+{"id":"wd:Q26774286","name":"Payer","lat":48.8971,"lon":13.7517,"kind":"hamlet"}
 ]

@@ -1,0 +1,22 @@
+[
+{"id":"wd:Q135649","name":"Šaštín-Stráže","lat":48.635,"lon":17.14,"kind":"village","pop":4848,"links":39},
+{"id":"wd:Q1018849","name":"Kúty","lat":48.6589,"lon":17.0194,"kind":"village","pop":3979,"links":27},
+{"id":"wd:Q780356","name":"Veľké Leváre","lat":48.5031,"lon":17.0012,"kind":"village","pop":3767,"links":27},
+{"id":"wd:Q1007388","name":"Gajary","lat":48.4661,"lon":16.9239,"kind":"village","pop":3221,"links":27},
+{"id":"wd:Q247102","name":"Závod","lat":48.5472,"lon":17.0306,"kind":"village","pop":2931,"links":27},
+{"id":"wd:Q660761","name":"Hohenau an der March","lat":48.6056,"lon":16.9056,"kind":"village","pop":2738,"links":31},
+{"id":"wd:Q203687","name":"Moravský Svätý Ján","lat":48.5893,"lon":17.0001,"kind":"village","pop":2136,"links":26},
+{"id":"wd:Q677972","name":"Malé Leváre","lat":48.5031,"lon":16.9697,"kind":"village","pop":1875,"links":25},
+{"id":"wd:Q945133","name":"Studienka","lat":48.5272,"lon":17.1389,"kind":"village","pop":1754,"links":25},
+{"id":"wd:Q617485","name":"Sekule","lat":48.6,"lon":17.0,"kind":"village","pop":1745,"links":24},
+{"id":"wd:Q855334","name":"Borský Svätý Jur","lat":48.6133,"lon":17.0458,"kind":"village","pop":1598,"links":24},
+{"id":"wd:Q875426","name":"Čáry","lat":48.65,"lon":17.1,"kind":"village","pop":1277,"links":24},
+{"id":"wd:Q677936","name":"Drösing","lat":48.5406,"lon":16.9022,"kind":"village","pop":1132,"links":31},
+{"id":"wd:Q639921","name":"Rabensburg","lat":48.6461,"lon":16.9033,"kind":"village","pop":1100,"links":30},
+{"id":"wd:Q377574","name":"Smolinské","lat":48.675,"lon":17.1292,"kind":"village","pop":931,"links":24},
+{"id":"wd:Q1070270","name":"Kuklov","lat":48.6406,"lon":17.0667,"kind":"village","pop":751,"links":24},
+{"id":"wd:Q246728","name":"Záhorie","lat":48.4833,"lon":17.1167,"kind":"village","pop":117,"links":20},
+{"id":"wd:Q106884282","name":"Waltersdorf an der March","lat":48.5263,"lon":16.8879,"kind":"village","links":2},
+{"id":"wd:Q87071072","name":"Sierndorf an der March","lat":48.5125,"lon":16.8838,"kind":"village","links":2},
+{"id":"wd:Q110401147","name":"Neue Siedlung","lat":48.4979,"lon":16.877,"kind":"hamlet"}
+]

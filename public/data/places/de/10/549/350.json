@@ -14,6 +14,8 @@
 {"id":"wd:Q135928373","name":"Rittsteig","lat":49.2474,"lon":13.0482,"kind":"village","links":1},
 {"id":"wd:Q137571176","name":"Engelshütt","lat":49.2069,"lon":13.0316,"kind":"village","links":1},
 {"id":"wd:Q11357357","name":"Brčálník","lat":49.1924,"lon":13.2241,"kind":"hamlet","links":2},
+{"id":"wd:Q84860432","name":"Vítovky","lat":49.3588,"lon":13.0533,"kind":"hamlet","links":1},
 {"id":"wd:Q118558949","name":"Frahelsbruck","lat":49.1937,"lon":13.0332,"kind":"hamlet"},
-{"id":"wd:Q26773835","name":"Taubenhäusel","lat":49.2803,"lon":13.0969,"kind":"hamlet"}
+{"id":"wd:Q26773835","name":"Taubenhäusel","lat":49.2803,"lon":13.0969,"kind":"hamlet"},
+{"id":"wd:Q84838585","name":"Výrov","lat":49.3449,"lon":13.092,"kind":"hamlet"}
 ]

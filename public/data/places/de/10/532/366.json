@@ -1,0 +1,21 @@
+[
+{"id":"wd:Q9160","name":"Cantoira","lat":45.3433,"lon":7.3801,"kind":"village","pop":651,"links":57},
+{"id":"wd:Q9254","name":"Chialamberto","lat":45.3637,"lon":7.3415,"kind":"village","pop":368,"links":57},
+{"id":"wd:Q736370","name":"Bonneval-sur-Arc","lat":45.3711,"lon":7.0464,"kind":"village","pop":285,"links":42},
+{"id":"wd:Q9393","name":"Groscavallo","lat":45.3685,"lon":7.2588,"kind":"village","pop":181,"links":55},
+{"id":"wd:Q9245","name":"Ceresole Reale","lat":45.432,"lon":7.2357,"kind":"village","pop":141,"links":55},
+{"id":"wd:Q9501","name":"Noasca","lat":45.454,"lon":7.3146,"kind":"village","pop":97,"links":54},
+{"id":"wd:Q35320","name":"Rhêmes-Notre-Dame","lat":45.5697,"lon":7.1187,"kind":"village","pop":79,"links":55},
+{"id":"wd:Q111242992","name":"Tignet","lat":45.5826,"lon":7.2143,"kind":"village","links":1},
+{"id":"wd:Q141914620","name":"Tralenta","lat":45.3749,"lon":7.0559,"kind":"suburb","links":1},
+{"id":"wd:Q141914727","name":"Pré Catin","lat":45.374,"lon":7.0528,"kind":"suburb","links":1},
+{"id":"wd:Q18495640","name":"Maisonasse","lat":45.5685,"lon":7.2094,"kind":"hamlet","links":5},
+{"id":"wd:Q18443153","name":"Fey","lat":45.4323,"lon":7.3746,"kind":"hamlet","links":4},
+{"id":"wd:Q18443247","name":"Frera Inferiore","lat":45.4338,"lon":7.3602,"kind":"hamlet","links":4},
+{"id":"wd:Q18443249","name":"Frera Superiore","lat":45.4364,"lon":7.3554,"kind":"hamlet","links":4},
+{"id":"wd:Q18444347","name":"Prese-Montone","lat":45.4328,"lon":7.2508,"kind":"hamlet","links":4},
+{"id":"wd:Q18445776","name":"Zaunere","lat":45.4308,"lon":7.3791,"kind":"hamlet","links":4},
+{"id":"wd:Q18495197","name":"Bien","lat":45.5743,"lon":7.2127,"kind":"hamlet","links":4},
+{"id":"wd:Q110805604","name":"L'Ecot","lat":45.3796,"lon":7.0865,"kind":"hamlet","links":2},
+{"id":"wd:Q135483571","name":"le Mollard","lat":45.3807,"lon":7.0893,"kind":"hamlet","links":1}
+]

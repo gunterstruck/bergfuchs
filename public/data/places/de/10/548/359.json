@@ -1,0 +1,15 @@
+[
+{"id":"wd:Q672243","name":"Bruck an der Großglocknerstraße","lat":47.2667,"lon":12.8167,"kind":"village","pop":4699,"links":32},
+{"id":"wd:Q701185","name":"Piesendorf","lat":47.2667,"lon":12.7167,"kind":"village","pop":3790,"links":32},
+{"id":"wd:Q660671","name":"Kaprun","lat":47.2725,"lon":12.7594,"kind":"village","pop":3177,"links":42},
+{"id":"wd:Q687060","name":"Rauris","lat":47.2292,"lon":12.9944,"kind":"village","pop":3044,"links":33},
+{"id":"wd:Q875812","name":"Heiligenblut am Großglockner","lat":47.0414,"lon":12.8369,"kind":"village","pop":1020,"links":38},
+{"id":"wd:Q694084","name":"Fusch an der Großglocknerstraße","lat":47.2167,"lon":12.8167,"kind":"village","pop":719,"links":32},
+{"id":"wd:Q118501195","name":"Bucheben","lat":47.1604,"lon":12.972,"kind":"village","links":1},
+{"id":"wd:Q128801308","name":"Hummersdorf","lat":47.2786,"lon":12.6956,"kind":"village","links":1},
+{"id":"wd:Q133446498","name":"Untertauern","lat":47.0406,"lon":12.8528,"kind":"village","links":1},
+{"id":"wd:Q133446499","name":"Winkl","lat":47.0464,"lon":12.8236,"kind":"village","links":1},
+{"id":"wd:Q14213171","name":"Kolm Saigurn","lat":47.0683,"lon":12.9838,"kind":"hamlet","links":3},
+{"id":"wd:Q138774154","name":"Ferleiten","lat":47.1694,"lon":12.8136,"kind":"hamlet","links":1},
+{"id":"wd:Q137738042","name":"Wörth","lat":47.196,"lon":12.976,"kind":"hamlet"}
+]

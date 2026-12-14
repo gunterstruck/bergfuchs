@@ -50,5 +50,6 @@
 {"id":"wd:Q1338990","name":"Riesenberger Häuser","lat":50.4649,"lon":12.6816,"kind":"hamlet","links":1},
 {"id":"wd:Q15965049","name":"Schwefelwerk","lat":50.4325,"lon":12.6939,"kind":"hamlet","links":1},
 {"id":"wd:Q32068933","name":"Kurort Oberwiesenthal","lat":50.4194,"lon":12.9683,"kind":"hamlet","links":1},
+{"id":"wd:Q26774130","name":"Grundzienerhäuser","lat":50.4073,"lon":12.7376,"kind":"hamlet"},
 {"id":"wd:Q97010917","name":"Oberrittersgrün","lat":50.4741,"lon":12.801,"kind":"hamlet"}
 ]

@@ -1,0 +1,20 @@
+[
+{"id":"wd:Q41065","name":"Pieve di Cadore","lat":46.4287,"lon":12.3753,"kind":"village","pop":3606,"links":58},
+{"id":"wd:Q40153","name":"Auronzo di Cadore","lat":46.5512,"lon":12.443,"kind":"village","pop":2968,"links":56},
+{"id":"wd:Q40790","name":"Santo Stefano di Cadore","lat":46.5579,"lon":12.5491,"kind":"village","pop":2266,"links":50},
+{"id":"wd:Q40145","name":"Domegge di Cadore","lat":46.4604,"lon":12.4158,"kind":"village","pop":2224,"links":52},
+{"id":"wd:Q39717","name":"Valle di Cadore","lat":46.4174,"lon":12.332,"kind":"village","pop":1826,"links":49},
+{"id":"wd:Q41021","name":"Calalzo di Cadore","lat":46.4467,"lon":12.3804,"kind":"village","pop":1810,"links":51},
+{"id":"wd:Q39744","name":"Vigo di Cadore","lat":46.5004,"lon":12.4726,"kind":"village","pop":1302,"links":50},
+{"id":"wd:Q39780","name":"Lozzo di Cadore","lat":46.4846,"lon":12.4433,"kind":"village","pop":1218,"links":50},
+{"id":"wd:Q53263","name":"Forni di Sopra","lat":46.4202,"lon":12.5856,"kind":"village","pop":879,"links":53},
+{"id":"wd:Q40420","name":"Lorenzago di Cadore","lat":46.4796,"lon":12.4594,"kind":"village","pop":522,"links":51},
+{"id":"wd:Q39516","name":"Perarolo di Cadore","lat":46.3956,"lon":12.3564,"kind":"village","pop":359,"links":51},
+{"id":"wd:Q39530","name":"Ospitale di Cadore","lat":46.3292,"lon":12.3242,"kind":"village","pop":262,"links":50},
+{"id":"wd:Q18496770","name":"Pelos di Cadore","lat":46.4894,"lon":12.4599,"kind":"hamlet","links":6},
+{"id":"wd:Q18452639","name":"Villaggio Stinsans","lat":46.4096,"lon":12.5999,"kind":"hamlet","links":4},
+{"id":"wd:Q18496624","name":"Località Sant'Anna","lat":46.4759,"lon":12.4366,"kind":"hamlet","links":4},
+{"id":"wd:Q18496633","name":"Maias","lat":46.4184,"lon":12.3737,"kind":"hamlet","links":4},
+{"id":"wd:Q18496690","name":"Molinà","lat":46.4489,"lon":12.3852,"kind":"hamlet","links":4},
+{"id":"wd:Q18497132","name":"Vallesina di Sopra","lat":46.4167,"lon":12.3137,"kind":"hamlet","links":4}
+]

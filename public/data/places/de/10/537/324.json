@@ -28,6 +28,12 @@
 {"id":"wd:Q116845955","name":"Burkal","lat":54.9172,"lon":9.07,"kind":"village","links":1},
 {"id":"wd:Q70202807","name":"Buhrkall","lat":54.9174,"lon":9.0704,"kind":"village","links":1},
 {"id":"wd:Q104864546","name":"Saksborg","lat":54.9243,"lon":9.0692,"kind":"village"},
+{"id":"wd:Q114620462","name":"Toghale","lat":54.9545,"lon":8.7978,"kind":"village"},
+{"id":"wd:Q128804467","name":"Korntved","lat":54.9476,"lon":8.9047,"kind":"village"},
+{"id":"wd:Q128804471","name":"Toft","lat":54.9558,"lon":8.9053,"kind":"village"},
+{"id":"wd:Q130393512","name":"Sottrup","lat":54.9704,"lon":9.0789,"kind":"village"},
+{"id":"wd:Q130393679","name":"Stemmild","lat":54.9341,"lon":9.0373,"kind":"village"},
+{"id":"wd:Q128807818","name":"Tved","lat":54.9474,"lon":8.8485,"kind":"suburb"},
 {"id":"wd:Q10601769","name":"Nolde","lat":54.9203,"lon":9.0435,"kind":"hamlet","links":1},
 {"id":"wd:Q19713052","name":"Klockries","lat":54.7803,"lon":8.8683,"kind":"hamlet","links":1},
 {"id":"wd:Q111973233","name":"Lendemark","lat":54.9515,"lon":9.104,"kind":"hamlet"},
@@ -35,5 +41,10 @@
 {"id":"wd:Q135978317","name":"Dürhaus","lat":54.9246,"lon":8.845,"kind":"hamlet"},
 {"id":"wd:Q135978321","name":"Grippenfeld","lat":54.91,"lon":8.8224,"kind":"hamlet"},
 {"id":"wd:Q135978325","name":"Uberg","lat":54.9129,"lon":8.8567,"kind":"hamlet"},
+{"id":"wd:Q135978591","name":"Hostrup","lat":54.9474,"lon":8.965,"kind":"hamlet"},
+{"id":"wd:Q135978598","name":"Trespring","lat":54.9622,"lon":8.9871,"kind":"hamlet"},
+{"id":"wd:Q135978614","name":"Elhjem","lat":54.9191,"lon":8.9352,"kind":"hamlet"},
+{"id":"wd:Q135978667","name":"Lund","lat":54.9575,"lon":9.0534,"kind":"hamlet"},
+{"id":"wd:Q140643677","name":"Stade","lat":54.9044,"lon":9.1241,"kind":"hamlet"},
 {"id":"wd:Q140643927","name":"Pepersmark","lat":54.8762,"lon":9.0863,"kind":"hamlet"}
 ]

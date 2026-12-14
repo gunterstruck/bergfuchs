@@ -1,0 +1,13 @@
+[
+{"id":"wd:Q259283","name":"Megève","lat":45.8569,"lon":6.6175,"kind":"village","pop":2893,"links":54},
+{"id":"wd:Q841345","name":"Domancy","lat":45.9136,"lon":6.6483,"kind":"village","pop":2097,"links":41},
+{"id":"wd:Q829385","name":"Combloux","lat":45.8956,"lon":6.6411,"kind":"village","pop":2093,"links":42},
+{"id":"wd:Q639578","name":"Arâches-la-Frasse","lat":46.0433,"lon":6.6314,"kind":"village","pop":1764,"links":42},
+{"id":"wd:Q848707","name":"Saint-Sixt","lat":46.0528,"lon":6.3294,"kind":"village","pop":1016,"links":39},
+{"id":"wd:Q841329","name":"Demi-Quartier","lat":45.8564,"lon":6.6178,"kind":"village","pop":801,"links":40},
+{"id":"wd:Q845365","name":"Saint-Sigismond","lat":46.0722,"lon":6.6144,"kind":"village","pop":641,"links":38},
+{"id":"wd:Q109413715","name":"La Frasse","lat":46.0564,"lon":6.6301,"kind":"village","links":2},
+{"id":"wd:Q124356941","name":"Arâches","lat":46.0432,"lon":6.632,"kind":"village","links":2},
+{"id":"wd:Q109413716","name":"Passeirier","lat":46.0714,"lon":6.3563,"kind":"village","links":1},
+{"id":"wd:Q109413721","name":"Saint-Maurice-de-Rumilly","lat":46.0592,"lon":6.3561,"kind":"village","links":1}
+]

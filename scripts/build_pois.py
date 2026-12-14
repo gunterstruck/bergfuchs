@@ -95,6 +95,28 @@ SELECT ?item ?title WHERE {{
 }}
 """
 
+# Names of items without a German label: the label for all languages (mul) or the one in an official
+# language of the item's country (Italian in Italy, Slovene in Slovenia, French or Italian in Switzerland).
+# Without either, the main query falls back to English as before.
+LOCAL_QUERY = """
+SELECT ?item ?mul ?code ?local WHERE {{
+  SERVICE wikibase:box {{
+    ?item wdt:P625 ?coord .
+    bd:serviceParam wikibase:cornerSouthWest "Point({w} {s})"^^geo:wktLiteral .
+    bd:serviceParam wikibase:cornerNorthEast "Point({e} {n})"^^geo:wktLiteral .
+  }}
+  {match}
+  FILTER NOT EXISTS {{ ?item rdfs:label ?de . FILTER(LANG(?de) = "de") }}
+  OPTIONAL {{ ?item rdfs:label ?mul . FILTER(LANG(?mul) = "mul") }}
+  OPTIONAL {{
+    ?item wdt:P17 ?country . ?country wdt:P37 ?language . ?language wdt:P424 ?code .
+    ?item rdfs:label ?local . FILTER(LANG(?local) = ?code)
+  }}
+}}
+"""
+# Where a country has several official languages, the first of these that has a label wins.
+LOCAL_ORDER = ["it", "fr", "rm", "sl", "hr", "hu", "cs", "sk", "pl", "nl", "lb", "da", "sv"]
+
 LON0 = 10.5
 
 
@@ -247,6 +269,25 @@ def parse_point(wkt: str) -> tuple[float, float]:
     return float(lat), float(lon)
 
 
+def local_names(rows: list[dict]) -> list[list[str]]:
+    """[qid, name] from the rows of LOCAL_QUERY: the label for all languages, else the country's language."""
+    labels: dict[str, dict[str, str]] = {}
+    for row in rows:
+        qid = row["item"]["value"].rsplit("/", 1)[-1]
+        found = labels.setdefault(qid, {})
+        if "mul" in row:
+            found["mul"] = row["mul"]["value"]
+        if "local" in row and "code" in row:
+            found.setdefault(row["code"]["value"], row["local"]["value"])
+    result = []
+    for qid, found in sorted(labels.items()):
+        order = ["mul", *LOCAL_ORDER, *sorted(found)]
+        name = next((found[code] for code in order if code in found), None)
+        if name:
+            result.append([qid, name])
+    return result
+
+
 def tile_of(lat: float, lon: float, z: int = TILE_ZOOM) -> tuple[int, int]:
     n = 2**z
     x = int((lon + 180) / 360 * n)
@@ -254,8 +295,9 @@ def tile_of(lat: float, lon: float, z: int = TILE_ZOOM) -> tuple[int, int]:
     return x, y
 
 
-def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False, dewiki: bool = False) -> list:
-    """Queries Wikidata per 1° cell (cached). dewiki: German article titles as [qid, title] instead of the points."""
+def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False, dewiki: bool = False, local: bool = False) -> list:
+    """Queries Wikidata per 1° cell (cached). dewiki: German article titles as [qid, title] instead of the points;
+    local: names of the items without a German label as [qid, name] (LOCAL_QUERY)."""
     cache.mkdir(parents=True, exist_ok=True)
     classes = " ".join(f"wd:{q}" for q in CLASSES)
     buffered = prep(area_km.buffer(max(AREA_BUFFER_KM.values())))
@@ -266,7 +308,7 @@ def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False,
         cell = shapely.geometry.box(w, s, w + 1, s + 1).segmentize(0.05)
         if not buffered.intersects(to_km(cell)):
             continue
-        path = cache / f"{'dewiki_' if dewiki else ''}{s}_{w}.json"
+        path = cache / f"{'dewiki_' if dewiki else 'local_' if local else ''}{s}_{w}.json"
         if path.exists():
             part = json.loads(path.read_text(encoding="utf-8"))
         elif cached_only:
@@ -276,6 +318,9 @@ def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False,
             if dewiki:
                 part = [[r["item"]["value"].rsplit("/", 1)[-1], r["title"]["value"]]
                         for r in sparql(DEWIKI_QUERY.format(s=s, w=w, n=s + 1, e=w + 1))]
+            elif local:
+                match = f"?item wdt:P31/wdt:P279* ?cls . VALUES ?cls {{ {classes} }}"
+                part = local_names(sparql(LOCAL_QUERY.format(s=s, w=w, n=s + 1, e=w + 1, match=match)))
             else:
                 part = sparql(QUERY.format(s=s, w=w, n=s + 1, e=w + 1, classes=classes))
             path.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
@@ -287,7 +332,7 @@ def fetch_cells(area_km, bounds, cache: pathlib.Path, cached_only: bool = False,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--area", type=pathlib.Path, required=True)
+    parser.add_argument("--area", type=pathlib.Path, nargs="+", required=True, help="GeoJSON files; their union is the area")
     parser.add_argument("--name", required=True)
     parser.add_argument("--terrain", help="terrain pack name (default: --name)")
     parser.add_argument("--merge-osm", type=pathlib.Path)
@@ -297,8 +342,10 @@ def main() -> None:
     parser.add_argument("--cached-only", action="store_true", help="use the cached cells, query nothing")
     args = parser.parse_args()
 
-    data = json.loads(args.area.read_text(encoding="utf-8"))
-    features = data["features"] if data.get("type") == "FeatureCollection" else [data]
+    features = []
+    for path in args.area:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        features += data["features"] if data.get("type") == "FeatureCollection" else [data]
     area = shapely.union_all([shape(feature["geometry"]) for feature in features])
     area_km = to_km(area)
     max_buffer = max(AREA_BUFFER_KM.values())
@@ -312,6 +359,8 @@ def main() -> None:
     print(f"Wikidata: {len(rows)} Zeilen", flush=True)
     articles = dict(fetch_cells(area_km, bounds, args.cache, args.cached_only, dewiki=True))
     print(f"Wikipedia (de): {len(articles)} Artikel im Gebiet", flush=True)
+    local = dict(fetch_cells(area_km, bounds, args.cache, args.cached_only, local=True))
+    print(f"Ohne deutschen Namen: {len(local)} Objekte mit Namen in der Landessprache", flush=True)
     if args.fetch_only:
         return
     terrain = TerrainPack(ROOT / "public" / "data" / "terrain" / (args.terrain or args.name))
@@ -319,7 +368,7 @@ def main() -> None:
     items: dict[str, dict] = {}
     for row in rows:
         qid = row["item"]["value"].rsplit("/", 1)[-1]
-        name = row["itemLabel"]["value"]
+        name = local.get(qid, row["itemLabel"]["value"])
         if name == qid:
             continue
         kind, min_height = CLASSES[row["cls"]["value"].rsplit("/", 1)[-1]]
@@ -327,6 +376,8 @@ def main() -> None:
         entry = items.setdefault(qid, {
             "id": f"wd:{qid}", "name": name, "lat": lat, "lon": lon, "kinds": {},
             "source": "wikidata", "links": int(row["links"]["value"]),
+            # Neither a German nor an English label: named only by LOCAL_QUERY (until 0.85 left out).
+            "unlabelled": row["itemLabel"]["value"] == qid,
         })
         if qid in articles:
             entry["wiki"] = articles[qid]
@@ -432,7 +483,10 @@ def main() -> None:
 
     result: list[dict] = []
     grid: dict[tuple[int, int], list[dict]] = {}
-    for entry in sorted(merged, key=lambda item: (item["source"] not in ("local", "osm"), -item.get("relief", 0), -item.get("links", 0))):
+    # Items without a German or English label come last: next to a known summit they are mostly a rock tower or a
+    # second item for it (Koflerturm by the Viererspitze), and they must not push it out.
+    for entry in sorted(merged, key=lambda item: (item["source"] not in ("local", "osm"), item.get("unlabelled", False),
+                                                  -item.get("relief", 0), -item.get("links", 0))):
         cell = (round(entry["lat"] * 100), round(entry["lon"] * 60))
         neighbours = [o for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o in grid.get((cell[0] + dy, cell[1] + dx), [])]
         duplicate = next((other for other in neighbours if haversine(entry, other) < duplicate_distance(entry, other)), None)
@@ -449,6 +503,7 @@ def main() -> None:
     out_dir = ROOT / "public" / "data" / "pois" / args.name
     tiles: dict[tuple[int, int], list[dict]] = {}
     for entry in result:
+        entry.pop("unlabelled", None)
         tiles.setdefault(tile_of(entry["lat"], entry["lon"]), []).append(entry)
     for (x, y), entries in tiles.items():
         path = out_dir / str(TILE_ZOOM) / str(x) / f"{y}.json"

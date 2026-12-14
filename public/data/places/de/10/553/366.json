@@ -1,0 +1,23 @@
+[
+{"id":"wd:Q1284813","name":"Jelenje","lat":45.38,"lon":14.45,"kind":"village","pop":5096,"links":25},
+{"id":"wd:Q1257203","name":"Lokve","lat":45.3581,"lon":14.7481,"kind":"village","pop":850,"links":23},
+{"id":"wd:Q778147","name":"Osilnica","lat":45.5489,"lon":14.7283,"kind":"village","pop":347,"links":29},
+{"id":"wd:Q2056870","name":"Sela","lat":45.5292,"lon":14.6906,"kind":"hamlet","pop":75,"links":12},
+{"id":"wd:Q3487066","name":"Smrečje","lat":45.536,"lon":14.6476,"kind":"hamlet","pop":64,"links":11},
+{"id":"wd:Q2244095","name":"Padovo pri Osilnici","lat":45.5417,"lon":14.7156,"kind":"hamlet","pop":21,"links":13},
+{"id":"wd:Q3076980","name":"Ribjek","lat":45.5325,"lon":14.7308,"kind":"hamlet","pop":20,"links":13},
+{"id":"wd:Q3439588","name":"Ložec","lat":45.5247,"lon":14.74,"kind":"hamlet","pop":20,"links":12},
+{"id":"wd:Q1971362","name":"Papeži","lat":45.5667,"lon":14.7006,"kind":"hamlet","pop":19,"links":13},
+{"id":"wd:Q2599923","name":"Grintovec pri Osilnici","lat":45.5197,"lon":14.7495,"kind":"hamlet","pop":13,"links":12},
+{"id":"wd:Q2074944","name":"Križmani","lat":45.5428,"lon":14.7087,"kind":"hamlet","pop":12,"links":12},
+{"id":"wd:Q1958168","name":"Strojiči","lat":45.5444,"lon":14.6892,"kind":"hamlet","pop":10,"links":12},
+{"id":"wd:Q2508235","name":"Bezgovica","lat":45.55,"lon":14.708,"kind":"hamlet","pop":10,"links":12},
+{"id":"wd:Q2037373","name":"Podvrh","lat":45.5425,"lon":14.6981,"kind":"hamlet","pop":9,"links":12},
+{"id":"wd:Q3143688","name":"Zgornji Čačič","lat":45.5469,"lon":14.7133,"kind":"hamlet","pop":8,"links":12},
+{"id":"wd:Q2418992","name":"Žurge","lat":45.5775,"lon":14.6978,"kind":"hamlet","pop":7,"links":12},
+{"id":"wd:Q2517975","name":"Bezgarji","lat":45.5619,"lon":14.7071,"kind":"hamlet","pop":7,"links":12},
+{"id":"wd:Q3439657","name":"Belica","lat":45.5682,"lon":14.7086,"kind":"hamlet","pop":6,"links":12},
+{"id":"wd:Q3439886","name":"Malinišče","lat":45.5372,"lon":14.7167,"kind":"hamlet","pop":2,"links":12},
+{"id":"wd:Q2343912","name":"Spodnji Čačič","lat":45.5444,"lon":14.7125,"kind":"hamlet","pop":1,"links":12},
+{"id":"wd:Q136437740","name":"Hermsburg","lat":45.5101,"lon":14.4331,"kind":"hamlet","links":1}
+]

@@ -48,6 +48,7 @@
 {"id": "wd:Q58397300", "name": "Gut Petersdorf: Burggraben und Mühlenteich", "lat": 54.23497, "lon": 10.8699, "source": "wikidata", "kind": "castle", "ele": 13, "eleSource": "dem"},
 {"id": "wd:Q1621693", "name": "Hochborre", "lat": 54.3005, "lon": 10.658, "source": "wikidata", "links": 1, "wiki": "Hochborre", "kind": "castle", "ele": 4, "eleSource": "dem"},
 {"id": "wd:Q1421702", "name": "Karlsburg", "lat": 54.61828, "lon": 9.95276, "source": "wikidata", "links": 4, "wiki": "Karlsburg (Winnemark)", "kind": "castle", "ele": 3, "eleSource": "wikidata"},
+{"id": "wd:Q30144898", "name": "Kegborg Voldsted", "lat": 54.85463, "lon": 9.99101, "source": "wikidata", "kind": "castle", "ele": 2, "eleSource": "dem"},
 {"id": "wd:Q473477", "name": "Kieler Schloss", "lat": 54.3242, "lon": 10.1434, "source": "wikidata", "links": 7, "wiki": "Kieler Schloss", "kind": "castle", "ele": 7, "eleSource": "dem"},
 {"id": "wd:Q16218913", "name": "Motte Rethwisch", "lat": 54.25186, "lon": 10.31947, "source": "wikidata", "links": 2, "wiki": "Motte Rethwisch", "kind": "castle", "ele": 26, "eleSource": "dem"},
 {"id": "wd:Q58404854", "name": "Ostseeheilbad Burgtiefe", "lat": 54.41067, "lon": 11.20079, "source": "wikidata", "kind": "castle", "ele": 4, "eleSource": "dem"},

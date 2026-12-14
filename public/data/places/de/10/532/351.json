@@ -67,5 +67,11 @@
 {"id":"wd:Q3567113","name":"Weiskirch","lat":49.1087,"lon":7.3433,"kind":"village","links":1},
 {"id":"wd:Q115869856","name":"Holbach","lat":49.0578,"lon":7.3439,"kind":"village"},
 {"id":"wd:Q1377888","name":"Europäischer Kulturpark Bliesbruck-Reinheim","lat":49.1323,"lon":7.1801,"kind":"hamlet","links":4},
-{"id":"wd:Q3120657","name":"Guisberg","lat":49.018,"lon":7.2995,"kind":"hamlet","links":1}
+{"id":"wd:Q28040589","name":"Meyerhof","lat":49.0494,"lon":7.302,"kind":"hamlet","links":1},
+{"id":"wd:Q28040735","name":"Heiligenbronn","lat":49.0343,"lon":7.3209,"kind":"hamlet","links":1},
+{"id":"wd:Q3088225","name":"Frohmühl","lat":49.0539,"lon":7.3387,"kind":"hamlet","links":1},
+{"id":"wd:Q3119384","name":"Guiderkirch","lat":49.1074,"lon":7.2756,"kind":"hamlet","links":1},
+{"id":"wd:Q3120657","name":"Guisberg","lat":49.018,"lon":7.2995,"kind":"hamlet","links":1},
+{"id":"wd:Q3270184","name":"Légeret","lat":49.0592,"lon":7.3795,"kind":"hamlet","links":1},
+{"id":"wd:Q3350395","name":"Olferding","lat":49.07,"lon":7.2414,"kind":"hamlet","links":1}
 ]

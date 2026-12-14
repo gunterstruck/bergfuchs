@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the landscape layers of the tour flight for all of Germany, in cells.
+"""Builds the landscape layers of the tour flight for Germany and the Alpine countries, in cells.
 
 The cells are the Web Mercator tiles of zoom 10 (some 25 km across) under the terrain of
 public/data/terrain/de (its fine level and 20 km around it). Per cell, served from the app's own
@@ -14,7 +14,7 @@ origin so that no third party sees where a tour lies:
    binary file per cell, gzip-packed: `osm/base/10/{x}/{y}.det` (format below). Only geometry and
    the few tags needed for drawing; no names, no ids, no mappers, no times.
 
-Streets, tracks, paths and all buildings are left out for now: for all of Germany they would come
+Streets, tracks, paths and all buildings are left out for now: for the whole area they would come
 to well over a gigabyte. They can follow as further layers of their own (`osm/{layer}/...`),
 listed in the manifest, without rewriting these files.
 
@@ -52,6 +52,13 @@ Run (three steps; the manifest lists what the first two wrote and keeps the area
         --osm de-filtered.osm.pbf --out public/data/landscape
     python3 -I scripts/build_landscape_de.py manifest --osm-date 2026-12-05 --out public/data/landscape
 
+To add an area to an existing build (0.85: Austria, Switzerland, Liechtenstein, Slovenia, northern
+Italy), build the terrain pack for it first, then add only the new land cover cells and rewrite the
+detail cells that touch the new area, from an extract that covers them on both sides of borders:
+    python3 -I scripts/build_landscape_de.py landcover ... --skip-existing
+    python3 -I scripts/build_landscape_de.py details ... --osm alps-filtered.osm.pbf \\
+        --within scripts/data/alpen.geojson
+
 Needs numpy, Pillow (with WebP), pyosmium and shapely. The output stays under the licences of its
 sources: land cover CC BY 4.0 (ESA WorldCover), details ODbL 1.0 (© OpenStreetMap contributors).
 See public/data/README.md.
@@ -69,6 +76,8 @@ from multiprocessing import Pool
 import numpy as np
 import osmium
 import shapely
+import shapely.geometry
+import shapely.prepared
 from PIL import Image
 
 # The tables and the WorldCover reader of the build for one area (scripts/build_landscape.py).
@@ -137,6 +146,23 @@ def terrain_cells(path):
     return cells
 
 
+def cells_within(cells, paths, km):
+    """The cells that come within km of the areas in the GeoJSON files (the new countries and their border strip)."""
+    features = []
+    for path in paths:
+        with open(path) as file:
+            data = json.load(file)
+        features += data['features'] if data.get('type') == 'FeatureCollection' else [data]
+    lon0 = 10.5
+
+    def to_km(geometry):
+        return shapely.transform(geometry, lambda c: np.column_stack((
+            (c[:, 0] - lon0) * 111.32 * np.cos(np.radians(c[:, 1])), c[:, 1] * 110.574)))
+
+    area = shapely.prepared.prep(to_km(shapely.union_all([shapely.geometry.shape(f['geometry']) for f in features])).buffer(km))
+    return {cell for cell in cells if area.intersects(to_km(shapely.geometry.box(*cell_box(*cell)).segmentize(0.02)))}
+
+
 def rows_of(cells):
     """Cells as rows of runs, as the terrain manifest writes them: {"y": [[x0, x1], ...]}."""
     rows = {}
@@ -190,6 +216,10 @@ def landcover_cell(job):
 
 def build_landcover(args):
     cells = sorted(terrain_cells(args.terrain), key=lambda c: (c[1], c[0]))
+    if args.skip_existing:
+        # WorldCover is global: a cell built before already holds the land cover across the border.
+        cells = [(x, y) for x, y in cells
+                 if not os.path.exists(os.path.join(args.out, 'landcover', str(CELL_ZOOM), str(x), f'{y}.webp'))]
     jobs = [(x, y, args.out) for x, y in cells]
     total = 0
     counts = {}
@@ -519,7 +549,13 @@ def read_details(path, details):
 
 
 def build_details(args):
-    details = Details(terrain_cells(args.terrain))
+    cells = terrain_cells(args.terrain)
+    if args.within:
+        # Only the cells near these areas are written again, so the OSM file must hold everything in them,
+        # on both sides of a border (an extract cut by a box around the cells, not by a country's outline).
+        cells = cells_within(cells, args.within, args.within_km)
+        print(f'details: {len(cells)} cells within {args.within_km:g} km of {", ".join(args.within)}', file=sys.stderr)
+    details = Details(cells)
     seen = read_details(args.osm, details)
     total = 0
     counts = {layer: 0 for layer in range(1, 7)}
@@ -586,10 +622,13 @@ def main():
     cover.add_argument('--terrain', required=True)
     cover.add_argument('--worldcover', nargs='+', required=True)
     cover.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
+    cover.add_argument('--skip-existing', action='store_true', help='keep cells that are already there')
     cover.add_argument('--out', required=True)
     details = steps.add_parser('details')
     details.add_argument('--terrain', required=True)
     details.add_argument('--osm', required=True)
+    details.add_argument('--within', nargs='+', help='only the cells near the areas in these GeoJSON files')
+    details.add_argument('--within-km', type=float, default=20.0)
     details.add_argument('--out', required=True)
     manifest = steps.add_parser('manifest')
     manifest.add_argument('--osm-date', required=True)

@@ -119,6 +119,7 @@
 {"id": "wd:Q31455609", "name": "Sand-Berg", "lat": 53.38159, "lon": 8.63337, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 4, "eleSource": "dem"},
 {"id": "wd:Q31289986", "name": "Wehrberg", "lat": 53.88401, "lon": 8.64916, "source": "wikidata", "links": 1, "kind": "hill", "relief": 4, "ele": 4, "eleSource": "dem"},
 {"id": "wd:Q105322011", "name": "Aussichtsturm Deutscher Olymp", "lat": 53.74231, "lon": 9.07592, "source": "wikidata", "links": 1, "kind": "tower", "ele": 88, "eleSource": "dem+height"},
+{"id": "wd:Q140627762", "name": "Aussichtsturm Groden, Cuxhaven", "lat": 53.83769, "lon": 8.76692, "source": "wikidata", "links": 1, "kind": "tower", "ele": 6, "eleSource": "dem"},
 {"id": "wd:Q21037287", "name": "Aussichtsturm Kaiserberg", "lat": 54.1427, "lon": 9.2933, "source": "wikidata", "links": 1, "wiki": "Aussichtsturm Kaiserberg", "kind": "tower", "ele": 48, "eleSource": "dem"},
 {"id": "wd:Q21051499", "name": "Fernmeldeturm Hennstedt", "lat": 54.031, "lon": 9.7323, "source": "wikidata", "links": 1, "wiki": "Fernmeldeturm Hennstedt", "kind": "tower", "ele": 79, "eleSource": "dem"},
 {"id": "wd:Q15110666", "name": "Fernmeldeturm Otterndorf", "lat": 53.80902, "lon": 8.88374, "source": "wikidata", "links": 1, "wiki": "Fernmeldeturm Otterndorf", "kind": "tower", "ele": 4, "eleSource": "dem"},

@@ -1,0 +1,18 @@
+[
+{"id":"wd:Q330899","name":"Tignes","lat":45.4697,"lon":6.9094,"kind":"village","pop":1919,"links":56},
+{"id":"wd:Q207589","name":"Val-d’Isère","lat":45.4497,"lon":6.9772,"kind":"village","pop":1567,"links":63},
+{"id":"wd:Q1223843","name":"Bellentre","lat":45.5694,"lon":6.7139,"kind":"village","pop":891,"links":29},
+{"id":"wd:Q591860","name":"Landry","lat":45.5711,"lon":6.7406,"kind":"village","pop":813,"links":34},
+{"id":"wd:Q7801674","name":"les Brévières","lat":45.5083,"lon":6.92,"kind":"village","links":2},
+{"id":"wd:Q107451789","name":"Val Claret","lat":45.4561,"lon":6.9,"kind":"suburb","links":2},
+{"id":"wd:Q113457486","name":"Tignes le Lac","lat":45.4692,"lon":6.9066,"kind":"suburb","links":1},
+{"id":"wd:Q113457498","name":"les Boisses","lat":45.4958,"lon":6.9229,"kind":"suburb","links":1},
+{"id":"wd:Q113457494","name":"le Lavachet","lat":45.4718,"lon":6.9147,"kind":"suburb"},
+{"id":"wd:Q2611608","name":"La Daille","lat":45.4612,"lon":6.9638,"kind":"hamlet","links":3},
+{"id":"wd:Q115491886","name":"Bonconseil","lat":45.5778,"lon":6.8944,"kind":"hamlet","links":2},
+{"id":"wd:Q105081923","name":"hameau du Manchet","lat":45.4197,"lon":6.9724,"kind":"hamlet","links":1},
+{"id":"wd:Q110805179","name":"Le Monal","lat":45.5549,"lon":6.9221,"kind":"hamlet","links":1},
+{"id":"wd:Q110805206","name":"Le Clou","lat":45.5607,"lon":6.94,"kind":"hamlet","links":1},
+{"id":"wd:Q113457505","name":"le Chevril","lat":45.4972,"lon":6.9343,"kind":"hamlet","links":1},
+{"id":"wd:Q132146498","name":"Le Franchet","lat":45.4754,"lon":6.9537,"kind":"hamlet","links":1}
+]
