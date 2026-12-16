@@ -34,7 +34,7 @@ import { keepStorage } from '../app/offline';
 import { saveMemory, type Memory, type VideoChoices } from '../memories/store';
 import { MOMENT_NAMES, shortSunLabel, tourAtmosphere, tourClock, weatherLabel, type AtmosphereChoice, type TourAtmosphere } from '../flight/atmosphere';
 import { archiveWeatherEnabled, FlightAtmospherePanel } from './flightAtmospherePanel';
-import { MAX_FLIGHT_LANDMARKS, placeFlightLandmarks, projectFlightLabel, type FlightLandmark } from './flightLandmarks';
+import { MAX_FLIGHT_LANDMARKS, placeFlightLandmarks, projectFlightLabel } from './flightLandmarks';
 
 export type { FlightTour } from './flightWorld';
 
@@ -273,7 +273,6 @@ class TourFlightView implements TourFlightHandle {
   private line: DrapedLine | null = null;
   private plan: FlightPlan | null = null;
   private labels: { element: HTMLElement; x: number; y: number; z: number }[] = [];
-  private landmarks: readonly FlightLandmark[] = [];
   private landmarkLabels: HTMLElement[] = [];
   private state: OrbitState | null = null;
   private overview: OrbitState | null = null;
@@ -621,9 +620,12 @@ class TourFlightView implements TourFlightHandle {
       this.labelBox.append(element);
       return { element, ...point, y: point.y + 2 };
     });
-    void world.landmarks.then((landmarks) => {
-      if (this.closed || !landmarks.length) return;
-      this.landmarks = landmarks;
+    const update = () => {
+      if (this.closed) return;
+      this.videoSheet?.updateLandmarks();
+      if (!world.landmarks.items.length) return;
+      this.requestRender();
+      if (this.landmarkLabels.length) return;
       this.landmarkLabels = Array.from({ length: MAX_FLIGHT_LANDMARKS }, () => {
         const element = document.createElement('span');
         element.className = 'flight-landmark';
@@ -632,8 +634,9 @@ class TourFlightView implements TourFlightHandle {
         return element;
       });
       this.root.querySelector<HTMLElement>('.flight-landmark-credit')!.hidden = false;
-      this.requestRender();
-    });
+    };
+    world.landmarks.onChange = update;
+    update();
   }
 
   private readonly ground = (x: number, z: number): number => (this.world ? this.world.ground(x, z) : 0);
@@ -951,8 +954,8 @@ class TourFlightView implements TourFlightHandle {
       label.element.style.transform = `translate(${x}px, ${point.y}px)`;
       anchors.push({ x, y: point.y });
     }
-    if (!this.landmarkLabels.length || !width || !height) return;
-    const placed = placeFlightLandmarks(this.landmarks, this.camera, this.ground, width, height, anchors, height * 0.73);
+    if (!this.world || !this.landmarkLabels.length || !width || !height) return;
+    const placed = placeFlightLandmarks(this.world.landmarks.items, this.camera, this.ground, width, height, anchors, height * 0.73);
     this.landmarkLabels.forEach((element, index) => {
       const label = placed[index];
       element.hidden = !label;
@@ -1162,7 +1165,6 @@ class TourFlightView implements TourFlightHandle {
           this.atmospherePanel?.open();
         },
       },
-      this.landmarks,
       this.sunsetAlong === null ? undefined : { along: this.sunsetAlong, heading: this.sunsetHeading() },
       this.draft?.onVideoCreated,
     );

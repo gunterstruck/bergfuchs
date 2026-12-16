@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import poiIndex from './public/data/pois/de/index.json' with { type: 'json' };
 
 export default defineConfig({
+  // Change the URL even for a cached index when the bundled dataset changes.
+  define: { __POI_VERSION__: JSON.stringify(`${poiIndex.generated}-${poiIndex.count}`) },
   // three.js for the 3D landscape is one lazy chunk of some 540 KB (136 KB packed), loaded only when it is opened.
   build: {
     chunkSizeWarningLimit: 600,
@@ -116,6 +119,12 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/data/landscape/') && !url.pathname.endsWith('/manifest.json'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'bergfuchs-landscape-v1', expiration: { maxEntries: 400 } },
+          },
+          {
+            // An explicit retry should also replace a stale response in the offline cache.
+            urlPattern: ({ url, request }) => url.pathname.startsWith('/data/pois/') && request.cache === 'reload',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'bergfuchs-pois-v1', expiration: { maxEntries: 300 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/data/pois/'),

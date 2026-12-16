@@ -2,7 +2,7 @@ import { Vector3, type PerspectiveCamera } from 'three';
 import { linePoint, type DrapedLine } from '../flight/drape';
 import { CURVATURE, fromLocal, toLocal, type GeoPoint } from '../flight/localFrame';
 import { PRIVATE_RADIUS } from '../flight/privateZone';
-import { loadPoiIndex, PoiStore } from '../peaks/loadPeaks';
+import { loadPoiIndex, PoiStore, poiTilesAround } from '../peaks/loadPeaks';
 import { KIND_ICON, labelPriority, layoutLabels, type LabelCandidate, type PlacedLabel } from '../render/labels';
 import type { Peak } from '../types';
 
@@ -23,17 +23,60 @@ export interface FlightLandmark extends WorldPoint {
 
 export { CREDIT as LANDMARK_CREDIT, MAX_LABELS as MAX_FLIGHT_LANDMARKS };
 
-/** Load the same named points as the 2D map, only in tiles near the tour. */
-export async function loadFlightLandmarks(center: GeoPoint, line: DrapedLine, ground: Ground): Promise<FlightLandmark[]> {
-  const index = await loadPoiIndex(POIS);
+/** One request shared by the preview and the film, even if the dialog opens mid-load. */
+export class FlightLandmarks {
+  items: readonly FlightLandmark[] = [];
+  incomplete = false;
+  pending: Promise<void> | null = null;
+  onChange?: () => void;
+  private request?: AbortController;
+
+  constructor(private readonly center: GeoPoint, private readonly line: DrapedLine, private readonly ground: Ground) {
+    this.load();
+  }
+
+  load(): void {
+    if (this.pending) return;
+    const request = this.request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 15_000);
+    const cache = this.incomplete ? 'reload' : 'default';
+    this.pending = loadFlightLandmarks(this.center, this.line, this.ground, request.signal, cache).then(
+      ({ landmarks, incomplete }) => {
+        // A retry can reach different tiles. Keep the good results from both attempts.
+        const items = new Map((incomplete ? this.items : []).map((item) => [item.id, item]));
+        for (const item of landmarks) items.set(item.id, item);
+        this.items = [...items.values()];
+        this.incomplete = incomplete;
+      },
+      () => { this.incomplete = true; },
+    ).finally(() => {
+      clearTimeout(timeout);
+      this.pending = null;
+      this.onChange?.();
+    });
+    this.onChange?.();
+  }
+
+  dispose(): void {
+    this.onChange = undefined;
+    this.request?.abort();
+  }
+}
+
+/** Load each intersecting tile once. One unavailable tile must not hide its neighbours. */
+async function loadFlightLandmarks(center: GeoPoint, line: DrapedLine, ground: Ground, signal: AbortSignal, cache: RequestCache) {
+  const index = await loadPoiIndex(POIS, signal, cache);
   const store = new PoiStore(POIS, index);
   const count = Math.max(1, Math.min(140, Math.ceil(line.length / 5_000)));
-  const tiles = Array.from({ length: count + 1 }, (_, i) => {
+  const tiles = new Map<string, { x: number; y: number }>();
+  for (let i = 0; i <= count; i++) {
     const { x, z } = linePoint(line, i * line.length / count);
     const { lat, lon } = fromLocal(center, x, -z);
-    return store.around(lat, lon, CORRIDOR + line.length / count / 2);
-  });
-  const loaded = await Promise.allSettled(tiles);
+    for (const tile of poiTilesAround(index, lat, lon, CORRIDOR + line.length / count / 2)) {
+      tiles.set(store.tileUrl(tile.x, tile.y), tile);
+    }
+  }
+  const loaded = await Promise.allSettled([...tiles.values()].map(({ x, y }) => store.tile(x, y, { signal, cache })));
   const pois = new Map<number | string, Peak>();
   for (const tile of loaded) {
     if (tile.status === 'fulfilled') for (const poi of tile.value) pois.set(poi.id, poi);
@@ -60,7 +103,7 @@ export async function loadFlightLandmarks(center: GeoPoint, line: DrapedLine, gr
         + (kind === 'castle' || kind === 'tower' || kind === 'building' ? 440 : 0),
     });
   }
-  return landmarks;
+  return { landmarks, incomplete: loaded.some((tile) => tile.status === 'rejected') };
 }
 
 export function landmarksOutsidePrivateZones(landmarks: readonly FlightLandmark[], line: DrapedLine): FlightLandmark[] {

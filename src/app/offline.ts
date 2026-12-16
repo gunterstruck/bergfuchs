@@ -3,7 +3,7 @@
  * the labels and the map need around one spot ("Umgebung offline speichern") or along a whole tour.
  * The files come from the app's own origin; the service worker keeps them (CacheFirst for terrain).
  */
-import { poiTilesAround } from '../peaks/loadPeaks';
+import { poiIndexUrl, poiTilesAround } from '../peaks/loadPeaks';
 import type { RegionInfo } from '../terrain/regions';
 import { levelHasTile, levelRadii, tileBounds, tileNumericKey, type TerrainManifest } from '../terrain/tileSource';
 
@@ -81,7 +81,7 @@ export function offlinePlan(region: RegionInfo, spots: Spot[], margin = 0, limit
     const places = store ? uniqueTiles(spots.map((spot) => poiTilesAround(store.index, spot.lat, spot.lon, OFFLINE_PLACES + margin))) : [];
     const urls = [
       `${region.terrain}manifest.json`,
-      `${region.pois}index.json`,
+      poiIndexUrl(region.pois),
       ...terrain.map((path) => `${region.terrain}${path}`),
       ...labels.map(({ x, y }) => region.poiStore.tileUrl(x, y)),
       // Place names: all cities and towns, and the villages as far as the map names them.

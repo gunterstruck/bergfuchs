@@ -11,8 +11,19 @@ export interface PoiIndex {
   tiles: [number, number, number][];
 }
 
-export async function loadPoiIndex<T extends PoiIndex = PoiIndex>(baseUrl: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${baseUrl}index.json`, { signal });
+declare const __POI_VERSION__: string;
+
+function poiUrl(baseUrl: string, path: string): string {
+  const version = baseUrl === '/data/pois/de/' ? `?v=${__POI_VERSION__}` : '';
+  return baseUrl + path + version;
+}
+
+export function poiIndexUrl(baseUrl: string): string {
+  return poiUrl(baseUrl, 'index.json');
+}
+
+export async function loadPoiIndex<T extends PoiIndex = PoiIndex>(baseUrl: string, signal?: AbortSignal, cache?: RequestCache): Promise<T> {
+  const response = await fetch(poiIndexUrl(baseUrl), { signal, cache });
   if (!response.ok) throw new Error(`Verzeichnis ${baseUrl} konnte nicht geladen werden (${response.status}).`);
   return (await response.json()) as T;
 }
@@ -37,7 +48,7 @@ export class PoiStore<T = Peak> {
   constructor(private readonly baseUrl: string, readonly index: PoiIndex, private readonly what = 'Gipfeldaten') {}
 
   tileUrl(x: number, y: number): string {
-    return `${this.baseUrl}${this.index.tileZoom}/${x}/${y}.json`;
+    return poiUrl(this.baseUrl, `${this.index.tileZoom}/${x}/${y}.json`);
   }
 
   async around(lat: number, lon: number, radius = 100_000): Promise<T[]> {
@@ -45,13 +56,16 @@ export class PoiStore<T = Peak> {
     return parts.flat();
   }
 
-  private tile(x: number, y: number): Promise<T[]> {
+  tile(x: number, y: number, options?: RequestInit): Promise<T[]> {
     const url = this.tileUrl(x, y);
     let job = this.tiles.get(url);
     if (!job) {
-      job = fetch(url).then(async (response) => {
+      job = fetch(url, options).then(async (response) => {
         if (!response.ok) throw new Error(`${this.what} konnten nicht geladen werden (${response.status}).`);
-        return (await response.json()) as T[];
+        const points = await response.json() as T[];
+        const expected = this.index.tiles.find(([tx, ty]) => tx === x && ty === y)?.[2];
+        if (!Array.isArray(points) || points.length !== expected) throw new Error(`${this.what} sind unvollständig.`);
+        return points;
       });
       job.catch(() => this.tiles.delete(url));
       this.tiles.set(url, job);
