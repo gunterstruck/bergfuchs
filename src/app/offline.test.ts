@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PoiStore, type PoiIndex } from '../peaks/loadPeaks';
+import { poiIndexUrl, PoiStore, type PoiIndex } from '../peaks/loadPeaks';
 import { PlaceStore, type PlaceIndex } from '../places/placeStore';
 import type { RegionInfo } from '../terrain/regions';
 import { packTilesAround, type TerrainManifest } from '../terrain/tileSource';
@@ -51,7 +51,8 @@ describe('saving for use without network', () => {
     expect(new Set(plan.urls).size).toBe(plan.urls.length);
     expect(plan.urls).toContain('/data/terrain/de/manifest.json');
     expect(plan.urls).toContain('/data/places/de/index.json');
-    expect(plan.urls.some((url) => url.startsWith('/data/pois/de/') && url.endsWith('.json') && !url.endsWith('index.json'))).toBe(true);
+    expect(plan.urls).toContain(poiIndexUrl(region.pois));
+    expect(plan.urls.some((url) => /^\/data\/pois\/de\/\d+\/\d+\/\d+\.json\?v=.+/.test(url))).toBe(true);
     // More than around the start alone, far less than one full set per kilometre.
     const start = terrainPathsFor(manifest, [spots[0]], OFFLINE_VIEW).length;
     expect(plan.terrain).toBeGreaterThan(start);

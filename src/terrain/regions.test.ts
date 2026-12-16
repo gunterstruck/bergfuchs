@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { poiIndexUrl } from '../peaks/loadPeaks';
 import { loadRegions } from './regions';
 
 const index = { name: 'de', tileZoom: 8, count: 1, attribution: ['Wikidata (CC0)'], tiles: [[132, 85, 1]] };
@@ -6,7 +7,7 @@ const index = { name: 'de', tileZoom: 8, count: 1, attribution: ['Wikidata (CC0)
 const placeIndex = { ...index, tileZoom: 10, count: 2, major: 'major.json', tiles: [[531, 340, 1]] };
 const files: Record<string, unknown> = {
   '/data/terrain/de/manifest.json': { levels: [] },
-  '/data/pois/de/index.json': index,
+  [poiIndexUrl('/data/pois/de/')]: index,
   '/data/places/de/index.json': placeIndex,
   '/data/places/de/major.json': [{ id: 'wd:Q2066', name: 'Essen', lat: 51.4508, lon: 7.0131, kind: 'city', pop: 573_618 }],
   '/data/places/de/10/531/340.json': [{ id: 'wd:Q2165', name: 'Rüttenscheid', lat: 51.43, lon: 7.0, kind: 'village' }],

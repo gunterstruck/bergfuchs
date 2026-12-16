@@ -18,7 +18,7 @@ import type { FlightTour } from '../flight/flightTour';
 import type { AtmosphereSample } from '../flight/atmosphere';
 import { landscapeLight, skyDome, terrainMaterial, updateLandscapeLight, type FlightLightMode, type LandscapeLight } from './landscape';
 import { buildLandscape, loadLandscape, type LandscapeLayer } from './landscapeLayer';
-import { loadFlightLandmarks, type FlightLandmark } from './flightLandmarks';
+import { FlightLandmarks } from './flightLandmarks';
 import { PhotoLayer } from './photoLayer';
 import { markers, tourLine, type Markers, type TourLine } from './tourLine';
 
@@ -64,7 +64,7 @@ export interface FlightWorld {
   readonly photos: PhotoLayer;
   /** Land cover, water, ways, buildings and bridges where there are data; null elsewhere. */
   readonly landscape: LandscapeLayer | null;
-  readonly landmarks: Promise<FlightLandmark[]>;
+  readonly landmarks: FlightLandmarks;
   /** Start, and the finish unless the tour ends where it began. */
   readonly endPoints: readonly { x: number; y: number; z: number }[];
   readonly round: boolean;
@@ -114,7 +114,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
   const ground = (x: number, z: number): number => groundHeight(grid.east, grid.north, grid.heights, x, -z);
   // The tour on the drawn ground and the markers.
   const line = drapeTour(tour.points, frame.center, frame.layout.spacing / 4, (x, n) => groundHeight(grid.east, grid.north, grid.heights, x, n));
-  const landmarks = loadFlightLandmarks(frame.center, line, ground).catch(() => []);
+  const landmarks = new FlightLandmarks(frame.center, line, ground);
   const lineObjects = tourLine(line);
   for (const object of lineObjects.meshes) scene.add(object);
   const p = line.positions;
@@ -225,6 +225,7 @@ export async function buildFlightWorld(tour: FlightTour, client: HorizonClient, 
       ends.points.material.depthTest = !on;
     },
     dispose() {
+      landmarks.dispose();
       clearPhotoGround();
       photos.dispose();
       landscape?.dispose();

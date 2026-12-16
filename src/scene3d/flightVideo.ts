@@ -18,7 +18,7 @@ import { PRIVATE_RADIUS, privateRange, type LineRange } from '../flight/privateZ
 import { AVC_CODECS } from '../video/capabilities';
 import { Cancelled, chooseVideoConfig, makeMp4, renderMusic, VIDEO_SETTINGS, WIDE_VIDEO_SETTINGS } from '../video/encode';
 import { clipCredits, FlightClip, FLIGHT_END_CARD_SECONDS, loadFilmLogo, MUSIC_CREDIT_VIDEO, photosInRange, type ClipFilm, type ClipPhotos } from './flightClip';
-import { LANDMARK_CREDIT, type FlightLandmark } from './flightLandmarks';
+import { LANDMARK_CREDIT } from './flightLandmarks';
 import { FLIGHT_LIGHT_LABELS, type FlightLightMode } from './landscape';
 import type { FlightTour, FlightWorld } from './flightWorld';
 import { photoCaptureLocation } from './photos';
@@ -94,7 +94,10 @@ const MARKUP = `
         <label class="fv-check fv-time-row" hidden><input type="checkbox" class="fv-time" checked /> <span>Uhrzeit im Film<small>Die Uhrzeit folgt der Tour, auch bei den Fotos.</small></span></label>
         <label class="fv-check fv-weather-row" hidden><input type="checkbox" class="fv-weather" checked /> <span>Wetter im Film<small>Ein kleines Wettersymbol und die Temperatur erscheinen im Bild.</small></span></label>
         <button type="button" class="fv-load-weather" hidden>Wetter &amp; Tourzeit</button>
-        <label class="fv-check fv-landmark-row" hidden><input type="checkbox" class="fv-landmarks" checked /> <span>Sehenswürdigkeiten im Film<small>Beschriftet ausgewählte Gipfel, Burgen und Türme entlang der Tour.</small></span></label>
+        <label class="fv-check fv-landmark-row"><input type="checkbox" class="fv-landmarks" checked />
+          <span>Sehenswürdigkeiten im Film<small role="status"></small></span>
+        </label>
+        <button type="button" class="fv-retry-landmarks" hidden>Sehenswürdigkeiten erneut laden</button>
         <label class="fv-check"><input type="checkbox" class="fv-private" /> <span>Start und Ziel verbergen<small class="fv-private-text">Die Linie beginnt und endet erst ${PRIVATE_RADIUS} m davon entfernt, ohne Markierung. Start und Ziel sind oft die eigene Haustür.</small></span></label>
         <p class="fv-light-text fv-small" hidden></p>
         <p class="fv-aerial fv-small" hidden></p>
@@ -159,7 +162,6 @@ export class FlightVideo {
     private readonly onSaveMemory?: (file: File) => Promise<void>,
     private readonly aerial?: VideoAerial,
     private readonly atmosphere?: VideoAtmosphere,
-    private readonly landmarks: readonly FlightLandmark[] = [],
     private readonly horizon?: { along: number; heading?: number },
     private readonly onVideoCreated?: (film: { file: File; durationSeconds: number; poster: Blob | null; wide: boolean }) => void,
   ) {
@@ -182,7 +184,6 @@ export class FlightVideo {
     }
     const count = photos.photos.length;
     this.$<HTMLElement>('.fv-photos-row').hidden = count === 0;
-    this.$<HTMLElement>('.fv-landmark-row').hidden = landmarks.length === 0;
     const current = atmosphere?.current();
     this.updateAtmosphere();
     if (atmosphere) this.$('.fv-load-weather').addEventListener('click', () => atmosphere.open());
@@ -209,6 +210,11 @@ export class FlightVideo {
       this.$<HTMLInputElement>(`input[name="fv-format"][value="${choices.format === 'landscape' ? 'landscape' : 'portrait'}"]`).checked = true;
       if (!privacy.disabled) privacy.checked = choices.privacy;
     }
+    this.updateLandmarks();
+    this.$('.fv-retry-landmarks').addEventListener('click', () => {
+      this.$('.fv-landmarks').focus({ preventScroll: true });
+      this.world.landmarks.load();
+    });
     this.root.addEventListener('change', () => this.onChoices?.(this.choices()));
     const memorySave = this.$<HTMLButtonElement>('.fv-memory-save');
     memorySave.hidden = !this.onSaveMemory;
@@ -317,6 +323,22 @@ export class FlightVideo {
     this.updateDate();
   }
 
+  updateLandmarks(): void {
+    const { items, pending, incomplete } = this.world.landmarks;
+    const input = this.$<HTMLInputElement>('.fv-landmarks');
+    const status = this.$('.fv-landmark-row small');
+    const empty = !pending && !incomplete && !items.length;
+    input.disabled = empty;
+    if (empty) input.checked = false;
+    this.$('.fv-retry-landmarks').hidden = !!pending || !incomplete;
+    if (pending) status.textContent = 'Sehenswürdigkeiten entlang der Tour werden geladen …';
+    else if (incomplete) status.textContent = items.length
+      ? 'Einige Daten fehlen. Du kannst die gefundenen Ziele verwenden oder erneut laden.'
+      : 'Laden fehlgeschlagen. Versuche es erneut oder entferne das Häkchen für einen Film ohne Sehenswürdigkeiten.';
+    else if (empty) status.textContent = 'Entlang dieser Tour wurden keine Sehenswürdigkeiten gefunden.';
+    else status.textContent = 'Beschriftet ausgewählte Gipfel, Burgen und Türme entlang der Tour.';
+  }
+
   private get shownRange(): LineRange | null {
     return this.$<HTMLInputElement>('.fv-private').checked ? this.range : null;
   }
@@ -396,7 +418,7 @@ export class FlightVideo {
     const wide = this.wide;
     const aerial = this.aerial;
     const useWeather = this.$<HTMLInputElement>('.fv-weather').checked;
-    const landmarks = this.$<HTMLInputElement>('.fv-landmarks').checked ? this.landmarks : [];
+    const useLandmarks = this.$<HTMLInputElement>('.fv-landmarks').checked;
     this.show('progress');
     this.setProgress(0, 'Video wird vorbereitet …');
     void this.wake.enable();
@@ -404,12 +426,24 @@ export class FlightVideo {
     try {
       const prepared = aerial ? aerial.ready : this.world.landscape?.visible ? this.world.landscape.prepareWays(this.world.line) : undefined;
       const weather = useWeather ? this.atmosphere?.pending() : null;
-      if (prepared || weather) {
-        this.setProgress(0, prepared ? (aerial ? '3D-Kacheln für den Film werden vorbereitet …' : 'Wege und Gebäude für den Film werden vorbereitet …') : 'Archivwetter wird geladen …');
+      const loading = useLandmarks ? this.world.landmarks.pending : null;
+      if (prepared || weather || loading) {
+        this.setProgress(0, loading ? 'Sehenswürdigkeiten werden geladen …'
+          : prepared ? (aerial ? '3D-Kacheln für den Film werden vorbereitet …' : 'Wege und Gebäude für den Film werden vorbereitet …')
+          : 'Archivwetter wird geladen …');
         await Promise.race([
-          Promise.all([prepared, weather]),
+          Promise.all([prepared, weather, loading]),
           new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(new Cancelled()), { once: true })),
         ]);
+      }
+      if (this.closed || signal.aborted) throw new Cancelled();
+      const landmarks = useLandmarks ? this.world.landmarks.items : [];
+      // If the load failed during preparation, let the user choose whether to continue.
+      if (useLandmarks && this.world.landmarks.incomplete && (loading || !landmarks.length)) {
+        this.showSetup();
+        this.$('.fv-retry-landmarks').focus();
+        this.$('.fv-landmark-row').scrollIntoView({ block: 'center' });
+        return;
       }
       const settings = wide ? WIDE_VIDEO_SETTINGS : VIDEO_SETTINGS;
       const atmosphere = this.atmosphere?.current();
