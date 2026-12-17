@@ -226,7 +226,6 @@
   background: var(--bf-tag);
   color: var(--bf-tag-ink);
 }
-.landing .hero-preview-toggle { color: var(--bf-muted); }
 
 /* „Weitere Beispiele“, regions, iPhone hint, privacy, dedication, footer. */
 .landing .demo-more { color: var(--bf-ink); }

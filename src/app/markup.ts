@@ -40,10 +40,10 @@ export const APP_MARKUP = `
             <img class="hero-tour-photo" src="/images/einstieg-kampmannbruecke.webp" alt="" decoding="async" />
           </div>
           <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit Fotos<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
+          <button class="hero-preview-toggle" type="button" aria-controls="hero-entries" aria-label="Vorschau pausieren" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M7 5h4v14H7zM14 5h4v14h-4z"/><path class="play" d="M7 4v16l13-8z"/></svg>
+          </button>
         </div>
-      </div>
-      <div class="hero-preview-controls" hidden>
-        <button class="hero-preview-toggle" type="button" aria-controls="hero-entries"><span aria-hidden="true">Ⅱ</span> <span>Vorschau pausieren</span></button>
       </div>
       <div class="landing-cards">
         ${LANDING_TOUR_MARKUP}
