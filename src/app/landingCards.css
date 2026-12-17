@@ -99,6 +99,9 @@
 
 /* State B: the loaded tour. */
 .landing-gpx-tour { display: grid; gap: 12px; }
+@media (orientation: portrait) and (max-height: 730px) {
+  .landing-gpx-tour { gap: 9px; }
+}
 .landing-gpx-tour[hidden] { display: none; }
 .landing-gpx-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .landing-gpx-head .landing-gpx-map { width: 38px; }
@@ -594,6 +597,8 @@ html:has(.tasse.is-full), body:has(.tasse.is-full) { overflow: hidden; }
 
 /* Narrow phones (360–380 px): a little tighter, so most words keep to one line. */
 @media (max-width: 380px) {
+  .landing-gpx-facts { gap: 5px; }
+  .landing-gpx-facts li { padding-inline: clamp(4px, 10vw - 28px, 10px); gap: 4px; font-size: .83rem; }
   .landing-gpx { padding: 12px; }
   .landing-gpx-grid { gap: 7px; }
   .landing-gpx-action { gap: 7px; padding: 8px 8px; }
@@ -605,6 +610,7 @@ html:has(.tasse.is-full), body:has(.tasse.is-full) { overflow: hidden; }
 
 /* Very narrow phones: icons above the words in the 2×2 actions. */
 @media (max-width: 359px) {
+  .landing-gpx-fly { padding-inline: 8px; font-size: .95rem; }
   .landing-gpx-action { flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; text-align: center; }
   .landing-gpx-action .landing-card-copy { justify-items: center; }
   .landing-gpx-switch { font-size: .8rem; }

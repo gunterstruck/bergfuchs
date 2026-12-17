@@ -24,7 +24,9 @@ describe('start scene', () => {
     expect(entries).toContain('/images/einstieg-baldeneysee.webp');
     expect(entries).toContain('/images/einstieg-kampmannbruecke.webp');
     expect(entries).toContain('data-src="/video/einstieg-baldeneysee-abendflug.mp4" muted playsinline preload="none"');
-    expect(entries).toContain('aria-controls="hero-entries"');
+    const previewCard = entries.slice(entries.indexOf('class="hero-entry hero-entry-tour"'), entries.indexOf('class="landing-cards"'));
+    expect(previewCard).toContain('aria-controls="hero-entries" aria-label="Vorschau pausieren" hidden');
+    expect(entries).not.toContain('hero-preview-controls');
     expect(entries.match(/class="hero-entry-arrow"/g)).toHaveLength(2);
     expect(APP_MARKUP).not.toContain('id="flight-entry"');
     expect(APP_MARKUP.slice(APP_MARKUP.indexOf('class="demo-picker"'))).toContain('id="flight-demo">Partnachklamm in 3D');

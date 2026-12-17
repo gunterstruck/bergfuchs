@@ -46,19 +46,53 @@
 .hero-entry-tour .hero-entry-action { background: #0c695e; color: white; }
 .hero-entry-tour .hero-entry-action small { color: #d7f6ec; }
 .hero-entry-action:focus-visible { outline: 3px solid #ffbd55; outline-offset: -5px; }
-.hero-preview-controls { width: min(100%, 560px); text-align: right; }
+/* Keep the 44px touch target above the card link while the two previews run. */
 .hero-preview-toggle {
-  min-height: 44px;
-  padding: 3px 4px 3px 12px;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: transparent;
-  color: var(--muted);
-  font-size: .75rem;
-  font-weight: 650;
 }
-.hero-preview-toggle span:first-child { margin-right: .25em; }
+.hero-preview-toggle[hidden],
+.hero-preview-toggle .play,
+.is-paused .hero-preview-toggle .pause { display: none; }
+.is-paused .hero-preview-toggle .play { display: block; }
+.hero-preview-toggle svg {
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+  border-radius: 50%;
+  fill: white;
+  background: #102521db;
+  box-shadow: 0 0 0 1px #ffffff80;
+}
+.hero-preview-toggle:focus-visible svg { outline: 3px solid var(--bf-focus); }
 
-/* Leave room for the header, heading, captions and play/pause button on short landscape screens. */
+/* Keep the flight action in view on short phones without cropping the map. */
+@media (orientation: portrait) and (max-height: 730px) {
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero { padding-top: 14px; }
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero h1 { margin-bottom: 12px; }
+}
+@media (orientation: portrait) and (max-height: 685px) {
+  .landing:has(.landing-gpx-tour:not([hidden])) > .brand { height: auto; flex: none; padding-block: max(8px, env(safe-area-inset-top)) 8px; }
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero { padding-top: 10px; }
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero h1 { margin-bottom: 10px; font-size: 1.8rem; }
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero-entry-action { min-height: 56px; }
+}
+@media (orientation: portrait) and (max-height: 604px) {
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero h1 { font-size: 6vw; }
+  .landing:has(.landing-gpx-tour:not([hidden])) .hero h1 br { display: none; }
+}
+
+/* Leave room for the header, heading and captions on short landscape screens. */
 @media (orientation: landscape) and (max-height: 520px) {
   .landing > .brand {
     height: auto;
@@ -85,7 +119,6 @@
   }
   .hero h1 br { display: none; }
   .hero-entries { gap: var(--entry-gap); width: var(--entries-width); }
-  .hero-preview-controls { width: var(--entries-width); }
   .hero-entry { border-radius: 14px; }
   .hero-entry-action { min-height: 48px; gap: 2px; padding-block: 4px 5px; }
   .hero-entry-action strong { font-size: clamp(.81rem, 4.4svh, 1.06rem); }

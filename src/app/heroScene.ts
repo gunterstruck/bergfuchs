@@ -292,26 +292,19 @@ export function initHeroScene(): void {
 /** Both cards share one play/pause button and settle back into a static entry. */
 export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void {
   const entries = landing.querySelector<HTMLElement>('#hero-entries')!;
-  const controls = landing.querySelector<HTMLElement>('.hero-preview-controls')!;
-  const toggle = controls.querySelector('button')!;
-  const [icon, label] = toggle.querySelectorAll('span');
+  const toggle = entries.querySelector<HTMLButtonElement>('.hero-preview-toggle')!;
   const video = entries.querySelector<HTMLVideoElement>('.hero-tour-video')!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   let playsTour = false;
   let playbackAttempt = 0;
 
-  function showAction(symbol: string, text: string): void {
-    icon.textContent = symbol;
-    label.textContent = text;
-  }
-
   function stop(): void {
     playbackAttempt += 1;
     playsTour = false;
     entries.classList.remove('is-playing', 'is-paused', 'summit-finished', 'has-tour-video', 'has-tour-photo');
     video.pause();
-    showAction('↻', 'Vorschau wiederholen');
+    toggle.hidden = true;
   }
 
   function finishTour(): void {
@@ -328,17 +321,6 @@ export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void 
     });
   }
 
-  function start(loadVideo: boolean): void {
-    entries.classList.add('is-playing');
-    showAction('Ⅱ', 'Vorschau pausieren');
-    if (!loadVideo) return;
-    playsTour = true;
-    if (!video.src) video.src = video.dataset.src!;
-    else if (video.error) video.load();
-    video.currentTime = 0;
-    playTour();
-  }
-
   entries.querySelector('.hero-peak-tag')!.addEventListener('animationend', () => {
     // Let a playing film finish beyond the summit animation, with the summit held still.
     entries.classList.add('summit-finished');
@@ -353,24 +335,21 @@ export function initHeroPreviews(landing: HTMLElement, autoplay: boolean): void 
   video.addEventListener('ended', () => { if (video.ended) finishTour(); });
   video.addEventListener('error', () => { if (video.error) finishTour(); });
   toggle.addEventListener('click', () => {
-    if (!entries.classList.contains('is-playing')) {
-      start(true);
-    } else if (entries.classList.toggle('is-paused')) {
-      video.pause();
-      showAction('▷', 'Vorschau fortsetzen');
-    } else {
-      playTour();
-      showAction('Ⅱ', 'Vorschau pausieren');
-    }
+    const paused = entries.classList.toggle('is-paused');
+    toggle.setAttribute('aria-label', paused ? 'Vorschau fortsetzen' : 'Vorschau pausieren');
+    if (paused) video.pause();
+    else playTour();
   });
-  reduced.addEventListener('change', () => {
-    stop();
-    controls.hidden = reduced.matches;
-  });
+  reduced.addEventListener('change', stop);
   new MutationObserver(() => { if (landing.hidden) stop(); })
     .observe(landing, { attributeFilter: ['hidden'] });
 
-  controls.hidden = reduced.matches;
-  if (!reduced.matches && autoplay && !landing.hidden) start(!saveData);
-  else stop();
+  if (reduced.matches || !autoplay || landing.hidden) return;
+  entries.classList.add('is-playing');
+  toggle.hidden = false;
+  if (!saveData) {
+    playsTour = true;
+    video.src = video.dataset.src!;
+    playTour();
+  }
 }
