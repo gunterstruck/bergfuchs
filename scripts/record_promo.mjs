@@ -178,7 +178,7 @@ const FLIGHT_SCENES = [
     step: 'Deine Fotos',
     title: 'Fotos am Ort der Aufnahme.',
     lead: 'Wo ein Foto entstand, bremst der Flug und zeigt es.',
-    note: 'Foto der Kampmannbrücke: Sleske, CC BY-SA 4.0',
+    note: 'Kampmannbrücke · KI-generiert',
   },
   {
     name: 'abend',
@@ -199,9 +199,9 @@ const FLIGHT_SCENES = [
 ];
 
 const FLIGHT_CREDITS = [
-  'Echte App, im Browser am Schreibtisch aufgenommen: Tourflug mit Software-Grafik, ohne Grafikkarte. Beispielrunde Baldeneysee mit drei Beispielfotos.',
+  'Echte App, im Browser am Schreibtisch aufgenommen: Tourflug mit Software-Grafik, ohne Grafikkarte. Beispielrunde Baldeneysee mit drei KI-generierten Bildern.',
   'Tour, Wege und Sehenswürdigkeiten © OpenStreetMap-Mitwirkende (ODbL) · Wikidata (CC0) · Höhen © Mapterhorn u. a. · Landbedeckung © ESA WorldCover 2021 (CC BY 4.0) · Luftbilder, 3D-Mesh und Gebäude © Geobasis NRW (dl-de/zero-2-0) · Archivwetter: Open-Meteo (CC BY 4.0)',
-  'Fotos (Wikimedia Commons, verkleinert): Schloss Baldeney von Sir Gawain (CC BY-SA 2.0 DE) · Kampmannbrücke von Sleske (CC BY-SA 4.0) · Zeche Pörtingsiepen von Wiki05 (gemeinfrei)',
+  'KI-generierte Illustrationen · Schloss Baldeney, Kampmannbrücke und Zeche Pörtingsiepen',
 ];
 
 /**

@@ -39,7 +39,7 @@ export const APP_MARKUP = `
             <span class="hero-tour-place">Baldeneysee</span>
             <img class="hero-tour-photo" src="/images/einstieg-kampmannbruecke.webp" alt="" decoding="async" />
           </div>
-          <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit Fotos<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
+          <button class="hero-entry-action" id="flight-baldeney" type="button"><strong>Tour in 3D erleben</strong><small>Baldeneysee mit KI-Bildern<span class="hero-entry-arrow" aria-hidden="true"></span></small></button>
           <button class="hero-preview-toggle" type="button" aria-controls="hero-entries" aria-label="Vorschau pausieren" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M7 5h4v14H7zM14 5h4v14h-4z"/><path class="play" d="M7 4v16l13-8z"/></svg>
           </button>
@@ -55,7 +55,7 @@ export const APP_MARKUP = `
           </span>
           <span class="landing-card-copy">
             <strong>30-Sekunden-Beispielfilm</strong>
-            <small>Baldeneysee-Tour mit Fotos</small>
+            <small>Baldeneysee-Tour mit KI-Bildern</small>
           </span>
         </button>
         <div class="landing-utilities">

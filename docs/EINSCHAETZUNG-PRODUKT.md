@@ -86,7 +86,7 @@ Das ist mehr als ein Spielzeug. Genau darin liegt aber auch das größte Risiko 
 
 Der Vorschlag macht aus der Startseite selbst eine Tour. Bilder und eine Seite zum Durchscrollen liegen in [`entwurf-startseite/`](entwurf-startseite/README.md); das ist ein Entwurf, **in der App ist nichts davon umgesetzt**. Nach der Entscheidung vom 11. Dezember 2026 bleibt das in BergFuchs so; der Entwurf wird die Startseite von WanderFuchs ([Plan](PLAN-WANDERFUCHS-KUESTENFUCHS.md)).
 
-![Übersicht: heutige Startseite und der Entwurf in vier Bildschirmen](entwurf-startseite/tafel.jpg)
+![Der Entwurf in vier Bildschirmen](entwurf-startseite/tafel.jpg)
 
 - **Ankommen:** Der Tourflug ist die Bühne, als echtes Bild über den ganzen Bildschirm. Ein Satz sagt, was BergFuchs ist: „Deine Tour. Als Film. Auf der Tasse.“ Die Tourlinie aus dem Flugbild läuft unten aus dem Bild heraus in die Seite.
 - **Von Punkt zu Punkt:** Darunter folgt die Linie vier Punkten und einem Ziel wie Wegmarken (Deine Tour → Fotos dazu → Abheben → 30 Sekunden Film → Ziel: auf die Tasse). Jeder Punkt zeigt ein Ergebnis, keine Bedienungsanleitung. Beim Scrollen springt der Fuchs von Punkt zu Punkt; der gegangene Weg wird durchgezogen, der Rest bleibt gepunktet.

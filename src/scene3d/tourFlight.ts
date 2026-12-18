@@ -445,7 +445,7 @@ class TourFlightView implements TourFlightHandle {
       this.loaded = tour;
       // The example tour names its source under the picture too, not only in the credits at the finish.
       this.root.querySelector('.flight-tour-credit')!.innerHTML = tour.credit ? ` · ${tour.credit}` : '';
-      this.root.setAttribute('aria-label', `Tourflug in 3D: ${tour.name}`);
+      this.root.setAttribute('aria-label', `Tourflug in 3D: ${tour.name}${this.photoDemo ? ' mit KI-generierten Beispielbildern' : ''}`);
       const world = await buildFlightWorld(tour, this.client, () => this.closed);
       if (!world || this.closed) {
         world?.dispose();
@@ -603,7 +603,7 @@ class TourFlightView implements TourFlightHandle {
       const { canvas } = await readPhoto(new File([await response.blob()], `${title}.jpg`, { type: 'image/jpeg' }));
       const along = closing ? length : this.placePhoto({ time: null, position }).along;
       return {
-        canvas, title, along: along ?? length / 2,
+        canvas, title: title + ' · KI-generiert', along: along ?? length / 2,
         ...(closing ? { afterTour: { position } } : {}),
       };
     }));

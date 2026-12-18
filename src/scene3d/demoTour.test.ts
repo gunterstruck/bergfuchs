@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BALDENEY_DEMO } from '../flight/baldeneyDemo';
 import { parseGpx } from '../tour/gpx';
 
 const root = new URL('../../', import.meta.url);
@@ -43,4 +44,15 @@ describe('example tour of the tour flight', () => {
       expect(point.lon).toBeLessThan(11.134);
     }
   });
+});
+
+it('ships the three AI illustrations with their source markers and demo disclosures', () => {
+  expect(BALDENEY_DEMO.photos).toHaveLength(3);
+  expect(BALDENEY_DEMO.credit).toContain('KI-generiert');
+  expect(BALDENEY_DEMO.creditText).toContain('KI-generiert');
+  for (const { url } of BALDENEY_DEMO.photos) {
+    const jpeg = readFileSync(new URL(`public${url}`, root));
+    expect(jpeg.readUInt16BE(0)).toBe(0xffd8);
+    expect(jpeg.includes('trainedAlgorithmicMedia')).toBe(true);
+  }
 });
