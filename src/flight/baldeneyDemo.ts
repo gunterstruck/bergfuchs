@@ -23,9 +23,9 @@ export const BALDENEY_DEMO = {
     position: { lat: 51.3943, lon: 7.0551 },
   },
   photos: [
-    { url: `${directory}/schloss-baldeney-ki.jpg`, title: 'Schloss Baldeney', position: { lat: 51.40755, lon: 7.02401 }, closing: false },
-    { url: `${directory}/kampmannbruecke-ki.jpg`, title: 'Kampmannbrücke', position: { lat: 51.39724, lon: 7.07931 }, closing: false },
-    { url: `${directory}/zeche-poertingsiepen-ki.jpg`, title: 'Zeche Pörtingsiepen', position: { lat: 51.39399, lon: 7.04336 }, closing: true },
+    { url: `${directory}/schloss-baldeney-ki.jpg?v=2`, title: 'Schloss Baldeney', position: { lat: 51.40755, lon: 7.02401 }, closing: false },
+    { url: `${directory}/kampmannbruecke-ki.jpg?v=2`, title: 'Kampmannbrücke', position: { lat: 51.39724, lon: 7.07931 }, closing: false },
+    { url: `${directory}/zeche-poertingsiepen-ki.jpg?v=2`, title: 'Zeche Pörtingsiepen', position: { lat: 51.39399, lon: 7.04336 }, closing: true },
   ],
   credit: '<a href="/lizenz.html#baldeneysee" target="_blank" rel="noreferrer">KI-generierte Beispielbilder</a>',
   creditText: 'Beispielbilder KI-generiert · bergfuchs.vercel.app/lizenz.html#baldeneysee',
