@@ -241,7 +241,7 @@ export class PhotoPanel {
         const thumb = document.createElement('canvas');
         thumb.className = 'fp-thumb';
         thumb.setAttribute('aria-hidden', 'true');
-        drawThumb(thumb, photo.canvas, 72);
+        drawThumb(thumb, photo.canvas, 72, Boolean(photo.title));
         const preview = document.createElement('button');
         preview.type = 'button';
         preview.className = 'fp-thumb-open';

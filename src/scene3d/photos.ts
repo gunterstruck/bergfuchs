@@ -142,11 +142,18 @@ async function drawCopy(file: File, maxEdge = PHOTO_MAX_EDGE): Promise<HTMLCanva
 }
 
 /** A small picture of a photo for a list: drawn into a canvas (no image address needed). */
-export function drawThumb(target: HTMLCanvasElement, photo: HTMLCanvasElement, size: number): void {
+export function drawThumb(target: HTMLCanvasElement, photo: HTMLCanvasElement, size: number, keepEdges = false): void {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   target.width = Math.round(size * ratio);
   target.height = Math.round(size * ratio);
   const ctx = target.getContext('2d')!;
+  // Demo illustrations carry a disclosure in the bottom right corner.
+  if (keepEdges) {
+    const scale = target.width / Math.max(photo.width, photo.height);
+    const w = photo.width * scale, h = photo.height * scale;
+    ctx.drawImage(photo, (target.width - w) / 2, (target.height - h) / 2, w, h);
+    return;
+  }
   // Cropped to a square from the middle.
   const side = Math.min(photo.width, photo.height);
   ctx.drawImage(photo, (photo.width - side) / 2, (photo.height - side) / 2, side, side, 0, 0, target.width, target.height);
