@@ -3,7 +3,7 @@ export const EXAMPLE_FILMS = {
     title: 'Baldeneysee in 30 Sekunden',
     description: 'Tourfilm Baldeneysee mit drei KI-generierten Bildern',
     poster: '/images/einstieg-baldeneysee-film.webp',
-    source: '/video/baldeneysee-beispiel.mp4?v=ki1',
+    source: '/video/baldeneysee-beispiel.mp4?v=ki2',
     credits: '/lizenz.html#baldeneysee-film',
     wide: true,
   },
