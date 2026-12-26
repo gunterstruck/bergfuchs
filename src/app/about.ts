@@ -4,7 +4,7 @@ import { initThemeSwitch } from './theme';
 import { AREA_NAMES, IN_AREA } from '../terrain/coverageArea';
 
 export const APP_VERSION = 'Prototyp 0.87';
-export const CONTACT_EMAIL = 'tourfuchs@online.de';
+export const CONTACT_EMAIL = 'gstruck@online.de';
 const ISSUES_URL = 'https://github.com/gunterstruck/bergfuchs/issues';
 const SOURCE_URL = 'https://github.com/gunterstruck/bergfuchs';
 
