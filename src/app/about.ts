@@ -37,6 +37,7 @@ export const ABOUT_MARKUP = `
         </div>
       </div>
       <p><b>💬 Feedback und Ideen:</b> Fehler gefunden oder einen Wunsch? ${link(ISSUES_URL, 'Auf GitHub melden')} · <a href="mailto:${CONTACT_EMAIL}?subject=BergFuchs%20Feedback">E-Mail schreiben</a></p>
+      <p><b>🦊 Fuchs-Familie:</b> Allein am Berg unterwegs? ${link('https://gunterstruck.github.io/begleitfuchs/', 'BegleitFuchs still mitnehmen')} · ${link('https://wanderfuchs.vercel.app/', 'WanderFuchs (3D-Film)')} · ${link('https://gunterstruck.github.io/#projekte', 'Alle Füchse')}</p>
 
       <section aria-labelledby="about-how">
         <h3 id="about-how">🧭 So funktioniert’s</h3>
