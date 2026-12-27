@@ -14,6 +14,7 @@ import { initFilmChooser } from './film/chooser';
 import { Film } from './film/film';
 import { initAbout } from './app/about';
 import { initFoxTheme } from './app/foxTheme';
+import { initLanguage } from './app/i18n';
 import { initFarbwelt } from './app/theme';
 import { initHeroPreviews, initHeroScene, setHeroPlace } from './app/heroScene';
 import { exportMeasurement } from './app/measurement';
@@ -81,6 +82,7 @@ if (!app) throw new Error('App root missing.');
 app.innerHTML = APP_MARKUP;
 initFarbwelt();
 initFoxTheme();
+initLanguage();
 initHeroScene();
 
 const byId = <T extends HTMLElement>(id: string) => {
